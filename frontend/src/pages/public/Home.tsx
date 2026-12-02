@@ -54,7 +54,7 @@ export const Home: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { settings, tenantId } = useTenant();
   const [searchQuery, setSearchQuery] = useState('');
-  const [noticeTab, setNoticeTab] = useState<'procurement' | 'projects' | 'badapatra' | 'tourism' | null>(null);
+  const [noticeTab, setNoticeTab] = useState<'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
   const [showCommandDashboard, setShowCommandDashboard] = useState(false);
 
   const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
@@ -110,9 +110,15 @@ export const Home: React.FC = () => {
     staleTime: 5 * 60 * 1000,
   });
 
+  const { data: vacancies = [] } = useQuery<any[]>({
+    queryKey: ['home-vacancies', tenantId],
+    queryFn: () => api.get('/recruitment/vacancies').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    staleTime: 3 * 60 * 1000,
+  });
+
   // Automatically display a populated tab by default when procurement notices are empty
-  const activeNoticeTab: 'procurement' | 'projects' | 'badapatra' | 'tourism' =
-    noticeTab ?? (procurements.length > 0 ? 'procurement' : projects.length > 0 ? 'projects' : 'badapatra');
+  const activeNoticeTab: 'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' =
+    noticeTab ?? (procurements.length > 0 ? 'procurement' : projects.length > 0 ? 'projects' : vacancies.length > 0 ? 'vacancies' : 'badapatra');
 
   const { data: sensors = [] } = useQuery<SensorItem[]>({
     queryKey: ['home-sensors', tenantId],
@@ -212,6 +218,13 @@ export const Home: React.FC = () => {
   // Breaking news items built strictly from active tenant DB data
   const tickerItems = useMemo(() => {
     const list: { label: string; to: string; tag: string }[] = [];
+    vacancies.slice(0, 2).forEach((v: any) => {
+      list.push({
+        label: `अनलाइन दरखास्त खुला: ${v.title || 'पदपूर्ति विज्ञापन'}${v.vacancyNo ? ` (वि.नं. ${v.vacancyNo})` : ''} — यहाँबाट आवेदन दिनुहोस्`,
+        to: '/recruitment',
+        tag: 'e-Recruit खुला',
+      });
+    });
     procurements.slice(0, 3).forEach((p: any) => {
       list.push({
         label: `${p.tenderNumber || p.procurementNo ? `[${p.tenderNumber || p.procurementNo}] ` : ''}${p.title}`,
@@ -233,13 +246,14 @@ export const Home: React.FC = () => {
       );
     }
     return list;
-  }, [procurements, projects, palikaName]);
+  }, [vacancies, procurements, projects, palikaName]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     const q = searchQuery.toLowerCase();
     if (q.includes('नक्सा') && !q.includes('gis')) navigate(isAuthenticated ? '/ebps' : '/ebps');
+    else if (q.includes('दरखास्त') || q.includes('जागिर') || q.includes('विज्ञापन') || q.includes('शिक्षक') || q.includes('recruit') || q.includes('vacancy')) navigate('/recruitment');
     else if (q.includes('ठेक्का') || q.includes('बोलपत्र') || q.includes('खरिद')) navigate('/procurement');
     else if (q.includes('gis') || q.includes('भू')) navigate('/gis-map');
     else if (q.includes('विपद्') || q.includes('बाढी') || q.includes('सेन्सर')) navigate('/disaster');
@@ -252,6 +266,7 @@ export const Home: React.FC = () => {
   };
 
   const quickServices = [
+    { title: 'अनलाइन दरखास्त (e-Recruit)', desc: 'पदपूर्ति विज्ञापन, अनलाइन आवेदन, QR भुक्तानी र प्रवेशपत्र', icon: <UserCheck size={24} color="#b45309" />, to: '/recruitment', tag: vacancies.length > 0 ? `विज्ञापन खुला (${toNepaliDigits(vacancies.length)})` : 'अनलाइन दरखास्त', highlight: true },
     { title: 'अनलाइन ई-सिफारिस', desc: '४५+ वडा सिफारिस अनलाइनबाटै', icon: <FileCheck2 size={24} color={GOV.navy} />, to: '/citizen-services', tag: 'ई-सेवा' },
     { title: 'डिजिटल नागरिक बडापत्र', desc: 'सेवा शुल्क, समय र कागजात विवरण', icon: <BookOpen size={24} color={GOV.crimson} />, to: '/badapatra', tag: 'बडापत्र' },
     { title: 'घर-नक्सा पास (e-BPS)', desc: 'अनलाइन नक्सा पेश र ट्र्याकिङ', icon: <Building2 size={24} color="#0284c7" />, to: '/ebps', tag: 'भवन' },
@@ -260,6 +275,7 @@ export const Home: React.FC = () => {
     { title: '३D / GIS डिजिटल नक्सा', desc: 'वडा सिमाना, घरधुरी र पूर्वाधार', icon: <MapPin size={24} color="#7c3aed" />, to: '/gis-map', tag: 'GIS ट्विन' },
     { title: 'गुनासो / हेल्लो प्रमुख', desc: 'प्रत्यक्ष उजुरी तथा सुझाव दर्ता', icon: <AlertTriangle size={24} color="#dc2626" />, to: '/complaints', tag: 'सुनुवाई' },
     { title: 'खुला तथ्याङ्क पोर्टल', desc: 'बजेट, योजना र जनगणना तथ्याङ्क', icon: <Database size={24} color="#0f766e" />, to: '/open-data', tag: 'Open Data' },
+    { title: 'एआई पालिका सहायक', desc: '२४सै घण्टा डिजिटल सूचना र सेवा सहायता', icon: <Sparkles size={24} color="#7c3aed" />, to: '/ai-assistant', tag: 'AI Copilot' },
   ];
 
   return (
@@ -382,25 +398,27 @@ export const Home: React.FC = () => {
               {/* Quick Tags */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.25rem' }}>
                 {[
+                  { label: `अनलाइन दरखास्त (e-Recruit)${vacancies.length > 0 ? ` • ${toNepaliDigits(vacancies.length)} खुला` : ''}`, path: '/recruitment', highlight: true },
                   { label: 'ई-सिफारिस', path: '/citizen-services' },
                   { label: 'डिजिटल नक्सा (GIS)', path: '/gis-map' },
                   { label: 'घर-नक्सा (e-BPS)', path: '/ebps' },
                   { label: 'बोलपत्र / खरिद', path: '/procurement' },
                   { label: 'स्थानीय कर (e-Tax)', path: '/revenue' },
                   { label: 'नागरिक बडापत्र', path: '/badapatra' },
-                ].map((t) => (
+                ].map((t: any) => (
                   <Link
-                    key={t.label}
+                    key={t.path}
                     to={t.path}
                     style={{
-                      backgroundColor: 'rgba(255,255,255,0.14)',
-                      border: '1px solid rgba(255,255,255,0.25)',
-                      color: '#f8fafc',
+                      backgroundColor: t.highlight ? '#fde047' : 'rgba(255,255,255,0.14)',
+                      border: t.highlight ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.25)',
+                      color: t.highlight ? '#0f172a' : '#f8fafc',
                       textDecoration: 'none',
                       fontSize: '0.75rem',
-                      fontWeight: 600,
-                      padding: '0.24rem 0.65rem',
+                      fontWeight: t.highlight ? 800 : 600,
+                      padding: '0.24rem 0.7rem',
                       borderRadius: '999px',
+                      boxShadow: t.highlight ? '0 2px 8px rgba(250,204,21,0.35)' : 'none',
                     }}
                   >
                     {t.label}
@@ -542,14 +560,14 @@ export const Home: React.FC = () => {
             </Link>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: '0.9rem' }}>
-            {quickServices.map((svc) => (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.9rem' }}>
+            {quickServices.map((svc: any) => (
               <Link
                 key={svc.title}
                 to={svc.to}
                 style={{
-                  backgroundColor: GOV.card,
-                  border: `1px solid ${GOV.border}`,
+                  backgroundColor: svc.highlight ? '#fffbeb' : GOV.card,
+                  border: svc.highlight ? '1.5px solid #f59e0b' : `1px solid ${GOV.border}`,
                   borderRadius: '10px',
                   padding: '1rem',
                   textDecoration: 'none',
@@ -557,29 +575,29 @@ export const Home: React.FC = () => {
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '0.8rem',
-                  boxShadow: '0 2px 8px rgba(15,23,42,0.03)',
+                  boxShadow: svc.highlight ? '0 4px 14px rgba(245, 158, 11, 0.14)' : '0 2px 8px rgba(15,23,42,0.03)',
                   transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.boxShadow = '0 8px 18px rgba(0, 56, 147, 0.1)';
-                  e.currentTarget.style.borderColor = GOV.navy;
+                  e.currentTarget.style.boxShadow = svc.highlight ? '0 8px 20px rgba(217, 119, 6, 0.22)' : '0 8px 18px rgba(0, 56, 147, 0.1)';
+                  e.currentTarget.style.borderColor = svc.highlight ? '#d97706' : GOV.navy;
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(15,23,42,0.03)';
-                  e.currentTarget.style.borderColor = GOV.border;
+                  e.currentTarget.style.boxShadow = svc.highlight ? '0 4px 14px rgba(245, 158, 11, 0.14)' : '0 2px 8px rgba(15,23,42,0.03)';
+                  e.currentTarget.style.borderColor = svc.highlight ? '#f59e0b' : GOV.border;
                 }}
               >
-                <div style={{ padding: '0.6rem', borderRadius: '10px', backgroundColor: '#f1f5f9', flexShrink: 0 }}>
+                <div style={{ padding: '0.6rem', borderRadius: '10px', backgroundColor: svc.highlight ? '#fef3c7' : '#f1f5f9', flexShrink: 0 }}>
                   {svc.icon}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', marginBottom: '0.2rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: GOV.text }}>{svc.title}</span>
+                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: svc.highlight ? '#92400e' : GOV.text }}>{svc.title}</span>
                   </div>
                   <p style={{ margin: 0, fontSize: '0.76rem', color: GOV.muted, lineHeight: 1.4 }}>{svc.desc}</p>
-                  <span style={{ display: 'inline-block', marginTop: '0.4rem', fontSize: '0.69rem', fontWeight: 700, color: GOV.navy, backgroundColor: '#eff6ff', padding: '1px 7px', borderRadius: '4px' }}>
+                  <span style={{ display: 'inline-block', marginTop: '0.4rem', fontSize: '0.69rem', fontWeight: 800, color: svc.highlight ? '#ffffff' : GOV.navy, backgroundColor: svc.highlight ? GOV.crimson : '#eff6ff', padding: '2px 8px', borderRadius: '4px' }}>
                     {svc.tag} →
                   </span>
                 </div>
@@ -605,11 +623,12 @@ export const Home: React.FC = () => {
             {/* Tabs Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: '#f1f5f9', borderBottom: `2px solid ${GOV.navy}` }}>
               {[
+                { id: 'vacancies', label: `अनलाइन दरखास्त (${toNepaliDigits(vacancies.length)})`, highlight: true },
                 { id: 'procurement', label: `ई-बोलपत्र / खरिद (${toNepaliDigits(procurements.length)})` },
                 { id: 'projects', label: `योजना तथा कार्यक्रम (${toNepaliDigits(projects.length)})` },
                 { id: 'badapatra', label: 'नागरिक बडापत्र सेवा' },
                 { id: 'tourism', label: `पर्यटन तथा सम्पदा (${toNepaliDigits(destinations.length)})` },
-              ].map((t) => {
+              ].map((t: any) => {
                 const active = activeNoticeTab === t.id;
                 return (
                   <button
@@ -617,22 +636,64 @@ export const Home: React.FC = () => {
                     type="button"
                     onClick={() => setNoticeTab(t.id as any)}
                     style={{
-                      padding: '0.72rem 1rem',
+                      padding: '0.72rem 0.9rem',
                       border: 'none',
-                      backgroundColor: active ? GOV.navy : 'transparent',
-                      color: active ? '#ffffff' : '#334155',
+                      backgroundColor: active ? GOV.navy : t.highlight ? '#fef3c7' : 'transparent',
+                      color: active ? '#ffffff' : t.highlight ? '#92400e' : '#334155',
                       fontWeight: 700,
-                      fontSize: '0.82rem',
+                      fontSize: '0.8rem',
                       cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
                     }}
                   >
-                    {t.label}
+                    <span>{t.label}</span>
+                    {t.highlight && vacancies.length > 0 && (
+                      <span style={{ fontSize: '0.66rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 5px', borderRadius: '999px' }}>
+                        खुला
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
 
             <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {activeNoticeTab === 'vacancies' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
+                  {vacancies.length > 0 ? vacancies.slice(0, 5).map((v: any, i: number) => (
+                    <Link
+                      key={v.id || i}
+                      to="/recruitment"
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #fde68a', textDecoration: 'none', color: 'inherit', backgroundColor: '#fffbeb' }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '2px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#ffffff', padding: '1px 6px', borderRadius: '4px' }}>
+                            वि.नं. {v.vacancyNo || 'खुला'}
+                          </span>
+                          <span style={{ fontSize: '0.72rem', color: '#92400e', fontWeight: 700 }}>{v.employmentType || 'करार सेवा'}</span>
+                          {v.openingsCount && (
+                            <span style={{ fontSize: '0.7rem', color: GOV.muted }}>• माग संख्या: {toNepaliDigits(v.openingsCount)}</span>
+                          )}
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: '0.88rem', color: GOV.text }}>{v.title}</div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: '0.73rem', fontWeight: 700, color: '#059669' }}>दस्तुर: रु. {toNepaliDigits(v.applicationFee || 0)}</div>
+                        <span style={{ fontSize: '0.74rem', color: GOV.navy, fontWeight: 800 }}>आवेदन दिनुहोस् →</span>
+                      </div>
+                    </Link>
+                  )) : (
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '1.75rem 1rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1', gap: '0.5rem' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: GOV.text }}>हाल खुला पदपूर्ति विज्ञापन उपलब्ध छैन।</div>
+                      <Link to="/recruitment" style={{ color: GOV.navy, fontWeight: 700, fontSize: '0.82rem' }}>e-Recruit पोर्टल र पुराना नतिजा हेर्नुहोस् →</Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {activeNoticeTab === 'procurement' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
                   {procurements.length > 0 ? procurements.slice(0, 5).map((p: any, i: number) => (

@@ -263,7 +263,9 @@ export const adminNavSections: NavSection[] = [
       {
         label: 'अनलाइन दरखास्त (e-Recruit)',
         path: '/app/recruitment',
-        icon: <FileCheck size={16} />,
+        icon: <FileCheck size={16} style={{ color: '#f59e0b' }} />,
+        badge: 'दरखास्त खुला',
+        badgeColor: '#d97706',
         roles: ['super_admin', 'admin', 'cao'],
       },
     ],
@@ -624,7 +626,9 @@ export const publicNavSections: NavSection[] = [
       {
         label: 'अनलाइन दरखास्त (e-Recruit)',
         path: '/recruitment',
-        icon: <FileCheck size={16} />,
+        icon: <FileCheck size={16} style={{ color: '#f59e0b' }} />,
+        badge: 'दरखास्त खुला',
+        badgeColor: '#d97706',
       },
     ],
   },

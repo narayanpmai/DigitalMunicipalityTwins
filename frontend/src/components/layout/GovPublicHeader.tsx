@@ -54,6 +54,7 @@ const MEGA_MENU_GROUPS = [
     title: 'नागरिक सेवा र दर्ता',
     color: '#003893',
     items: [
+      { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
       { label: 'नागरिक सेवा पोर्टल ३६०', to: '/citizen-portal', icon: <User size={14} /> },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
       { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
@@ -134,6 +135,16 @@ export const GovPublicHeader: React.FC = () => {
     staleTime: 10 * 60 * 1000,
   });
 
+  const { data: openVacancies = [] } = useQuery<any[]>({
+    queryKey: ['public-header-vacancies', tenantId],
+    queryFn: () =>
+      api
+        .get('/recruitment/vacancies')
+        .then((r: any) => (Array.isArray(r) ? r : r?.data || r?.items || []))
+        .catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const wardsList = useMemo(() => {
     const feats = wardGeo?.features;
     if (Array.isArray(feats) && feats.length > 0) {
@@ -190,6 +201,7 @@ export const GovPublicHeader: React.FC = () => {
     else if (q.includes('gis') || q.includes('भू')) navigate('/gis-map');
     else if (q.includes('बोलपत्र') || q.includes('खरिद') || q.includes('ठेक्का')) navigate('/procurement');
     else if (q.includes('योजना') || q.includes('बजेट')) navigate('/projects');
+    else if (q.includes('दरखास्त') || q.includes('जागिर') || q.includes('विज्ञापन') || q.includes('शिक्षक') || q.includes('कर्मचारी') || q.includes('recruit') || q.includes('vacancy')) navigate('/recruitment');
     else if (q.includes('सिफारिस') || q.includes('बडापत्र')) navigate('/citizen-services');
     else if (q.includes('कर') || q.includes('राजस्व')) navigate('/revenue');
     else if (q.includes('गुनासो')) navigate('/complaints');
@@ -588,6 +600,7 @@ export const GovPublicHeader: React.FC = () => {
               {activeDropdown === 'services' && (
                 <div style={{ position: 'absolute', top: '100%', left: 0, width: '250px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
                   {[
+                    { to: '/recruitment', label: 'अनलाइन दरखास्त (e-Recruit)', highlight: true },
                     { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस (e-Sifarish)' },
                     { to: '/citizen-portal', label: 'नागरिक सेवा पोर्टल ३६०' },
                     { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
@@ -595,16 +608,32 @@ export const GovPublicHeader: React.FC = () => {
                     { to: '/business-registration', label: 'व्यवसाय दर्ता तथा इजाजत' },
                     { to: '/ebps', label: 'घर-नक्सा पास प्रणाली (e-BPS)' },
                     { to: '/revenue', label: 'स्थानीय कर तथा राजस्व (e-Tax)' },
-                  ].map((item) => (
+                  ].map((item: any) => (
                     <Link
                       key={item.to}
                       to={item.to}
                       onClick={() => setActiveDropdown(null)}
-                      style={{ display: 'block', padding: '0.48rem 0.9rem', fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '6px',
+                        padding: '0.48rem 0.9rem',
+                        fontSize: '0.82rem',
+                        fontWeight: item.highlight ? 800 : 600,
+                        color: item.highlight ? '#b45309' : '#1e293b',
+                        backgroundColor: item.highlight ? '#fffbeb' : 'transparent',
+                        textDecoration: 'none',
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = item.highlight ? '#fef3c7' : '#eff6ff'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = item.highlight ? '#fffbeb' : 'transparent'; }}
                     >
-                      {item.label}
+                      <span>{item.label}</span>
+                      {item.highlight && (
+                        <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 6px', borderRadius: '999px' }}>
+                          {openVacancies.length > 0 ? `${openVacancies.length} खुला` : 'e-Recruit'}
+                        </span>
+                      )}
                     </Link>
                   ))}
                 </div>
@@ -682,28 +711,80 @@ export const GovPublicHeader: React.FC = () => {
             </NavLink>
           </div>
 
-          {/* Right: Mega Menu Toggle for all 33+ Digital Modules */}
-          <button
-            type="button"
-            onClick={() => setMegaMenuOpen((v) => !v)}
-            style={{
-              backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.25)',
-              borderRadius: '6px',
-              padding: '0.35rem 0.85rem',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-            }}
-          >
-            <LayoutGrid size={14} />
-            <span>सबै डिजिटल सेवाहरू</span>
-            <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-          </button>
+          {/* Right: Highlighted e-Recruit CTA + Mega Menu Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+            <NavLink
+              to="/recruitment"
+              style={({ isActive }) => ({
+                background: isActive
+                  ? GOV.crimson
+                  : 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)',
+                color: isActive ? '#ffffff' : '#0f172a',
+                border: isActive ? '1px solid #ffffff50' : '1px solid #fbbf24',
+                borderRadius: '6px',
+                padding: '0.34rem 0.78rem',
+                fontSize: '0.79rem',
+                fontWeight: 800,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.38rem',
+                boxShadow: '0 2px 10px rgba(245, 158, 11, 0.35)',
+                whiteSpace: 'nowrap',
+              })}
+              title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
+            >
+              <span
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  backgroundColor: openVacancies.length > 0 ? '#dc2626' : '#059669',
+                  display: 'inline-block',
+                  flexShrink: 0,
+                }}
+              />
+              <span>अनलाइन दरखास्त (e-Recruit)</span>
+              {openVacancies.length > 0 && (
+                <span
+                  style={{
+                    backgroundColor: GOV.crimson,
+                    color: '#ffffff',
+                    fontSize: '0.67rem',
+                    fontWeight: 800,
+                    padding: '0 5px',
+                    borderRadius: '999px',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  खुला
+                </span>
+              )}
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setMegaMenuOpen((v) => !v)}
+              style={{
+                backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
+                color: '#ffffff',
+                border: '1px solid rgba(255,255,255,0.25)',
+                borderRadius: '6px',
+                padding: '0.35rem 0.85rem',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <LayoutGrid size={14} />
+              <span>सबै डिजिटल सेवाहरू</span>
+              <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+            </button>
+          </div>
         </div>
 
         {/* Mega Menu Drawer */}
@@ -721,12 +802,32 @@ export const GovPublicHeader: React.FC = () => {
                         key={item.to}
                         to={item.to}
                         onClick={() => setMegaMenuOpen(false)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.81rem', fontWeight: 600, color: '#334155', textDecoration: 'none', padding: '0.28rem 0.4rem', borderRadius: '5px' }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          fontSize: '0.81rem',
+                          fontWeight: (item as any).highlight ? 800 : 600,
+                          color: (item as any).highlight ? '#b45309' : '#334155',
+                          backgroundColor: (item as any).highlight ? '#fffbeb' : 'transparent',
+                          textDecoration: 'none',
+                          padding: '0.28rem 0.45rem',
+                          borderRadius: '5px',
+                          border: (item as any).highlight ? '1px solid #fde68a' : 'none',
+                        }}
                         onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.color = grp.color; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = (item as any).highlight ? '#fffbeb' : 'transparent';
+                          e.currentTarget.style.color = (item as any).highlight ? '#b45309' : '#334155';
+                        }}
                       >
-                        <span style={{ color: grp.color }}>{item.icon}</span>
+                        <span style={{ color: (item as any).highlight ? '#d97706' : grp.color }}>{item.icon}</span>
                         <span>{item.label}</span>
+                        {(item as any).highlight && (
+                          <span style={{ marginLeft: 'auto', fontSize: '0.66rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 6px', borderRadius: '999px' }}>
+                            खुला
+                          </span>
+                        )}
                       </Link>
                     ))}
                   </div>
@@ -741,6 +842,7 @@ export const GovPublicHeader: React.FC = () => {
           <div style={{ backgroundColor: GOV.navyDark, padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
             {[
               { to: '/', label: 'गृहपृष्ठ' },
+              { to: '/recruitment', label: 'अनलाइन दरखास्त (e-Recruit)', highlight: true },
               { to: '/profile', label: 'परिचय र प्रोफाइल' },
               { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस' },
               { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
@@ -749,14 +851,31 @@ export const GovPublicHeader: React.FC = () => {
               { to: '/gis-map', label: 'GIS नक्सा ट्विन' },
               { to: '/revenue', label: 'राजस्व र कर (e-Tax)' },
               { to: '/complaints', label: 'गुनासो र सम्पर्क' },
-            ].map((m) => (
+            ].map((m: any) => (
               <Link
                 key={m.to}
                 to={m.to}
                 onClick={() => setMobileMenuOpen(false)}
-                style={{ color: '#ffffff', textDecoration: 'none', padding: '0.45rem 0.5rem', fontSize: '0.88rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+                style={{
+                  color: m.highlight ? '#0f172a' : '#ffffff',
+                  backgroundColor: m.highlight ? '#fde047' : 'transparent',
+                  borderRadius: m.highlight ? '6px' : 0,
+                  textDecoration: 'none',
+                  padding: '0.48rem 0.6rem',
+                  fontSize: '0.88rem',
+                  fontWeight: m.highlight ? 800 : 600,
+                  borderBottom: m.highlight ? 'none' : '1px solid rgba(255,255,255,0.08)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
               >
-                {m.label}
+                <span>{m.label}</span>
+                {m.highlight && (
+                  <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 7px', borderRadius: '999px' }}>
+                    खुला
+                  </span>
+                )}
               </Link>
             ))}
           </div>
