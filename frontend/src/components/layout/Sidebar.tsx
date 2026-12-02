@@ -91,35 +91,243 @@ interface NavSection {
 
 export const adminNavSections: NavSection[] = [
   {
-    title: 'मुख्य नियन्त्रण कक्ष (Command & Intelligence)',
+    title: 'दैनिक मुख्य कार्य',
     items: [
       {
-        label: 'एकीकृत कमान्ड ड्यासवोर्ड',
+        label: 'मुख्य ड्यासबोर्ड',
         path: '/app',
         icon: <LayoutDashboard size={16} style={{ color: '#f59e0b' }} />,
-        badge: 'Unified BI & Ops',
+        badge: 'मुख्य',
         badgeColor: '#f59e0b',
         featureId: 'f_dashboard',
       },
       {
-        label: 'एआई पालिका सहायक',
+        label: 'ई-अफिस (टिप्पणी)',
+        path: '/app/e-office',
+        icon: <Inbox size={16} style={{ color: '#a855f7' }} />,
+        badge: 'टिप्पणी',
+        badgeColor: '#a855f7',
+        featureId: 'f_eoffice',
+      },
+      {
+        label: 'दर्ता तथा चलानी',
+        path: '/app/darta-chalani',
+        icon: <FileText size={16} style={{ color: '#10b981' }} />,
+        badge: 'अभिलेख',
+        badgeColor: '#10b981',
+        featureId: 'f_darta',
+      },
+      {
+        label: 'नागरिक ३६० (MDM)',
+        path: '/app/citizen-360',
+        icon: <UserCircle size={16} style={{ color: '#38bdf8' }} />,
+        badge: '३६०',
+        badgeColor: '#0284c7',
+        featureId: 'f_master',
+      },
+      {
+        label: 'कर र राजस्व (e-Tax)',
+        path: '/app/revenue',
+        icon: <TrendingUp size={16} style={{ color: '#f59e0b' }} />,
+        badge: 'e-Tax',
+        badgeColor: '#f59e0b',
+        featureId: 'f_revenue',
+        roles: ['super_admin', 'admin', 'revenue_officer', 'cao', 'accountant'],
+      },
+      {
+        label: 'वार्षिक योजना',
+        path: '/app/projects',
+        icon: <FolderGit2 size={16} />,
+        featureId: 'f_planning',
+      },
+      {
+        label: 'एआई सहायक',
         path: '/app/ai-portal',
         icon: <Bot size={16} style={{ color: '#ec4899' }} />,
-        badge: 'AI Copilot',
+        badge: 'AI',
         badgeColor: '#ec4899',
         featureId: 'f_ai',
       },
+    ],
+  },
+  {
+    title: 'प्रशासन र नागरिक सेवा',
+    items: [
       {
-        label: 'पालिका डिजिटल प्रोफाइल',
+        label: 'कर्मचारी (HRMS)',
+        path: '/app/employees',
+        icon: <Users size={16} />,
+        roles: ['super_admin', 'admin', 'cao', 'it_admin'],
+      },
+      {
+        label: 'कार्यभार (Tasks)',
+        path: '/app/tasks',
+        icon: <ClipboardList size={16} />,
+        roles: ['super_admin', 'admin', 'cao', 'it_admin'],
+      },
+      {
+        label: 'नागरिक पोर्टल',
+        path: '/app/citizen-portal',
+        icon: <Users size={16} />,
+        featureId: 'f_portal',
+      },
+      {
+        label: 'नागरिक बडापत्र',
+        path: '/app/badapatra',
+        icon: <FileText size={16} />,
+        featureId: 'f_charter',
+      },
+      {
+        label: 'गुनासो व्यवस्थापन',
+        path: '/app/complaints',
+        icon: <AlertTriangle size={16} />,
+        featureId: 'f_grievance',
+      },
+      {
+        label: 'व्यवसाय दर्ता',
+        path: '/app/businesses',
+        icon: <Briefcase size={16} style={{ color: '#10b981' }} />,
+        badge: 'दर्ता',
+        badgeColor: '#10b981',
+        featureId: 'f_business',
+      },
+      {
+        label: 'अनलाइन दरखास्त',
+        path: '/app/recruitment',
+        icon: <FileCheck size={16} style={{ color: '#f59e0b' }} />,
+        badge: 'खुला',
+        badgeColor: '#d97706',
+        roles: ['super_admin', 'admin', 'cao'],
+      },
+      {
+        label: 'QR प्रमाणपत्र जाँच',
+        path: '/app/verify-certificate',
+        icon: <QrCode size={16} />,
+        featureId: 'f_digital_sifaris',
+      },
+      {
+        label: 'बैठक र निर्णय',
+        path: '/app/meetings',
+        icon: <Gavel size={16} />,
+        roles: ['super_admin', 'admin', 'cao'],
+      },
+      {
+        label: 'न्यायिक समिति',
+        path: '/app/judicial',
+        icon: <Scale size={16} />,
+        roles: ['super_admin', 'admin', 'cao'],
+      },
+    ],
+  },
+  {
+    title: 'योजना, बजेट र पूर्वाधार',
+    items: [
+      {
+        label: 'बजेट र वित्तीय',
+        path: '/app/budget-tracker',
+        icon: <BarChart3 size={16} />,
+        featureId: 'f_planning',
+      },
+      {
+        label: 'ई-बोलपत्र (खरिद)',
+        path: '/app/procurement',
+        icon: <FileText size={16} />,
+        featureId: 'f_planning',
+        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'accountant'],
+      },
+      {
+        label: 'घर-नक्सा (e-BPS)',
+        path: '/app/ebps-admin',
+        icon: <Layers size={16} style={{ color: '#06b6d4' }} />,
+        badge: 'e-BPS',
+        badgeColor: '#06b6d4',
+        featureId: 'f_ebps',
+        roles: ['super_admin', 'admin', 'cao', 'engineer'],
+      },
+      {
+        label: 'इन्जिनियर रोस्टर',
+        path: '/app/engineers',
+        icon: <HardHat size={16} style={{ color: '#f59e0b' }} />,
+        badge: 'NEC',
+        badgeColor: '#f59e0b',
+        featureId: 'f_ebps',
+        roles: ['super_admin', 'admin', 'cao', 'engineer', 'planning_officer'],
+      },
+      {
+        label: 'GIS नक्सा ट्विन',
+        path: '/app/gis-map',
+        icon: <Layers size={16} />,
+        featureId: 'f_gis',
+      },
+      {
+        label: 'भू-उपयोग नक्सा',
+        path: '/app/land-classification',
+        icon: <Compass size={16} style={{ color: '#10b981' }} />,
+        badge: 'Land Use',
+        badgeColor: '#10b981',
+      },
+      {
+        label: 'सडक सञ्जाल (MTMP)',
+        path: '/app/roads',
+        icon: <Compass size={16} style={{ color: '#0f766e' }} />,
+        badge: 'MTMP',
+        badgeColor: '#0f766e',
+        featureId: 'f_gis',
+      },
+      {
+        label: 'खानेपानी (WASH)',
+        path: '/app/wash',
+        icon: <Droplets size={16} style={{ color: '#0284c7' }} />,
+        badge: 'WASH',
+        badgeColor: '#0284c7',
+        featureId: 'f_gis',
+      },
+      {
+        label: 'फोहोर व्यवस्थापन',
+        path: '/app/waste-management',
+        icon: <Trash2 size={16} />,
+        featureId: 'f_gis',
+      },
+      {
+        label: 'जिन्सी र सम्पत्ति',
+        path: '/app/assets',
+        icon: <Database size={16} />,
+        roles: ['super_admin', 'admin', 'accountant', 'cao'],
+      },
+    ],
+  },
+  {
+    title: 'तथ्याङ्क र प्रोफाइल',
+    items: [
+      {
+        label: 'घरधुरी सर्वेक्षण',
+        path: '/app/demographics',
+        icon: <Home size={16} />,
+        featureId: 'f_master',
+      },
+      {
+        label: 'पालिका प्रोफाइल',
         path: '/app/profile',
         icon: <Building2 size={16} />,
         featureId: 'f_executive',
       },
       {
-        label: 'प्रगति तथा अनुगमन प्रतिवेदन',
+        label: 'प्रगति प्रतिवेदन',
         path: '/app/progress-reports',
         icon: <TrendingUp size={16} />,
         featureId: 'f_progress',
+      },
+      {
+        label: 'खुला तथ्याङ्क',
+        path: '/app/open-data',
+        icon: <Database size={16} />,
+        featureId: 'f_master',
+      },
+      {
+        label: 'जनप्रतिनिधि विवरण',
+        path: '/app/representatives',
+        icon: <Users size={16} />,
+        featureId: 'f_master',
       },
       {
         label: 'कार्यक्रम क्यालेन्डर',
@@ -130,328 +338,61 @@ export const adminNavSections: NavSection[] = [
     ],
   },
   {
-    title: 'कोर डाटा तथा डिजिटल फाउन्डेसन (Core MDM)',
+    title: 'सामाजिक र विषयगत शाखा',
     items: [
       {
-        label: 'घरधुरी तथा जनसांख्यिकी ३६०',
-        path: '/app/demographics',
-        icon: <Home size={16} />,
-        featureId: 'f_master',
-      },
-      {
-        label: 'खुला तथ्याङ्क (Open Data)',
-        path: '/app/open-data',
-        icon: <Database size={16} />,
-        featureId: 'f_master',
-      },
-    ],
-  },
-  {
-    title: 'प्रशासन तथा ई-अफिस कार्यप्रवाह (E-Office & Workflow)',
-    items: [
-      {
-        label: 'एकीकृत ई-अफिस (टिप्पणी/स्वीकृति)',
-        path: '/app/e-office',
-        icon: <Inbox size={16} style={{ color: '#a855f7' }} />,
-        badge: 'Tippani',
-        badgeColor: '#a855f7',
-        featureId: 'f_eoffice',
-      },
-      {
-        label: 'दर्ता तथा चलानी अभिलेख',
-        path: '/app/darta-chalani',
-        icon: <FileText size={16} style={{ color: '#10b981' }} />,
-        badge: 'Registry',
-        badgeColor: '#10b981',
-        featureId: 'f_darta',
-      },
-      {
-        label: 'कर्मचारी व्यवस्थापन (HRMS)',
-        path: '/app/employees',
-        icon: <Users size={16} />,
-        roles: ['super_admin', 'admin', 'cao', 'it_admin'],
-      },
-      {
-        label: 'कार्यभार व्यवस्थापन (Tasks)',
-        path: '/app/tasks',
-        icon: <ClipboardList size={16} />,
-        roles: ['super_admin', 'admin', 'cao', 'it_admin'],
-      },
-      {
-        label: 'न्यायिक समिति व्यवस्थापन',
-        path: '/app/judicial',
-        icon: <Scale size={16} />,
-        roles: ['super_admin', 'admin', 'cao'],
-      },
-      {
-        label: 'बैठक तथा कार्यपालिका निर्णय',
-        path: '/app/meetings',
-        icon: <Gavel size={16} />,
-        roles: ['super_admin', 'admin', 'cao'],
-      },
-      {
-        label: 'जनप्रतिनिधि व्यवस्थापन',
-        path: '/app/representatives',
-        icon: <Users size={16} />,
-        featureId: 'f_master',
-      },
-      {
-        label: 'संघ-संस्थाहरू (NGO/CBO)',
-        path: '/app/organizations',
-        icon: <Building2 size={16} />,
-        featureId: 'f_master',
-      },
-      {
-        label: 'सूचना प्रविधि शाखा (IT Branch)',
-        path: '/app/it-branch',
-        icon: <MonitorCheck size={16} />,
-        roles: ['super_admin', 'admin', 'it_admin'],
-      },
-      {
-        label: 'सुशासन तथा सामाजिक परीक्षण',
-        path: '/app/social-audit',
-        icon: <Gavel size={16} style={{ color: '#38bdf8' }} />,
-        badge: 'Social Audit',
-        badgeColor: '#0284c7',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer'],
-      },
-    ],
-  },
-  {
-    title: 'नागरिक सेवा तथा डिजिटल सिफारिस (Citizen 360 & Sifaris)',
-    items: [
-      {
-        label: 'नागरिक ३६० तथा घरधुरी प्रोफाइल',
-        path: '/app/citizen-360',
-        icon: <UserCircle size={16} style={{ color: '#38bdf8' }} />,
-        badge: 'C360 & MDM',
-        badgeColor: '#0284c7',
-        featureId: 'f_master',
-      },
-      {
-        label: 'नागरिक सेवा पोर्टल ३६०',
-        path: '/app/citizen-portal',
-        icon: <Users size={16} />,
-        featureId: 'f_portal',
-      },
-      {
-        label: 'डिजिटल नागरिक बडापत्र',
-        path: '/app/badapatra',
-        icon: <FileText size={16} />,
-        featureId: 'f_charter',
-      },
-      {
-        label: 'प्रमाणपत्र प्रमाणीकरण (QR)',
-        path: '/app/verify-certificate',
-        icon: <QrCode size={16} />,
-        featureId: 'f_digital_sifaris',
-      },
-      {
-        label: 'नागरिक गुनासो व्यवस्थापन',
-        path: '/app/complaints',
-        icon: <AlertTriangle size={16} />,
-        featureId: 'f_grievance',
-      },
-      {
-        label: 'व्यवसाय दर्ता तथा इजाजत',
-        path: '/app/businesses',
-        icon: <Briefcase size={16} style={{ color: '#10b981' }} />,
-        badge: 'नवीकरण/निरीक्षण',
-        badgeColor: '#10b981',
-        featureId: 'f_business',
-      },
-      {
-        label: 'अनलाइन दरखास्त (e-Recruit)',
-        path: '/app/recruitment',
-        icon: <FileCheck size={16} style={{ color: '#f59e0b' }} />,
-        badge: 'दरखास्त खुला',
-        badgeColor: '#d97706',
-        roles: ['super_admin', 'admin', 'cao'],
-      },
-    ],
-  },
-  {
-    title: 'योजना, बजेट तथा आयोजना चक्र (Planning & Projects)',
-    items: [
-      {
-        label: 'वार्षिक योजना तथा कार्यक्रम',
-        path: '/app/projects',
-        icon: <FolderGit2 size={16} />,
-        featureId: 'f_planning',
-      },
-      {
-        label: 'बजेट तथा वित्तीय पारदर्शिता',
-        path: '/app/budget-tracker',
-        icon: <BarChart3 size={16} />,
-        featureId: 'f_planning',
-      },
-      {
-        label: 'ई-बोलपत्र तथा सार्वजनिक खरिद',
-        path: '/app/procurement',
-        icon: <FileText size={16} />,
-        featureId: 'f_planning',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'accountant'],
-      },
-    ],
-  },
-  {
-    title: 'भौतिक पूर्वाधार, नक्सा तथा सम्पत्ति (Infrastructure & Twin)',
-    items: [
-      {
-        label: 'अनलाइन नक्सा पास प्रणाली (e-BPS)',
-        path: '/app/ebps-admin',
-        icon: <Layers size={16} style={{ color: '#06b6d4' }} />,
-        badge: 'BIM/EBPS',
-        badgeColor: '#06b6d4',
-        featureId: 'f_ebps',
-        roles: ['super_admin', 'admin', 'cao', 'engineer'],
-      },
-      {
-        label: 'सूचीकृत इन्जिनियर तथा प्राविधिक रोस्टर',
-        path: '/app/engineers',
-        icon: <HardHat size={16} style={{ color: '#f59e0b' }} />,
-        badge: 'NEC/eBPS',
-        badgeColor: '#f59e0b',
-        featureId: 'f_ebps',
-        roles: ['super_admin', 'admin', 'cao', 'engineer', 'planning_officer'],
-      },
-      {
-        label: 'डिजिटल क्याडास्ट्रल नक्सा (GIS)',
-        path: '/app/gis-map',
-        icon: <Layers size={16} />,
-        featureId: 'f_gis',
-      },
-      {
-        label: 'जग्गा वर्गीकरण तथा भू-उपयोग नक्सा',
-        path: '/app/land-classification',
-        icon: <Compass size={16} style={{ color: '#10b981' }} />,
-        badge: 'Land Use Twin',
-        badgeColor: '#10b981',
-      },
-      {
-        label: 'सार्वजनिक जिन्सी तथा सम्पत्ति (PAMS)',
-        path: '/app/assets',
-        icon: <Database size={16} />,
-        roles: ['super_admin', 'admin', 'accountant', 'cao'],
-      },
-      {
-        label: 'फोहोरमैला व्यवस्थापन ट्विन',
-        path: '/app/waste-management',
-        icon: <Trash2 size={16} />,
-        featureId: 'f_gis',
-      },
-      {
-        label: 'खानेपानी तथा स्वच्छता (WASH Twin)',
-        path: '/app/wash',
-        icon: <Droplets size={16} style={{ color: '#0284c7' }} />,
-        badge: 'WASH Twin',
-        badgeColor: '#0284c7',
-        featureId: 'f_gis',
-      },
-      {
-        label: 'सडक सञ्जाल तथा यातायात (Roads & MTMP)',
-        path: '/app/roads',
-        icon: <Compass size={16} style={{ color: '#0f766e' }} />,
-        badge: 'MTMP',
-        badgeColor: '#0f766e',
-        featureId: 'f_gis',
-      },
-    ],
-  },
-  {
-    title: 'आर्थिक प्रशासन तथा राजस्व (Revenue & Cooperatives)',
-    items: [
-      {
-        label: 'स्थानीय कर तथा राजस्व (e-Tax)',
-        path: '/app/revenue',
-        icon: <TrendingUp size={16} style={{ color: '#f59e0b' }} />,
-        badge: 'e-Tax',
-        badgeColor: '#f59e0b',
-        featureId: 'f_revenue',
-        roles: ['super_admin', 'admin', 'revenue_officer', 'cao', 'accountant'],
-      },
-      {
-        label: 'सहकारी नियमन (COPOMIS)',
-        path: '/app/cooperatives',
-        icon: <Landmark size={16} />,
-        featureId: 'f_revenue',
-      },
-    ],
-  },
-  {
-    title: 'सामाजिक विकास तथा सेवा क्षेत्र (Social & Sectoral)',
-    items: [
-      {
-        label: 'सामाजिक सुरक्षा तथा घटना दर्ता (SSIS)',
+        label: 'घटना दर्ता / SSIS',
         path: '/app/vital-events',
         icon: <HeartHandshake size={16} />,
         featureId: 'f_vital',
       },
       {
-        label: 'रोजगार सेवा केन्द्र (ESC)',
+        label: 'रोजगार सेवा केन्द्र',
         path: '/app/employment',
         icon: <Briefcase size={16} />,
         roles: ['super_admin', 'admin', 'cao'],
       },
       {
-        label: 'स्वास्थ्य सेवा व्यवस्थापन (HMIS)',
+        label: 'स्वास्थ्य (HMIS)',
         path: '/app/health',
         icon: <HeartPulse size={16} />,
         featureId: 'f_health',
       },
       {
-        label: 'शिक्षा तथा विद्यालय व्यवस्थापन (IEMIS)',
+        label: 'शिक्षा (IEMIS)',
         path: '/app/education',
         icon: <GraduationCap size={16} />,
         featureId: 'f_education',
       },
       {
-        label: 'कृषक प्रोफाइल तथा अनुदान',
-        path: '/app/farmer-profile',
-        icon: <UserCircle size={16} />,
-        featureId: 'f_agriculture',
-      },
-      {
-        label: 'कृषि तथा पशुपन्छी व्यवस्थापन',
+        label: 'कृषि तथा पशुपन्छी',
         path: '/app/agriculture',
         icon: <Sprout size={16} />,
         featureId: 'f_agriculture',
       },
       {
-        label: 'भेटेरिनरी तथा औषधि व्यवस्थापन',
+        label: 'कृषक र अनुदान',
+        path: '/app/farmer-profile',
+        icon: <UserCircle size={16} />,
+        featureId: 'f_agriculture',
+      },
+      {
+        label: 'भेटेरिनरी सेवा',
         path: '/app/vet-medicine',
         icon: <Pill size={16} />,
         featureId: 'f_agriculture',
       },
       {
-        label: 'विपद् जोखिम व्यवस्थापन',
+        label: 'सहकारी (COPOMIS)',
+        path: '/app/cooperatives',
+        icon: <Landmark size={16} />,
+        featureId: 'f_revenue',
+      },
+      {
+        label: 'विपद् व्यवस्थापन',
         path: '/app/disaster',
         icon: <AlertTriangle size={16} />,
         featureId: 'f_disaster',
-      },
-      {
-        label: 'पर्यटन तथा सम्पदा डिजिटल ट्विन',
-        path: '/app/tourism',
-        icon: <Compass size={16} />,
-        featureId: 'f_tourism',
-      },
-      {
-        label: 'डिजिटल पुस्तकालय',
-        path: '/app/library',
-        icon: <BookOpen size={16} />,
-        featureId: 'f_library',
-      },
-      {
-        label: 'सांस्कृतिक सङ्ग्रहालय',
-        path: '/app/museum',
-        icon: <Landmark size={16} />,
-        featureId: 'f_museum',
-      },
-      {
-        label: 'कानुन तथा ऐन संगालो',
-        path: '/app/legal-repository',
-        icon: <BookMarked size={16} />,
-        featureId: 'f_eoffice',
       },
       {
         label: 'सामाजिक समावेशीकरण',
@@ -460,7 +401,7 @@ export const adminNavSections: NavSection[] = [
         featureId: 'f_vital',
       },
       {
-        label: 'वातावरण तथा नदीजन्य खानी नियमन',
+        label: 'वातावरण र खानी',
         path: '/app/environment',
         icon: <Trees size={16} style={{ color: '#16a34a' }} />,
         badge: 'IEE/वन',
@@ -468,7 +409,7 @@ export const adminNavSections: NavSection[] = [
         featureId: 'f_agriculture',
       },
       {
-        label: 'बजार अनुगमन तथा उपभोक्ता हित',
+        label: 'बजार अनुगमन',
         path: '/app/market-inspection',
         icon: <Store size={16} style={{ color: '#b45309' }} />,
         badge: 'अनुगमन',
@@ -476,20 +417,64 @@ export const adminNavSections: NavSection[] = [
         featureId: 'f_business',
       },
       {
-        label: 'बालमैत्री स्थानीय शासन (CFLG) र खेलकुद',
+        label: 'बालमैत्री र खेलकुद',
         path: '/app/cflg-sports',
         icon: <Trophy size={16} style={{ color: '#7c3aed' }} />,
         badge: 'CFLG',
         badgeColor: '#7c3aed',
         featureId: 'f_vital',
       },
+      {
+        label: 'पर्यटन र सम्पदा',
+        path: '/app/tourism',
+        icon: <Compass size={16} />,
+        featureId: 'f_tourism',
+      },
+      {
+        label: 'संघ-संस्था (NGO)',
+        path: '/app/organizations',
+        icon: <Building2 size={16} />,
+        featureId: 'f_master',
+      },
     ],
   },
   {
-    title: 'सुरक्षा, अधिकार तथा प्रणाली नियन्त्रण (Security & Admin)',
+    title: 'अभिलेख, सुरक्षा र प्रणाली',
     items: [
       {
-        label: 'भूमिका तथा अधिकार म्याट्रिक्स',
+        label: 'सामाजिक परीक्षण',
+        path: '/app/social-audit',
+        icon: <Gavel size={16} style={{ color: '#38bdf8' }} />,
+        badge: 'Audit',
+        badgeColor: '#0284c7',
+        roles: ['super_admin', 'admin', 'cao', 'planning_officer'],
+      },
+      {
+        label: 'सूचना प्रविधि (IT)',
+        path: '/app/it-branch',
+        icon: <MonitorCheck size={16} />,
+        roles: ['super_admin', 'admin', 'it_admin'],
+      },
+      {
+        label: 'कानुन संगालो',
+        path: '/app/legal-repository',
+        icon: <BookMarked size={16} />,
+        featureId: 'f_eoffice',
+      },
+      {
+        label: 'डिजिटल पुस्तकालय',
+        path: '/app/library',
+        icon: <BookOpen size={16} />,
+        featureId: 'f_library',
+      },
+      {
+        label: 'सांस्कृतिक संग्रहालय',
+        path: '/app/museum',
+        icon: <Landmark size={16} />,
+        featureId: 'f_museum',
+      },
+      {
+        label: 'भूमिका र अधिकार',
         path: '/app/admin',
         icon: <Shield size={16} style={{ color: '#3b82f6' }} />,
         badge: 'RBAC',
@@ -497,38 +482,30 @@ export const adminNavSections: NavSection[] = [
         roles: ['super_admin', 'admin', 'it_admin'],
       },
       {
-        label: 'प्रणाली अडिट तथा सुरक्षा लग',
+        label: 'अडिट र सुरक्षा लग',
         path: '/app/audit-logs',
         icon: <Activity size={16} style={{ color: '#38bdf8' }} />,
-        badge: 'Audit & Sec',
+        badge: 'Security',
         badgeColor: '#38bdf8',
         roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
-        label: 'पालिका प्रणाली कन्फिगरेसन',
+        label: 'पालिका सेटिङ',
         path: '/app/palika-settings',
         icon: <Settings size={16} />,
         roles: ['super_admin', 'admin', 'it_admin'],
       },
       {
-        label: 'आर्थिक वर्ष व्यवस्थापन',
-        path: '/app/admin?tab=fiscal-year',
-        icon: <CalendarRange size={16} style={{ color: '#2563eb' }} />,
-        badge: 'FY Setup',
-        badgeColor: '#2563eb',
-        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'accountant'],
-      },
-      {
-        label: 'मद्दत तथा प्रयोगकर्ता पुस्तिका',
+        label: 'मद्दत पुस्तिका',
         path: '/app/faq-help',
         icon: <HelpCircle size={16} />,
         roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
-        label: 'सुपर एडमिन कन्सोल',
+        label: 'सुपर एडमिन',
         path: '/super-admin',
         icon: <Shield size={16} style={{ color: '#ef4444' }} />,
-        badge: 'Super Admin',
+        badge: 'Super',
         badgeColor: '#ef4444',
         roles: ['super_admin', 'it_admin'],
       },
@@ -858,10 +835,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
   });
   const [pinnedPaths, setPinnedPaths] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('p5_sidebar_pinned');
-      return saved ? JSON.parse(saved) : ['/app', '/app/e-office', '/app/darta-chalani', '/app/citizen-services'];
+      const saved = localStorage.getItem('p5_sidebar_pinned_v2');
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return ['/app', '/app/e-office', '/app/darta-chalani', '/app/citizen-services'];
+      return [];
     }
   });
   const toggleCollapse = () => {
@@ -879,7 +856,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
     setPinnedPaths((prev) => {
       const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path].slice(0, 7);
       try {
-        localStorage.setItem('p5_sidebar_pinned', JSON.stringify(next));
+        localStorage.setItem('p5_sidebar_pinned_v2', JSON.stringify(next));
       } catch {}
       return next;
     });
@@ -986,7 +963,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       .filter((section) => section.items.length > 0);
   }, [isPublic, user?.role, dbRoles]);
 
-  // Track expanded state for sections (first section + active route open by default for fast navigation)
+  // Track expanded state for sections (first priority section + active route open by default)
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     currentSections.forEach((sec, idx) => {
@@ -995,33 +972,46 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
           ? location.pathname === item.path
           : location.pathname.startsWith(item.path)
       );
-      initial[sec.title] = idx < 2 || hasActive;
+      initial[sec.title] = idx === 0 || hasActive;
     });
     return initial;
   });
 
   const allPinnedItems = useMemo(() => {
     const allItems = currentSections.flatMap((s) => s.items);
+    const seen = new Set<string>();
     return pinnedPaths
       .map((p) => allItems.find((i) => i.path === p))
-      .filter((x): x is NavItem => Boolean(x));
+      .filter((x): x is NavItem => {
+        if (!x || seen.has(x.path)) return false;
+        seen.add(x.path);
+        return true;
+      });
   }, [currentSections, pinnedPaths]);
 
   const visibleSections = useMemo(() => {
     const q = sidebarQuery.trim().toLowerCase();
-    if (!q) return currentSections;
+    const pinnedSet = new Set(allPinnedItems.map((i) => i.path));
+    const seenPaths = new Set<string>();
+
     return currentSections
       .map((sec) => ({
         ...sec,
-        items: sec.items.filter(
-          (it) =>
+        items: sec.items.filter((it) => {
+          // Avoid rendering duplicates across sections or between Pinned and lower sections
+          if (!q && pinnedSet.has(it.path)) return false;
+          if (seenPaths.has(it.path)) return false;
+          seenPaths.add(it.path);
+          if (!q) return true;
+          return (
             it.label.toLowerCase().includes(q) ||
             (it.badge || '').toLowerCase().includes(q) ||
             it.path.toLowerCase().includes(q)
-        ),
+          );
+        }),
       }))
       .filter((sec) => sec.items.length > 0);
-  }, [currentSections, sidebarQuery]);
+  }, [currentSections, allPinnedItems, sidebarQuery]);
 
   useEffect(() => {
     setIsMobileOpen(false);
