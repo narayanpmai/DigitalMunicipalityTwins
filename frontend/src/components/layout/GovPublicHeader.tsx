@@ -108,7 +108,14 @@ export const GovPublicHeader: React.FC = () => {
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [fontScale, setFontScale] = useState<number>(100);
+  const [fontScale, setFontScale] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('mdt_gov_font_scale'));
+      return saved >= 80 && saved <= 130 ? saved : 100;
+    } catch {
+      return 100;
+    }
+  });
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -175,11 +182,23 @@ export const GovPublicHeader: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--gov-font-scale', `${fontScale}%`);
+    try {
+      localStorage.setItem('mdt_gov_font_scale', String(fontScale));
+    } catch {
+      // ignore storage quota errors
+    }
+    const scalePct = `${fontScale}%`;
+    document.documentElement.style.setProperty('--gov-font-scale', scalePct);
+    document.documentElement.style.fontSize = fontScale === 100 ? '' : scalePct;
+    document.body.style.fontSize = fontScale === 100 ? '' : `${((16 * fontScale) / 100).toFixed(1)}px`;
     const el = document.querySelector('.public-portal-layout') as HTMLElement | null;
     if (el) {
-      el.style.fontSize = `${fontScale}%`;
+      el.style.fontSize = '';
     }
+    return () => {
+      document.documentElement.style.fontSize = '';
+      document.body.style.fontSize = '';
+    };
   }, [fontScale]);
 
   useEffect(() => {
@@ -318,10 +337,76 @@ export const GovPublicHeader: React.FC = () => {
                 <Phone size={12} /> {settings.phone}
               </a>
             )}
-            <div className="dt-hide-on-mobile" style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', padding: '1px 4px' }}>
-              <button type="button" onClick={() => setFontScale((s) => Math.max(85, s - 5))} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.7rem', padding: '1px 4px' }} title="अक्षर सानो बनाउनुहोस्">अ-</button>
-              <button type="button" onClick={() => setFontScale(100)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, padding: '1px 4px' }} title="सामान्य अक्षर">अ</button>
-              <button type="button" onClick={() => setFontScale((s) => Math.min(120, s + 5))} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 700, padding: '1px 4px' }} title="अक्षर ठूलो बनाउनुहोस्">अ+</button>
+            <div
+              className="dt-hide-on-mobile"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '2px',
+                background: 'rgba(255,255,255,0.12)',
+                border: '1px solid rgba(255,255,255,0.18)',
+                borderRadius: '5px',
+                padding: '2px 4px',
+              }}
+              role="group"
+              aria-label="अक्षरको आकार परिवर्तन गर्नुहोस्"
+              title={`हालको अक्षर आकार: ${fontScale}%`}
+            >
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.max(80, s - 10))}
+                disabled={fontScale <= 80}
+                style={{
+                  background: fontScale < 100 ? '#0284c7' : 'transparent',
+                  border: 'none',
+                  borderRadius: '3px',
+                  color: '#fff',
+                  cursor: fontScale <= 80 ? 'not-allowed' : 'pointer',
+                  opacity: fontScale <= 80 ? 0.45 : 1,
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                }}
+                title="अक्षर सानो बनाउनुहोस् (Smaller Text)"
+              >
+                अ-
+              </button>
+              <button
+                type="button"
+                onClick={() => setFontScale(100)}
+                style={{
+                  background: fontScale === 100 ? 'rgba(255,255,255,0.22)' : 'transparent',
+                  border: 'none',
+                  borderRadius: '3px',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  padding: '1px 6px',
+                }}
+                title="सामान्य अक्षर आकार (100% Reset)"
+              >
+                अ{fontScale !== 100 ? ` (${fontScale}%)` : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.min(130, s + 10))}
+                disabled={fontScale >= 130}
+                style={{
+                  background: fontScale > 100 ? '#f59e0b' : 'transparent',
+                  border: 'none',
+                  borderRadius: '3px',
+                  color: fontScale > 100 ? '#0f172a' : '#fff',
+                  cursor: fontScale >= 130 ? 'not-allowed' : 'pointer',
+                  opacity: fontScale >= 130 ? 0.45 : 1,
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  padding: '1px 5px',
+                }}
+                title="अक्षर ठूलो बनाउनुहोस् (Larger Text)"
+              >
+                अ+
+              </button>
             </div>
             <Link
               to="/badapatra"
