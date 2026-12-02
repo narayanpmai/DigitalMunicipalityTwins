@@ -63,6 +63,40 @@ def get_wards(
                         health_posts=1,
                         is_active=True
                     ))
+            elif eff_tenant in ["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"]:
+                RAMECHHAP_OFFICIAL_WARDS = [
+                    {"ward": 1, "name": "गोठगाउँ", "chair": "सन्जित कार्की (कार्यवाहक)", "pop": 2754, "male": 1352, "female": 1402, "hh": 731, "phone": "9869621501", "loc": "रामेछाप नगरपालिका-१, गोठगाउँ"},
+                    {"ward": 2, "name": "देउराली", "chair": "निर बहादुर श्रेष्ठ", "pop": 3014, "male": 1422, "female": 1592, "hh": 800, "phone": "9849665334", "loc": "रामेछाप नगरपालिका-२, देउराली"},
+                    {"ward": 3, "name": "साँघुटार", "chair": "दल बहादुर प्रधान", "pop": 1943, "male": 916, "female": 1027, "hh": 516, "phone": "9861838083", "loc": "रामेछाप नगरपालिका-३, साँघुटार"},
+                    {"ward": 4, "name": "हिमगंगा", "chair": "कृपा थापा मगर", "pop": 3399, "male": 1564, "female": 1835, "hh": 902, "phone": "9854040845", "loc": "रामेछाप नगरपालिका-४, हिमगंगा"},
+                    {"ward": 5, "name": "रामपुर", "chair": "हरिश्चन्द्र श्रेष्ठ", "pop": 3135, "male": 1465, "female": 1670, "hh": 832, "phone": "9844326274", "loc": "रामेछाप नगरपालिका-५, रामपुर"},
+                    {"ward": 6, "name": "ओख्रेनी", "chair": "राजेश तामाङ", "pop": 2801, "male": 1304, "female": 1497, "hh": 743, "phone": "9851277449", "loc": "रामेछाप नगरपालिका-६, ओख्रेनी"},
+                    {"ward": 7, "name": "सुकाजोर", "chair": "समिर कार्की", "pop": 3091, "male": 1450, "female": 1641, "hh": 820, "phone": "9854043011", "loc": "रामेछाप नगरपालिका-७, सुकाजोर"},
+                    {"ward": 8, "name": "रामेछाप बजार", "chair": "सन्तोष कुमार तामाङ", "pop": 3538, "male": 1690, "female": 1848, "hh": 939, "phone": "9841141112", "loc": "रामेछाप नगरपालिका-८, रामेछाप बजार"},
+                    {"ward": 9, "name": "ल्याङ्ल्याङ", "chair": "चन्द्र बहादुर श्रेष्ठ", "pop": 1296, "male": 595, "female": 701, "hh": 344, "phone": "9844315579", "loc": "रामेछाप नगरपालिका-९, ल्याङ्ल्याङ"},
+                ]
+                for w in RAMECHHAP_OFFICIAL_WARDS:
+                    db.add(Ward(
+                        id=uuid.uuid4(),
+                        tenant_id=eff_tenant,
+                        ward_number=w["ward"],
+                        name=f"वडा नं. {w['ward']} ({w['name']})",
+                        ward_chair_name=w["chair"],
+                        chairperson=w["chair"],
+                        secretary="वडा सचिव",
+                        phone=w["phone"],
+                        office_location=w["loc"],
+                        main_settlement=w["name"],
+                        population=w["pop"],
+                        total_population=w["pop"],
+                        male_population=w["male"],
+                        female_population=w["female"],
+                        households=w["hh"],
+                        literacy_rate=68.4,
+                        schools=6,
+                        health_posts=1,
+                        is_active=True
+                    ))
             elif eff_tenant in ["gaushala", "gaushalamun", "gaushala_municipality"]:
                 GAUSHALA_OFFICIAL_WARDS = [
                     {"ward": 1, "name": "रामनगर (उत्तरी क्षेत्र)", "chair": "नविन कुमार साह", "pop": 7638, "male": 3845, "female": 3793, "hh": 1520, "phone": "९८५४०३४५८१"},

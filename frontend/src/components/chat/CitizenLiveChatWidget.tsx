@@ -250,7 +250,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
   )}`;
 
   return (
-    <div style={{ position: 'fixed', bottom: '24px', right: '24px', zIndex: 99999, fontFamily: 'inherit' }}>
+    <div style={{ position: 'fixed', bottom: '18px', right: '18px', zIndex: 99999, fontFamily: 'inherit' }}>
       {/* Floating Launcher Button */}
       {!isOpen && (
         <button
@@ -258,13 +258,13 @@ export const CitizenLiveChatWidget: React.FC = () => {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
-            background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+            gap: '8px',
+            background: 'linear-gradient(135deg, #003893 0%, #059669 100%)',
             color: '#ffffff',
-            padding: '12px 18px',
+            padding: '9px 14px',
             borderRadius: '9999px',
-            boxShadow: '0 10px 25px rgba(5, 150, 105, 0.45)',
-            border: '2px solid rgba(255, 255, 255, 0.3)',
+            boxShadow: '0 8px 20px rgba(0, 56, 147, 0.35)',
+            border: '2px solid rgba(255, 255, 255, 0.35)',
             cursor: 'pointer',
             transition: 'all 0.2s ease',
           }}
@@ -272,19 +272,19 @@ export const CitizenLiveChatWidget: React.FC = () => {
         >
           <span
             style={{
-              width: '10px',
-              height: '10px',
+              width: '8px',
+              height: '8px',
               borderRadius: '50%',
               backgroundColor: '#34d399',
-              boxShadow: '0 0 10px #34d399',
+              boxShadow: '0 0 8px #34d399',
             }}
           />
-          <MessageCircle size={22} color="#ffffff" />
-          <div style={{ textAlign: 'left', lineHeight: '1.2' }}>
-            <div style={{ fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', color: '#a7f3d0', letterSpacing: '0.5px' }}>
+          <MessageCircle size={18} color="#ffffff" />
+          <div style={{ textAlign: 'left', lineHeight: '1.15' }}>
+            <div style={{ fontSize: '0.64rem', fontWeight: 600, color: '#d1fae5' }}>
               २४/७ नागरिक सहायता
             </div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>Live Chat & WhatsApp</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700 }}>Live Chat / AI</div>
           </div>
         </button>
       )}

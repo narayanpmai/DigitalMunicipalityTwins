@@ -203,13 +203,30 @@ def get_summary(
         stats=stats
     )
 
+def _adapt_item_for_tenant(item: Dict[str, Any], ctx: TenantContext) -> Dict[str, Any]:
+    if ctx.tenant_subdomain != "ramechhap":
+        return item
+    out = dict(item)
+    for k in ("category", "serviceCategory", "provider", "departmentName", "remarks", "procedure", "document"):
+        v = out.get(k)
+        if isinstance(v, str):
+            out[k] = (
+                v.replace("पाँचपोखरी थाङपाल गाउँपालिका", "रामेछाप नगरपालिका")
+                 .replace("गाउँकार्यपालिका", "नगरकार्यपालिका")
+                 .replace("गाउँपालिका केन्द्र", "नगरपालिका केन्द्र")
+                 .replace("गाउँपालिका", "नगरपालिका")
+            )
+    return out
+
+
 @router.get("/ward-letters", response_model=BadapatraServicesListResponse)
 def get_ward_letters(
     q: Optional[str] = Query(None, description="Search query"),
-    wardId: Optional[int] = Query(None, description="Filter by ward number")
+    wardId: Optional[int] = Query(None, description="Filter by ward number"),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     data = get_data_bundle()
-    services = data.get("wardServices", [])
+    services = [_adapt_item_for_tenant(s, ctx) for s in data.get("wardServices", [])]
     if wardId is not None and wardId > 0:
         services = [
             s for s in services
@@ -238,10 +255,11 @@ def get_ward_letters(
 @router.get("/palika-letters", response_model=BadapatraServicesListResponse)
 def get_palika_letters(
     q: Optional[str] = Query(None, description="Search query"),
-    departmentId: Optional[str] = Query(None, description="Filter by department ID")
+    departmentId: Optional[str] = Query(None, description="Filter by department ID"),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     data = get_data_bundle()
-    services = data.get("palikaServices", [])
+    services = [_adapt_item_for_tenant(s, ctx) for s in data.get("palikaServices", [])]
     if departmentId:
         services = [
             s for s in services
@@ -268,9 +286,12 @@ def get_palika_letters(
     )
 
 @router.get("/services", response_model=BadapatraServicesListResponse)
-def get_all_services(q: Optional[str] = Query(None, description="Search query")):
+def get_all_services(
+    q: Optional[str] = Query(None, description="Search query"),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     data = get_data_bundle()
-    all_services = list(data.get("wardServices", [])) + list(data.get("palikaServices", []))
+    all_services = [_adapt_item_for_tenant(s, ctx) for s in list(data.get("wardServices", [])) + list(data.get("palikaServices", []))]
     if not q or not q.strip():
         return BadapatraServicesListResponse(
             success=True,

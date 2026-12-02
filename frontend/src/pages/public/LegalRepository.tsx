@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTenant } from '../../context/TenantContext';
 import {
   Scale,
   Search,
@@ -75,6 +76,43 @@ const DOCUMENTS: LegalDocument[] = [
   }
 ];
 
+const RAMECHHAP_DOCUMENTS: LegalDocument[] = [
+  {
+    id: 'rm-doc-001',
+    title: 'रामेछाप नगरपालिका आर्थिक तथा विनियोजन ऐन, २०८१',
+    titleEn: 'Ramechhap Municipality Appropriation & Finance Act 2081',
+    category: 'act', status: 'active',
+    enacted: '२०८१ असार १०', docNo: 'रामेछाप/ऐन/०८१/०१', session: '१५औं नगर सभा अधिवेशन',
+    summary: 'रामेछाप नगरपालिकाको आ.व. २०८१/०८२ को आय-व्यय अनुमान, करका दररेट, सम्पत्ति तथा व्यवसाय कर र सञ्चित कोष सञ्चालनसम्बन्धी मूल ऐन।',
+    tags: ['आर्थिक ऐन', 'कर', 'बजेट'], pages: 48,
+  },
+  {
+    id: 'rm-doc-002',
+    title: 'रामेछाप नगरपालिका शिक्षा ऐन (संशोधित), २०७८',
+    titleEn: 'Ramechhap Municipality Education Act 2078',
+    category: 'act', status: 'amended',
+    enacted: '२०७८ जेठ १२', amended: '२०८०/१०/१५', docNo: 'रामेछाप/ऐन/०७८/०३', session: 'दशौं नगर सभा',
+    summary: 'नगरभित्रका ५२ सामुदायिक तथा संस्थागत विद्यालयको गुणस्तर नियमन, बालविकास सहजीकरण र छात्रवृत्ति व्यवस्थापनसम्बन्धी कानुन।',
+    tags: ['शिक्षा', 'विद्यालय', 'छात्रवृत्ति'], pages: 36,
+  },
+  {
+    id: 'rm-doc-003',
+    title: 'रामेछाप नगरपालिका अनलाइन नक्सा पास तथा भवन मापदण्ड कार्यविधि, २०८०',
+    category: 'procedure', status: 'active',
+    enacted: '२०८० कार्तिक २०', docNo: 'रामेछाप/का/०८०/०७',
+    summary: 'ई-बीपीएस (e-BPS) प्रणालीमार्फत अनलाइन भवन निर्माण इजाजत, भू-उपयोग क्षेत्र प्रमाणीकरण र भूकम्प प्रतिरोधी मापदण्ड कार्यविधि।',
+    tags: ['नक्सापास', 'e-BPS', 'भवन'], pages: 24,
+  },
+  {
+    id: 'rm-doc-004',
+    title: 'रामेछाप नगरपालिका सहकारी नियमन तथा प्रवर्द्धन ऐन, २०७६',
+    category: 'regulation', status: 'active',
+    enacted: '२०७६ भाद्र १८', docNo: 'रामेछाप/ऐन/०७६/०४',
+    summary: 'नगरभित्र सञ्चालित बचत तथा ऋण, कृषि र दुग्ध सहकारीहरूको अनुगमन, कोपोमिस (COPOMIS) अद्यावधिक र वित्तीय सुशासन नियमन।',
+    tags: ['सहकारी', 'COPOMIS'], pages: 28,
+  },
+];
+
 const CAT_CONFIG: Record<DocCategory, { label: string; bg: string; color: string }> = {
   act:        { label: 'ऐन',         bg: '#EBF3FA', color: '#0F4C81' },
   procedure:  { label: 'कार्यविधि',     bg: '#ECFDF5', color: '#047857' },
@@ -93,9 +131,15 @@ const STATUS_CONFIG: Record<DocStatus, { label: string; bg: string; color: strin
 
 export const LegalRepository: React.FC = () => {
   const location = useLocation();
+  const { tenantId } = useTenant();
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
-  const [docs, setDocs] = useState(DOCUMENTS);
+  const [docs, setDocs] = useState(() => tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : DOCUMENTS);
+
+  useEffect(() => {
+    setDocs(tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : DOCUMENTS);
+    setExpandedId(tenantId === 'ramechhap' ? 'rm-doc-001' : 'doc-001');
+  }, [tenantId]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab]     = useState<DocCategory | 'all'>('all');
@@ -169,7 +213,7 @@ export const LegalRepository: React.FC = () => {
               </span>
             </div>
             <p style={{ color: '#64748B', fontSize: '0.95rem', margin: '6px 0 0 0' }}>
-              पाँचपोखरी थाङपाल गाउँपालिकाद्वारा निर्मित ऐन, कानुन, कार्यविधि, नीति र निर्देशिकाहरूको आधिकारिक संग्रह
+              {tenantId === 'ramechhap' ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी थाङपाल गाउँपालिका'}द्वारा निर्मित ऐन, कानुन, कार्यविधि, नीति र निर्देशिकाहरूको आधिकारिक संग्रह
             </p>
           </div>
           {isAdmin && (

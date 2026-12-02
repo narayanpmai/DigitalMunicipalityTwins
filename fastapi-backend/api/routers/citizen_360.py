@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from typing import List, Optional, Any, Dict
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.master_data import (
     WardMaster, ToleMaster, AddressMaster, HouseholdMaster, CitizenMaster
 )
@@ -26,11 +27,14 @@ router = APIRouter(
 
 # ── 1. STATS & ANALYTICS ────────────────────────────────────────────────────
 @router.get("/stats")
-def get_c360_stats(db: Session = Depends(get_db)):
-    total_hh = db.query(HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None)).count()
-    total_cit = db.query(CitizenMaster).filter(CitizenMaster.deleted_at.is_(None)).count()
+def get_c360_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    total_hh = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None)).count()
+    total_cit = ctx.filter_query(db.query(CitizenMaster), CitizenMaster).filter(CitizenMaster.deleted_at.is_(None)).count()
 
-    profiles = db.query(HouseholdSocioEconomicProfile).all()
+    profiles = ctx.filter_query(db.query(HouseholdSocioEconomicProfile), HouseholdSocioEconomicProfile).all()
     total_profiles = len(profiles)
 
     vulnerable_count = sum(1 for p in profiles if (p.vulnerability_score or 0) >= 60)
@@ -57,7 +61,7 @@ def get_c360_stats(db: Session = Depends(get_db)):
         occ = p.primary_occupation or "अन्य"
         occupation_counts[occ] = occupation_counts.get(occ, 0) + 1
 
-    applications = db.query(CitizenApplicationLog).all()
+    applications = ctx.filter_query(db.query(CitizenApplicationLog), CitizenApplicationLog).all()
     total_apps = len(applications)
     approved_apps = sum(1 for a in applications if a.status == "Approved")
     pending_apps = sum(1 for a in applications if a.status in ["Pending", "In Review"])
@@ -86,28 +90,40 @@ def get_households(
     ward_id: Optional[str] = Query(None),
     disaster_risk: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None))
+    query = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None))
 
     if ward_id and ward_id != "all":
         # Link address -> ward_id
-        addr_ids = [a.id for a in db.query(AddressMaster.id).filter(AddressMaster.ward_id == ward_id).all()]
+        addr_ids = [
+            a.id for a in ctx.filter_query(db.query(AddressMaster), AddressMaster)
+            .filter(AddressMaster.ward_id == ward_id).all()
+        ]
         query = query.filter(HouseholdMaster.address_id.in_(addr_ids))
 
     households = query.all()
     
     # Preload maps for rapid assembly
-    addresses = {a.id: a for a in db.query(AddressMaster).all()}
-    toles = {t.id: t.tole_name for t in db.query(ToleMaster).all()}
-    citizens = {c.id: f"{c.first_name} {c.middle_name or ''} {c.last_name}".replace("  ", " ").strip() for c in db.query(CitizenMaster).all()}
-    socio_profiles = {p.household_id: p for p in db.query(HouseholdSocioEconomicProfile).all()}
+    addresses = {a.id: a for a in ctx.filter_query(db.query(AddressMaster), AddressMaster).all()}
+    toles = {t.id: t.tole_name for t in ctx.filter_query(db.query(ToleMaster), ToleMaster).all()}
+    citizens = {
+        c.id: f"{c.first_name} {c.middle_name or ''} {c.last_name}".replace("  ", " ").strip()
+        for c in ctx.filter_query(db.query(CitizenMaster), CitizenMaster).all()
+    }
+    socio_profiles = {
+        p.household_id: p
+        for p in ctx.filter_query(db.query(HouseholdSocioEconomicProfile), HouseholdSocioEconomicProfile).all()
+    }
+
+    default_tole = "रामेछाप बजार" if ctx.tenant_subdomain == "ramechhap" else "थाङपाल"
 
     results = []
     for hh in households:
         addr = addresses.get(hh.address_id)
-        tole_name = toles.get(addr.tole_id) if addr else "थाङपाल"
-        head_name = citizens.get(hh.head_of_household_id) or "घरान्ते मुखिया"
+        tole_name = toles.get(addr.tole_id) if addr else default_tole
+        head_name = citizens.get(hh.head_of_household_id) or "घरमुली"
         se = socio_profiles.get(hh.id)
 
         if disaster_risk and disaster_risk != "all":
@@ -125,6 +141,10 @@ def get_households(
             if not matches:
                 continue
 
+        ward_raw = (addr.ward_id if addr and addr.ward_id else "ward-01")
+        ward_digits = "".join(ch for ch in ward_raw if ch.isdigit())
+        ward_num = int(ward_digits) if ward_digits else 1
+
         results.append({
             "id": hh.id,
             "householdNumber": hh.household_number,
@@ -132,7 +152,7 @@ def get_households(
             "headName": head_name,
             "toleName": tole_name,
             "wardId": addr.ward_id if addr else "ward-01",
-            "wardNumber": int(addr.ward_id.replace("ward-0", "").replace("ward-", "")) if addr and addr.ward_id else 1,
+            "wardNumber": ward_num,
             "waterSource": hh.water_source,
             "electricityType": hh.electricity_type,
             "fuelType": hh.fuel_type,
@@ -147,8 +167,12 @@ def get_households(
 
 
 @router.get("/households/{household_id}")
-def get_household_detail(household_id: str, db: Session = Depends(get_db)):
-    hh = db.query(HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
+def get_household_detail(
+    household_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    hh = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="घरधुरी फेला परेन।")
 
@@ -157,6 +181,8 @@ def get_household_detail(household_id: str, db: Session = Depends(get_db)):
     head = db.query(CitizenMaster).filter(CitizenMaster.id == hh.head_of_household_id).first()
     members = db.query(CitizenMaster).filter(CitizenMaster.household_id == hh.id).all()
     se = db.query(HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == hh.id).first()
+
+    default_tole = "रामेछाप बजार" if ctx.tenant_subdomain == "ramechhap" else "थाङपाल"
 
     return {
         "id": hh.id,
@@ -169,7 +195,7 @@ def get_household_detail(household_id: str, db: Session = Depends(get_db)):
         "address": {
             "id": addr.id if addr else None,
             "wardId": addr.ward_id if addr else None,
-            "toleName": tole.tole_name if tole else "थाङपाल",
+            "toleName": tole.tole_name if tole else default_tole,
             "streetName": addr.street_name if addr else "",
             "houseNumber": addr.house_number if addr else "",
             "latitude": addr.latitude if addr else None,
@@ -201,16 +227,17 @@ def get_household_detail(household_id: str, db: Session = Depends(get_db)):
 def update_household_socio_economic(
     household_id: str,
     data: Dict[str, Any],
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    hh = db.query(HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
+    hh = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="घरधुरी फेला परेन।")
 
-    se = db.query(HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == household_id).first()
+    se = ctx.filter_query(db.query(HouseholdSocioEconomicProfile), HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == household_id).first()
     if not se:
         se = HouseholdSocioEconomicProfile(
-            tenant_id="panchpokhari",
+            tenant_id=ctx.effective_tenant_id,
             id=f"se-{str(uuid.uuid4())[:8]}",
             household_id=household_id,
             created_at=datetime.utcnow()
@@ -242,9 +269,10 @@ def update_household_socio_economic(
 @router.get("/citizens")
 def get_c360_citizens(
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(CitizenMaster).filter(CitizenMaster.deleted_at.is_(None))
+    query = ctx.filter_query(db.query(CitizenMaster), CitizenMaster).filter(CitizenMaster.deleted_at.is_(None))
     if search:
         s_term = f"%{search.lower()}%"
         query = query.filter(
@@ -274,8 +302,12 @@ def get_c360_citizens(
 
 
 @router.get("/citizens/{citizen_id}/360")
-def get_citizen_360_profile(citizen_id: str, db: Session = Depends(get_db)):
-    cit = db.query(CitizenMaster).filter(CitizenMaster.id == citizen_id).first()
+def get_citizen_360_profile(
+    citizen_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    cit = ctx.filter_query(db.query(CitizenMaster), CitizenMaster).filter(CitizenMaster.id == citizen_id).first()
     if not cit:
         raise HTTPException(status_code=404, detail="नागरिक फेला परेन।")
 
@@ -283,6 +315,7 @@ def get_citizen_360_profile(citizen_id: str, db: Session = Depends(get_db)):
     addr = db.query(AddressMaster).filter(AddressMaster.id == hh.address_id).first() if hh else None
     se = db.query(HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == hh.id).first() if hh else None
     applications = db.query(CitizenApplicationLog).filter(CitizenApplicationLog.citizen_id == citizen_id).all()
+    default_addr = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल"
 
     return {
         "citizen": {
@@ -301,7 +334,7 @@ def get_citizen_360_profile(citizen_id: str, db: Session = Depends(get_db)):
             "householdNumber": hh.household_number if hh else "",
             "waterSource": hh.water_source if hh else "",
             "toiletType": hh.toilet_type if hh else "",
-            "address": addr.street_name if addr else "पाँचपोखरी थाङपाल",
+            "address": addr.street_name if addr else default_addr,
         } if hh else None,
         "socioEconomic": se.to_dict() if se else None,
         "applications": [a.to_dict() for a in applications],
@@ -313,9 +346,10 @@ def get_c360_applications(
     citizen_id: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(CitizenApplicationLog)
+    query = ctx.filter_query(db.query(CitizenApplicationLog), CitizenApplicationLog)
     if citizen_id and citizen_id != "all":
         query = query.filter(CitizenApplicationLog.citizen_id == citizen_id)
     if status and status != "all":
@@ -330,7 +364,10 @@ def get_c360_applications(
         )
 
     apps = query.order_by(CitizenApplicationLog.created_at.desc()).all()
-    citizens = {c.id: f"{c.first_name} {c.middle_name or ''} {c.last_name}".replace("  ", " ").strip() for c in db.query(CitizenMaster).all()}
+    citizens = {
+        c.id: f"{c.first_name} {c.middle_name or ''} {c.last_name}".replace("  ", " ").strip()
+        for c in ctx.filter_query(db.query(CitizenMaster), CitizenMaster).all()
+    }
 
     results = []
     for a in apps:
@@ -341,17 +378,22 @@ def get_c360_applications(
 
 
 @router.post("/applications", status_code=status.HTTP_201_CREATED)
-def create_c360_application(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_c360_application(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     citizen_id = data.get("citizenId") or data.get("citizen_id")
     service_module = data.get("serviceModule") or data.get("service_module")
     if not citizen_id or not service_module:
         raise HTTPException(status_code=400, detail="नागरिक ID र सेवा मोड्युल अनिवार्य छ।")
 
     app_id = f"capp-{str(uuid.uuid4())[:8]}"
-    ref_no = data.get("applicationRefNo") or f"P5-APP-2081-{str(uuid.uuid4())[:6].upper()}"
+    prefix = "RM" if ctx.tenant_subdomain == "ramechhap" else "P5"
+    ref_no = data.get("applicationRefNo") or f"{prefix}-APP-2081-{str(uuid.uuid4())[:6].upper()}"
 
     app_log = CitizenApplicationLog(
-        tenant_id="panchpokhari",
+        tenant_id=ctx.effective_tenant_id,
         id=app_id,
         citizen_id=citizen_id,
         service_module=service_module,

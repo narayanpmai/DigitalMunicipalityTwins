@@ -17,6 +17,7 @@ from sqlalchemy import func, desc, or_
 from pydantic import BaseModel
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 
 router = APIRouter(
     prefix="/api/v1/it-branch",
@@ -188,36 +189,116 @@ _staff: List[Dict] = [
 ]
 
 
+_TENANT_STORES: Dict[str, Dict[str, List[Dict]]] = {}
+
+
+def _build_ramechhap_store() -> Dict[str, List[Dict]]:
+    return {
+        "assets": [
+            {"id": "rm-it-001", "asset_code": "RM-IT-SRV-01", "name": "नगरपालिका डेटा सेन्टर सर्भर (Dell PowerEdge R740)", "category": "Server", "brand_model": "Dell PowerEdge R740", "serial_number": "RM-SRV-88412", "purchase_date_bs": "२०८०-०५-१२", "purchase_price": 485000.0, "warranty_expiry_bs": "२०८३-०५-१२", "assigned_to": "सूचना प्रविधि शाखा", "location": "रामेछाप बजार नगरपालिका केन्द्र", "status": "सक्रिय (Active)", "condition": "राम्रो (Good)", "remarks": "Digital Twin र E-Office सर्भर होस्ट"},
+            {"id": "rm-it-002", "asset_code": "RM-IT-NET-01", "name": "फायरवाल तथा कोर राउटर (FortiGate 100F)", "category": "Network", "brand_model": "FortiGate 100F", "serial_number": "RM-FG-99201", "purchase_date_bs": "२०८०-०६-१८", "purchase_price": 195000.0, "warranty_expiry_bs": "२०८३-०६-१८", "assigned_to": "नेटवर्क कक्ष", "location": "मुख्य प्रशासनिक भवन, वडा ८", "status": "सक्रिय (Active)", "condition": "राम्रो (Good)", "remarks": "९ वटै वडा VPN कनेक्टिभिटी"},
+            {"id": "rm-it-003", "asset_code": "RM-IT-COM-08", "name": "वडा नं. ८ रामेछाप बजार ई-सिफारिस डेस्कटप", "category": "Computer", "brand_model": "HP ProDesk 400 G9", "serial_number": "RM-HP-44108", "purchase_date_bs": "२०८१-०१-२०", "purchase_price": 92000.0, "warranty_expiry_bs": "२०८४-०१-२०", "assigned_to": "कम्प्युटर अपरेटर (वडा ८)", "location": "वडा नं. ८ कार्यालय, रामेछाप बजार", "status": "सक्रिय (Active)", "condition": "राम्रो (Good)", "remarks": "अनलाइन घटना दर्ता तथा सिफारिस"},
+            {"id": "rm-it-004", "asset_code": "RM-IT-LAP-03", "name": "प्रमुख प्रशासकीय अधिकृत ल्यापटप", "category": "Laptop", "brand_model": "Lenovo ThinkPad T14", "serial_number": "RM-TP-33021", "purchase_date_bs": "२०८०-११-१०", "purchase_price": 145000.0, "warranty_expiry_bs": "२०८३-११-१०", "assigned_to": "प्रमुख प्रशासकीय अधिकृत", "location": "प्रशासन कक्ष", "status": "सक्रिय (Active)", "condition": "राम्रो (Good)", "remarks": "ई-अफिस तथा टिप्पणी स्वीकृति"},
+            {"id": "rm-it-005", "asset_code": "RM-IT-PRT-05", "name": "लेजर मल्टिफङ्सन प्रिन्टर (वडा ३ साँघुटार)", "category": "Printer", "brand_model": "Canon imageRUNNER 2425", "serial_number": "RM-CN-77120", "purchase_date_bs": "२०८०-०४-०५", "purchase_price": 88000.0, "warranty_expiry_bs": "२०८२-०४-०५", "assigned_to": "वडा सचिव (वडा ३)", "location": "वडा नं. ३ कार्यालय, साँघुटार", "status": "मर्मतमा (Under Repair)", "condition": "मध्यम (Fair)", "remarks": "फ्युजर युनिट मर्मत"},
+            {"id": "rm-it-006", "asset_code": "RM-IT-CAM-01", "name": "नगर निगरानी CCTV NVR र १६ क्यामेरा", "category": "CCTV", "brand_model": "Hikvision AcuSense", "serial_number": "RM-HK-16009", "purchase_date_bs": "२०८१-०२-१५", "purchase_price": 240000.0, "warranty_expiry_bs": "२०८४-०२-१५", "assigned_to": "सुरक्षा कक्ष", "location": "रामेछाप बजार र भालुखोप चोक", "status": "सक्रिय (Active)", "condition": "राम्रो (Good)", "remarks": "३० दिन ब्याकअप स्टोरेज"},
+        ],
+        "licenses": [
+            {"id": "rm-lic-001", "software_name": "Microsoft 365 Government Suite", "vendor": "Microsoft / NITC", "license_key": "RM-M365-XXXX-9012", "seats": 35, "used_seats": 31, "expiry_date_bs": "२०८२-१२-३०", "annual_cost": 165000.0, "status": "सक्रिय (Active)", "remarks": "आधिकारिक इमेल @ramechhapmun.gov.np"},
+            {"id": "rm-lic-002", "software_name": "ESET Endpoint Security (Municipal)", "vendor": "ESET Nepal", "license_key": "RM-ESET-XXXX-4410", "seats": 45, "used_seats": 42, "expiry_date_bs": "२०८२-०३-१५", "annual_cost": 68000.0, "status": "सक्रिय (Active)", "remarks": "सबै वडा तथा शाखा कम्प्युटर सुरक्षित"},
+            {"id": "rm-lic-003", "software_name": "Digital Signature PKI Token Middleware", "vendor": "Radiant InfoTech / NITC", "license_key": "RM-DSC-XXXX-2081", "seats": 12, "used_seats": 11, "expiry_date_bs": "२०८२-०१-२०", "annual_cost": 42000.0, "status": "म्याद सकिँदै (Expiring Soon)", "remarks": "वडा अध्यक्ष तथा अधिकृतहरूको डिजिटल हस्ताक्षर नवीकरण"},
+        ],
+        "tickets": [
+            {"id": "rm-tkt-001", "ticket_no": "RM-TKT-2081-014", "title": "वडा नं. ५ रामपुर इन्टरनेट फाइबर लिङ्क सुस्त", "category": "Network", "priority": "उच्च (High)", "reported_by": "वडा सचिव (रामपुर)", "location": "वडा नं. ५ रामपुर", "reported_date_bs": "२०८१-०८-१०", "status": "प्रगतिमा (In Progress)", "assigned_to": "नविन बहादुर कार्की (IT Officer)", "description": "वडा कार्यालयको अप्टिकल फाइबरमा सिग्नल ड्रप"},
+            {"id": "rm-tkt-002", "ticket_no": "RM-TKT-2081-015", "title": "योजना शाखामा Auto-Chalani QR प्रिन्टर कन्फिगर", "category": "Hardware", "priority": "मध्यम (Medium)", "reported_by": "योजना शाखा प्रमुख", "location": "रामेछाप नगरपालिका केन्द्र", "reported_date_bs": "२०८१-०८-११", "status": "खुला (Open)", "assigned_to": "सन्दिप खड्का (Computer Operator)", "description": "नयाँ लेटरहेड प्रिन्टर सेटअप"},
+            {"id": "rm-tkt-003", "ticket_no": "RM-TKT-2081-012", "title": "वडा नं. ९ ल्याङ्ल्याङ SSIS बायोमेट्रिक डिभाइस सेटअप", "category": "Software", "priority": "अत्यावश्यक (Critical)", "reported_by": "वडा अध्यक्ष (वडा ९)", "location": "वडा नं. ९ ल्याङ्ल्याङ", "reported_date_bs": "२०८१-०८-०५", "status": "समाधान भयो (Resolved)", "assigned_to": "नविन बहादुर कार्की", "description": "सामाजिक सुरक्षा नवीकरण बायोमेट्रिक ड्राइभर जडान"},
+        ],
+        "network_devices": [
+            {"id": "rm-net-001", "device_name": "Ramechhap-Core-Gateway", "device_type": "Firewall/Router", "ip_address": "10.32.0.1", "location": "नगरपालिका डेटा सेन्टर", "isp": "Nepal Telecom FTTH (200 Mbps) + WorldLink Backup", "uptime_percent": 99.8, "status": "अनलाइन (Online)"},
+            {"id": "rm-net-002", "device_name": "RM-Ward3-Sanghutar-Link", "device_type": "Optical Router", "ip_address": "10.32.3.1", "location": "वडा नं. ३ साँघुटार", "isp": "NT Fiber 50 Mbps VPN", "uptime_percent": 98.4, "status": "अनलाइन (Online)"},
+            {"id": "rm-net-003", "device_name": "RM-Ward5-Rampur-Link", "device_type": "Optical Router", "ip_address": "10.32.5.1", "location": "वडा नं. ५ रामपुर", "isp": "WorldLink 50 Mbps", "uptime_percent": 94.1, "status": "अफलाइन (Offline)"},
+            {"id": "rm-net-004", "device_name": "RM-Ward8-Bazar-Link", "device_type": "Optical Router", "ip_address": "10.32.8.1", "location": "वडा नं. ८ रामेछाप बजार", "isp": "NT Fiber 100 Mbps", "uptime_percent": 99.6, "status": "अनलाइन (Online)"},
+            {"id": "rm-net-005", "device_name": "RM-Ward9-Lyanglyang-Radio", "device_type": "Wireless PTP", "ip_address": "10.32.9.1", "location": "वडा नं. ९ ल्याङ्ल्याङ", "isp": "Municipal Radio Link", "uptime_percent": 97.2, "status": "अनलाइन (Online)"},
+        ],
+        "digital_services": [
+            {"id": "rm-svc-001", "service_name": "आधिकारिक वेबसाइट (ramechhapmun.gov.np)", "url": "https://ramechhapmun.gov.np", "hosted_on": "GIDC / NITC Cloud", "uptime_percent": 99.9, "monthly_users": 14500, "status": "सक्रिय (Active)"},
+            {"id": "rm-svc-002", "service_name": "एकीकृत ई-अफिस तथा डिजिटल दर्ता/चलानी", "url": "http://localhost:8080/app/darta-chalani", "hosted_on": "Municipal Digital Twin", "uptime_percent": 99.8, "monthly_users": 420, "status": "सक्रिय (Active)"},
+            {"id": "rm-svc-003", "service_name": "SuTRA राजस्व तथा लेखा प्रणाली", "url": "https://sutra.fcgo.gov.np", "hosted_on": "FCGO Central", "uptime_percent": 99.5, "monthly_users": 35, "status": "सक्रिय (Active)"},
+            {"id": "rm-svc-004", "service_name": "VERSP-MIS / SSIS घटना दर्ता", "url": "https://donidcr.gov.np", "hosted_on": "DoNIDCR Cloud", "uptime_percent": 99.2, "monthly_users": 210, "status": "सक्रिय (Active)"},
+        ],
+        "cyber_logs": [
+            {"id": "rm-cl-001", "log_type": "Firewall Block", "severity": "मध्यम (Medium)", "source_ip": "103.41.18.22", "target_system": "Ramechhap E-Service Gateway", "action_taken": "Automated rate-limit applied", "detected_at_bs": "२०८१-०८-०८ बिहान ११:२०", "resolved": True, "remarks": "Bot crawler blocked"},
+            {"id": "rm-cl-002", "log_type": "Unauthorized Access Attempt", "severity": "उच्च (High)", "source_ip": "185.220.101.9", "target_system": "SSH Management Port", "action_taken": "IP banned permanently in FortiGate", "detected_at_bs": "२०८१-०८-१० राति ०१:४०", "resolved": True, "remarks": "SSH brute-force attempt"},
+            {"id": "rm-cl-003", "log_type": "Policy Audit", "severity": "न्यून (Low)", "source_ip": "10.32.2.15", "target_system": "Ward 2 PC", "action_taken": "Password rotation enforced", "detected_at_bs": "२०८१-०८-११ दिउँसो १२:१०", "resolved": False, "remarks": "Quarterly password policy reminder"},
+        ],
+        "budget_items": [
+            {"id": "rm-b-001", "fiscal_year": "२०८१/०८२", "head": "नगर डिजिटल ट्विन तथा स्मार्ट ई-अफिस विस्तार", "budget_allocated": 1200000, "budget_spent": 780000, "remarks": "९ वटै वडा अनलाइन प्रणाली आबद्धता"},
+            {"id": "rm-b-002", "fiscal_year": "२०८१/०८२", "head": "वडा कार्यालय इन्टरनेट तथा नेटवर्क मर्मत", "budget_allocated": 450000, "budget_spent": 295000, "remarks": "NT Fiber र VPN भाडा"},
+            {"id": "rm-b-003", "fiscal_year": "२०८१/०८२", "head": "सफ्टवेयर इजाजत र साइबर सुरक्षा", "budget_allocated": 350000, "budget_spent": 233000, "remarks": "एन्टिभाइरस र डिजिटल हस्ताक्षर"},
+            {"id": "rm-b-004", "fiscal_year": "२०८१/०८२", "head": "कम्प्युटर, प्रिन्टर तथा CCTV खरिद", "budget_allocated": 650000, "budget_spent": 410000, "remarks": "रामेछाप बजार र साँघुटार चोक निगरानी"},
+        ],
+        "staff": [
+            {"id": "rm-s-001", "name": "नविन बहादुर कार्की", "designation": "सूचना प्रविधि अधिकृत (IT Officer)", "level": "अधिकृत छैठौं (6th)", "qualifications": "B.Sc. CSIT, RHCSA", "phone": "९८५४०४५६१२", "email": "ito@ramechhapmun.gov.np", "join_date_bs": "२०७९-०२-१५", "responsibilities": ["नगर डेटा सेन्टर व्यवस्थापन", "साइबर सुरक्षा", "Digital Twin प्रणाली", "९ वडा नेटवर्क"]},
+            {"id": "rm-s-002", "name": "सन्दिप खड्का", "designation": "कम्प्युटर अपरेटर (Computer Operator)", "level": "सहायक पाँचौं (5th)", "qualifications": "BIT", "phone": "९८४४११२२९९", "email": "support@ramechhapmun.gov.np", "join_date_bs": "२०८०-०४-०१", "responsibilities": ["ई-सिफारिस सहयोग", "हार्डवेयर मर्मत", "वेबसाइट अद्यावधिक"]},
+        ],
+    }
+
+
+def _get_store(ctx: TenantContext) -> Dict[str, List[Dict]]:
+    if ctx.tenant_subdomain == "ramechhap":
+        if "ramechhap" not in _TENANT_STORES:
+            _TENANT_STORES["ramechhap"] = _build_ramechhap_store()
+        return _TENANT_STORES["ramechhap"]
+    return {
+        "assets": _assets,
+        "licenses": _licenses,
+        "tickets": _tickets,
+        "network_devices": _network_devices,
+        "digital_services": _digital_services,
+        "cyber_logs": _cyber_logs,
+        "budget_items": _budget_items,
+        "staff": _staff,
+    }
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # ENDPOINTS
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/summary")
-def get_it_summary():
-    total_assets = len(_assets)
-    active_assets = sum(1 for a in _assets if "सक्रिय" in a["status"])
-    repair_assets = sum(1 for a in _assets if "मर्मत" in a["status"])
+def get_it_summary(ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    assets = st["assets"]
+    licenses = st["licenses"]
+    tickets = st["tickets"]
+    network_devices = st["network_devices"]
+    digital_services = st["digital_services"]
+    cyber_logs = st["cyber_logs"]
+    budget_items = st["budget_items"]
 
-    total_licenses = len(_licenses)
-    expiring_licenses = sum(1 for l in _licenses if "म्याद सकिँदै" in l.get("status", ""))
+    total_assets = len(assets)
+    active_assets = sum(1 for a in assets if "सक्रिय" in a["status"])
+    repair_assets = sum(1 for a in assets if "मर्मत" in a["status"])
 
-    open_tickets = sum(1 for t in _tickets if "खुला" in t["status"])
-    in_progress_tickets = sum(1 for t in _tickets if "प्रगतिमा" in t["status"])
-    resolved_tickets = sum(1 for t in _tickets if "समाधान" in t["status"])
-    critical_tickets = sum(1 for t in _tickets if "अत्यावश्यक" in t["priority"] and "समाधान" not in t["status"])
+    total_licenses = len(licenses)
+    expiring_licenses = sum(1 for l in licenses if "म्याद सकिँदै" in l.get("status", ""))
 
-    online_devices = sum(1 for n in _network_devices if "अनलाइन" in n["status"])
-    offline_devices = sum(1 for n in _network_devices if "अफलाइन" in n["status"])
+    open_tickets = sum(1 for t in tickets if "खुला" in t["status"])
+    in_progress_tickets = sum(1 for t in tickets if "प्रगतिमा" in t["status"])
+    resolved_tickets = sum(1 for t in tickets if "समाधान" in t["status"])
+    critical_tickets = sum(1 for t in tickets if "अत्यावश्यक" in t["priority"] and "समाधान" not in t["status"])
 
-    active_services = sum(1 for s in _digital_services if "सक्रिय" in s["status"])
-    avg_uptime = round(sum(s["uptime_percent"] for s in _digital_services) / len(_digital_services), 2) if _digital_services else 0.0
+    online_devices = sum(1 for n in network_devices if "अनलाइन" in n["status"])
+    offline_devices = sum(1 for n in network_devices if "अफलाइन" in n["status"])
 
-    total_cyber_incidents = len(_cyber_logs)
-    unresolved_incidents = sum(1 for c in _cyber_logs if not c["resolved"])
-    critical_incidents = sum(1 for c in _cyber_logs if "अत्यावश्यक" in c["severity"])
+    active_services = sum(1 for s in digital_services if "सक्रिय" in s["status"])
+    avg_uptime = round(sum(s["uptime_percent"] for s in digital_services) / len(digital_services), 2) if digital_services else 0.0
 
-    total_budget = sum(b["budget_allocated"] for b in _budget_items)
-    total_spent = sum(b["budget_spent"] for b in _budget_items)
+    total_cyber_incidents = len(cyber_logs)
+    unresolved_incidents = sum(1 for c in cyber_logs if not c["resolved"])
+    critical_incidents = sum(1 for c in cyber_logs if "अत्यावश्यक" in c["severity"])
+
+    total_budget = sum(b["budget_allocated"] for b in budget_items)
+    total_spent = sum(b["budget_spent"] for b in budget_items)
 
     return {
         "assets": {
@@ -236,12 +317,12 @@ def get_it_summary():
             "critical": critical_tickets,
         },
         "network": {
-            "total_devices": len(_network_devices),
+            "total_devices": len(network_devices),
             "online": online_devices,
             "offline": offline_devices,
         },
         "digital_services": {
-            "total": len(_digital_services),
+            "total": len(digital_services),
             "active": active_services,
             "avg_uptime_percent": avg_uptime,
         },
@@ -262,8 +343,8 @@ def get_it_summary():
 # ─── IT Assets ───────────────────────────────────────────────────────────────
 
 @router.get("/assets")
-def get_assets(category: Optional[str] = Query(None), status: Optional[str] = Query(None)):
-    result = _assets
+def get_assets(category: Optional[str] = Query(None), status: Optional[str] = Query(None), ctx: TenantContext = Depends(get_tenant_context)):
+    result = _get_store(ctx)["assets"]
     if category and category != "all":
         result = [a for a in result if category.lower() in a["category"].lower()]
     if status and status != "all":
@@ -271,70 +352,72 @@ def get_assets(category: Optional[str] = Query(None), status: Optional[str] = Qu
     return result
 
 @router.get("/assets/{asset_id}")
-def get_asset(asset_id: str):
-    asset = next((a for a in _assets if a["id"] == asset_id), None)
+def get_asset(asset_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    asset = next((a for a in _get_store(ctx)["assets"] if a["id"] == asset_id), None)
     if not asset:
         raise HTTPException(status_code=404, detail="Asset not found")
     return asset
 
 @router.post("/assets")
-def create_asset(data: ITAssetCreate):
+def create_asset(data: ITAssetCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _assets.append(record)
+    _get_store(ctx)["assets"].append(record)
     return record
 
 @router.put("/assets/{asset_id}")
-def update_asset(asset_id: str, data: ITAssetCreate):
-    for i, a in enumerate(_assets):
+def update_asset(asset_id: str, data: ITAssetCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    assets = _get_store(ctx)["assets"]
+    for i, a in enumerate(assets):
         if a["id"] == asset_id:
-            _assets[i] = {"id": asset_id, **data.dict()}
-            return _assets[i]
+            assets[i] = {"id": asset_id, **data.dict()}
+            return assets[i]
     raise HTTPException(status_code=404, detail="Asset not found")
 
 @router.delete("/assets/{asset_id}")
-def delete_asset(asset_id: str):
-    global _assets
-    _assets = [a for a in _assets if a["id"] != asset_id]
+def delete_asset(asset_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["assets"][:] = [a for a in st["assets"] if a["id"] != asset_id]
     return {"success": True}
 
 
 # ─── Software Licenses ───────────────────────────────────────────────────────
 
 @router.get("/licenses")
-def get_licenses(status: Optional[str] = Query(None)):
-    result = _licenses
+def get_licenses(status: Optional[str] = Query(None), ctx: TenantContext = Depends(get_tenant_context)):
+    result = _get_store(ctx)["licenses"]
     if status and status != "all":
         result = [l for l in result if status in l.get("status", "")]
     return result
 
 @router.post("/licenses")
-def create_license(data: SoftwareLicenseCreate):
+def create_license(data: SoftwareLicenseCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _licenses.append(record)
+    _get_store(ctx)["licenses"].append(record)
     return record
 
 @router.put("/licenses/{license_id}")
-def update_license(license_id: str, data: SoftwareLicenseCreate):
-    for i, l in enumerate(_licenses):
+def update_license(license_id: str, data: SoftwareLicenseCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    licenses = _get_store(ctx)["licenses"]
+    for i, l in enumerate(licenses):
         if l["id"] == license_id:
-            _licenses[i] = {"id": license_id, **data.dict()}
-            return _licenses[i]
+            licenses[i] = {"id": license_id, **data.dict()}
+            return licenses[i]
     raise HTTPException(status_code=404, detail="License not found")
 
 @router.delete("/licenses/{license_id}")
-def delete_license(license_id: str):
-    global _licenses
-    _licenses = [l for l in _licenses if l["id"] != license_id]
+def delete_license(license_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["licenses"][:] = [l for l in st["licenses"] if l["id"] != license_id]
     return {"success": True}
 
 
 # ─── Support Tickets ─────────────────────────────────────────────────────────
 
 @router.get("/tickets")
-def get_tickets(status: Optional[str] = Query(None), priority: Optional[str] = Query(None), category: Optional[str] = Query(None)):
-    result = _tickets
+def get_tickets(status: Optional[str] = Query(None), priority: Optional[str] = Query(None), category: Optional[str] = Query(None), ctx: TenantContext = Depends(get_tenant_context)):
+    result = _get_store(ctx)["tickets"]
     if status and status != "all":
         result = [t for t in result if status in t["status"]]
     if priority and priority != "all":
@@ -344,25 +427,28 @@ def get_tickets(status: Optional[str] = Query(None), priority: Optional[str] = Q
     return result
 
 @router.post("/tickets")
-def create_ticket(data: SupportTicketCreate):
+def create_ticket(data: SupportTicketCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    tickets = _get_store(ctx)["tickets"]
     new_id = str(uuid.uuid4())[:8]
-    ticket_no = data.ticket_no or f"TKT-2081-{len(_tickets)+1:03d}"
+    prefix = "RM-TKT" if ctx.tenant_subdomain == "ramechhap" else "TKT"
+    ticket_no = data.ticket_no or f"{prefix}-2081-{len(tickets)+1:03d}"
     record = {"id": new_id, "ticket_no": ticket_no, **{k: v for k, v in data.dict().items() if k != "ticket_no"}}
-    _tickets.append(record)
+    tickets.append(record)
     return record
 
 @router.put("/tickets/{ticket_id}")
-def update_ticket(ticket_id: str, data: SupportTicketCreate):
-    for i, t in enumerate(_tickets):
+def update_ticket(ticket_id: str, data: SupportTicketCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    tickets = _get_store(ctx)["tickets"]
+    for i, t in enumerate(tickets):
         if t["id"] == ticket_id:
             ticket_no = t.get("ticket_no") or data.ticket_no or f"TKT-2081-{i+1:03d}"
-            _tickets[i] = {"id": ticket_id, "ticket_no": ticket_no, **{k: v for k, v in data.dict().items() if k != "ticket_no"}}
-            return _tickets[i]
+            tickets[i] = {"id": ticket_id, "ticket_no": ticket_no, **{k: v for k, v in data.dict().items() if k != "ticket_no"}}
+            return tickets[i]
     raise HTTPException(status_code=404, detail="Ticket not found")
 
 @router.put("/tickets/{ticket_id}/resolve")
-def resolve_ticket(ticket_id: str, resolution: dict):
-    for t in _tickets:
+def resolve_ticket(ticket_id: str, resolution: dict, ctx: TenantContext = Depends(get_tenant_context)):
+    for t in _get_store(ctx)["tickets"]:
         if t["id"] == ticket_id:
             t["status"] = "समाधान भयो (Resolved)"
             t["resolution_notes"] = resolution.get("notes", "")
@@ -371,170 +457,175 @@ def resolve_ticket(ticket_id: str, resolution: dict):
     raise HTTPException(status_code=404, detail="Ticket not found")
 
 @router.delete("/tickets/{ticket_id}")
-def delete_ticket(ticket_id: str):
-    global _tickets
-    _tickets = [t for t in _tickets if t["id"] != ticket_id]
+def delete_ticket(ticket_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["tickets"][:] = [t for t in st["tickets"] if t["id"] != ticket_id]
     return {"success": True}
 
 
 # ─── Network Devices ─────────────────────────────────────────────────────────
 
 @router.get("/network")
-def get_network_devices(status: Optional[str] = Query(None)):
-    result = _network_devices
+def get_network_devices(status: Optional[str] = Query(None), ctx: TenantContext = Depends(get_tenant_context)):
+    result = _get_store(ctx)["network_devices"]
     if status and status != "all":
         result = [n for n in result if status in n["status"]]
     return result
 
 @router.post("/network")
-def create_network_device(data: NetworkDeviceCreate):
+def create_network_device(data: NetworkDeviceCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _network_devices.append(record)
+    _get_store(ctx)["network_devices"].append(record)
     return record
 
 @router.put("/network/{device_id}")
-def update_network_device(device_id: str, data: NetworkDeviceCreate):
-    for i, n in enumerate(_network_devices):
+def update_network_device(device_id: str, data: NetworkDeviceCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    devs = _get_store(ctx)["network_devices"]
+    for i, n in enumerate(devs):
         if n["id"] == device_id:
-            _network_devices[i] = {"id": device_id, **data.dict()}
-            return _network_devices[i]
+            devs[i] = {"id": device_id, **data.dict()}
+            return devs[i]
     raise HTTPException(status_code=404, detail="Device not found")
 
 @router.delete("/network/{device_id}")
-def delete_network_device(device_id: str):
-    global _network_devices
-    _network_devices = [n for n in _network_devices if n["id"] != device_id]
+def delete_network_device(device_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["network_devices"][:] = [n for n in st["network_devices"] if n["id"] != device_id]
     return {"success": True}
 
 
 # ─── Digital Services ────────────────────────────────────────────────────────
 
 @router.get("/services")
-def get_digital_services():
-    return _digital_services
+def get_digital_services(ctx: TenantContext = Depends(get_tenant_context)):
+    return _get_store(ctx)["digital_services"]
 
 @router.post("/services")
-def create_digital_service(data: DigitalServiceCreate):
+def create_digital_service(data: DigitalServiceCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _digital_services.append(record)
+    _get_store(ctx)["digital_services"].append(record)
     return record
 
 @router.put("/services/{service_id}")
-def update_digital_service(service_id: str, data: DigitalServiceCreate):
-    for i, s in enumerate(_digital_services):
+def update_digital_service(service_id: str, data: DigitalServiceCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    svcs = _get_store(ctx)["digital_services"]
+    for i, s in enumerate(svcs):
         if s["id"] == service_id:
-            _digital_services[i] = {"id": service_id, **data.dict()}
-            return _digital_services[i]
+            svcs[i] = {"id": service_id, **data.dict()}
+            return svcs[i]
     raise HTTPException(status_code=404, detail="Service not found")
 
 @router.delete("/services/{service_id}")
-def delete_digital_service(service_id: str):
-    global _digital_services
-    _digital_services = [s for s in _digital_services if s["id"] != service_id]
+def delete_digital_service(service_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["digital_services"][:] = [s for s in st["digital_services"] if s["id"] != service_id]
     return {"success": True}
 
 
 # ─── Cybersecurity Logs ──────────────────────────────────────────────────────
 
 @router.get("/cyber-logs")
-def get_cyber_logs(resolved: Optional[bool] = Query(None)):
-    result = _cyber_logs
+def get_cyber_logs(resolved: Optional[bool] = Query(None), ctx: TenantContext = Depends(get_tenant_context)):
+    result = _get_store(ctx)["cyber_logs"]
     if resolved is not None:
         result = [c for c in result if c["resolved"] == resolved]
     return result
 
 @router.post("/cyber-logs")
-def create_cyber_log(data: CyberLogCreate):
+def create_cyber_log(data: CyberLogCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _cyber_logs.append(record)
+    _get_store(ctx)["cyber_logs"].append(record)
     return record
 
 @router.put("/cyber-logs/{log_id}")
-def update_cyber_log(log_id: str, data: CyberLogCreate):
-    for i, c in enumerate(_cyber_logs):
+def update_cyber_log(log_id: str, data: CyberLogCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    logs = _get_store(ctx)["cyber_logs"]
+    for i, c in enumerate(logs):
         if c["id"] == log_id:
-            _cyber_logs[i] = {"id": log_id, **data.dict()}
-            return _cyber_logs[i]
+            logs[i] = {"id": log_id, **data.dict()}
+            return logs[i]
     raise HTTPException(status_code=404, detail="Log not found")
 
 @router.put("/cyber-logs/{log_id}/resolve")
-def resolve_cyber_incident(log_id: str):
-    for c in _cyber_logs:
+def resolve_cyber_incident(log_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    for c in _get_store(ctx)["cyber_logs"]:
         if c["id"] == log_id:
             c["resolved"] = True
             return c
     raise HTTPException(status_code=404, detail="Log not found")
 
 @router.delete("/cyber-logs/{log_id}")
-def delete_cyber_log(log_id: str):
-    global _cyber_logs
-    _cyber_logs = [c for c in _cyber_logs if c["id"] != log_id]
+def delete_cyber_log(log_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["cyber_logs"][:] = [c for c in st["cyber_logs"] if c["id"] != log_id]
     return {"success": True}
 
 
 # ─── IT Budget ───────────────────────────────────────────────────────────────
 
 @router.get("/budget")
-def get_it_budget(fiscal_year: Optional[str] = Query(None)):
-    result = _budget_items
+def get_it_budget(fiscal_year: Optional[str] = Query(None), ctx: TenantContext = Depends(get_tenant_context)):
+    result = _get_store(ctx)["budget_items"]
     if fiscal_year:
         result = [b for b in result if b["fiscal_year"] == fiscal_year]
     return result
 
 @router.post("/budget")
-def create_budget_item(data: ITBudgetCreate):
+def create_budget_item(data: ITBudgetCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _budget_items.append(record)
+    _get_store(ctx)["budget_items"].append(record)
     return record
 
 @router.put("/budget/{budget_id}")
-def update_budget_item(budget_id: str, data: ITBudgetCreate):
-    for i, b in enumerate(_budget_items):
+def update_budget_item(budget_id: str, data: ITBudgetCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    items = _get_store(ctx)["budget_items"]
+    for i, b in enumerate(items):
         if b["id"] == budget_id:
-            _budget_items[i] = {"id": budget_id, **data.dict()}
-            return _budget_items[i]
+            items[i] = {"id": budget_id, **data.dict()}
+            return items[i]
     raise HTTPException(status_code=404, detail="Budget item not found")
 
 @router.delete("/budget/{budget_id}")
-def delete_budget_item(budget_id: str):
-    global _budget_items
-    _budget_items = [b for b in _budget_items if b["id"] != budget_id]
+def delete_budget_item(budget_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["budget_items"][:] = [b for b in st["budget_items"] if b["id"] != budget_id]
     return {"success": True}
 
 
 # ─── IT Officers / Staff ─────────────────────────────────────────────────────
 
 @router.get("/staff")
-def get_it_staff():
-    return _staff
+def get_it_staff(ctx: TenantContext = Depends(get_tenant_context)):
+    return _get_store(ctx)["staff"]
 
 @router.post("/staff")
-def create_it_staff(data: ITStaffCreate):
+def create_it_staff(data: ITStaffCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
-    _staff.append(record)
+    _get_store(ctx)["staff"].append(record)
     return record
 
 @router.put("/staff/{staff_id}")
-def update_it_staff(staff_id: str, data: ITStaffCreate):
-    for i, s in enumerate(_staff):
+def update_it_staff(staff_id: str, data: ITStaffCreate, ctx: TenantContext = Depends(get_tenant_context)):
+    staff = _get_store(ctx)["staff"]
+    for i, s in enumerate(staff):
         if s["id"] == staff_id:
-            _staff[i] = {"id": staff_id, **data.dict()}
-            return _staff[i]
+            staff[i] = {"id": staff_id, **data.dict()}
+            return staff[i]
     raise HTTPException(status_code=404, detail="Staff not found")
 
 @router.delete("/staff/{staff_id}")
-def delete_it_staff(staff_id: str):
-    global _staff
-    _staff = [s for s in _staff if s["id"] != staff_id]
+def delete_it_staff(staff_id: str, ctx: TenantContext = Depends(get_tenant_context)):
+    st = _get_store(ctx)
+    st["staff"][:] = [s for s in st["staff"] if s["id"] != staff_id]
     return {"success": True}
 
 
 
 @router.get('/systems')
-def get_it_branch_systems():
-    return []
+def get_it_branch_systems(ctx: TenantContext = Depends(get_tenant_context)):
+    return _get_store(ctx)["digital_services"]

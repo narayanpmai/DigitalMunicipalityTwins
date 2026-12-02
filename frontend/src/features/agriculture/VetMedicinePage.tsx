@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTenant } from '../../context/TenantContext';
 import { 
   agricultureApi, 
   VetMedicine, 
@@ -177,12 +178,89 @@ const INITIAL_DIAGNOSIS_RECORDS: VetDiagnosisRecord[] = [
   }
 ];
 
+const RAMECHHAP_AI_RECORDS: VetAiRecord[] = [
+  {
+    id: 'RM-AI-2081-01',
+    farmerName: 'नवराज खड्का',
+    contactPhone: '९८४४१०९२३१',
+    wardNumber: 5,
+    animalType: 'गाई (Cow)',
+    breedName: 'होलिस्टिन फ्रिजियन (HF)',
+    semenOrigin: 'राष्ट्रिय पशु प्रजनन कार्यालय, ललितपुर',
+    bullCode: 'HF-RM-882',
+    inseminatedDateBs: '२०८१/०७/१२',
+    technicianName: 'डा. सुवास श्रेष्ठ (पशु चिकित्सक)',
+    pregnancyCheckStatus: 'गर्भ रहेको यकिन (Pregnant Positive)',
+    expectedCalvingDateBs: '२०८२/०४/१९',
+  },
+  {
+    id: 'RM-AI-2081-02',
+    farmerName: 'सीता माया तामाङ',
+    contactPhone: '९८४१७६२३०९',
+    wardNumber: 8,
+    animalType: 'भैंसी (Buffalo)',
+    breedName: 'मुर्रा (Murrah)',
+    semenOrigin: 'मुर्रा उन्नत नश्ल सुधार केन्द्र',
+    bullCode: 'MUR-RM-415',
+    inseminatedDateBs: '२०८१/०७/२०',
+    technicianName: 'रमेश कार्की (भेटेरिनरी जेटीए)',
+    pregnancyCheckStatus: 'निगरानीमा (Under Check)',
+    expectedCalvingDateBs: '२०८२/०५/२८',
+  },
+];
+
+const RAMECHHAP_VACCINE_RECORDS: VetVaccinationRecord[] = [
+  {
+    id: 'RM-VAC-2081-01',
+    vaccineName: 'बाख्राको पी.पी.आर. (PPR) खोप अभियान',
+    earTagNumber: 'NP-RMC-81-00104',
+    animalType: 'बाख्रा (Goat)',
+    farmerName: 'टेक बहादुर मगर',
+    wardNumber: 3,
+    vaccinatedDateBs: '२०८१/०६/२०',
+    boosterDueDateBs: '२०८२/०६/२०',
+    batchNumber: 'PPR-RM-209',
+    technicianName: 'रमेश कार्की (भेटेरिनरी जेटीए)',
+    status: 'सम्पन्न (Completed)',
+  },
+  {
+    id: 'RM-VAC-2081-02',
+    vaccineName: 'खोरेत (FMD) तथा भ्यागुते खोप',
+    earTagNumber: 'NP-RMC-81-00219',
+    animalType: 'गाई (Cow)',
+    farmerName: 'हरिमाया कार्की',
+    wardNumber: 1,
+    vaccinatedDateBs: '२०८१/०७/०८',
+    boosterDueDateBs: '२०८२/०१/०८',
+    batchNumber: 'FMD-RM-714',
+    technicianName: 'डा. सुवास श्रेष्ठ',
+    status: 'सम्पन्न (Completed)',
+  },
+];
+
+const RAMECHHAP_DIAGNOSIS_RECORDS: VetDiagnosisRecord[] = [
+  {
+    id: 'RM-DX-2081-01',
+    farmerName: 'प्रेम बहादुर बुढाथोकी',
+    wardNumber: 7,
+    animalType: 'बाख्रा (Goat)',
+    symptoms: 'उच्च ज्वरो, नाकबाट सिँगान बग्ने र दाना नखाने',
+    suspectedDisease: 'जुका र परजीवी संक्रमण / निमोनिया',
+    prescribedMedicine: 'एल्बेन्डाजोल + अक्सिटेट्रासाइक्लिन',
+    dosageInstructions: '३ दिनसम्म लगातार खुवाउने र तातो पानी दिने',
+    doctorTechnician: 'डा. सुवास श्रेष्ठ',
+    dateBs: '२०८१/०७/१६',
+    status: 'निको भएको (Recovered)',
+  },
+];
+
 export interface VetMedicinePageProps {
   isPublic?: boolean;
 }
 
 export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) => {
   const location = useLocation();
+  const { tenantId } = useTenant();
   const isPublicView = isPublic !== undefined ? isPublic : !location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'stock' | 'distribution' | 'ai' | 'vaccination' | 'diagnosis'>('stock');
@@ -202,34 +280,53 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
   const [showDiagnosisModal, setShowDiagnosisModal] = useState(false);
   const [selectedDiagnosisSlip, setSelectedDiagnosisSlip] = useState<VetDiagnosisRecord | null>(null);
 
-  // Local Storage Fallback Datasets
+  const getDefaultAi = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_AI_RECORDS : INITIAL_AI_RECORDS;
+  const getDefaultVac = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_VACCINE_RECORDS : INITIAL_VACCINE_RECORDS;
+  const getDefaultDx = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_DIAGNOSIS_RECORDS : INITIAL_DIAGNOSIS_RECORDS;
+
+  // Local Storage Fallback Datasets (tenant-isolated)
   const [localAiRecords, setLocalAiRecords] = useState<VetAiRecord[]>(() => {
-    const saved = localStorage.getItem('vet_ai_records');
-    return saved ? JSON.parse(saved) : INITIAL_AI_RECORDS;
+    const saved = localStorage.getItem(`vet_ai_records_${tenantId}`);
+    return saved ? JSON.parse(saved) : getDefaultAi(tenantId);
   });
 
   const [localVaccineRecords, setLocalVaccineRecords] = useState<VetVaccinationRecord[]>(() => {
-    const saved = localStorage.getItem('vet_vaccine_records');
-    return saved ? JSON.parse(saved) : INITIAL_VACCINE_RECORDS;
+    const saved = localStorage.getItem(`vet_vaccine_records_${tenantId}`);
+    return saved ? JSON.parse(saved) : getDefaultVac(tenantId);
   });
 
   const [localDiagnosisRecords, setLocalDiagnosisRecords] = useState<VetDiagnosisRecord[]>(() => {
-    const saved = localStorage.getItem('vet_diagnosis_records');
-    return saved ? JSON.parse(saved) : INITIAL_DIAGNOSIS_RECORDS;
+    const saved = localStorage.getItem(`vet_diagnosis_records_${tenantId}`);
+    return saved ? JSON.parse(saved) : getDefaultDx(tenantId);
   });
 
-  // Save to localStorage
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const savedAi = localStorage.getItem(`vet_ai_records_${tenantId}`);
+    setLocalAiRecords(savedAi ? JSON.parse(savedAi) : getDefaultAi(tenantId));
+    const savedVac = localStorage.getItem(`vet_vaccine_records_${tenantId}`);
+    setLocalVaccineRecords(savedVac ? JSON.parse(savedVac) : getDefaultVac(tenantId));
+    const savedDx = localStorage.getItem(`vet_diagnosis_records_${tenantId}`);
+    setLocalDiagnosisRecords(savedDx ? JSON.parse(savedDx) : getDefaultDx(tenantId));
+  }, [tenantId]);
+
+  // Save to localStorage (tenant-isolated)
   React.useEffect(() => {
-    localStorage.setItem('vet_ai_records', JSON.stringify(localAiRecords));
-  }, [localAiRecords]);
+    if (loadedTenantRef.current !== tenantId) return;
+    localStorage.setItem(`vet_ai_records_${tenantId}`, JSON.stringify(localAiRecords));
+  }, [localAiRecords, tenantId]);
 
   React.useEffect(() => {
-    localStorage.setItem('vet_vaccine_records', JSON.stringify(localVaccineRecords));
-  }, [localVaccineRecords]);
+    if (loadedTenantRef.current !== tenantId) return;
+    localStorage.setItem(`vet_vaccine_records_${tenantId}`, JSON.stringify(localVaccineRecords));
+  }, [localVaccineRecords, tenantId]);
 
   React.useEffect(() => {
-    localStorage.setItem('vet_diagnosis_records', JSON.stringify(localDiagnosisRecords));
-  }, [localDiagnosisRecords]);
+    if (loadedTenantRef.current !== tenantId) return;
+    localStorage.setItem(`vet_diagnosis_records_${tenantId}`, JSON.stringify(localDiagnosisRecords));
+  }, [localDiagnosisRecords, tenantId]);
 
   // Toast
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);

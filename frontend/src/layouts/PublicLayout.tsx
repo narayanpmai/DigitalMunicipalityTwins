@@ -1,24 +1,36 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import { Navbar } from '../components/layout/Navbar';
-import { Sidebar } from '../components/layout/Sidebar';
+import { GovPublicHeader } from '../components/layout/GovPublicHeader';
+import { GovPublicFooter } from '../components/layout/GovPublicFooter';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { CitizenLiveChatWidget } from '../components/chat/CitizenLiveChatWidget';
 
 export const PublicLayout: React.FC = () => {
   return (
-    <div className="app-container public-portal-layout">
-      <div className="main-content" style={{ minWidth: 0, width: '100%' }}>
-        <Navbar isPublic={true} />
-        <div style={{ display: 'flex', flex: 1, minWidth: 0, width: '100%' }}>
-          <Sidebar isPublic={true} />
-          <main className="page-body public-page-body">
-            <ErrorBoundary>
-              <Outlet />
-            </ErrorBoundary>
-          </main>
-        </div>
-      </div>
+    <div
+      className="app-container public-portal-layout gov-public-shell"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100vh',
+        backgroundColor: '#f4f7fb',
+      }}
+    >
+      <GovPublicHeader />
+      <main
+        className="page-body public-page-body"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          width: '100%',
+          padding: 0,
+        }}
+      >
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
+      </main>
+      <GovPublicFooter />
       {/* 24/7 Citizen AI, Grievance Live Chat & WhatsApp Integration */}
       <CitizenLiveChatWidget />
     </div>

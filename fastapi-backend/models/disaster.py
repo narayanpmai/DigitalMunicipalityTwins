@@ -160,6 +160,7 @@ class ReliefInventory(Base):
     __tablename__ = 'disaster_relief_inventory'
     __table_args__ = {'extend_existing': True}
 
+    tenant_id = Column(String, nullable=True, name='tenant_id')
     id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     item_name = Column(String, nullable=False, name='itemName')
     category = Column(String, default='shelter')
@@ -193,6 +194,7 @@ class DisasterReliefFund(Base):
     __tablename__ = 'disaster_relief_funds'
     __table_args__ = {'extend_existing': True}
 
+    tenant_id = Column(String, nullable=True, name='tenant_id')
     id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     disaster_title = Column(String, nullable=False, name='disasterTitle')
     ward_number = Column(Integer, default=1, name='wardNumber')
@@ -230,6 +232,7 @@ class VulnerableSettlement(Base):
     __tablename__ = 'vulnerable_settlements'
     __table_args__ = {'extend_existing': True}
 
+    tenant_id = Column(String, nullable=True, name='tenant_id')
     id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     settlement_name = Column(String, nullable=False, name='settlementName')
     ward_number = Column(Integer, default=1, name='wardNumber')

@@ -56,6 +56,8 @@ class ProgressIndicatorRecord(Base):
     def to_dict(self):
         return {
             "id": str(self.id),
+            "tenant_id": self.tenant_id,
+            "tenantId": self.tenant_id,
             "asset_unique_id": self.asset_unique_id,
             "assetUniqueId": self.asset_unique_id,
             "plan_code": self.plan_code,

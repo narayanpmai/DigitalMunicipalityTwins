@@ -1,0 +1,321 @@
+{
+  "source": {
+    "agency": "राष्ट्रिय तथ्याङ्क कार्यालय (National Statistics Office - NSO Nepal)",
+    "census_year": "२०७८ (Census 2021)",
+    "url": "https://censusresults.nsonepal.gov.np/population?province=3&district=32&municipality=4",
+    "title": "National Population and Housing Census 2021 - Ramechhap Municipality, Ramechhap",
+    "last_verified": "2026-12-01"
+  },
+  "overview": {
+    "municipality_name_np": "रामेछाप नगरपालिका",
+    "municipality_name_en": "Ramechhap Municipality",
+    "district": "रामेछाप (32)",
+    "province": "बागमती प्रदेश (3)",
+    "total_population": 24971,
+    "male_population": 11758,
+    "female_population": 13213,
+    "male_percent": 47.09,
+    "female_percent": 52.91,
+    "sex_ratio": 88.99,
+    "total_households": 6627,
+    "average_household_size": 3.77,
+    "population_density": 123.3,
+    "annual_growth_rate": -1.31,
+    "area_sq_km": 202.45,
+    "elevation_meters": "४५० मी. देखि २,४०० मी. (केन्द्र: १,२१८ मी.)",
+    "literacy_rate": 68.4,
+    "male_literacy_rate": 78.2,
+    "female_literacy_rate": 59.7
+  },
+  "wards": [
+    {
+      "ward_no": 1,
+      "name_np": "गोठगाउँ",
+      "chairperson": "सन्जित कार्की (कार्यवाहक)",
+      "phone": "9869621501",
+      "email": "ramechhapmun01@gmail.com",
+      "total": 2754,
+      "male": 1352,
+      "female": 1402,
+      "households": 731,
+      "percent": 11.03
+    },
+    {
+      "ward_no": 2,
+      "name_np": "देउराली",
+      "chairperson": "निर बहादुर श्रेष्ठ",
+      "phone": "9849665334",
+      "email": "ramechhapmun02@gmail.com",
+      "total": 3014,
+      "male": 1422,
+      "female": 1592,
+      "households": 800,
+      "percent": 12.07
+    },
+    {
+      "ward_no": 3,
+      "name_np": "साँघुटार",
+      "chairperson": "दल बहादुर प्रधान",
+      "phone": "9861838083",
+      "email": "ramechhapmun03@gmail.com",
+      "total": 1943,
+      "male": 916,
+      "female": 1027,
+      "households": 516,
+      "percent": 7.78
+    },
+    {
+      "ward_no": 4,
+      "name_np": "हिमगंगा",
+      "chairperson": "कृपा थापा मगर",
+      "phone": "9854040845",
+      "email": "ramechhapmun04@gmail.com",
+      "total": 3399,
+      "male": 1564,
+      "female": 1835,
+      "households": 902,
+      "percent": 13.61
+    },
+    {
+      "ward_no": 5,
+      "name_np": "रामपुर",
+      "chairperson": "हरिश्चन्द्र श्रेष्ठ",
+      "phone": "9844326274",
+      "email": "ramechhapmun05@gmail.com",
+      "total": 3135,
+      "male": 1465,
+      "female": 1670,
+      "households": 832,
+      "percent": 12.55
+    },
+    {
+      "ward_no": 6,
+      "name_np": "ओख्रेनी",
+      "chairperson": "राजेश तामाङ",
+      "phone": "9851277449",
+      "email": "ramechhapmun06@gmail.com",
+      "total": 2801,
+      "male": 1304,
+      "female": 1497,
+      "households": 743,
+      "percent": 11.22
+    },
+    {
+      "ward_no": 7,
+      "name_np": "सुकाजोर",
+      "chairperson": "समिर कार्की (नगर प्रवक्ता)",
+      "phone": "9854043011",
+      "email": "ramechhapmun07@gmail.com",
+      "total": 3091,
+      "male": 1450,
+      "female": 1641,
+      "households": 820,
+      "percent": 12.38
+    },
+    {
+      "ward_no": 8,
+      "name_np": "रामेछाप बजार",
+      "chairperson": "सन्तोष कुमार तामाङ",
+      "phone": "9841141112",
+      "email": "ramechhapmun08@gmail.com",
+      "total": 3538,
+      "male": 1690,
+      "female": 1848,
+      "households": 939,
+      "percent": 14.17
+    },
+    {
+      "ward_no": 9,
+      "name_np": "ल्याङ्ल्याङ",
+      "chairperson": "चन्द्र बहादुर श्रेष्ठ",
+      "phone": "9844315579",
+      "email": "ramechhapmun09@gmail.com",
+      "total": 1296,
+      "male": 595,
+      "female": 701,
+      "households": 344,
+      "percent": 5.19
+    }
+  ],
+  "religion": [
+    {
+      "name_np": "हिन्दु",
+      "name_en": "Hindu",
+      "percentage": 79.9,
+      "population": 19963,
+      "color": "#ef4444"
+    },
+    {
+      "name_np": "बौद्ध",
+      "name_en": "Bouddha",
+      "percentage": 14.8,
+      "population": 3698,
+      "color": "#f59e0b"
+    },
+    {
+      "name_np": "किरात",
+      "name_en": "Kirat",
+      "percentage": 3.8,
+      "population": 944,
+      "color": "#10b981"
+    },
+    {
+      "name_np": "इसाई",
+      "name_en": "Christian",
+      "percentage": 1.4,
+      "population": 354,
+      "color": "#3b82f6"
+    },
+    {
+      "name_np": "प्रकृति",
+      "name_en": "Prakriti",
+      "percentage": 0.04,
+      "population": 10,
+      "color": "#8b5cf6"
+    },
+    {
+      "name_np": "इस्लाम",
+      "name_en": "Islam",
+      "percentage": 0.01,
+      "population": 2,
+      "color": "#64748b"
+    }
+  ],
+  "caste_ethnicity": [
+    {
+      "name_np": "नेवार",
+      "name_en": "Newa: (Newar)",
+      "percentage": 23.8,
+      "population": 5946
+    },
+    {
+      "name_np": "मगर",
+      "name_en": "Magar",
+      "percentage": 20.7,
+      "population": 5158
+    },
+    {
+      "name_np": "क्षेत्री",
+      "name_en": "Kshetri",
+      "percentage": 19.0,
+      "population": 4750
+    },
+    {
+      "name_np": "तामाङ",
+      "name_en": "Tamang",
+      "percentage": 14.6,
+      "population": 3639
+    },
+    {
+      "name_np": "विश्वकर्मा",
+      "name_en": "Bishwokarma",
+      "percentage": 3.5,
+      "population": 871
+    },
+    {
+      "name_np": "सुनुवार",
+      "name_en": "Sunuwar",
+      "percentage": 3.4,
+      "population": 855
+    },
+    {
+      "name_np": "मिजार",
+      "name_en": "Mijar",
+      "percentage": 3.1,
+      "population": 778
+    },
+    {
+      "name_np": "ब्राह्मण (पहाडी)",
+      "name_en": "Brahman - Hill",
+      "percentage": 2.8,
+      "population": 695
+    },
+    {
+      "name_np": "हायू",
+      "name_en": "Hayu",
+      "percentage": 2.8,
+      "population": 688
+    },
+    {
+      "name_np": "माझी",
+      "name_en": "Majhi",
+      "percentage": 2.1,
+      "population": 513
+    }
+  ],
+  "mother_tongue": [
+    {
+      "name_np": "नेपाली भाषा",
+      "name_en": "Nepali",
+      "percentage": 57.5,
+      "speakers": 14367,
+      "population": 14367
+    },
+    {
+      "name_np": "मगर ढुट भाषा",
+      "name_en": "Magar Dhut",
+      "percentage": 16.8,
+      "speakers": 4206,
+      "population": 4206
+    },
+    {
+      "name_np": "तामाङ भाषा",
+      "name_en": "Tamang",
+      "percentage": 13.6,
+      "speakers": 3408,
+      "population": 3408
+    },
+    {
+      "name_np": "नेपालभाषा (नेवारी)",
+      "name_en": "Nepalbhasha (Newari)",
+      "percentage": 8.1,
+      "speakers": 2015,
+      "population": 2015
+    },
+    {
+      "name_np": "सुनुवार भाषा",
+      "name_en": "Sunuwar",
+      "percentage": 3.0,
+      "speakers": 753,
+      "population": 753
+    },
+    {
+      "name_np": "माझी भाषा",
+      "name_en": "Majhi",
+      "percentage": 0.2,
+      "speakers": 59,
+      "population": 59
+    },
+    {
+      "name_np": "हायू / वायू भाषा",
+      "name_en": "Hayu/Vayu",
+      "percentage": 0.2,
+      "speakers": 54,
+      "population": 54
+    },
+    {
+      "name_np": "मैथिली भाषा",
+      "name_en": "Maithili",
+      "percentage": 0.1,
+      "speakers": 33,
+      "population": 33
+    }
+  ],
+  "housing_and_amenities": {
+    "total_households": 6627,
+    "households_with_toilet_percent": 97.5,
+    "households_without_toilet_percent": 2.5,
+    "owned_house_percent": 96.5,
+    "rented_house_percent": 2.5,
+    "birth_registration_under_5_percent": 88.6,
+    "disability_prevalence_percent": 4.2,
+    "owned_house_pct": 96.5,
+    "rented_house_pct": 2.5,
+    "toilet_facility_pct": 97.5,
+    "no_toilet_pct": 2.5,
+    "disability_population": 1047,
+    "disability_rate": 4.2,
+    "male_disability": 543,
+    "female_disability": 504
+  }
+}

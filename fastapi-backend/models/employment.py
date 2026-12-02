@@ -42,6 +42,7 @@ class EmploymentLabourBank(Base):
 class EmploymentProject(Base):
     __tablename__ = 'employment_projects'
     
+    tenant_id = Column(String, nullable=True, index=True, name='tenant_id')
     id = Column(String, primary_key=True)
     project_code = Column(String, unique=True, name='project_code')
     title = Column(String, name='title')
@@ -64,6 +65,7 @@ class EmploymentProject(Base):
 class EmploymentWorkLog(Base):
     __tablename__ = 'employment_work_logs'
     
+    tenant_id = Column(String, nullable=True, index=True, name='tenant_id')
     id = Column(String, primary_key=True)
     worker_id = Column(String, name='worker_id')
     worker_name = Column(String, name='worker_name')
@@ -82,6 +84,7 @@ class EmploymentWorkLog(Base):
 class EmploymentLabourDemand(Base):
     __tablename__ = 'employment_labour_demands'
     
+    tenant_id = Column(String, nullable=True, index=True, name='tenant_id')
     id = Column(String, primary_key=True)
     employer_name = Column(String, name='employer_name')
     contact_person = Column(String, nullable=True, name='contact_person')

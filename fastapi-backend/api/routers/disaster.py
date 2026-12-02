@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from typing import List, Optional, Any, Dict
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.disaster import (
     DisasterEvent, Shelter, EmergencyContact,
     ReliefInventory, DisasterReliefFund, VulnerableSettlement
@@ -26,27 +27,31 @@ router = APIRouter(
 
 # ── 1. STATS ────────────────────────────────────────────────────────────────
 @router.get("/stats")
-def get_disaster_stats(db: Session = Depends(get_db)):
-    events = db.query(DisasterEvent).all()
+def get_disaster_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    events = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).all()
     total_events = len(events)
     active_events = sum(1 for e in events if e.status == 'active')
 
-    shelters = db.query(Shelter).all()
+    shelters = ctx.filter_query(db.query(Shelter), Shelter).all()
     total_shelters = len(shelters)
     total_capacity = sum(s.capacity or 0 for s in shelters)
 
-    total_contacts = db.query(EmergencyContact).count()
+    total_contacts = ctx.filter_query(db.query(EmergencyContact), EmergencyContact).count()
 
-    total_inv_qty = db.query(func.sum(ReliefInventory.quantity)).scalar() or 0
-    total_relief_disbursed = db.query(func.sum(DisasterReliefFund.amount_npr)).scalar() or 0
-    high_risk_count = db.query(VulnerableSettlement).filter(
+    total_inv_qty = ctx.filter_query(db.query(func.sum(ReliefInventory.quantity)), ReliefInventory).scalar() or 0
+    total_relief_disbursed = ctx.filter_query(db.query(func.sum(DisasterReliefFund.amount_npr)), DisasterReliefFund).scalar() or 0
+    high_risk_count = ctx.filter_query(db.query(VulnerableSettlement), VulnerableSettlement).filter(
         VulnerableSettlement.risk_level.ilike('%उच्च%')
     ).count()
 
-    total_recovery = db.query(RecoveryProject).count()
-    completed_recovery = db.query(RecoveryProject).filter(RecoveryProject.recovery_status == 'Completed').count()
-    in_progress_recovery = db.query(RecoveryProject).filter(RecoveryProject.recovery_status == 'In Progress').count()
-    total_loss_npr = float(db.query(func.sum(IncidentDamageReport.estimated_loss_amount)).scalar() or 0)
+    rec_q = ctx.filter_query(db.query(RecoveryProject), RecoveryProject)
+    total_recovery = rec_q.count()
+    completed_recovery = rec_q.filter(RecoveryProject.recovery_status == 'Completed').count()
+    in_progress_recovery = rec_q.filter(RecoveryProject.recovery_status == 'In Progress').count()
+    total_loss_npr = float(ctx.filter_query(db.query(func.sum(IncidentDamageReport.estimated_loss_amount)), IncidentDamageReport).scalar() or 0)
 
     return {
         "totalEvents": total_events,
@@ -73,9 +78,10 @@ def get_disaster_events(
     severity: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(DisasterEvent)
+    query = ctx.filter_query(db.query(DisasterEvent), DisasterEvent)
 
     if ward and ward > 0:
         query = query.filter(DisasterEvent.ward_number == ward)
@@ -101,16 +107,23 @@ def get_disaster_events(
 
 
 @router.get("/active")
-def get_active_disaster_events(db: Session = Depends(get_db)):
-    events = db.query(DisasterEvent).filter(DisasterEvent.status == 'active').order_by(DisasterEvent.created_at.desc()).all()
+def get_active_disaster_events(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    events = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).filter(DisasterEvent.status == 'active').order_by(DisasterEvent.created_at.desc()).all()
     return [e.to_dict() for e in events]
 
 
 @router.get("/events/{event_id}")
-def get_disaster_event(event_id: str, db: Session = Depends(get_db)):
+def get_disaster_event(
+    event_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(event_id)
-        event = db.query(DisasterEvent).filter(DisasterEvent.id == u_id).first()
+        event = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).filter(DisasterEvent.id == u_id).first()
     except ValueError:
         event = None
 
@@ -122,7 +135,11 @@ def get_disaster_event(event_id: str, db: Session = Depends(get_db)):
 
 @router.post("/events", status_code=status.HTTP_201_CREATED)
 @router.post("/events/", status_code=status.HTTP_201_CREATED)
-def create_disaster_event(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_disaster_event(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     title = data.get("title")
     if not title:
         raise HTTPException(status_code=400, detail="विपद् घटनाको शीर्षक अनिवार्य छ।")
@@ -130,6 +147,7 @@ def create_disaster_event(data: Dict[str, Any], db: Session = Depends(get_db)):
     try:
         event = DisasterEvent(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             title=title,
             type=data.get("type", "other"),
             severity=data.get("severity", "medium"),
@@ -166,10 +184,15 @@ def create_disaster_event(data: Dict[str, Any], db: Session = Depends(get_db)):
 
 
 @router.put("/events/{event_id}")
-def update_disaster_event(event_id: str, data: Dict[str, Any], db: Session = Depends(get_db)):
+def update_disaster_event(
+    event_id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(event_id)
-        event = db.query(DisasterEvent).filter(DisasterEvent.id == u_id).first()
+        event = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).filter(DisasterEvent.id == u_id).first()
     except ValueError:
         event = None
 
@@ -217,10 +240,14 @@ def update_disaster_event(event_id: str, data: Dict[str, Any], db: Session = Dep
 
 
 @router.delete("/events/{event_id}")
-def delete_disaster_event(event_id: str, db: Session = Depends(get_db)):
+def delete_disaster_event(
+    event_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(event_id)
-        event = db.query(DisasterEvent).filter(DisasterEvent.id == u_id).first()
+        event = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).filter(DisasterEvent.id == u_id).first()
     except ValueError:
         event = None
 
@@ -234,8 +261,12 @@ def delete_disaster_event(event_id: str, db: Session = Depends(get_db)):
 
 # ── 3. SHELTERS (सुरक्षित आश्रयस्थल) ──────────────────────────────────────────
 @router.get("/shelters")
-def get_shelters(ward: Optional[int] = Query(None), db: Session = Depends(get_db)):
-    query = db.query(Shelter)
+def get_shelters(
+    ward: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    query = ctx.filter_query(db.query(Shelter), Shelter)
     if ward and ward > 0:
         query = query.filter(Shelter.ward_number == ward)
     shelters = query.order_by(Shelter.ward_number).all()
@@ -243,7 +274,11 @@ def get_shelters(ward: Optional[int] = Query(None), db: Session = Depends(get_db
 
 
 @router.post("/shelters", status_code=status.HTTP_201_CREATED)
-def create_shelter(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_shelter(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     name = data.get("name")
     if not name:
         raise HTTPException(status_code=400, detail="आश्रयस्थलको नाम अनिवार्य छ।")
@@ -251,6 +286,7 @@ def create_shelter(data: Dict[str, Any], db: Session = Depends(get_db)):
     try:
         shelter = Shelter(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             name=name,
             ward_number=int(data.get("wardNumber") or data.get("ward_number") or 1),
             location=data.get("location", ""),
@@ -274,10 +310,15 @@ def create_shelter(data: Dict[str, Any], db: Session = Depends(get_db)):
 
 
 @router.put("/shelters/{shelter_id}")
-def update_shelter(shelter_id: str, data: Dict[str, Any], db: Session = Depends(get_db)):
+def update_shelter(
+    shelter_id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(shelter_id)
-        shelter = db.query(Shelter).filter(Shelter.id == u_id).first()
+        shelter = ctx.filter_query(db.query(Shelter), Shelter).filter(Shelter.id == u_id).first()
     except ValueError:
         shelter = None
 
@@ -308,10 +349,14 @@ def update_shelter(shelter_id: str, data: Dict[str, Any], db: Session = Depends(
 
 
 @router.delete("/shelters/{shelter_id}")
-def delete_shelter(shelter_id: str, db: Session = Depends(get_db)):
+def delete_shelter(
+    shelter_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(shelter_id)
-        shelter = db.query(Shelter).filter(Shelter.id == u_id).first()
+        shelter = ctx.filter_query(db.query(Shelter), Shelter).filter(Shelter.id == u_id).first()
     except ValueError:
         shelter = None
 
@@ -329,9 +374,10 @@ def get_contacts(
     ward: Optional[int] = Query(None),
     category: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(EmergencyContact)
+    query = ctx.filter_query(db.query(EmergencyContact), EmergencyContact)
     if ward and ward > 0:
         query = query.filter(EmergencyContact.ward_number == ward)
     if category and category != 'all':
@@ -352,7 +398,11 @@ def get_contacts(
 
 
 @router.post("/contacts", status_code=status.HTTP_201_CREATED)
-def create_contact(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_contact(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     name = data.get("name")
     phone = data.get("phone")
     if not name or not phone:
@@ -361,6 +411,7 @@ def create_contact(data: Dict[str, Any], db: Session = Depends(get_db)):
     try:
         contact = EmergencyContact(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             name=name,
             role=data.get("role", ""),
             phone=phone,
@@ -379,10 +430,15 @@ def create_contact(data: Dict[str, Any], db: Session = Depends(get_db)):
 
 
 @router.put("/contacts/{contact_id}")
-def update_contact(contact_id: str, data: Dict[str, Any], db: Session = Depends(get_db)):
+def update_contact(
+    contact_id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(contact_id)
-        contact = db.query(EmergencyContact).filter(EmergencyContact.id == u_id).first()
+        contact = ctx.filter_query(db.query(EmergencyContact), EmergencyContact).filter(EmergencyContact.id == u_id).first()
     except ValueError:
         contact = None
 
@@ -408,10 +464,14 @@ def update_contact(contact_id: str, data: Dict[str, Any], db: Session = Depends(
 
 
 @router.delete("/contacts/{contact_id}")
-def delete_contact(contact_id: str, db: Session = Depends(get_db)):
+def delete_contact(
+    contact_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         u_id = uuid.UUID(contact_id)
-        contact = db.query(EmergencyContact).filter(EmergencyContact.id == u_id).first()
+        contact = ctx.filter_query(db.query(EmergencyContact), EmergencyContact).filter(EmergencyContact.id == u_id).first()
     except ValueError:
         contact = None
 
@@ -425,8 +485,12 @@ def delete_contact(contact_id: str, db: Session = Depends(get_db)):
 
 # ── 5. RELIEF INVENTORY (राहत सामग्री भण्डार) ───────────────────────────────
 @router.get("/inventory")
-def get_relief_inventory(category: Optional[str] = Query(None), db: Session = Depends(get_db)):
-    query = db.query(ReliefInventory)
+def get_relief_inventory(
+    category: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    query = ctx.filter_query(db.query(ReliefInventory), ReliefInventory)
     if category and category != 'all':
         query = query.filter(ReliefInventory.category == category)
     items = query.order_by(ReliefInventory.ward_number).all()
@@ -434,10 +498,15 @@ def get_relief_inventory(category: Optional[str] = Query(None), db: Session = De
 
 
 @router.post("/inventory", status_code=status.HTTP_201_CREATED)
-def create_relief_inventory_item(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_relief_inventory_item(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         item = ReliefInventory(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             item_name=data.get("itemName") or data.get("item_name") or "राहत सामग्री",
             category=data.get("category", "shelter"),
             quantity=int(data.get("quantity") or 0),
@@ -459,16 +528,24 @@ def create_relief_inventory_item(data: Dict[str, Any], db: Session = Depends(get
 
 # ── 6. DISASTER RELIEF FUNDS (विपद् कोष राहत वितरण) ─────────────────────────
 @router.get("/funds")
-def get_relief_funds(db: Session = Depends(get_db)):
-    funds = db.query(DisasterReliefFund).order_by(DisasterReliefFund.created_at.desc()).all()
+def get_relief_funds(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    funds = ctx.filter_query(db.query(DisasterReliefFund), DisasterReliefFund).order_by(DisasterReliefFund.created_at.desc()).all()
     return [f.to_dict() for f in funds]
 
 
 @router.post("/funds", status_code=status.HTTP_201_CREATED)
-def create_relief_fund(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_relief_fund(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         fund = DisasterReliefFund(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             disaster_title=data.get("disasterTitle") or data.get("disaster_title") or "विपद् राहत",
             ward_number=int(data.get("wardNumber") or data.get("ward_number") or 1),
             beneficiary_name=data.get("beneficiaryName") or data.get("beneficiary_name") or "",
@@ -492,16 +569,24 @@ def create_relief_fund(data: Dict[str, Any], db: Session = Depends(get_db)):
 
 # ── 7. VULNERABLE SETTLEMENTS (जोखिमयुक्त बस्ती) ─────────────────────────────
 @router.get("/settlements")
-def get_vulnerable_settlements(db: Session = Depends(get_db)):
-    settlements = db.query(VulnerableSettlement).order_by(VulnerableSettlement.ward_number).all()
+def get_vulnerable_settlements(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    settlements = ctx.filter_query(db.query(VulnerableSettlement), VulnerableSettlement).order_by(VulnerableSettlement.ward_number).all()
     return [s.to_dict() for s in settlements]
 
 
 @router.post("/settlements", status_code=status.HTTP_201_CREATED)
-def create_vulnerable_settlement(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_vulnerable_settlement(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     try:
         settlement = VulnerableSettlement(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             settlement_name=data.get("settlementName") or data.get("settlement_name") or "",
             ward_number=int(data.get("wardNumber") or data.get("ward_number") or 1),
             hazard_type=data.get("hazardType") or data.get("hazard_type") or "पहिरो (Landslide)",
@@ -524,12 +609,15 @@ def create_vulnerable_settlement(data: Dict[str, Any], db: Session = Depends(get
 
 # ── 8. GIS FEATURECOLLECTION ────────────────────────────────────────────────
 @router.get("/gis")
-def get_disaster_gis_layers(db: Session = Depends(get_db)):
+def get_disaster_gis_layers(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """GeoJSON FeatureCollection combining active disaster events and emergency shelters"""
     features = []
 
     # Disaster Events
-    events = db.query(DisasterEvent).filter(DisasterEvent.lat.isnot(None), DisasterEvent.lng.isnot(None)).all()
+    events = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).filter(DisasterEvent.lat.isnot(None), DisasterEvent.lng.isnot(None)).all()
     for e in events:
         features.append({
             "type": "Feature",
@@ -552,7 +640,7 @@ def get_disaster_gis_layers(db: Session = Depends(get_db)):
         })
 
     # Emergency Shelters
-    shelters = db.query(Shelter).filter(Shelter.lat.isnot(None), Shelter.lng.isnot(None)).all()
+    shelters = ctx.filter_query(db.query(Shelter), Shelter).filter(Shelter.lat.isnot(None), Shelter.lng.isnot(None)).all()
     for s in shelters:
         features.append({
             "type": "Feature",
@@ -582,8 +670,11 @@ def get_disaster_gis_layers(db: Session = Depends(get_db)):
 
 # ── 9. RECOVERY & RECONSTRUCTION PROJECTS (पुनर्निर्माण तथा पुनःलाभ आयोजना) ──
 @router.get("/recovery-projects/stats")
-def get_recovery_projects_stats(db: Session = Depends(get_db)):
-    projects = db.query(RecoveryProject).all()
+def get_recovery_projects_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    projects = ctx.filter_query(db.query(RecoveryProject), RecoveryProject).all()
     total = len(projects)
     completed = sum(1 for p in projects if p.recovery_status == 'Completed')
     in_progress = sum(1 for p in projects if p.recovery_status == 'In Progress')
@@ -618,9 +709,10 @@ def get_recovery_projects(
     reconstruction_type: Optional[str] = Query(None),
     incident_id: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(RecoveryProject)
+    query = ctx.filter_query(db.query(RecoveryProject), RecoveryProject)
 
     if status and status != 'all':
         query = query.filter(RecoveryProject.recovery_status == status)
@@ -643,7 +735,11 @@ def get_recovery_projects(
 
 
 @router.post("/recovery-projects", status_code=status.HTTP_201_CREATED)
-def create_recovery_project(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_recovery_project(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     incident_id = data.get("incidentId") or data.get("incident_id")
     reconstruction_type = data.get("reconstructionType") or data.get("reconstruction_type")
 
@@ -653,7 +749,7 @@ def create_recovery_project(data: Dict[str, Any], db: Session = Depends(get_db))
             detail="विपद् घटना (Incident ID) र पुनर्निर्माण प्रकार (Reconstruction Type) अनिवार्य छ।"
         )
 
-    incident = db.query(DisasterIncident).filter(DisasterIncident.id == incident_id).first()
+    incident = ctx.filter_query(db.query(DisasterIncident), DisasterIncident).filter(DisasterIncident.id == incident_id).first()
     if not incident:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -662,7 +758,7 @@ def create_recovery_project(data: Dict[str, Any], db: Session = Depends(get_db))
 
     proj_id = str(uuid.uuid4())
     project = RecoveryProject(
-        tenant_id=data.get("tenant_id", "panchpokhari"),
+        tenant_id=ctx.effective_tenant_id,
         id=proj_id,
         incident_id=incident_id,
         project_id=data.get("projectId") or data.get("project_id"),
@@ -687,9 +783,10 @@ def create_recovery_project(data: Dict[str, Any], db: Session = Depends(get_db))
 def update_recovery_project_status(
     project_id: str,
     data: Dict[str, Any],
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    project = db.query(RecoveryProject).filter(RecoveryProject.id == project_id).first()
+    project = ctx.filter_query(db.query(RecoveryProject), RecoveryProject).filter(RecoveryProject.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="पुनर्निर्माण आयोजना फेला परेन।")
 
@@ -710,8 +807,12 @@ def update_recovery_project_status(
 
 
 @router.delete("/recovery-projects/{project_id}")
-def delete_recovery_project(project_id: str, db: Session = Depends(get_db)):
-    project = db.query(RecoveryProject).filter(RecoveryProject.id == project_id).first()
+def delete_recovery_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    project = ctx.filter_query(db.query(RecoveryProject), RecoveryProject).filter(RecoveryProject.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="पुनर्निर्माण आयोजना फेला परेन।")
 
@@ -729,9 +830,10 @@ def delete_recovery_project(project_id: str, db: Session = Depends(get_db)):
 @router.get("/damage-reports/")
 def get_damage_reports(
     incident_id: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(IncidentDamageReport)
+    query = ctx.filter_query(db.query(IncidentDamageReport), IncidentDamageReport)
     if incident_id and incident_id != 'all':
         query = query.filter(IncidentDamageReport.incident_id == incident_id)
 
@@ -740,18 +842,22 @@ def get_damage_reports(
 
 
 @router.post("/damage-reports", status_code=status.HTTP_201_CREATED)
-def create_damage_report(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_damage_report(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     incident_id = data.get("incidentId") or data.get("incident_id")
     if not incident_id:
         raise HTTPException(status_code=400, detail="विपद् घटना (Incident ID) अनिवार्य छ।")
 
-    incident = db.query(DisasterIncident).filter(DisasterIncident.id == incident_id).first()
+    incident = ctx.filter_query(db.query(DisasterIncident), DisasterIncident).filter(DisasterIncident.id == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail=f"विपद् घटना ID '{incident_id}' फेला परेन।")
 
     report_id = data.get("id") or f"dmg-{str(uuid.uuid4())[:8]}"
     report = IncidentDamageReport(
-        tenant_id=data.get("tenant_id", "panchpokhari"),
+        tenant_id=ctx.effective_tenant_id,
         id=report_id,
         incident_id=incident_id,
         affected_household_id=data.get("affectedHouseholdId") or data.get("affected_household_id"),
@@ -775,5 +881,9 @@ def create_damage_report(data: Dict[str, Any], db: Session = Depends(get_db)):
 
 
 @router.get('')
-def get_disasters_list():
-    return []
+def get_disasters_list(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    events = ctx.filter_query(db.query(DisasterEvent), DisasterEvent).order_by(DisasterEvent.created_at.desc()).all()
+    return [e.to_dict() for e in events]

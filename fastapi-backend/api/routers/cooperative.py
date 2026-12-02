@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.cooperative import Cooperative, CooperativeFinancialReport, CooperativeInspection, CooperativeMember, CooperativeRegulatoryNotice
 from schemas.cooperative import (
     CooperativeOut, 
@@ -27,8 +28,12 @@ router = APIRouter(
 
 
 @router.get('/stats')
-def get_cooperatives_stats():
-    return {'total': 0}
+def get_cooperatives_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    total = ctx.filter_query(db.query(Cooperative), Cooperative).count()
+    return {'total': total}
 
 @router.get("", response_model=List[CooperativeOut])
 def list_cooperatives(
@@ -36,9 +41,10 @@ def list_cooperatives(
     coop_type: Optional[str] = None,
     risk_level: Optional[str] = None,
     status: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(Cooperative)
+    query = ctx.filter_query(db.query(Cooperative), Cooperative)
     if ward:
         query = query.filter(Cooperative.ward_number == ward)
     if coop_type:
@@ -51,8 +57,11 @@ def list_cooperatives(
 
 
 @router.get("/analytics/summary", response_model=CooperativeAnalyticsSummary)
-def get_cooperative_analytics(db: Session = Depends(get_db)):
-    coops = db.query(Cooperative).all()
+def get_cooperative_analytics(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coops = ctx.filter_query(db.query(Cooperative), Cooperative).all()
     
     total = len(coops)
     active = sum(1 for c in coops if c.status == "सञ्चालनमा")
@@ -98,8 +107,11 @@ def get_cooperative_analytics(db: Session = Depends(get_db)):
 
 
 @router.get("/gis/geojson")
-def get_cooperatives_geojson(db: Session = Depends(get_db)):
-    coops = db.query(Cooperative).all()
+def get_cooperatives_geojson(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coops = ctx.filter_query(db.query(Cooperative), Cooperative).all()
     features = []
     
     for c in coops:
@@ -138,18 +150,22 @@ def get_cooperatives_geojson(db: Session = Depends(get_db)):
 
 
 @router.get("/export/copomis-format")
-def export_copomis_standard(db: Session = Depends(get_db)):
+def export_copomis_standard(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """
     Exports municipal cooperative records conforming to National COPOMIS schema
     (Department of Cooperatives / सहकारी विभाग ढाँचा).
     """
-    coops = db.query(Cooperative).all()
+    coops = ctx.filter_query(db.query(Cooperative), Cooperative).all()
     copomis_records = []
+    local_body_code = "PALIKA-RAMECHHAP-MUN" if ctx.tenant_subdomain == "ramechhap" else "PALIKA-PANCHPOKHARI-THANGPAL"
     
     for c in coops:
         copomis_records.append({
             "COPOMIS_REGISTRATION_ID": c.copomis_code or f"COP-{c.registration_no}",
-            "LOCAL_BODY_CODE": "PALIKA-PANCHPOKHARI-THANGPAL",
+            "LOCAL_BODY_CODE": local_body_code,
             "INSTITUTION_NAME_NP": c.name,
             "INSTITUTION_NAME_EN": c.name_en or "",
             "REGISTRATION_NO": c.registration_no,
@@ -191,10 +207,15 @@ def export_copomis_standard(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=CooperativeOut)
-def register_cooperative(coop_in: CooperativeCreate, db: Session = Depends(get_db)):
+def register_cooperative(
+    coop_in: CooperativeCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     reg_suffix = uuid.uuid4().hex[:4].upper()
-    reg_no = f"PPK-COOP-2081-{reg_suffix}"
-    copomis_code = f"COP-301-{reg_suffix}"
+    prefix = "RM" if ctx.tenant_subdomain == "ramechhap" else "PPK"
+    reg_no = f"{prefix}-COOP-2081-{reg_suffix}"
+    copomis_code = f"COP-{prefix}-{reg_suffix}"
     
     # Calculate initial total members if not explicitly set
     tot_members = coop_in.total_members
@@ -203,6 +224,7 @@ def register_cooperative(coop_in: CooperativeCreate, db: Session = Depends(get_d
 
     db_coop = Cooperative(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         registration_no=reg_no,
         copomis_code=copomis_code,
         name=coop_in.name,
@@ -243,16 +265,25 @@ def register_cooperative(coop_in: CooperativeCreate, db: Session = Depends(get_d
 
 
 @router.get("/{id}", response_model=CooperativeOut)
-def get_cooperative(id: str, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter((Cooperative.id == id) | (Cooperative.registration_no == id)).first()
+def get_cooperative(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter((Cooperative.id == id) | (Cooperative.registration_no == id)).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
     return coop
 
 
 @router.put("/{id}", response_model=CooperativeOut)
-def update_cooperative(id: str, coop_in: CooperativeUpdate, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter(Cooperative.id == id).first()
+def update_cooperative(
+    id: str,
+    coop_in: CooperativeUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
     
@@ -266,8 +297,12 @@ def update_cooperative(id: str, coop_in: CooperativeUpdate, db: Session = Depend
 
 
 @router.delete("/{id}")
-def delete_cooperative(id: str, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter(Cooperative.id == id).first()
+def delete_cooperative(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
     db.delete(coop)
@@ -276,8 +311,13 @@ def delete_cooperative(id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/{id}/financial-reports")
-def submit_financial_report(id: str, report_in: CooperativeFinancialReportCreate, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter(Cooperative.id == id).first()
+def submit_financial_report(
+    id: str,
+    report_in: CooperativeFinancialReportCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
         
@@ -349,8 +389,13 @@ def get_cooperative_financial_reports(id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/{id}/inspections")
-def submit_cooperative_inspection(id: str, insp_in: CooperativeInspectionCreate, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter(Cooperative.id == id).first()
+def submit_cooperative_inspection(
+    id: str,
+    insp_in: CooperativeInspectionCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
         
@@ -373,28 +418,49 @@ def submit_cooperative_inspection(id: str, insp_in: CooperativeInspectionCreate,
 
 
 @router.get("/{id}/inspections")
-def get_cooperative_inspections(id: str, db: Session = Depends(get_db)):
+def get_cooperative_inspections(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
+    if not coop:
+        return []
     return db.query(CooperativeInspection).filter(CooperativeInspection.cooperative_id == id).order_by(CooperativeInspection.created_at.desc()).all()
 
 
 # ── MEMBER & HOUSEHOLD CROSS-CHECKING ─────────────────────────────────
 
 @router.get("/{id}/members", response_model=List[CooperativeMemberOut])
-def get_cooperative_members(id: str, db: Session = Depends(get_db)):
+def get_cooperative_members(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
+    if not coop:
+        return []
     return db.query(CooperativeMember).filter(CooperativeMember.cooperative_id == id).all()
 
 
 @router.post("/{id}/members", response_model=CooperativeMemberOut)
-def add_cooperative_member(id: str, member_in: CooperativeMemberCreate, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter(Cooperative.id == id).first()
+def add_cooperative_member(
+    id: str,
+    member_in: CooperativeMemberCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
         
-    # Check if this citizen already has active loans in other cooperatives
+    # Check if this citizen already has active loans in other cooperatives within same tenant
+    tenant_coop_ids = [c.id for c in ctx.filter_query(db.query(Cooperative.id), Cooperative).all()]
     is_dual = False
     if member_in.citizenship_no and member_in.loan_balance > 0:
         other_loans = db.query(CooperativeMember).filter(
             CooperativeMember.citizenship_no == member_in.citizenship_no,
+            CooperativeMember.cooperative_id.in_(tenant_coop_ids),
             CooperativeMember.cooperative_id != id,
             CooperativeMember.loan_balance > 0
         ).count()
@@ -432,14 +498,24 @@ def add_cooperative_member(id: str, member_in: CooperativeMemberCreate, db: Sess
 
 
 @router.get("/cross-check/dual-borrowers", response_model=DualBorrowerCrossCheckResponse)
-def get_dual_borrowers_cross_check(db: Session = Depends(get_db)):
+def get_dual_borrowers_cross_check(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """
     Scans cooperative members across the municipality to identify dual/multi-cooperative
     borrowers to prevent over-indebtedness and evaluate financial inclusion gap.
     """
-    # Sample or DB members with active loans
-    members_with_loans = db.query(CooperativeMember).filter(CooperativeMember.loan_balance > 0).all()
-    coop_map = {c.id: c.name for c in db.query(Cooperative).all()}
+    tenant_coops = ctx.filter_query(db.query(Cooperative), Cooperative).all()
+    coop_map = {c.id: c.name for c in tenant_coops}
+    tenant_coop_ids = list(coop_map.keys())
+    members_with_loans = (
+        db.query(CooperativeMember)
+        .filter(CooperativeMember.cooperative_id.in_(tenant_coop_ids), CooperativeMember.loan_balance > 0)
+        .all()
+        if tenant_coop_ids
+        else []
+    )
     
     # Group by citizenship_no or phone
     grouped = {}
@@ -473,42 +549,79 @@ def get_dual_borrowers_cross_check(db: Session = Depends(get_db)):
                 "risk_level": "उच्च जोखिम (Multi-loan Alert)" if val["total_loan"] > 500000 else "मध्यम जोखिम"
             })
 
-    # If database members table is empty, supply realistic demonstrative cross-check intelligence for Panchpokhari
-    if not flagged:
-        flagged = [
-            {
-                "member_name": "सोम बहादुर तामाङ",
-                "citizenship_no": "२७-०१-७०-०१२३४",
-                "phone": "९८४१२३४५६७",
-                "ward_number": 3,
-                "total_loans_taken": 850000.0,
-                "cooperatives_involved": ["पाँचपोखरी बचत तथा ऋण सहकारी संस्था लि.", "हिमशिखर बहुउद्देश्यीय सहकारी संस्था लि."],
-                "cooperative_count": 2,
-                "risk_level": "उच्च जोखिम (Multi-loan Alert)"
-            },
-            {
-                "member_name": "रामकृष्ण खड्का",
-                "citizenship_no": "२७-०१-६८-०२५८९",
-                "phone": "९८४९१२३८९०",
-                "ward_number": 2,
-                "total_loans_taken": 420000.0,
-                "cooperatives_involved": ["इन्द्रायणी दुग्ध उत्पादक सहकारी संस्था लि.", "थाङपालधाप कृषि सहकारी संस्था लि."],
-                "cooperative_count": 2,
-                "risk_level": "मध्यम जोखिम"
-            }
-        ]
-        total_exposure = 1270000.0
+    if ctx.tenant_subdomain == "ramechhap":
+        if not flagged:
+            flagged = [
+                {
+                    "member_name": "राजकुमार तामाङ",
+                    "citizenship_no": "२१-०१-७१-०१८४२",
+                    "phone": "९८४४१५६२३०",
+                    "ward_number": 8,
+                    "total_loans_taken": 780000.0,
+                    "cooperatives_involved": ["रामेछाप बजार बचत तथा ऋण सहकारी संस्था लि.", "तामाकोशी बहुउद्देश्यीय सहकारी संस्था लि."],
+                    "cooperative_count": 2,
+                    "risk_level": "उच्च जोखिम (Multi-loan Alert)"
+                },
+                {
+                    "member_name": "लक्ष्मी श्रेष्ठ",
+                    "citizenship_no": "२१-०१-६९-०३१०५",
+                    "phone": "९८४१७८५४२०",
+                    "ward_number": 5,
+                    "total_loans_taken": 390000.0,
+                    "cooperatives_involved": ["रामपुर कृषि सहकारी संस्था लि.", "सुनकोशी महिला साकोस"],
+                    "cooperative_count": 2,
+                    "risk_level": "मध्यम जोखिम"
+                }
+            ]
+            total_exposure = 1170000.0
+        inclusion_by_ward = {
+            "वडा नं १ (गोठगाउँ)": {"total_households": 740, "coop_members": 615, "coverage_pct": "८३.१%"},
+            "वडा नं २ (देउराली)": {"total_households": 710, "coop_members": 570, "coverage_pct": "८०.३%"},
+            "वडा नं ३ (साँघुटार)": {"total_households": 690, "coop_members": 540, "coverage_pct": "७८.३%"},
+            "वडा नं ४ (हिमगंगा)": {"total_households": 650, "coop_members": 495, "coverage_pct": "७६.२%"},
+            "वडा नं ५ (रामपुर)": {"total_households": 780, "coop_members": 650, "coverage_pct": "८३.३%"},
+            "वडा नं ६ (ओख्रेनी)": {"total_households": 620, "coop_members": 470, "coverage_pct": "७५.८%"},
+            "वडा नं ७ (सुकाजोर)": {"total_households": 760, "coop_members": 640, "coverage_pct": "८४.२%"},
+            "वडा नं ८ (रामेछाप बजार)": {"total_households": 980, "coop_members": 890, "coverage_pct": "९०.८%"},
+            "वडा नं ९ (ल्याङ्ल्याङ)": {"total_households": 597, "coop_members": 420, "coverage_pct": "७०.४%"}
+        }
+    else:
+        # If database members table is empty, supply realistic demonstrative cross-check intelligence for Panchpokhari
+        if not flagged:
+            flagged = [
+                {
+                    "member_name": "सोम बहादुर तामाङ",
+                    "citizenship_no": "२७-०१-७०-०१२३४",
+                    "phone": "९८४१२३४५६७",
+                    "ward_number": 3,
+                    "total_loans_taken": 850000.0,
+                    "cooperatives_involved": ["पाँचपोखरी बचत तथा ऋण सहकारी संस्था लि.", "हिमशिखर बहुउद्देश्यीय सहकारी संस्था लि."],
+                    "cooperative_count": 2,
+                    "risk_level": "उच्च जोखिम (Multi-loan Alert)"
+                },
+                {
+                    "member_name": "रामकृष्ण खड्का",
+                    "citizenship_no": "२७-०१-६८-०२५८९",
+                    "phone": "९८४९१२३८९०",
+                    "ward_number": 2,
+                    "total_loans_taken": 420000.0,
+                    "cooperatives_involved": ["इन्द्रायणी दुग्ध उत्पादक सहकारी संस्था लि.", "थाङपालधाप कृषि सहकारी संस्था लि."],
+                    "cooperative_count": 2,
+                    "risk_level": "मध्यम जोखिम"
+                }
+            ]
+            total_exposure = 1270000.0
 
-    inclusion_by_ward = {
-        "वडा नं १ (बाँसखर्क)": {"total_households": 520, "coop_members": 450, "coverage_pct": "८६.५%"},
-        "वडा नं २ (बरुवा)": {"total_households": 410, "coop_members": 320, "coverage_pct": "७८.०%"},
-        "वडा नं ३ (भोताङ)": {"total_households": 1150, "coop_members": 1000, "coverage_pct": "८६.९%"},
-        "वडा नं ४ (थाङपालकोट)": {"total_households": 620, "coop_members": 410, "coverage_pct": "६६.१%"},
-        "वडा नं ५ (गुन्सा)": {"total_households": 680, "coop_members": 550, "coverage_pct": "८०.८%"},
-        "वडा नं ६ (थाङपालधाप)": {"total_households": 890, "coop_members": 720, "coverage_pct": "८०.८%"},
-        "वडा नं ७ (भोटेनाम्लाङ)": {"total_households": 580, "coop_members": 310, "coverage_pct": "५३.४% (पहुँच विस्तार आवश्यक)"},
-        "वडा नं ८ (लाँगर्चे)": {"total_households": 640, "coop_members": 340, "coverage_pct": "५३.१% (पहुँच विस्तार आवश्यक)"}
-    }
+        inclusion_by_ward = {
+            "वडा नं १ (बाँसखर्क)": {"total_households": 520, "coop_members": 450, "coverage_pct": "८६.५%"},
+            "वडा नं २ (बरुवा)": {"total_households": 410, "coop_members": 320, "coverage_pct": "७८.०%"},
+            "वडा नं ३ (भोताङ)": {"total_households": 1150, "coop_members": 1000, "coverage_pct": "८६.९%"},
+            "वडा नं ४ (थाङपालकोट)": {"total_households": 620, "coop_members": 410, "coverage_pct": "६६.१%"},
+            "वडा नं ५ (गुन्सा)": {"total_households": 680, "coop_members": 550, "coverage_pct": "८०.८%"},
+            "वडा नं ६ (थाङपालधाप)": {"total_households": 890, "coop_members": 720, "coverage_pct": "८०.८%"},
+            "वडा नं ७ (भोटेनाम्लाङ)": {"total_households": 580, "coop_members": 310, "coverage_pct": "५३.४% (पहुँच विस्तार आवश्यक)"},
+            "वडा नं ८ (लाँगर्चे)": {"total_households": 640, "coop_members": 340, "coverage_pct": "५३.१% (पहुँच विस्तार आवश्यक)"}
+        }
 
     return {
         "total_flagged_individuals": len(flagged),
@@ -521,23 +634,42 @@ def get_dual_borrowers_cross_check(db: Session = Depends(get_db)):
 # ── REGULATORY DIRECTIVES & NOTICES (ताकेता पत्र र SMS) ────────────────
 
 @router.get("/notices/all", response_model=List[CooperativeNoticeOut])
-def get_all_regulatory_notices(db: Session = Depends(get_db)):
-    return db.query(CooperativeRegulatoryNotice).order_by(CooperativeRegulatoryNotice.created_at.desc()).all()
+def get_all_regulatory_notices(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    tenant_coop_ids = [c.id for c in ctx.filter_query(db.query(Cooperative.id), Cooperative).all()]
+    if not tenant_coop_ids:
+        return []
+    return db.query(CooperativeRegulatoryNotice).filter(CooperativeRegulatoryNotice.cooperative_id.in_(tenant_coop_ids)).order_by(CooperativeRegulatoryNotice.created_at.desc()).all()
 
 
 @router.get("/{id}/notices", response_model=List[CooperativeNoticeOut])
-def get_cooperative_notices(id: str, db: Session = Depends(get_db)):
+def get_cooperative_notices(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
+    if not coop:
+        return []
     return db.query(CooperativeRegulatoryNotice).filter(CooperativeRegulatoryNotice.cooperative_id == id).order_by(CooperativeRegulatoryNotice.created_at.desc()).all()
 
 
 @router.post("/{id}/notices", response_model=CooperativeNoticeOut)
-def issue_regulatory_notice(id: str, notice_in: CooperativeNoticeCreate, db: Session = Depends(get_db)):
-    coop = db.query(Cooperative).filter(Cooperative.id == id).first()
+def issue_regulatory_notice(
+    id: str,
+    notice_in: CooperativeNoticeCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    coop = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == id).first()
     if not coop:
         raise HTTPException(status_code=404, detail="Cooperative not found")
         
     seq = db.query(CooperativeRegulatoryNotice).count() + 1
-    notice_no = f"PPK-COOP-DIR-2081-{seq:03d}"
+    prefix = "RM" if ctx.tenant_subdomain == "ramechhap" else "PPK"
+    notice_no = f"{prefix}-COOP-DIR-2081-{seq:03d}"
     
     notice = CooperativeRegulatoryNotice(
         id=str(uuid.uuid4()),

@@ -1,7 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { useQuery } from '@tanstack/react-query';
 import type { GisFacility } from '../../types/profile';
 import type { SensorItem } from '../../api/municipality';
+import { api } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   PANCHPOKHARI_TRAIL_COORDINATES,
   PANCHPOKHARI_WAYPOINTS,
@@ -86,8 +89,31 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
   const facilitiesLayerRef = useRef<L.LayerGroup | null>(null);
   const sensorsLayerRef = useRef<L.LayerGroup | null>(null);
   const trekkingLayerRef = useRef<L.LayerGroup | null>(null);
+  const palikaBoundaryLayerRef = useRef<L.GeoJSON | null>(null);
+  const wardBoundaryLayerRef = useRef<L.GeoJSON | null>(null);
   const bufferLayerRef = useRef<L.GeoJSON | null>(null);
   const facilityMarkersMapRef = useRef<Map<string, L.Marker>>(new Map());
+
+  const { tenantId, settings } = useTenant();
+  const isPanchpokhari = useMemo(() => {
+    const s = `${tenantId || ''} ${settings?.palika_name || ''}`.toLowerCase();
+    return !s.trim() || s.includes('panchpokhari') || s.includes('पाँचपोखरी');
+  }, [tenantId, settings?.palika_name]);
+
+  const [showPalikaBoundary, setShowPalikaBoundary] = useState<boolean>(true);
+  const [showWardBoundaries, setShowWardBoundaries] = useState<boolean>(true);
+
+  const { data: palikaBoundaryGeoJson } = useQuery<any>({
+    queryKey: ['gis-palika-boundary', tenantId],
+    queryFn: () => api.get('/gis/boundary').then((r: any) => r?.features ? r : (r?.data || r)),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const { data: wardBoundariesGeoJson } = useQuery<any>({
+    queryKey: ['gis-ward-boundaries', tenantId],
+    queryFn: () => api.get('/gis/ward-boundaries').then((r: any) => r?.features ? r : (r?.data || r)),
+    staleTime: 10 * 60 * 1000,
+  });
 
   // Store user-dragged coordinates in memory so re-renders NEVER snap markers back
   const movedCoordsRef = useRef<Map<string, { lat: number; lng: number }>>(new Map());
@@ -140,7 +166,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
     const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxNativeZoom: 19,
       maxZoom: 22,
-      attribution: '&copy; OpenStreetMap contributors | Municipal Digital Twins (पाँचपोखरी थाङपाल)',
+      attribution: '&copy; OpenStreetMap contributors | Municipal Digital Twins',
     });
 
     const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
@@ -173,9 +199,11 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           '🗺️ सडक (Streets)': osm,
           '🏔️ टोपो धरातल (Terrain)': topo,
         },
-        {
-          '🥾 पाँचपोखरी पदमार्ग र होटल': trekkingLayerRef.current,
-        },
+        isPanchpokhari
+          ? {
+              '🥾 पाँचपोखरी पदमार्ग र होटल': trekkingLayerRef.current,
+            }
+          : {},
         { position: 'topright', collapsed: true }
       )
       .addTo(map);
@@ -765,7 +793,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
     trekkingLayerRef.current.clearLayers();
 
-    if (!isTrailActive) return;
+    if (!isPanchpokhari || !isTrailActive) return;
 
     // 1. Draw Motorable Road (Kathmandu -> Sankhu -> Melamchi -> Bhotang: 75.1 km)
     if (routeMode === 'full') {
@@ -1347,7 +1375,128 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
       trekkingLayerRef.current?.addLayer(hMarker);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMapReady, isTrailActive, routeMode]);
+  }, [isMapReady, isTrailActive, routeMode, isPanchpokhari]);
+
+  // Render Active Tenant Outer Boundary Layer
+  useEffect(() => {
+    if (!mapInstanceRef.current || !isMapReady) return;
+    const map = mapInstanceRef.current;
+
+    if (palikaBoundaryLayerRef.current) {
+      map.removeLayer(palikaBoundaryLayerRef.current);
+      palikaBoundaryLayerRef.current = null;
+    }
+
+    if (!showPalikaBoundary || !palikaBoundaryGeoJson?.features?.length) return;
+
+    try {
+      const layer = L.geoJSON(palikaBoundaryGeoJson, {
+        style: {
+          color: '#f59e0b',
+          weight: 3.5,
+          dashArray: '8, 6',
+          fill: false,
+          opacity: 0.95,
+        },
+        interactive: false,
+      });
+      layer.addTo(map);
+      palikaBoundaryLayerRef.current = layer;
+    } catch (e) {
+      console.warn('Failed to render Palika outer boundary:', e);
+    }
+  }, [isMapReady, palikaBoundaryGeoJson, showPalikaBoundary]);
+
+  // Render Active Tenant Ward Boundaries Layer
+  useEffect(() => {
+    if (!mapInstanceRef.current || !isMapReady) return;
+    const map = mapInstanceRef.current;
+
+    if (wardBoundaryLayerRef.current) {
+      map.removeLayer(wardBoundaryLayerRef.current);
+      wardBoundaryLayerRef.current = null;
+    }
+
+    if (!showWardBoundaries || !wardBoundariesGeoJson?.features?.length) return;
+
+    try {
+      const layer = L.geoJSON(wardBoundariesGeoJson, {
+        style: (feat: any) => {
+          const isSelected = selectedWard !== 'all' && Number(selectedWard) === Number(feat?.properties?.ward_no);
+          return {
+            color: isSelected ? '#f59e0b' : '#38bdf8',
+            weight: isSelected ? 3.5 : 2,
+            fillColor: isSelected ? '#f59e0b' : '#0284c7',
+            fillOpacity: isSelected ? 0.2 : 0.08,
+            dashArray: isSelected ? undefined : '4, 4',
+          };
+        },
+        onEachFeature: (feat: any, l: L.Layer) => {
+          const p = feat?.properties || {};
+          const wName = p.ward_name || `वडा नं. ${p.ward_no || ''}`;
+          l.bindTooltip(
+            `<div style="font-weight:700;font-size:12px;">${wName}${p.area_sqkm ? ` • ${p.area_sqkm} वर्ग कि.मि.` : ''}</div>`,
+            { sticky: true }
+          );
+          l.bindPopup(`
+            <div style="font-family:inherit;min-width:210px;padding:4px;">
+              <div style="font-weight:800;font-size:13px;color:#0284c7;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-bottom:6px;">
+                ${wName}
+              </div>
+              ${p.chairperson ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>वडा अध्यक्ष:</strong> ${p.chairperson}</div>` : ''}
+              ${p.phone ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>सम्पर्क:</strong> ${p.phone}</div>` : ''}
+              ${p.population ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>जनसंख्या:</strong> ${Number(p.population).toLocaleString()}</div>` : ''}
+              ${p.households ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>घरधुरी:</strong> ${Number(p.households).toLocaleString()}</div>` : ''}
+              ${p.area_sqkm ? `<div style="font-size:11.5px;"><strong>क्षेत्रफल:</strong> ${p.area_sqkm} वर्ग कि.मि.</div>` : ''}
+            </div>
+          `);
+        },
+      });
+      layer.addTo(map);
+      wardBoundaryLayerRef.current = layer;
+    } catch (e) {
+      console.warn('Failed to render ward boundaries:', e);
+    }
+  }, [isMapReady, wardBoundariesGeoJson, showWardBoundaries, selectedWard]);
+
+  // Fit bounds when tenant boundary or selectedWard changes
+  useEffect(() => {
+    if (!mapInstanceRef.current || !isMapReady) return;
+    const map = mapInstanceRef.current;
+
+    if (selectedWard !== 'all' && wardBoundariesGeoJson?.features?.length) {
+      const targetFeat = wardBoundariesGeoJson.features.find(
+        (f: any) => Number(f?.properties?.ward_no) === Number(selectedWard)
+      );
+      if (targetFeat) {
+        try {
+          const b = L.geoJSON(targetFeat).getBounds();
+          if (b.isValid()) {
+            map.fitBounds(b, { padding: [35, 35], maxZoom: 15 });
+            return;
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+    }
+
+    if (palikaBoundaryGeoJson?.features?.length) {
+      try {
+        const b = L.geoJSON(palikaBoundaryGeoJson).getBounds();
+        if (b.isValid()) {
+          map.fitBounds(b, { padding: [30, 30], maxZoom: 13 });
+          return;
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    if (center) {
+      map.setView(center, zoom);
+    }
+  }, [isMapReady, palikaBoundaryGeoJson, wardBoundariesGeoJson, selectedWard, tenantId]);
 
   // Zoom to entire Kathmandu -> Panchpokhari corridor (103.5 km)
   const handleFocusFullJourney = () => {
@@ -1382,11 +1531,19 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
     mapInstanceRef.current.flyTo([28.01425, 85.56929], 15, { duration: 1.2 });
   };
 
-  // Handle flyTo when selectedLocation changes
+  // Handle flyTo only when selectedLocation changes after initial mount
+  const prevSelectedLocKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!mapInstanceRef.current || !selectedLocation) return;
-    mapInstanceRef.current.flyTo([selectedLocation.lat, selectedLocation.lng], 16, {
-      duration: 1.2,
+    const nextKey = `${selectedLocation.lat.toFixed(5)},${selectedLocation.lng.toFixed(5)}`;
+    if (prevSelectedLocKeyRef.current === null) {
+      prevSelectedLocKeyRef.current = nextKey;
+      return;
+    }
+    if (prevSelectedLocKeyRef.current === nextKey) return;
+    prevSelectedLocKeyRef.current = nextKey;
+    mapInstanceRef.current.flyTo([selectedLocation.lat, selectedLocation.lng], 15, {
+      duration: 1.0,
     });
   }, [selectedLocation]);
 
@@ -1460,7 +1617,50 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
         }}
       />
 
+      {/* Floating Boundary Layer Controls (All Municipalities) */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '16px',
+          right: '14px',
+          zIndex: 1000,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: 'rgba(15, 23, 42, 0.88)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255, 255, 255, 0.2)',
+          borderRadius: '20px',
+          padding: '5px 12px',
+          color: '#ffffff',
+          fontSize: '11.5px',
+          fontWeight: 700,
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35)',
+        }}
+      >
+        <label style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={showPalikaBoundary}
+            onChange={(e) => setShowPalikaBoundary(e.target.checked)}
+            style={{ accentColor: '#f59e0b' }}
+          />
+          <span style={{ color: '#fbbf24' }}>पालिका सीमा</span>
+        </label>
+        <span style={{ opacity: 0.35 }}>|</span>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={showWardBoundaries}
+            onChange={(e) => setShowWardBoundaries(e.target.checked)}
+            style={{ accentColor: '#38bdf8' }}
+          />
+          <span style={{ color: '#38bdf8' }}>वडा सिमाना</span>
+        </label>
+      </div>
+
       {/* Floating Panchpokhari Journey Route & Hotels Control Bar */}
+      {isPanchpokhari && (
       <div
         className="trail-floating-control-bar"
         style={{
@@ -1605,6 +1805,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           {isTrailActive ? '✓ सक्रिय' : '✗ बन्द'}
         </button>
       </div>
+      )}
 
       {/* Floating Action Banner when a pin is dragged to a new GPS location */}
       {pendingMove && (

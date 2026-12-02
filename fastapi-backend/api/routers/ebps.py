@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 import models.ebps as models
 import schemas.ebps as schemas
 
@@ -11,8 +12,14 @@ router = APIRouter(
 )
 
 @router.post("/applications/", response_model=schemas.EBPSApplicationResponse, status_code=status.HTTP_201_CREATED)
-def create_application(application: schemas.EBPSApplicationCreate, db: Session = Depends(get_db)):
-    db_app = models.EBPSApplication(**application.model_dump())
+def create_application(
+    application: schemas.EBPSApplicationCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    payload = application.model_dump()
+    payload["tenant_id"] = ctx.effective_tenant_id
+    db_app = models.EBPSApplication(**payload)
     db.add(db_app)
     try:
         db.commit()
@@ -23,8 +30,13 @@ def create_application(application: schemas.EBPSApplicationCreate, db: Session =
     return db_app
 
 @router.get("/applications/", response_model=List[schemas.EBPSApplicationResponse])
-def read_applications(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return db.query(models.EBPSApplication).offset(skip).limit(limit).all()
+def read_applications(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    return ctx.filter_query(db.query(models.EBPSApplication), models.EBPSApplication).offset(skip).limit(limit).all()
 
 # --- EBPS Inspections ---
 @router.get("/inspections/")

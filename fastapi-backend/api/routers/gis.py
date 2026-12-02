@@ -39,6 +39,8 @@ def resolve_boundary_slug(val: str) -> str:
         return "helambu"
     if any(k in s for k in ("melamchi", "e4a22081", "c7a7e816")):
         return "melamchi"
+    if any(k in s for k in ("ramechhap", "ramechhapmun", "c65f1379")):
+        return "ramechhap"
     return "panchpokhari"
 
 @router.get("/boundary")

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from typing import List, Optional, Dict, Any
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.citizen import Citizen
 from schemas.citizen import (
     CitizenSchema,
@@ -34,9 +35,10 @@ def mask_id(doc_id: Optional[str]) -> Optional[str]:
 def get_public_citizens(
     search: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(Citizen).filter(Citizen.deleted_at == None)
+    query = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.deleted_at == None)
     if ward:
         query = query.filter(Citizen.ward_number == ward)
     if search and search.strip():
@@ -79,12 +81,15 @@ def get_public_citizens(
     return results
 
 @router.get("/stats", response_model=CitizenStats)
-def get_stats(db: Session = Depends(get_db)):
-    base_query = db.query(Citizen).filter(Citizen.deleted_at == None)
+def get_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    base_query = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.deleted_at == None)
     total = base_query.count()
     
     by_ward_raw = (
-        db.query(Citizen.ward_number, func.count(Citizen.id))
+        ctx.filter_query(db.query(Citizen.ward_number, func.count(Citizen.id)), Citizen)
         .filter(Citizen.deleted_at == None)
         .group_by(Citizen.ward_number)
         .all()
@@ -92,7 +97,7 @@ def get_stats(db: Session = Depends(get_db)):
     by_ward = [{"ward": w, "count": cnt} for w, cnt in by_ward_raw if w is not None]
     
     by_gender_raw = (
-        db.query(Citizen.gender, func.count(Citizen.id))
+        ctx.filter_query(db.query(Citizen.gender, func.count(Citizen.id)), Citizen)
         .filter(Citizen.deleted_at == None)
         .group_by(Citizen.gender)
         .all()
@@ -102,8 +107,12 @@ def get_stats(db: Session = Depends(get_db)):
     return CitizenStats(total=total, by_ward=by_ward, by_gender=by_gender)
 
 @router.post("/public-register", response_model=CitizenSchema)
-def public_register(data: CitizenPublicRegister, db: Session = Depends(get_db)):
-    count = db.query(Citizen).count()
+def public_register(
+    data: CitizenPublicRegister,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    count = ctx.filter_query(db.query(Citizen), Citizen).count()
     citizen_code = f"CIT-2081-{str(count + 1).zfill(4)}"
     citizen_id = str(uuid.uuid4())
     now_iso = datetime.utcnow().isoformat()
@@ -125,6 +134,7 @@ def public_register(data: CitizenPublicRegister, db: Session = Depends(get_db)):
     
     db_citizen = Citizen(
         id=citizen_id,
+        tenant_id=ctx.effective_tenant_id,
         full_name=data.full_name,
         full_name_en=data.full_name_en,
         citizenship_no=data.citizenship_no,
@@ -154,9 +164,10 @@ def get_citizens(
     search: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
     status: Optional[str] = Query(None, description="all | pending | verified | rejected"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(Citizen).filter(Citizen.deleted_at == None)
+    query = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.deleted_at == None)
     if ward:
         query = query.filter(Citizen.ward_number == ward)
     if search and search.strip():
@@ -177,15 +188,23 @@ def get_citizens(
     return citizens
 
 @router.get("/{id}", response_model=CitizenSchema)
-def get_citizen(id: str, db: Session = Depends(get_db)):
-    citizen = db.query(Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
+def get_citizen(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    citizen = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
     if not citizen:
         raise HTTPException(status_code=404, detail="Citizen not found")
     return citizen
 
 @router.post("", response_model=CitizenSchema)
-def create_citizen(data: CitizenCreate, db: Session = Depends(get_db)):
-    count = db.query(Citizen).count()
+def create_citizen(
+    data: CitizenCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    count = ctx.filter_query(db.query(Citizen), Citizen).count()
     citizen_code = f"CIT-2081-{str(count + 1).zfill(4)}"
     citizen_id = str(uuid.uuid4())
     now_iso = datetime.utcnow().isoformat()
@@ -209,6 +228,7 @@ def create_citizen(data: CitizenCreate, db: Session = Depends(get_db)):
     citizen_data = data.dict(exclude={"blood_group", "marital_status", "targeted_group", "service_purpose", "is_public", "meta"})
     db_citizen = Citizen(
         id=citizen_id,
+        tenant_id=ctx.effective_tenant_id,
         meta=meta,
         **citizen_data
     )
@@ -218,8 +238,13 @@ def create_citizen(data: CitizenCreate, db: Session = Depends(get_db)):
     return db_citizen
 
 @router.put("/{id}/verify", response_model=CitizenSchema)
-def verify_citizen(id: str, verify_data: CitizenVerify, db: Session = Depends(get_db)):
-    citizen = db.query(Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
+def verify_citizen(
+    id: str,
+    verify_data: CitizenVerify,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    citizen = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
     if not citizen:
         raise HTTPException(status_code=404, detail="Citizen not found")
         
@@ -249,8 +274,13 @@ def verify_citizen(id: str, verify_data: CitizenVerify, db: Session = Depends(ge
     return citizen
 
 @router.put("/{id}", response_model=CitizenSchema)
-def update_citizen(id: str, data: CitizenCreate, db: Session = Depends(get_db)):
-    citizen = db.query(Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
+def update_citizen(
+    id: str,
+    data: CitizenCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    citizen = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
     if not citizen:
         raise HTTPException(status_code=404, detail="Citizen not found")
         
@@ -263,8 +293,12 @@ def update_citizen(id: str, data: CitizenCreate, db: Session = Depends(get_db)):
     return citizen
 
 @router.delete("/{id}")
-def delete_citizen(id: str, db: Session = Depends(get_db)):
-    citizen = db.query(Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
+def delete_citizen(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    citizen = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
     if not citizen:
         raise HTTPException(status_code=404, detail="Citizen not found")
         

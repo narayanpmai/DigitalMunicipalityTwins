@@ -1,874 +1,915 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search,
   Layers,
-  ShieldAlert,
   Users,
   Building2,
   FileCheck2,
   AlertTriangle,
-  FolderGit2,
-  TrendingUp,
   Waves,
   Video,
   PhoneCall,
-  ChevronRight,
-  ExternalLink,
   MapPin,
-  Compass,
-  CheckCircle2,
   Sparkles,
   ArrowRight,
-  Calendar,
   CreditCard,
-  FileText,
-  Activity,
-  HeartHandshake,
-  Briefcase,
+  Phone,
+  Megaphone,
+  ChevronRight,
+  Database,
+  BookOpen,
+  UserCheck,
+  Compass,
+  LayoutDashboard,
 } from 'lucide-react';
-import { municipalityApi, type SensorItem, type CameraItem } from '../../api/municipality';
+import { municipalityApi, type SensorItem } from '../../api/municipality';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
+import { api } from '../../api/client';
 import { GisMapPage } from '../../features/gis/GisMapPage';
 import { DashboardOverview, toNepaliDigits } from '../../features/dashboard/DashboardOverview';
 import { PublicModulesDirectory } from '../../components/home/PublicModulesDirectory';
 
+const GOV = {
+  navy: '#003893',
+  navyDark: '#002664',
+  crimson: '#DC143C',
+  bg: '#f4f7fb',
+  card: '#ffffff',
+  border: '#dbe4f0',
+  text: '#0f172a',
+  muted: '#475569',
+};
+
+function getInitials(name: string): string {
+  const parts = (name || '').trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] || '') + (parts[parts.length - 1][0] || '');
+  return (name || 'ने').slice(0, 2);
+}
+
 export const Home: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { settings, tenantId } = useTenant();
   const [searchQuery, setSearchQuery] = useState('');
+  const [noticeTab, setNoticeTab] = useState<'procurement' | 'projects' | 'badapatra' | 'tourism'>('procurement');
+  const [showCommandDashboard, setShowCommandDashboard] = useState(false);
 
-  // Fetch real-time sensors
-  const { data: sensors = [] } = useQuery<SensorItem[]>({
-    queryKey: ['home-sensors'],
-    queryFn: () => municipalityApi.getSensors(),
-    refetchInterval: 12000,
+  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const isRamechhap = tenantId === 'ramechhap' || palikaName.includes('रामेछाप');
+  const isPanchpokhari = (!tenantId || tenantId === 'panchpokhari' || palikaName.includes('पाँचपोखरी')) && !isRamechhap;
+
+  // Dynamic public datasets
+  const { data: demoSummary } = useQuery<any>({
+    queryKey: ['home-demographics-summary', tenantId],
+    queryFn: () => api.get('/demographics/summary').then((r: any) => r?.population ? r : r?.data || r),
+    staleTime: 5 * 60 * 1000,
   });
 
-  // Fetch real-time cameras
-  const { data: cameras = [] } = useQuery<CameraItem[]>({
-    queryKey: ['home-cameras'],
-    queryFn: () => municipalityApi.getCameras(),
+  const { data: wardBoundariesGeo } = useQuery<any>({
+    queryKey: ['home-ward-boundaries', tenantId],
+    queryFn: () => api.get('/demographics/ward-boundaries').then((r: any) => r?.features ? r : r?.data || r),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const { data: representatives = [] } = useQuery<any[]>({
+    queryKey: ['home-representatives', tenantId],
+    queryFn: () => api.get('/representatives').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: employees = [] } = useQuery<any[]>({
+    queryKey: ['home-employees', tenantId],
+    queryFn: () => api.get('/employees').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: procurements = [] } = useQuery<any[]>({
+    queryKey: ['home-procurement', tenantId],
+    queryFn: () => api.get('/procurement').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    staleTime: 3 * 60 * 1000,
+  });
+
+  const { data: projects = [] } = useQuery<any[]>({
+    queryKey: ['home-projects', tenantId],
+    queryFn: () => api.get('/projects').then((r: any) => Array.isArray(r) ? r : r?.items || r?.data || []).catch(() => []),
+    staleTime: 3 * 60 * 1000,
+  });
+
+  const { data: destinations = [] } = useQuery<any[]>({
+    queryKey: ['home-destinations', tenantId],
+    queryFn: () => api.get('/tourism/destinations').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: badapatraSummary } = useQuery<any>({
+    queryKey: ['home-badapatra', tenantId],
+    queryFn: () => api.get('/badapatra/summary').then((r: any) => r?.stats ? r : r?.data || r).catch(() => null),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: sensors = [] } = useQuery<SensorItem[]>({
+    queryKey: ['home-sensors', tenantId],
+    queryFn: () => municipalityApi.getSensors().catch(() => []),
     refetchInterval: 15000,
   });
 
-  const { data: profile } = useQuery({
-    queryKey: ['municipality-profile'],
-    queryFn: () => municipalityApi.getProfile(),
-  });
+  // Extract population metrics dynamically
+  const totalWards = Number(demoSummary?.population?.wards || wardBoundariesGeo?.features?.length || settings?.total_wards || (isRamechhap ? 9 : 8));
+  const totalPop = Number(demoSummary?.population?.total || 0);
+  const totalHouseholds = Number(demoSummary?.population?.households || 0);
+  const areaSqKm = Number(demoSummary?.population?.areaSqKm || 0);
+  const literacyRate = Number(demoSummary?.literacy?.totalRate || 0);
 
-  const melamchiSensor = sensors.find(s => s.sensorId === 'SEN-MEL-01') || {
-    name: 'मेलम्ची खोला जलसतह',
-    lastValue: 3.2,
-    unit: 'm',
-    dangerThreshold: 5.5,
-    status: 'Normal',
-  };
+  // Extract key elected officials & top civil servants
+  const leadershipCards = useMemo(() => {
+    const cards: { name: string; role: string; phone?: string; photo?: string; accent: string }[] = [];
+    const reps = Array.isArray(representatives) ? representatives : [];
+    const emps = Array.isArray(employees) ? employees : [];
 
-  const bhotangSensor = sensors.find(s => s.sensorId === 'SEN-BHO-02') || {
-    name: 'भोताङ स्वचालित वर्षा मापन',
-    lastValue: 42.0,
-    unit: 'mm',
-    dangerThreshold: 80.0,
-    status: 'Normal',
-  };
+    const mayor = reps.find((r) => {
+      const d = (r.designation || '').toLowerCase();
+      return (d.includes('प्रमुख') || d.includes('अध्यक्ष') || d.includes('mayor')) && !d.includes('उप') && !d.includes('वडा');
+    });
+    const deputy = reps.find((r) => {
+      const d = (r.designation || '').toLowerCase();
+      return (d.includes('उप-प्रमुख') || d.includes('उपप्रमुख') || d.includes('उपाध्यक्ष') || d.includes('deputy')) && !d.includes('वडा');
+    });
+    const cao = emps.find((e) => {
+      const d = (e.designation || '').toLowerCase();
+      return d.includes('प्रमुख प्रशासकीय') || d.includes('cao');
+    });
+    const caoName = cao ? (cao.fullName || cao.name) : '';
+    const infoOfficer = emps.find((e) => {
+      const n = e.fullName || e.name;
+      if (cao && (e === cao || n === caoName)) return false;
+      const d = (e.designation || '').toLowerCase();
+      return d.includes('सूचना') || d.includes('प्रवक्ता');
+    }) || reps.find((r) => {
+      const d = (r.designation || '').toLowerCase();
+      return d.includes('प्रवक्ता');
+    }) || emps.find((e) => {
+      const n = e.fullName || e.name;
+      return !cao || (e !== cao && n !== caoName);
+    });
 
-  const citizenServices = [
-    {
-      title: 'नागरिक ई-सिफारिस (e-Sifarish)',
-      desc: 'नाता प्रमाणित, चार किल्ला, व्यवसाय लगायतका ४५+ वडा सिफारिस अनलाइनबाटै',
-      icon: <FileCheck2 size={28} color="#0284c7" />,
-      link: '/citizen-services',
-      badge: 'अनलाइन उपलब्ध',
-      badgeColor: '#0284c7',
-    },
-    {
-      title: 'प्रगति प्रतिवेदन तथा विकास सूचक',
-      desc: 'वार्षिक तथा पञ्चवर्षीय भौतिक र वित्तीय प्रगति, विकास सूचकाङ्क र आधिकारिक प्रतिवेदन',
-      icon: <TrendingUp size={28} color="#8b5cf6" />,
-      link: '/progress-reports',
-      badge: 'आधिकारिक प्रतिवेदन',
-      badgeColor: '#8b5cf6',
-    },
-    {
-      title: 'एआई डिजिटल सहायक (AI Assistant)',
-      desc: 'पालिकाका सेवा, योजना, नियम तथा आकस्मिक सुविधाहरूबारे २४/७ प्रत्यक्ष नेपाली संवाद',
-      icon: <Sparkles size={28} color="#06b6d4" />,
-      link: '/ai-assistant',
-      badge: '२४/७ डिजिटल सेवा',
-      badgeColor: '#06b6d4',
-    },
-    {
-      title: 'घर-नक्सा पास तथा भवन अनुमति (e-BPS)',
-      desc: 'नागरिकले घरमै बसी अनलाइन नक्सा पेश, डिजिटल ड्रइङ रुजु र प्रत्यक्ष फाइल ट्र्याकिङ',
-      icon: <Layers size={28} color="#7c3aed" />,
-      link: '/ebps?tab=apply',
-      badge: 'अनलाइन नक्सा दरखास्त',
-      badgeColor: '#10b981',
-    },
-    {
-      title: 'व्यक्तिगत घटना पञ्जीकरण',
-      desc: 'जन्म, मृत्यु, विवाह, बसाइँसराइ र सम्बन्धविच्छेद अनलाइन दर्ता तथा लगत',
-      icon: <Users size={28} color="#10b981" />,
-      link: '/vital-events',
-      badge: 'राष्ट्रिय प्रणाली',
-      badgeColor: '#10b981',
-    },
-    {
-      title: 'स्थानीय कर तथा राजस्व भुक्तानी (e-Tax)',
-      desc: 'सम्पत्ति कर, व्यवसाय कर र मालपोत सिधै eSewa/Khalti/ConnectIPS बाट',
-      icon: <CreditCard size={28} color="#f59e0b" />,
-      link: '/revenue',
-      badge: 'ई-पेमेन्ट',
-      badgeColor: '#f59e0b',
-    },
-    {
-      title: 'डिजिटल नक्सा (GIS) तथा डिजिटल ट्विन',
-      desc: '५,८०५+ घरधुरी, पूर्वाधार, जोखिम क्षेत्र र ३डी डिजिटल मोडल अवलोकन',
-      icon: <MapPin size={28} color="#ec4899" />,
-      link: '/gis-map',
-      badge: '३D GIS ट्विन',
-      badgeColor: '#ec4899',
-    },
-    {
-      title: 'गुनासो तथा उजुरी सुनुवाई',
-      desc: 'नागरिकका समस्या, सुझाव र उजुरी प्रत्यक्ष दर्ता तथा ट्र्याकिङ प्रणाली',
-      icon: <AlertTriangle size={28} color="#ef4444" />,
-      link: '/complaints',
-      badge: 'द्रुत सुनुवाई',
-      badgeColor: '#ef4444',
-    },
-    {
-      title: 'कृषक प्रोफाइल तथा अनुदान पोर्टल',
-      desc: 'किसान सूचीकरण, माटो स्वास्थ्य कार्ड, कृषि अनुदान तथा उत्पादन विवरण',
-      icon: <Briefcase size={28} color="#16a34a" />,
-      link: '/farmer-profile',
-      badge: 'किसान पोर्टल',
-      badgeColor: '#16a34a',
-    },
-    {
-      title: 'खुला तथ्याङ्क (Open Data Portal)',
-      desc: 'बजेट, खर्च, जनसांख्यिकी र विकास योजनाहरूको पारदर्शी खुला तथ्याङ्क',
-      icon: <FileText size={28} color="#3b82f6" />,
-      link: '/open-data',
-      badge: 'खुला तथ्याङ्क',
-      badgeColor: '#3b82f6',
-    },
-  ];
+    if (mayor) cards.push({ name: mayor.name, role: mayor.designation, phone: mayor.phone, photo: mayor.photoUrl, accent: GOV.crimson });
+    if (deputy) cards.push({ name: deputy.name, role: deputy.designation, phone: deputy.phone, photo: deputy.photoUrl, accent: GOV.navy });
+    if (cao) cards.push({ name: caoName, role: cao.designation || 'प्रमुख प्रशासकीय अधिकृत', phone: cao.phone, photo: cao.photoUrl, accent: '#047857' });
+    if (infoOfficer) {
+      const ioName = infoOfficer.fullName || infoOfficer.name;
+      if (ioName && !cards.some((c) => c.name === ioName)) {
+        cards.push({
+          name: ioName,
+          role: infoOfficer.designation || 'सूचना अधिकारी / प्रवक्ता',
+          phone: infoOfficer.phone,
+          photo: infoOfficer.photoUrl,
+          accent: '#0284c7',
+        });
+      }
+    }
+
+    // Fallback to top reps/employees if designated roles weren't matched explicitly
+    if (cards.length < 3) {
+      for (const r of reps) {
+        if (cards.length >= 4) break;
+        if (!cards.some((c) => c.name === r.name)) {
+          cards.push({ name: r.name, role: r.designation || 'जनप्रतिनिधि', phone: r.phone, photo: r.photoUrl, accent: GOV.navy });
+        }
+      }
+    }
+    return cards.slice(0, 4);
+  }, [representatives, employees]);
+
+  const wardList = useMemo(() => {
+    const feats = wardBoundariesGeo?.features;
+    if (Array.isArray(feats) && feats.length > 0) {
+      return [...feats]
+        .sort((a: any, b: any) => Number(a?.properties?.ward_no || 0) - Number(b?.properties?.ward_no || 0))
+        .map((f: any) => ({
+          wardNo: Number(f?.properties?.ward_no),
+          name: f?.properties?.ward_name || `वडा नं. ${toNepaliDigits(f?.properties?.ward_no)}`,
+          chairperson: f?.properties?.chairperson || '',
+          phone: f?.properties?.phone || '',
+          population: f?.properties?.population || 0,
+        }));
+    }
+    return Array.from({ length: totalWards }, (_, i) => ({
+      wardNo: i + 1,
+      name: `वडा नं. ${toNepaliDigits(i + 1)}`,
+      chairperson: '',
+      phone: '',
+      population: 0,
+    }));
+  }, [wardBoundariesGeo, totalWards]);
+
+  // Breaking news items built strictly from active tenant DB data
+  const tickerItems = useMemo(() => {
+    const list: { label: string; to: string; tag: string }[] = [];
+    procurements.slice(0, 3).forEach((p: any) => {
+      list.push({
+        label: `${p.tenderNumber || p.procurementNo ? `[${p.tenderNumber || p.procurementNo}] ` : ''}${p.title}`,
+        to: '/procurement',
+        tag: 'बोलपत्र',
+      });
+    });
+    projects.slice(0, 2).forEach((pr: any) => {
+      list.push({
+        label: `${pr.name} (वडा नं. ${toNepaliDigits(pr.wardNumber || 1)})`,
+        to: '/projects',
+        tag: 'योजना',
+      });
+    });
+    if (list.length === 0) {
+      list.push(
+        { label: `${palikaName} — अनलाइन ई-सिफारिस र नागरिक बडापत्र सेवा २४सै घण्टा उपलब्ध छ।`, to: '/citizen-services', tag: 'सेवा' },
+        { label: `डिजिटल नक्सा (GIS Twin) र खुला तथ्याङ्क पोर्टलमा वडागत विवरण अद्यावधिक गरिएको छ।`, to: '/gis-map', tag: 'GIS' }
+      );
+    }
+    return list;
+  }, [procurements, projects, palikaName]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     const q = searchQuery.toLowerCase();
-    if (q.includes('नक्सा') && !q.includes('gis')) {
-      navigate(isAuthenticated ? '/ebps' : '/register');
-    }
-    else if (q.includes('ठेक्का') || q.includes('बोलपत्र') || q.includes('खरिद')) {
-      navigate(isAuthenticated ? '/procurement?tab=apply' : '/register');
-    }
-    else if (q.includes('gis')) navigate('/gis-map');
+    if (q.includes('नक्सा') && !q.includes('gis')) navigate(isAuthenticated ? '/ebps' : '/ebps');
+    else if (q.includes('ठेक्का') || q.includes('बोलपत्र') || q.includes('खरिद')) navigate('/procurement');
+    else if (q.includes('gis') || q.includes('भू')) navigate('/gis-map');
     else if (q.includes('विपद्') || q.includes('बाढी') || q.includes('सेन्सर')) navigate('/disaster');
     else if (q.includes('योजना') || q.includes('प्रोजेक्ट')) navigate('/projects');
     else if (q.includes('सिफारिस') || q.includes('सेवा')) navigate('/citizen-services');
+    else if (q.includes('कर') || q.includes('राजस्व')) navigate('/revenue');
     else if (q.includes('गुनासो')) navigate('/complaints');
-    else if (q.includes('पर्यटन') || q.includes('पाँचपोखरी')) navigate('/tourism');
-    else if (q.includes('खानेपानी') || q.includes('धारा') || q.includes('wash') || q.includes('मुहान')) navigate('/wash');
-    else if (q.includes('सडक') || q.includes('बाटो') || q.includes('पुल') || q.includes('यातायात') || q.includes('mtmp')) navigate('/roads');
-    else if (q.includes('वातावरण') || q.includes('वन') || q.includes('खानी') || q.includes('नदीजन्य') || q.includes('गिट्टी')) navigate('/environment');
-    else if (q.includes('बजार') || q.includes('अनुगमन') || q.includes('उपभोक्ता') || q.includes('हाटबजार')) navigate('/market-inspection');
-    else if (q.includes('बालमैत्री') || q.includes('खेलकुद') || q.includes('cflg') || q.includes('खेलाडी')) navigate('/cflg-sports');
-    else if (q.includes('सुनुवाइ') || q.includes('सुनुवाई') || q.includes('सामाजिक परीक्षण') || q.includes('पारदर्शिता')) navigate('/social-audit');
+    else if (q.includes('पर्यटन')) navigate('/tourism');
     else navigate('/citizen-portal');
   };
 
-  const handleProtectedAction = (path: string) => {
-    if (isAuthenticated) {
-      navigate(path);
-    } else {
-      alert("यो सेवा प्रयोग गर्नको लागि पहिले दर्ता (Register) वा लगइन (Login) गर्नुपर्दछ।");
-      navigate('/register');
-    }
-  };
+  const quickServices = [
+    { title: 'अनलाइन ई-सिफारिस', desc: '४५+ वडा सिफारिस अनलाइनबाटै', icon: <FileCheck2 size={24} color={GOV.navy} />, to: '/citizen-services', tag: 'ई-सेवा' },
+    { title: 'डिजिटल नागरिक बडापत्र', desc: 'सेवा शुल्क, समय र कागजात विवरण', icon: <BookOpen size={24} color={GOV.crimson} />, to: '/badapatra', tag: 'बडापत्र' },
+    { title: 'घर-नक्सा पास (e-BPS)', desc: 'अनलाइन नक्सा पेश र ट्र्याकिङ', icon: <Building2 size={24} color="#0284c7" />, to: '/ebps', tag: 'भवन' },
+    { title: 'स्थानीय कर / राजस्व (e-Tax)', desc: 'सम्पत्ति, भूमि तथा व्यवसाय कर', icon: <CreditCard size={24} color="#d97706" />, to: '/revenue', tag: 'ई-भुक्तानी' },
+    { title: 'व्यक्तिगत घटना दर्ता', desc: 'जन्म, मृत्यु, विवाह र बसाइँसराइ', icon: <Users size={24} color="#059669" />, to: '/vital-events', tag: 'पञ्जीकरण' },
+    { title: '३D / GIS डिजिटल नक्सा', desc: 'वडा सिमाना, घरधुरी र पूर्वाधार', icon: <MapPin size={24} color="#7c3aed" />, to: '/gis-map', tag: 'GIS ट्विन' },
+    { title: 'गुनासो / हेल्लो प्रमुख', desc: 'प्रत्यक्ष उजुरी तथा सुझाव दर्ता', icon: <AlertTriangle size={24} color="#dc2626" />, to: '/complaints', tag: 'सुनुवाई' },
+    { title: 'खुला तथ्याङ्क पोर्टल', desc: 'बजेट, योजना र जनगणना तथ्याङ्क', icon: <Database size={24} color="#0f766e" />, to: '/open-data', tag: 'Open Data' },
+  ];
 
   return (
-    <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: 'var(--font-family, sans-serif)' }}>
-      {/* ── 1. PREMIUM DIGITAL TWIN HERO SECTION ───────────────────────────────────── */}
-      <section
-        style={{
-          position: 'relative',
-          background: "linear-gradient(135deg, rgba(8, 20, 39, 0.90) 0%, rgba(15, 23, 42, 0.94) 50%, rgba(6, 78, 59, 0.88) 100%), url('/hero.jpg') no-repeat center center",
-          backgroundSize: 'cover',
-          minHeight: '460px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '2.75rem 1.25rem',
-          color: '#ffffff',
-          textAlign: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Ambient Glowing Orbs */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '-15%',
-            left: '15%',
-            width: '320px',
-            height: '320px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 70%)',
-            filter: 'blur(40px)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '-10%',
-            right: '15%',
-            width: '340px',
-            height: '340px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0) 70%)',
-            filter: 'blur(40px)',
-            pointerEvents: 'none',
-          }}
-        />
-        {/* Subtle Geometric Grid Overlay */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-            opacity: 0.45,
-            pointerEvents: 'none',
-          }}
-        />
-
-        <div style={{ maxWidth: '920px', margin: '0 auto', zIndex: 2, position: 'relative' }}>
-          {/* Status Badge */}
-          <div
+    <div style={{ backgroundColor: GOV.bg, minHeight: '100vh' }}>
+      {/* ── 1. BREAKING NOTICE TICKER (ताजा सूचना पट्टी) ───────────────────────── */}
+      <div style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${GOV.border}`, padding: '0.45rem 0' }}>
+        <div className="gov-container" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0 1.25rem', overflow: 'hidden' }}>
+          <span
             style={{
+              backgroundColor: GOV.crimson,
+              color: '#ffffff',
+              fontSize: '0.74rem',
+              fontWeight: 800,
+              padding: '0.22rem 0.65rem',
+              borderRadius: '4px',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.09)',
-              backdropFilter: 'blur(16px)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              padding: '0.3rem 0.95rem',
-              borderRadius: '9999px',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              marginBottom: '0.85rem',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+              gap: '0.35rem',
+              flexShrink: 0,
             }}
           >
-            <span
-              style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                backgroundColor: '#10b981',
-                boxShadow: '0 0 8px #10b981',
-                display: 'inline-block',
-                animation: 'pulse 1.5s infinite',
-              }}
-            />
-            <span style={{ letterSpacing: '0.02em', color: '#f8fafc' }}>
-              LIVE · पाँचपोखरी थाङपाल गाउँपालिका · एकीकृत डिजिटल ट्विन
-            </span>
-            <span style={{ opacity: 0.35 }}>|</span>
-            <span style={{ color: '#a7f3d0', fontWeight: 700 }}>८ वडा · ५९ डिजिटल मोड्युलहरू</span>
-          </div>
-
-          {/* Hero Heading */}
-          <h1
-            style={{
-              fontSize: 'clamp(1.6rem, 3.1vw, 2.35rem)',
-              fontWeight: 800,
-              lineHeight: 1.24,
-              margin: '0 0 0.65rem',
-              letterSpacing: '-0.02em',
-              textShadow: '0 3px 16px rgba(0,0,0,0.45)',
-            }}
-          >
-            नक्सामा विकास । तथ्याङ्कमा प्रगति ।<br />
-            <span
-              style={{
-                background: 'linear-gradient(90deg, #38bdf8 0%, #818cf8 50%, #fbbf24 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                display: 'inline-block',
-              }}
-            >
-              AI तथा IoT बाट आधुनिक सुशासन
-            </span>
-          </h1>
-
-          <p
-            style={{
-              fontSize: 'clamp(0.84rem, 1.15vw, 0.96rem)',
-              color: '#e2e8f0',
-              maxWidth: '720px',
-              margin: '0 auto 1.35rem',
-              lineHeight: 1.55,
-              opacity: 0.95,
-            }}
-          >
-            पालिकाका ८ वटै वडा, ५,८०५ घरधुरी, नदी जलसतह सेन्सर, CCTV सर्भिलेन्स, डिजिटल नक्सा र नागरिक सेवाहरू एउटै अत्याधुनिक डिजिटल प्लेटफर्मबाट।
-          </p>
-
-          {/* Smart Search Bar */}
-          <form onSubmit={handleSearch} style={{ maxWidth: '560px', margin: '0 auto 0.75rem', position: 'relative' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                backdropFilter: 'blur(20px)',
-                borderRadius: '50px',
-                padding: '0.28rem 0.35rem 0.28rem 1.1rem',
-                boxShadow: '0 12px 32px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.3)',
-                border: '1px solid rgba(255, 255, 255, 0.3)',
-                transition: 'box-shadow 0.2s ease, transform 0.2s ease',
-              }}
-            >
-              <Search size={18} color="#0284c7" style={{ flexShrink: 0, marginRight: '0.55rem' }} />
-              <input
-                type="text"
-                placeholder="सिफारिस, घर-नक्सा, योजना, बाढी सतर्कता वा वडा सेवा खोज्नुहोस्..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  flex: 1,
-                  border: 'none',
-                  outline: 'none',
-                  fontSize: '0.88rem',
-                  color: '#0f172a',
-                  backgroundColor: 'transparent',
-                  fontWeight: 500,
-                }}
-              />
-              <button
-                type="submit"
-                style={{
-                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '40px',
-                  padding: '0.55rem 1.35rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  fontSize: '0.86rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.35)',
-                  transition: 'all 0.2s ease',
-                }}
+            <Megaphone size={13} /> ताजा सूचना
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', overflowX: 'auto', whiteSpace: 'nowrap', fontSize: '0.82rem', scrollbarWidth: 'none' }}>
+            {tickerItems.map((it, i) => (
+              <Link
+                key={i}
+                to={it.to}
+                style={{ color: '#1e293b', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}
               >
-                <span>खोज्नुहोस्</span>
-                <ArrowRight size={15} />
-              </button>
-            </div>
-          </form>
-
-          {/* Quick Search Chip Pills (द्रुत खोज) */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-              flexWrap: 'wrap',
-              marginBottom: '1.25rem',
-              fontSize: '0.75rem',
-            }}
-          >
-            <span style={{ color: '#94a3b8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-              <span>⚡</span> द्रुत खोज:
-            </span>
-            {[
-              { label: '३D नक्सा', path: '/gis-map' },
-              { label: 'नागरिक सिफारिस', path: '/citizen-services' },
-              { label: 'घर-नक्सा (e-BPS)', path: '/ebps' },
-              { label: 'विकास योजना', path: '/projects' },
-              { label: 'बाढी सतर्कता', path: '/disaster' },
-              { label: 'राजस्व तथा कर', path: '/revenue' },
-            ].map((tag) => (
-              <button
-                key={tag.label}
-                type="button"
-                onClick={() => {
-                  setSearchQuery(tag.label);
-                  navigate(tag.path);
-                }}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  color: '#e2e8f0',
-                  border: '1px solid rgba(255, 255, 255, 0.18)',
-                  backdropFilter: 'blur(8px)',
-                  padding: '0.2rem 0.65rem',
-                  borderRadius: '20px',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)';
-                  e.currentTarget.style.color = '#ffffff';
-                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.4)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                  e.currentTarget.style.color = '#e2e8f0';
-                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.18)';
-                }}
-              >
-                {tag.label}
-              </button>
+                <span style={{ fontSize: '0.7rem', backgroundColor: '#e0f2fe', color: GOV.navy, padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                  {it.tag}
+                </span>
+                <span>{it.label}</span>
+              </Link>
             ))}
           </div>
-
-          {/* Primary High-Value Action Buttons (Streamlined to 3 Cohesive Pillars) */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: '0.75rem',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-            }}
-          >
-            {/* 1. Flagship 3D GIS Digital Twin */}
-            <Link
-              to="/gis-map"
-              style={{
-                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                color: '#0f172a',
-                padding: '0.62rem 1.25rem',
-                borderRadius: '10px',
-                fontWeight: 800,
-                textDecoration: 'none',
-                fontSize: '0.86rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 6px 18px rgba(245, 158, 11, 0.3)',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '0 10px 24px rgba(245, 158, 11, 0.45)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 6px 18px rgba(245, 158, 11, 0.3)';
-              }}
-            >
-              <Layers size={16} />
-              <span>३D डिजिटल नक्सा (GIS Twin)</span>
-              <span
-                style={{
-                  fontSize: '0.66rem',
-                  background: 'rgba(15, 23, 42, 0.2)',
-                  color: '#0f172a',
-                  padding: '1px 6px',
-                  borderRadius: '9999px',
-                  fontWeight: 800,
-                  marginLeft: '0.15rem',
-                }}
-              >
-                LIVE
-              </span>
-            </Link>
-
-            {/* 2. Citizen Services Portal */}
-            <Link
-              to="/citizen-services"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                color: '#0f172a',
-                padding: '0.62rem 1.25rem',
-                borderRadius: '10px',
-                fontWeight: 700,
-                textDecoration: 'none',
-                fontSize: '0.86rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.12)',
-                backdropFilter: 'blur(8px)',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '0 10px 24px rgba(255, 255, 255, 0.25)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 0, 0, 0.12)';
-              }}
-            >
-              <FileCheck2 size={16} color="#0284c7" />
-              <span>नागरिक ई-सेवा तथा सिफारिस</span>
-              <span
-                style={{
-                  fontSize: '0.66rem',
-                  background: '#e0f2fe',
-                  color: '#0369a1',
-                  padding: '1px 6px',
-                  borderRadius: '9999px',
-                  fontWeight: 800,
-                  marginLeft: '0.15rem',
-                }}
-              >
-                ४५+ सेवा
-              </span>
-            </Link>
-
-            {/* 3. AI Municipal Assistant */}
-            <Link
-              to="/ai-assistant"
-              style={{
-                background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.35) 0%, rgba(99, 102, 241, 0.45) 100%)',
-                border: '1.5px solid rgba(192, 132, 252, 0.55)',
-                color: '#ffffff',
-                backdropFilter: 'blur(12px)',
-                padding: '0.62rem 1.25rem',
-                borderRadius: '10px',
-                fontWeight: 700,
-                textDecoration: 'none',
-                fontSize: '0.86rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 6px 18px rgba(139, 92, 246, 0.25)',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '0 10px 24px rgba(168, 85, 247, 0.4)';
-                e.currentTarget.style.borderColor = 'rgba(216, 180, 254, 0.8)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 6px 18px rgba(139, 92, 246, 0.25)';
-                e.currentTarget.style.borderColor = 'rgba(192, 132, 252, 0.55)';
-              }}
-            >
-              <Sparkles size={16} color="#c084fc" />
-              <span>AI पालिका सहायक</span>
-              <span
-                style={{
-                  fontSize: '0.66rem',
-                  background: 'rgba(192, 132, 252, 0.25)',
-                  color: '#f5d0fe',
-                  padding: '1px 6px',
-                  borderRadius: '9999px',
-                  fontWeight: 800,
-                  marginLeft: '0.15rem',
-                }}
-              >
-                २४/७
-              </span>
-            </Link>
-          </div>
         </div>
-      </section>
+      </div>
 
-      {/* ── 2. UNIFIED COMMAND DASHBOARD (एकीकृत कमान्ड ड्यासबोर्ड - Public View Mode) ── */}
-      <section id="unified-dashboard" style={{ padding: '2rem 1rem 3rem', backgroundColor: '#f8fafc' }}>
-        <DashboardOverview readOnly={true} defaultTab="executive" />
-      </section>
-
-      {/* ── 3. REAL-TIME HYDROMET & RIVER LEVEL BANNER ────────────────────────────── */}
-      <section style={{ width: '100%', maxWidth: '100%', margin: '2rem 0 0', padding: '0 0.5rem' }}>
+      {/* ── 2. OFFICIAL 2-COLUMN HERO + LEADERSHIP GRID ──────────────────────── */}
+      <section style={{ padding: '1.35rem 0 1rem' }}>
         <div
+          className="gov-container gov-hero-grid"
           style={{
-            backgroundColor: '#0f172a',
-            color: '#ffffff',
-            borderRadius: '16px',
-            padding: '1.5rem 2rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '1.5rem',
-            boxShadow: '0 10px 30px rgba(15, 23, 42, 0.15)',
+            padding: '0 1.25rem',
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 2.15fr) minmax(300px, 1fr)',
+            gap: '1.25rem',
+            alignItems: 'stretch',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div
-              style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '12px',
-                backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Waves size={26} color="#38bdf8" />
-            </div>
+          {/* Left: Official Palika Visual Hero + Citizen Search */}
+          <div
+            style={{
+              position: 'relative',
+              borderRadius: '12px',
+              overflow: 'hidden',
+              border: `1px solid ${GOV.border}`,
+              borderTop: `4px solid ${GOV.crimson}`,
+              background: isPanchpokhari
+                ? `linear-gradient(125deg, rgba(0, 38, 100, 0.92) 0%, rgba(0, 56, 147, 0.85) 55%, rgba(15, 23, 42, 0.88) 100%), url('/hero.jpg') center/cover no-repeat`
+                : `radial-gradient(circle at 85% 20%, rgba(220, 20, 60, 0.22) 0%, transparent 45%), linear-gradient(130deg, #002057 0%, #003893 58%, #0c4a6e 100%)`,
+              color: '#ffffff',
+              padding: '2rem 1.75rem',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              boxShadow: '0 6px 20px rgba(0, 38, 100, 0.12)',
+            }}
+          >
             <div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                प्रत्यक्ष जलसतह तथा बाढी पूर्वसूचना (Live Hydromet Alert)
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.85rem' }}>
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                <span>आधिकारिक डिजिटल पोर्टल • {toNepaliDigits(totalWards)} वडा • एकीकृत ई-सुशासन</span>
               </div>
-              <h3 style={{ margin: '0.2rem 0 0', fontSize: '1.15rem', fontWeight: 700 }}>
-                मेलम्ची खोला: <span style={{ color: melamchiSensor.status === 'Critical' ? '#ef4444' : '#38bdf8' }}>{melamchiSensor.lastValue} {melamchiSensor.unit}</span> (खतरा: {melamchiSensor.dangerThreshold}m) · भोताङ वर्षा: <span style={{ color: '#a78bfa' }}>{bhotangSensor.lastValue} {bhotangSensor.unit}</span>
-              </h3>
+
+              <h1 style={{ fontSize: 'clamp(1.45rem, 2.5vw, 2.05rem)', fontWeight: 900, lineHeight: 1.28, margin: '0 0 0.6rem', color: '#ffffff' }}>
+                {palikaName}: <span style={{ color: '#fde047' }}>नागरिक सेवा र डिजिटल ट्विन</span>
+              </h1>
+
+              <p style={{ fontSize: '0.9rem', color: '#e2e8f0', maxWidth: '660px', margin: '0 0 1.2rem', lineHeight: 1.55 }}>
+                {settings?.slogan || 'पारदर्शी स्थानीय सरकार, छिटो अनलाइन ई-सिफारिस, योजना ट्र्याकिङ र भू-स्थानिक (GIS) नक्सामा आधारित आधुनिक विकास।'}
+              </p>
+
+              {/* Unified Search Box */}
+              <form onSubmit={handleSearch} style={{ maxWidth: '580px', marginBottom: '0.9rem' }}>
+                <div style={{ display: 'flex', backgroundColor: '#ffffff', borderRadius: '8px', padding: '0.25rem', boxShadow: '0 6px 20px rgba(0,0,0,0.2)' }}>
+                  <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
+                    <Search size={16} color={GOV.navy} style={{ marginLeft: '0.65rem', flexShrink: 0 }} />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="सिफारिस, घर-नक्सा, बोलपत्र, योजना वा वडा सेवा खोज्नुहोस्..."
+                      style={{ width: '100%', border: 'none', outline: 'none', padding: '0.5rem 0.65rem', fontSize: '0.86rem', color: '#0f172a', backgroundColor: 'transparent' }}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: GOV.crimson,
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '6px',
+                      padding: '0.5rem 1.15rem',
+                      fontWeight: 700,
+                      fontSize: '0.84rem',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                    }}
+                  >
+                    खोज्नुहोस् <ArrowRight size={14} />
+                  </button>
+                </div>
+              </form>
+
+              {/* Quick Tags */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.25rem' }}>
+                {[
+                  { label: 'ई-सिफारिस', path: '/citizen-services' },
+                  { label: 'डिजिटल नक्सा (GIS)', path: '/gis-map' },
+                  { label: 'घर-नक्सा (e-BPS)', path: '/ebps' },
+                  { label: 'बोलपत्र / खरिद', path: '/procurement' },
+                  { label: 'स्थानीय कर (e-Tax)', path: '/revenue' },
+                  { label: 'नागरिक बडापत्र', path: '/badapatra' },
+                ].map((t) => (
+                  <Link
+                    key={t.label}
+                    to={t.path}
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.14)',
+                      border: '1px solid rgba(255,255,255,0.25)',
+                      color: '#f8fafc',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      padding: '0.24rem 0.65rem',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Bottom Key Census KPIs Strip inside Hero */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.65rem', paddingTop: '0.9rem', borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>कुल जनसंख्या</div>
+                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>{totalPop ? toNepaliDigits(totalPop.toLocaleString()) : '—'}</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>कुल घरधुरी</div>
+                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#fde047' }}>{totalHouseholds ? toNepaliDigits(totalHouseholds.toLocaleString()) : '—'}</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>वडा संख्या</div>
+                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#7dd3fc' }}>{toNepaliDigits(totalWards)} वडा</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>क्षेत्रफल / साक्षरता</div>
+                <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#86efac' }}>
+                  {areaSqKm ? `${toNepaliDigits(areaSqKm)} कि.मि.²` : `${toNepaliDigits(literacyRate || 70)}%`}
+                </div>
+              </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <Link
-              to="/disaster"
-              style={{
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                padding: '0.55rem 1.1rem',
-                borderRadius: '8px',
-                fontWeight: 700,
-                fontSize: '0.85rem',
-                textDecoration: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-              }}
-            >
-              <Video size={15} /> प्रत्यक्ष सेन्सर र CCTV हेर्नुहोस्
-            </Link>
-            <a
-              href="tel:011460111"
-              style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                border: '1px solid #ef4444',
-                color: '#fca5a5',
-                padding: '0.55rem 1.1rem',
-                borderRadius: '8px',
-                fontWeight: 700,
-                fontSize: '0.85rem',
-                textDecoration: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-              }}
-            >
-              <PhoneCall size={15} /> हटलाइन: ०११-४६०१११
-            </a>
+          {/* Right: Official Leadership & Contact Panel (जनप्रतिनिधि तथा प्रमुख अधिकारीहरू) */}
+          <div
+            style={{
+              backgroundColor: GOV.card,
+              borderRadius: '12px',
+              border: `1px solid ${GOV.border}`,
+              borderTop: `4px solid ${GOV.navy}`,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
+              overflow: 'hidden',
+            }}
+          >
+            <div>
+              <div style={{ backgroundColor: '#f1f5f9', padding: '0.75rem 1rem', borderBottom: `1px solid ${GOV.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, fontSize: '0.92rem', color: GOV.navy }}>
+                  <UserCheck size={17} color={GOV.crimson} />
+                  <span>जनप्रतिनिधि तथा प्रमुख अधिकारी</span>
+                </div>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: GOV.crimson, backgroundColor: '#fee2e2', padding: '2px 7px', borderRadius: '999px' }}>सम्पर्क</span>
+              </div>
+
+              <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                {leadershipCards.length > 0 ? (
+                  leadershipCards.map((leader, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        padding: '0.55rem 0.65rem',
+                        borderRadius: '8px',
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderLeft: `3.5px solid ${leader.accent}`,
+                      }}
+                    >
+                      {leader.photo ? (
+                        <img src={leader.photo} alt={leader.name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                      ) : (
+                        <div
+                          style={{
+                            width: '42px',
+                            height: '42px',
+                            borderRadius: '50%',
+                            backgroundColor: `${leader.accent}18`,
+                            color: leader.accent,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 800,
+                            fontSize: '0.88rem',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {getInitials(leader.name)}
+                        </div>
+                      )}
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.86rem', color: GOV.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {leader.name}
+                        </div>
+                        <div style={{ fontSize: '0.74rem', fontWeight: 700, color: leader.accent }}>
+                          {leader.role}
+                        </div>
+                        {leader.phone && (
+                          <div style={{ fontSize: '0.73rem', color: GOV.muted, display: 'flex', alignItems: 'center', gap: '3px', marginTop: '1px' }}>
+                            <Phone size={11} /> {leader.phone}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ padding: '1.5rem 0.75rem', textAlign: 'center', color: GOV.muted, fontSize: '0.82rem' }}>
+                    {palikaName} का जनप्रतिनिधि र अधिकारीहरूको विवरण लोड हुँदैछ...
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div style={{ padding: '0.65rem 0.9rem', borderTop: `1px solid ${GOV.border}`, backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Link to="/profile" style={{ fontSize: '0.78rem', fontWeight: 700, color: GOV.navy, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                पालिका प्रोफाइल र परिचय <ChevronRight size={14} />
+              </Link>
+              <Link to="/ai-assistant" style={{ fontSize: '0.76rem', fontWeight: 700, color: '#7c3aed', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                <Sparkles size={13} /> AI सहायक
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── 4. DIGITAL CITIZEN SERVICES (E-SERVICES GRID) ─────────────────────────── */}
-      <section style={{ width: '100%', maxWidth: '100%', margin: '3rem 0', padding: '0 0.5rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            नागरिक सेवाहरू (Citizen Services)
-          </span>
-          <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: '#0f172a', margin: '0.3rem 0 0.5rem' }}>
-            घरबाटै पालिकाका डिजिटल सेवाहरूको उपयोग गर्नुहोस्
-          </h2>
-          <p style={{ color: '#64748b', maxWidth: '600px', margin: '0 auto', fontSize: '1rem' }}>
-            पारदर्शी, छिटो र प्रभावकारी सार्वजनिक सेवा प्रवाहका लागि एकीकृत डिजिटल गेटवे
-          </p>
-        </div>
+      {/* ── 3. QUICK E-GOVERNANCE CITIZEN SERVICES GRID ──────────────────────── */}
+      <section style={{ padding: '1rem 0' }}>
+        <div className="gov-container" style={{ padding: '0 1.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ width: '4px', height: '20px', backgroundColor: GOV.crimson, borderRadius: '2px', display: 'inline-block' }} />
+              <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: GOV.navy }}>
+                द्रुत अनलाइन नागरिक सेवाहरू (Citizen E-Services)
+              </h2>
+            </div>
+            <Link to="/citizen-portal" style={{ fontSize: '0.82rem', fontWeight: 700, color: GOV.crimson, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              नागरिक पोर्टल ३६० मा जानुहोस् <ArrowRight size={14} />
+            </Link>
+          </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '1.5rem' }}>
-          {citizenServices.map((svc, i) => (
-            <Link
-              key={i}
-              to={svc.link}
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '16px',
-                padding: '1.75rem',
-                textDecoration: 'none',
-                color: 'inherit',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                transition: 'transform 0.2s, box-shadow 0.2s, border-color 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-4px)';
-                e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.08)';
-                e.currentTarget.style.borderColor = '#cbd5e1';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 4px 14px rgba(0,0,0,0.03)';
-                e.currentTarget.style.borderColor = '#e2e8f0';
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                  <div style={{ padding: '0.75rem', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                    {svc.icon}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: '0.9rem' }}>
+            {quickServices.map((svc) => (
+              <Link
+                key={svc.title}
+                to={svc.to}
+                style={{
+                  backgroundColor: GOV.card,
+                  border: `1px solid ${GOV.border}`,
+                  borderRadius: '10px',
+                  padding: '1rem',
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '0.8rem',
+                  boxShadow: '0 2px 8px rgba(15,23,42,0.03)',
+                  transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 8px 18px rgba(0, 56, 147, 0.1)';
+                  e.currentTarget.style.borderColor = GOV.navy;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(15,23,42,0.03)';
+                  e.currentTarget.style.borderColor = GOV.border;
+                }}
+              >
+                <div style={{ padding: '0.6rem', borderRadius: '10px', backgroundColor: '#f1f5f9', flexShrink: 0 }}>
+                  {svc.icon}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', marginBottom: '0.2rem' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: GOV.text }}>{svc.title}</span>
                   </div>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '20px', backgroundColor: `${svc.badgeColor}15`, color: svc.badgeColor }}>
-                    {svc.badge}
+                  <p style={{ margin: 0, fontSize: '0.76rem', color: GOV.muted, lineHeight: 1.4 }}>{svc.desc}</p>
+                  <span style={{ display: 'inline-block', marginTop: '0.4rem', fontSize: '0.69rem', fontWeight: 700, color: GOV.navy, backgroundColor: '#eff6ff', padding: '1px 7px', borderRadius: '4px' }}>
+                    {svc.tag} →
                   </span>
                 </div>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.5rem' }}>
-                  {svc.title}
-                </h3>
-                <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: 1.5, margin: 0 }}>
-                  {svc.desc}
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: '#0284c7', fontWeight: 700, fontSize: '0.85rem', marginTop: '1.25rem' }}>
-                <span>सेवा सुरु गर्नुहोस्</span>
-                <ArrowRight size={15} />
-              </div>
-            </Link>
-          ))}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ── 4.5 PALIKA 9 SECTORAL DOMAINS & 53 MODULES DIRECTORY ─────────────── */}
-      <PublicModulesDirectory />
-
-      {/* ── 5. DIGITAL TWIN 3D/GIS SHOWCASE ───────────────────────────────────────── */}
-      <section style={{ width: '100%', maxWidth: '100%', margin: '3rem 0', padding: '0 0.5rem' }}>
+      {/* ── 4. TABBED OFFICIAL NOTICE BOARD + WARD OFFICES DIRECTORY ─────────── */}
+      <section style={{ padding: '1rem 0' }}>
         <div
+          className="gov-container gov-notice-grid"
           style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '20px',
-            border: '1px solid #e2e8f0',
-            overflow: 'hidden',
+            padding: '0 1.25rem',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.05)',
+            gridTemplateColumns: 'minmax(0, 1.9fr) minmax(290px, 1fr)',
+            gap: '1.25rem',
           }}
         >
-          <div style={{ padding: '3rem 2.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#0284c7', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.75rem' }}>
-              <Sparkles size={16} />
-              <span>नेपालकै पहिलो नगरस्तरीय डिजिटल ट्विन</span>
+          {/* Left: Tabbed Information & Notice Board */}
+          <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
+            {/* Tabs Header */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: '#f1f5f9', borderBottom: `2px solid ${GOV.navy}` }}>
+              {[
+                { id: 'procurement', label: `ई-बोलपत्र / खरिद (${toNepaliDigits(procurements.length)})` },
+                { id: 'projects', label: `योजना तथा कार्यक्रम (${toNepaliDigits(projects.length)})` },
+                { id: 'badapatra', label: 'नागरिक बडापत्र सेवा' },
+                { id: 'tourism', label: `पर्यटन तथा सम्पदा (${toNepaliDigits(destinations.length)})` },
+              ].map((t) => {
+                const active = noticeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setNoticeTab(t.id as any)}
+                    style={{
+                      padding: '0.72rem 1rem',
+                      border: 'none',
+                      backgroundColor: active ? GOV.navy : 'transparent',
+                      color: active ? '#ffffff' : '#334155',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
-            <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.25, margin: '0 0 1rem' }}>
-              पाँचपोखरीको ३डी नक्सा तथा भू-स्थानिक (GIS) इन्टेलिजेन्स
-            </h2>
-            <p style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
-              प्रत्येक घरधुरीको स्थान, भवन संरचना, बाढी तथा पहिरो जोखिम क्षेत्र, खानेपानी तथा सडक सञ्जाललाई एकीकृत थ्री-डी जियो-पोर्टलमा अवलोकन गर्नुहोस्।
-            </p>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <Link
-                to="/gis-map"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  padding: '0.75rem 1.5rem',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  fontSize: '0.95rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                }}
-              >
-                <Layers size={18} /> GIS नक्सा खोल्नुहोस्
-              </Link>
-              <Link
-                to="/projects"
-                style={{
-                  backgroundColor: '#f1f5f9',
-                  color: '#334155',
-                  padding: '0.75rem 1.5rem',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  fontSize: '0.95rem',
-                }}
-              >
-                योजनाहरूको प्रगति हेर्नुहोस्
-              </Link>
+
+            <div style={{ padding: '1rem' }}>
+              {noticeTab === 'procurement' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  {procurements.length > 0 ? procurements.slice(0, 5).map((p: any, i: number) => (
+                    <Link
+                      key={p.id || i}
+                      to="/procurement"
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.8rem', borderRadius: '8px', border: '1px solid #e2e8f0', textDecoration: 'none', color: 'inherit', backgroundColor: '#fafcff' }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '2px' }}>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: '#fee2e2', color: GOV.crimson, padding: '1px 6px', borderRadius: '4px' }}>
+                            {p.tenderNumber || p.procurementNo || 'सूचना'}
+                          </span>
+                          <span style={{ fontSize: '0.72rem', color: GOV.muted }}>{p.method || 'बोलपत्र'}</span>
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: '0.86rem', color: GOV.text }}>{p.title}</div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669' }}>{p.status || 'सक्रिय'}</div>
+                        <span style={{ fontSize: '0.72rem', color: GOV.navy, fontWeight: 700 }}>विवरण हेर्नुहोस् →</span>
+                      </div>
+                    </Link>
+                  )) : (
+                    <div style={{ padding: '1.5rem', textAlign: 'center', color: GOV.muted, fontSize: '0.85rem' }}>
+                      कुनै बोलपत्र सूचना उपलब्ध छैन। <Link to="/procurement" style={{ color: GOV.navy, fontWeight: 700 }}>खरिद पोर्टल हेर्नुहोस्</Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {noticeTab === 'projects' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  {projects.length > 0 ? projects.slice(0, 5).map((pr: any, i: number) => {
+                    const prog = Number(pr.physicalProgressPercent || pr.progressPercentage || 0);
+                    return (
+                      <Link
+                        key={pr.id || i}
+                        to="/projects"
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.8rem', borderRadius: '8px', border: '1px solid #e2e8f0', textDecoration: 'none', color: 'inherit', backgroundColor: '#fafcff' }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '2px' }}>
+                            <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: '#e0f2fe', color: GOV.navy, padding: '1px 6px', borderRadius: '4px' }}>
+                              वडा नं. {toNepaliDigits(pr.wardNumber || 1)}
+                            </span>
+                            <span style={{ fontSize: '0.72rem', color: GOV.muted }}>{pr.projectCode || pr.sector || ''}</span>
+                          </div>
+                          <div style={{ fontWeight: 700, fontSize: '0.86rem', color: GOV.text }}>{pr.name}</div>
+                        </div>
+                        <div style={{ width: '95px', textAlign: 'right', flexShrink: 0 }}>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: GOV.navy }}>{toNepaliDigits(prog)}% प्रगति</div>
+                          <div style={{ height: '5px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden', marginTop: '4px' }}>
+                            <div style={{ width: `${Math.min(100, Math.max(10, prog))}%`, height: '100%', backgroundColor: '#10b981' }} />
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  }) : (
+                    <div style={{ padding: '1.5rem', textAlign: 'center', color: GOV.muted, fontSize: '0.85rem' }}>
+                      वार्षिक योजना तथा कार्यक्रमहरू हेर्न <Link to="/projects" style={{ color: GOV.navy, fontWeight: 700 }}>योजना पोर्टल</Link> मा जानुहोस्।
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {noticeTab === 'badapatra' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
+                  {[
+                    { name: 'जन्म / मृत्यु / विवाह दर्ता', fee: 'निःशुल्क (३५ दिनभित्र)', time: 'सोही दिन' },
+                    { name: 'नाता प्रमाणित / नागरिकता सिफारिस', fee: 'तोकिएको वडा दस्तुर', time: 'तत्काल / सोही दिन' },
+                    { name: 'घर बाटो / चार किल्ला प्रमाणित', fee: 'तोकिएको दस्तुर', time: '१ कार्यदिन' },
+                    { name: 'व्यवसाय दर्ता तथा नवीकरण', fee: 'वर्ग अनुसार दस्तुर', time: 'सोही दिन' },
+                  ].map((b, i) => (
+                    <div key={i} style={{ padding: '0.7rem', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: '#fafcff' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.84rem', color: GOV.navy, marginBottom: '4px' }}>{b.name}</div>
+                      <div style={{ fontSize: '0.74rem', color: GOV.muted }}>दस्तुर: {b.fee}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#059669', fontWeight: 700 }}>समय: {b.time}</div>
+                    </div>
+                  ))}
+                  {badapatraSummary?.stats?.totalServices && (
+                    <div style={{ gridColumn: '1 / -1', fontSize: '0.8rem', color: GOV.navy, fontWeight: 700, paddingTop: '0.25rem' }}>
+                      कुल {toNepaliDigits(badapatraSummary.stats.totalServices)} सेवाहरू डिजिटल नागरिक बडापत्रमा सूचीकृत छन् → <Link to="/badapatra">सबै हेर्नुहोस्</Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {noticeTab === 'tourism' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.7rem' }}>
+                  {destinations.length > 0 ? destinations.slice(0, 4).map((d: any, i: number) => (
+                    <Link
+                      key={d.id || i}
+                      to="/tourism"
+                      style={{ padding: '0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0', textDecoration: 'none', color: 'inherit', backgroundColor: '#fafcff' }}
+                    >
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: GOV.crimson, marginBottom: '2px' }}>
+                        वडा नं. {toNepaliDigits(d.wardNo || 1)}{d.altitudeMeters ? ` • ${toNepaliDigits(d.altitudeMeters)}m` : ''}
+                      </div>
+                      <div style={{ fontWeight: 800, fontSize: '0.86rem', color: GOV.text }}>{d.name}</div>
+                      <div style={{ fontSize: '0.75rem', color: GOV.muted, marginTop: '3px', lineHeight: 1.4 }}>
+                        {(d.description || '').slice(0, 85)}{(d.description || '').length > 85 ? '...' : ''}
+                      </div>
+                    </Link>
+                  )) : (
+                    <div style={{ padding: '1rem', color: GOV.muted, fontSize: '0.84rem' }}>
+                      पर्यटन तथा सांस्कृतिक सम्पदाहरू हेर्न <Link to="/tourism" style={{ color: GOV.navy, fontWeight: 700 }}>पर्यटन पृष्ठ</Link> खोल्नुहोस्।
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div style={{ marginTop: '0.85rem', paddingTop: '0.65rem', borderTop: '1px dashed #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
+                <Link to="/progress-reports" style={{ color: GOV.navy, fontWeight: 700, textDecoration: 'none' }}>
+                  ३३ विषयगत प्रगति प्रतिवेदन हेर्नुहोस् →
+                </Link>
+                <Link to="/procurement" style={{ color: GOV.crimson, fontWeight: 700, textDecoration: 'none' }}>
+                  सबै सूचना र बोलपत्र →
+                </Link>
+              </div>
             </div>
           </div>
 
+          {/* Right: Ward Directory + Emergency SOS */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {/* Ward Directory Card */}
+            <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
+              <div style={{ backgroundColor: GOV.navy, color: '#ffffff', padding: '0.72rem 1rem', fontWeight: 800, fontSize: '0.88rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>वडा कार्यालयहरू ({toNepaliDigits(wardList.length)} वडा)</span>
+                <Link to="/gis-map" style={{ color: '#fde047', fontSize: '0.74rem', textDecoration: 'none' }}>नक्सामा हेर्नुहोस्</Link>
+              </div>
+              <div style={{ maxHeight: '250px', overflowY: 'auto', padding: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                {wardList.map((w) => (
+                  <Link
+                    key={w.wardNo}
+                    to={`/gis-map?ward=${w.wardNo}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.45rem 0.65rem',
+                      borderRadius: '6px',
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      textDecoration: 'none',
+                      color: GOV.text,
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, color: GOV.navy }}>{w.name}</div>
+                      {w.chairperson && <div style={{ fontSize: '0.71rem', color: GOV.muted }}>{w.chairperson}</div>}
+                    </div>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0284c7' }}>
+                      {w.phone || 'विवरण →'}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Emergency Numbers Card */}
+            <div style={{ backgroundColor: '#fff5f5', borderRadius: '12px', border: '1px solid #fecaca', borderLeft: `4px solid ${GOV.crimson}`, padding: '0.85rem 1rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.86rem', color: '#991b1b', marginBottom: '0.55rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <PhoneCall size={15} /> आकस्मिक सेवा र हेल्पलाइन (२४/७)
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', fontSize: '0.78rem' }}>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
+                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>प्रहरी (Police)</div>
+                  <strong style={{ color: '#991b1b' }}>{settings?.emergency_police || '१००'}</strong>
+                </div>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
+                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>एम्बुलेन्स</div>
+                  <strong style={{ color: '#047857' }}>{settings?.emergency_ambulance || '१०२'}</strong>
+                </div>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
+                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>दमकल (Fire)</div>
+                  <strong style={{ color: '#b45309' }}>{settings?.emergency_fire || '१०१'}</strong>
+                </div>
+                <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
+                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>विपद् उद्धार</div>
+                  <strong style={{ color: GOV.navy }}>{settings?.emergency_disaster || '११४४'}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 5. LIVE IOT HYDROMET & DISASTER MONITORING BAR ───────────────────── */}
+      <section style={{ padding: '0.75rem 0' }}>
+        <div className="gov-container" style={{ padding: '0 1.25rem' }}>
           <div
             style={{
-              minHeight: '340px',
-              background: "url('https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1000') no-repeat center center",
-              backgroundSize: 'cover',
-              position: 'relative',
+              backgroundColor: GOV.card,
+              border: `1px solid ${GOV.border}`,
+              borderLeft: '4px solid #0284c7',
+              borderRadius: '10px',
+              padding: '0.9rem 1.25rem',
               display: 'flex',
-              alignItems: 'flex-end',
-              padding: '2rem',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '1rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.03)',
             }}
           >
-            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(15,23,42,0.85) 0%, transparent 60%)' }} />
-            <div style={{ position: 'relative', zIndex: 2, color: '#ffffff' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#38bdf8' }}>३डी डिजिटल नक्सा प्रणाली</div>
-              <h4 style={{ margin: '0.2rem 0 0', fontSize: '1.25rem', fontWeight: 700 }}>थाङपाल भ्याली तथा पाँचपोखरी बेसिन मोडल</h4>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5.5 EMBEDDED GIS MAP ─────────────────────────────────────────────────── */}
-      <section style={{ width: '100%', maxWidth: '100%', margin: '0 0 3rem', padding: '0 0.5rem' }}>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 10px 30px rgba(0,0,0,0.05)', padding: '1.5rem', overflow: 'hidden' }}>
-          <GisMapPage isPublic={true} />
-        </div>
-      </section>
-
-      {/* ── 6. TOURISM & HERITAGE HIGHLIGHTS ──────────────────────────────────────── */}
-      <section style={{ width: '100%', maxWidth: '100%', margin: '3rem 0 4rem', padding: '0 0.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>पर्यटन तथा संस्कृति</span>
-            <h2 style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', margin: '0.2rem 0 0' }}>धार्मिक, सांस्कृतिक तथा प्राकृतिक गन्तव्यहरू</h2>
-          </div>
-          <Link to="/tourism" style={{ color: '#0284c7', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-            सबै गन्तव्यहरू हेर्नुहोस् <ArrowRight size={16} />
-          </Link>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: '1.5rem' }}>
-          {[
-            { title: 'पवित्र पाँचपोखरी कुण्ड (४,१००m)', desc: 'विश्वकै नवौं उच्च स्थानमा रहेको पवित्र पाँच तलाउ', tag: 'धार्मिक / साहसिक' },
-            { title: 'आमा यांग्री पिक (३,७७१m)', desc: 'हेलम्बु-पाँचपोखरीको मनोरम दृश्यावलोकन केन्द्र', tag: 'पदयात्रा' },
-            { title: 'थाङपालधाप ड्रागन गुम्बा', desc: 'प्राचीन तिब्बती बौद्ध कला तथा ध्यान केन्द्र', tag: 'सम्पदा' },
-            { title: 'भोताङ रैथाने ट्राउट तथा अर्गानिक खेती', desc: 'हिमाली चिसो पानीको ट्राउट माछा र रैथाने स्वाद', tag: 'कृषि पर्यटन' },
-          ].map((item, idx) => (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                padding: '1.5rem',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '1rem',
-              }}
-            >
-              <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0284c7', backgroundColor: '#e0f2fe', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
-                  {item.tag}
-                </span>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', margin: '0.6rem 0 0.3rem' }}>{item.title}</h3>
-                <p style={{ fontSize: '0.85rem', color: '#64748b', margin: 0 }}>{item.desc}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <div style={{ width: '42px', height: '42px', borderRadius: '10px', backgroundColor: '#e0f2fe', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Waves size={22} color="#0284c7" />
               </div>
-              <Link to="/tourism" style={{ fontSize: '0.85rem', color: '#0284c7', fontWeight: 700, textDecoration: 'none' }}>
-                विस्तृत जानकारी →
-              </Link>
+              <div>
+                <div style={{ fontSize: '0.73rem', fontWeight: 800, color: '#0284c7' }}>
+                  प्रत्यक्ष विपद् तथा IoT सेन्सर अनुगमन ({palikaName})
+                </div>
+                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: GOV.text }}>
+                  {sensors.length > 0
+                    ? `${sensors[0].name}: ${sensors[0].lastValue ?? 'सामान्य'} ${sensors[0].unit || ''} (${sensors[0].status || 'Normal'})`
+                    : `सक्रिय विपद् पूर्वसूचना र सुरक्षित आश्रयस्थल अनुगमन प्रणाली चालु छ`}
+                </div>
+              </div>
             </div>
-          ))}
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+              <Link
+                to="/disaster"
+                style={{ backgroundColor: GOV.navy, color: '#ffffff', padding: '0.48rem 0.95rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+              >
+                <Video size={14} /> विपद् तथा पूर्वसूचना हेर्नुहोस्
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowCommandDashboard((v) => !v)}
+                style={{ backgroundColor: '#eff6ff', color: GOV.navy, border: `1px solid ${GOV.navy}40`, padding: '0.48rem 0.95rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+              >
+                <LayoutDashboard size={14} /> {showCommandDashboard ? 'एकीकृत ड्यासबोर्ड लुकाउनुहोस्' : 'एकीकृत कमान्ड ड्यासबोर्ड हेर्नुहोस्'}
+              </button>
+            </div>
+          </div>
+
+          {showCommandDashboard && (
+            <div style={{ marginTop: '1rem', backgroundColor: '#ffffff', borderRadius: '12px', border: `1px solid ${GOV.border}`, padding: '1rem' }}>
+              <DashboardOverview readOnly={true} defaultTab="executive" />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── 6. INTERACTIVE GIS DIGITAL TWIN MAP SECTION ──────────────────────── */}
+      <section style={{ padding: '1rem 0' }}>
+        <div className="gov-container" style={{ padding: '0 1.25rem' }}>
+          <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, boxShadow: '0 4px 14px rgba(15,23,42,0.04)', padding: '1.25rem', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem', borderBottom: `1px solid ${GOV.border}`, paddingBottom: '0.75rem' }}>
+              <div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: GOV.crimson }}>भौगोलिक सूचना प्रणाली (GIS Digital Twin)</div>
+                <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: GOV.navy }}>
+                  {palikaName} — वडा नक्सा, पूर्वाधार र सेवा केन्द्रहरू
+                </h2>
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <Link
+                  to="/gis-map"
+                  style={{ backgroundColor: GOV.navy, color: '#ffffff', padding: '0.48rem 0.95rem', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <Layers size={14} /> पूर्ण GIS नक्सा खोल्नुहोस्
+                </Link>
+                <Link
+                  to="/land-classification"
+                  style={{ backgroundColor: '#f1f5f9', color: GOV.text, padding: '0.48rem 0.95rem', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', border: `1px solid ${GOV.border}` }}
+                >
+                  <Compass size={14} /> भू-उपयोग नक्सा
+                </Link>
+              </div>
+            </div>
+            <GisMapPage isPublic={true} />
+          </div>
+        </div>
+      </section>
+
+      {/* ── 7. INTEGRATED DIGITAL MODULES DIRECTORY (Collapsible/Organized) ──── */}
+      <section style={{ padding: '0.75rem 0 1.5rem' }}>
+        <div className="gov-container" style={{ padding: '0 1.25rem' }}>
+          <PublicModulesDirectory />
         </div>
       </section>
     </div>

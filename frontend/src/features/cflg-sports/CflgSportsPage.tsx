@@ -100,6 +100,45 @@ const INITIAL_FACILITIES: SportsFacility[] = [
   },
 ];
 
+const RAMECHHAP_INITIAL_FACILITIES: SportsFacility[] = [
+  {
+    id: 'rm-sp-1',
+    name: 'रामेछाप नगरपालिका कभर्ड हल तथा ब्याडमिन्टन एरिना',
+    facilityType: 'कभर्ड हल',
+    ward: 8,
+    location: 'रामेछाप बजार टूँडिखेल',
+    capacitySpectators: 850,
+    condition: 'उत्कृष्ट',
+  },
+  {
+    id: 'rm-sp-2',
+    name: 'तिल्केस्थान–साँघुटार नगरस्तरीय फुटबल रङ्गशाला',
+    facilityType: 'खेलमैदान',
+    ward: 3,
+    location: 'साँघुटार मैदान',
+    capacitySpectators: 1600,
+    condition: 'राम्रो',
+  },
+  {
+    id: 'rm-sp-3',
+    name: 'सुकाजोर–रामपुर वडास्तरीय भलिबल तथा कराते कोर्ट',
+    facilityType: 'भलिबल कोर्ट',
+    ward: 5,
+    location: 'रामपुर मा.वि. परिसर',
+    capacitySpectators: 450,
+    condition: 'राम्रो',
+  },
+  {
+    id: 'rm-sp-4',
+    name: 'भालुखोप–ओख्रेनी बालमैत्री पार्क तथा खेलस्थल',
+    facilityType: 'पार्क / व्यायाम',
+    ward: 6,
+    location: 'भालुखोप डाँडा',
+    capacitySpectators: 300,
+    condition: 'उत्कृष्ट',
+  },
+];
+
 export interface CflgSportsPageProps {
   isPublic?: boolean;
 }
@@ -110,11 +149,21 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
+  const getDefaultFacilities = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_FACILITIES : INITIAL_FACILITIES;
+
   const [activeTab, setActiveTab] = useState<'cflg' | 'wards' | 'sports' | 'clubs'>('cflg');
   const [facilities, setFacilities] = useState<SportsFacility[]>(() => {
     const saved = localStorage.getItem(`sports_facilities_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_FACILITIES;
+    return saved ? JSON.parse(saved) : getDefaultFacilities(tenantId);
   });
+
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const saved = localStorage.getItem(`sports_facilities_${tenantId}`);
+    setFacilities(saved ? JSON.parse(saved) : getDefaultFacilities(tenantId));
+  }, [tenantId]);
 
   const [isAddFacilityModalOpen, setIsAddFacilityModalOpen] = useState(false);
   const [facForm, setFacForm] = useState({
@@ -126,6 +175,7 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
   });
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`sports_facilities_${tenantId}`, JSON.stringify(facilities));
   }, [facilities, tenantId]);
 

@@ -143,6 +143,98 @@ const INITIAL_BRIDGES: BridgeItem[] = [
   },
 ];
 
+const RAMECHHAP_INITIAL_ROADS: RoadSegment[] = [
+  {
+    id: 'rm-rd-1',
+    roadName: 'मन्थली–रामेछाप बजार–साँघुटार कालोपत्रे मुख्य मार्ग',
+    roadCode: 'RM-MTMP-01',
+    startPoint: 'सुकाजोर सिमाना (वडा ७)',
+    endPoint: 'साँघुटार बजार (वडा ३)',
+    lengthKm: 24.6,
+    widthM: 7.5,
+    surfaceType: 'कालोपत्रे',
+    wardNumbers: '७, ८, २, ३',
+    trafficVolume: 'अधिक',
+    condition: 'उत्कृष्ट',
+    annualMaintenanceNpr: 3200000,
+  },
+  {
+    id: 'rm-rd-2',
+    roadName: 'रामेछाप बजार–भालुखोप–तिल्केस्थान पर्यटन चक्रपथ',
+    roadCode: 'RM-MTMP-02',
+    startPoint: 'रामेछाप बजार चोक (वडा ८)',
+    endPoint: 'भालुखोप भ्युटावर–ओख्रेनी',
+    lengthKm: 14.2,
+    widthM: 6.0,
+    surfaceType: 'ग्राभेल',
+    wardNumbers: '८, ६',
+    trafficVolume: 'मध्यम',
+    condition: 'राम्रो',
+    annualMaintenanceNpr: 1450000,
+  },
+  {
+    id: 'rm-rd-3',
+    roadName: 'रामपुर–गोठगाउँ–देउराली कृषि करिडोर सडक',
+    roadCode: 'RM-MTMP-03',
+    startPoint: 'रामपुर वडा ५ कार्यालय',
+    endPoint: 'गोठगाउँ–देउराली (वडा १-२)',
+    lengthKm: 18.8,
+    widthM: 5.5,
+    surfaceType: 'ग्राभेल',
+    wardNumbers: '५, २, १',
+    trafficVolume: 'मध्यम',
+    condition: 'मर्मत आवश्यक',
+    annualMaintenanceNpr: 1650000,
+  },
+  {
+    id: 'rm-rd-4',
+    roadName: 'हिमगंगा–ल्याङ्ल्याङ–सुकाजोर ग्रामीण यातायात मार्ग',
+    roadCode: 'RM-MTMP-04',
+    startPoint: 'हिमगंगा (वडा ४)',
+    endPoint: 'ल्याङ्ल्याङ (वडा ९)',
+    lengthKm: 16.4,
+    widthM: 5.0,
+    surfaceType: 'कच्ची',
+    wardNumbers: '४, ९, ७',
+    trafficVolume: 'न्यून',
+    condition: 'मर्मत आवश्यक',
+    annualMaintenanceNpr: 1200000,
+  },
+];
+
+const RAMECHHAP_INITIAL_BRIDGES: BridgeItem[] = [
+  {
+    id: 'rm-br-1',
+    name: 'तामाकोशी–सुकाजोर दोभान पक्की मोटरेबल पुल',
+    riverName: 'तामाकोशी / सुकाजोर खोला',
+    bridgeType: 'पक्की पुल',
+    spanMeter: 65,
+    widthMeter: 8.4,
+    ward: 7,
+    condition: 'सुरक्षित',
+  },
+  {
+    id: 'rm-br-2',
+    name: 'साँघुटार लिखु–सुनकोशी झोलुङ्गे पुल',
+    riverName: 'लिखु / सुनकोशी करिडोर',
+    bridgeType: 'झोलुङ्गे पुल',
+    spanMeter: 148,
+    widthMeter: 1.6,
+    ward: 3,
+    condition: 'सुरक्षित',
+  },
+  {
+    id: 'rm-br-3',
+    name: 'गोठगाउँ देउराली खोला कल्भर्ट तथा कजवे',
+    riverName: 'देउराली खोला',
+    bridgeType: 'ह्युमपाइप कल्भर्ट',
+    spanMeter: 14,
+    widthMeter: 6.2,
+    ward: 1,
+    condition: 'तत्काल मर्मत',
+  },
+];
+
 export interface RoadsPageProps {
   isPublic?: boolean;
 }
@@ -153,15 +245,28 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
+  const getDefaultRoads = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_ROADS : INITIAL_ROADS;
+  const getDefaultBridges = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_BRIDGES : INITIAL_BRIDGES;
+
   const [activeTab, setActiveTab] = useState<'inventory' | 'bridges' | 'transit' | 'maintenance'>('inventory');
   const [roads, setRoads] = useState<RoadSegment[]>(() => {
     const saved = localStorage.getItem(`roads_inventory_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_ROADS;
+    return saved ? JSON.parse(saved) : getDefaultRoads(tenantId);
   });
   const [bridges, setBridges] = useState<BridgeItem[]>(() => {
     const saved = localStorage.getItem(`roads_bridges_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_BRIDGES;
+    return saved ? JSON.parse(saved) : getDefaultBridges(tenantId);
   });
+
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const savedR = localStorage.getItem(`roads_inventory_${tenantId}`);
+    setRoads(savedR ? JSON.parse(savedR) : getDefaultRoads(tenantId));
+    const savedB = localStorage.getItem(`roads_bridges_${tenantId}`);
+    setBridges(savedB ? JSON.parse(savedB) : getDefaultBridges(tenantId));
+  }, [tenantId]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSurface, setSelectedSurface] = useState<string>('all');
@@ -178,10 +283,12 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
   const [fWards, setFWards] = useState('1');
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`roads_inventory_${tenantId}`, JSON.stringify(roads));
   }, [roads, tenantId]);
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`roads_bridges_${tenantId}`, JSON.stringify(bridges));
   }, [bridges, tenantId]);
 

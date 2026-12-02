@@ -86,27 +86,35 @@ export const PalikaSettingsPage: React.FC = () => {
 
   useEffect(() => {
     if (settings) {
+      const palikaName = settings.palika_name || 'स्थानीय तह';
+      const isMun = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
+      const defaultOfficeTitle = isMun ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँकार्यपालिकाको कार्यालय';
+      const rawOfficeTitle = (settings.office_title as string) || '';
+      const resolvedOfficeTitle = (isMun && (!rawOfficeTitle || rawOfficeTitle.includes('गाउँ')))
+        ? 'नगर कार्यपालिकाको कार्यालय'
+        : (rawOfficeTitle || defaultOfficeTitle);
+
       setForm({
-        palika_name: settings.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका',
-        palika_name_en: (settings.palika_name_en as string) || 'Panchpokhari Thangpal Rural Municipality',
+        palika_name: palikaName,
+        palika_name_en: (settings.palika_name_en as string) || '',
         local_gov_type: (settings.local_gov_type as string) || 'स्थानीय सरकार',
-        office_title: (settings.office_title as string) || 'गाउँकार्यपालिकाको कार्यालय',
-        location: (settings.location as string) || (settings.headquarters as string) || 'थाङ्पालधाप, सिन्धुपाल्चोक',
-        address: settings.address || 'गाउँ कार्यपालिकाको कार्यालय, थाङ्पालधाप, सिन्धुपाल्चोक',
-        province_country: (settings.province_country as string) || 'वाग्मती प्रदेश, नेपाल',
+        office_title: resolvedOfficeTitle,
+        location: (settings.location as string) || (settings.headquarters as string) || '',
+        address: settings.address || `${resolvedOfficeTitle}, ${palikaName}`,
+        province_country: (settings.province_country as string) || `${settings.province || 'बागमती प्रदेश'}, नेपाल`,
         province: settings.province || 'बागमती प्रदेश',
-        district: settings.district || 'सिन्धुपाल्चोक',
-        headquarters: (settings.headquarters as string) || 'थाङ्पालधाप, मानेखर्क',
-        total_wards: String(settings.total_wards || 8),
-        phone: settings.phone || '+9779851109808',
-        fax: (settings.fax as string) || '०११-६९०१२४',
-        email: settings.email || 'ito.panchpokharithangpalmun@gmail.com',
-        website: settings.website || 'http://panchpokharithangpalmun.gov.np/',
+        district: settings.district || '',
+        headquarters: (settings.headquarters as string) || '',
+        total_wards: String(settings.total_wards || (isMun ? 9 : 8)),
+        phone: settings.phone || '',
+        fax: (settings.fax as string) || '',
+        email: settings.email || '',
+        website: settings.website || '',
         established_year: (settings.established_year as string) || '२०७३',
         active_fiscal_year: (settings.active_fiscal_year as string) || '२०८३/०८४',
         patra_sankhya: (settings.patra_sankhya as string) || (settings.active_fiscal_year as string) || '२०८३/०८४',
         chalani_no: (settings.chalani_no as string) || '',
-        slogan: settings.slogan || '“शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन”',
+        slogan: settings.slogan || '',
         logo_url: settings.logo_url || '/panchpokhari-logo.png',
         emblem_url: (settings.emblem_url as string) || '/emblem-of-nepal.png',
         letterhead_primary_color: (settings.letterhead_primary_color as string) || '#dc2626',
@@ -115,8 +123,8 @@ export const PalikaSettingsPage: React.FC = () => {
         letterhead_show_nepal_sambat: String(settings.letterhead_show_nepal_sambat ?? 'true') !== 'false' ? 'true' : 'false',
         letterhead_show_qr: String(settings.letterhead_show_qr ?? 'true') !== 'false' ? 'true' : 'false',
         chief_officer_title: (settings.chief_officer_title as string) || 'प्रमुख प्रशासकीय अधिकृत',
-        emergency_ambulance: (settings.emergency_ambulance as string) || '१०२ / ९८५११००१०२',
-        emergency_police: (settings.emergency_police as string) || '१०० / ९८५११००१००',
+        emergency_ambulance: (settings.emergency_ambulance as string) || '१०२',
+        emergency_police: (settings.emergency_police as string) || '१००',
         emergency_fire: (settings.emergency_fire as string) || '१०१',
         emergency_disaster: (settings.emergency_disaster as string) || '११४४',
         panoramaUrl: (settings.panoramaUrl as string) || '',

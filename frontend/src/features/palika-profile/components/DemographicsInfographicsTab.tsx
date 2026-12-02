@@ -151,7 +151,7 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
   const languageList = censusData?.mother_tongue && censusData.mother_tongue.length > 0
     ? censusData.mother_tongue.map((l: any, idx: number) => ({
         lang: l.name_np,
-        count: l.speakers,
+        count: l.speakers ?? l.population ?? 0,
         pct: l.percentage,
         color: CASTE_PALETTE[idx % CASTE_PALETTE.length]
       }))
@@ -165,10 +165,10 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
       ];
 
   // Amenities & Housing
-  const toiletPct = censusData?.housing_and_amenities?.households_with_toilet_percent ?? 99.4;
-  const ownedHousePct = censusData?.housing_and_amenities?.owned_house_percent ?? 97.7;
+  const toiletPct = censusData?.housing_and_amenities?.households_with_toilet_percent ?? censusData?.housing_and_amenities?.toilet_facility_pct ?? 99.4;
+  const ownedHousePct = censusData?.housing_and_amenities?.owned_house_percent ?? censusData?.housing_and_amenities?.owned_house_pct ?? 97.7;
   const birthRegPct = censusData?.housing_and_amenities?.birth_registration_under_5_percent ?? 89.4;
-  const disabilityPct = censusData?.housing_and_amenities?.disability_prevalence_percent ?? 2.4;
+  const disabilityPct = censusData?.housing_and_amenities?.disability_prevalence_percent ?? censusData?.housing_and_amenities?.disability_rate ?? 2.4;
 
   // Age-Sex Pyramid Rows dynamically calculated based on exact male/female populations
   const agePyramidList = AGE_BRACKETS.map((row) => ({

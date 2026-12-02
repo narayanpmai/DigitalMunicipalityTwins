@@ -6,6 +6,7 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.organization import Organization
 
 router = APIRouter(
@@ -22,9 +23,10 @@ def get_organizations(
     wardNo: Optional[str] = None,
     wardNumber: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(Organization).filter(Organization.deleted_at.is_(None))
+    query = ctx.filter_query(db.query(Organization), Organization).filter(Organization.deleted_at.is_(None))
 
     if type and type != "all":
         query = query.filter(Organization.type == type)
@@ -55,13 +57,17 @@ def get_organizations(
 
 
 @router.get("/stats")
-def get_organizations_stats(db: Session = Depends(get_db)):
-    orgs = db.query(Organization).filter(Organization.deleted_at.is_(None)).all()
+def get_organizations_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    orgs = ctx.filter_query(db.query(Organization), Organization).filter(Organization.deleted_at.is_(None)).all()
     total = len(orgs)
     active = len([o for o in orgs if o.status == "active"])
     
+    ward_max = 10 if ctx.tenant_subdomain == "ramechhap" else 9
     by_type: Dict[str, int] = {}
-    by_ward: Dict[str, int] = {f"वडा {w}": 0 for w in range(1, 9)}
+    by_ward: Dict[str, int] = {f"वडा {w}": 0 for w in range(1, ward_max)}
 
     for o in orgs:
         t = o.type or "ngo"
@@ -81,28 +87,37 @@ def get_organizations_stats(db: Session = Depends(get_db)):
 
 @router.post("")
 @router.post("/")
-def create_organization(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_organization(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     oid = uuid.uuid4()
-    count = db.query(Organization).count() + 1
+    count = ctx.filter_query(db.query(Organization), Organization).count() + 1
     reg_no = payload.get("registrationNo") or f"{count}/२०८१"
+
+    default_district = "रामेछाप" if ctx.tenant_subdomain == "ramechhap" else "सिन्धुपाल्चोक"
+    default_muni = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    default_nikaya = f"नगर कार्यपालिकाको कार्यालय / जि.प्र.का. रामेछाप" if ctx.tenant_subdomain == "ramechhap" else "गाउँ कार्यपालिकाको कार्यालय / जि.प्र.का. सिन्धुपाल्चोक"
 
     new_org = Organization(
         id=oid,
+        tenant_id=ctx.effective_tenant_id,
         name=payload.get("name", "नयाँ संस्था"),
         name_en=payload.get("nameEn", ""),
         type=payload.get("type", "ngo"),
         registration_no=reg_no,
         registration_date=payload.get("registrationDate", "२०८१/०१/०१"),
         suchikrit_miti=payload.get("suchikritMiti", "२०८१/०१/१५"),
-        registration_nikaya=payload.get("registrationNikaya", "गाउँ कार्यपालिकाको कार्यालय / जि.प्र.का. सिन्धुपाल्चोक"),
+        registration_nikaya=payload.get("registrationNikaya", default_nikaya),
         pan=payload.get("pan", ""),
         chairperson=payload.get("chairperson", ""),
         contact_person=payload.get("contactPerson", ""),
         phone=payload.get("phone", ""),
         tele_phone=payload.get("telePhone", ""),
         email=payload.get("email", ""),
-        district=payload.get("district", "सिन्धुपाल्चोक"),
-        municipality=payload.get("municipality", "पाँचपोखरी थाङपाल गाउँपालिका"),
+        district=payload.get("district", default_district),
+        municipality=payload.get("municipality", default_muni),
         address=payload.get("address", ""),
         ward_number=int(payload.get("wardNumber") or 1),
         sector=payload.get("sector", "सामाजिक विकास तथा वातावरण"),
@@ -127,16 +142,25 @@ def create_organization(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
 
 @router.get("/{id}")
-def get_organization(id: str, db: Session = Depends(get_db)):
-    org = find_org(id, db)
+def get_organization(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    org = find_org(id, db, ctx)
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
     return org.to_dict()
 
 
 @router.put("/{id}")
-def update_organization(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    org = find_org(id, db)
+def update_organization(
+    id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    org = find_org(id, db, ctx)
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
@@ -164,8 +188,12 @@ def update_organization(id: str, payload: Dict[str, Any], db: Session = Depends(
 
 
 @router.delete("/{id}")
-def delete_organization(id: str, db: Session = Depends(get_db)):
-    org = find_org(id, db)
+def delete_organization(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    org = find_org(id, db, ctx)
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
@@ -174,16 +202,16 @@ def delete_organization(id: str, db: Session = Depends(get_db)):
     return {"success": True, "id": str(org.id)}
 
 
-def find_org(id_str: str, db: Session) -> Optional[Organization]:
+def find_org(id_str: str, db: Session, ctx: TenantContext) -> Optional[Organization]:
+    base_q = ctx.filter_query(db.query(Organization), Organization).filter(Organization.deleted_at.is_(None))
     try:
         tid = uuid.UUID(id_str)
-        o = db.query(Organization).filter(Organization.id == tid, Organization.deleted_at.is_(None)).first()
+        o = base_q.filter(Organization.id == tid).first()
         if o: return o
     except ValueError:
         pass
 
-    return db.query(Organization).filter(
+    return base_q.filter(
         (Organization.registration_no == id_str) |
-        (Organization.name.ilike(f"%{id_str}%")),
-        Organization.deleted_at.is_(None)
+        (Organization.name.ilike(f"%{id_str}%"))
     ).first()

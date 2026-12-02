@@ -60,6 +60,8 @@ def enrich_tenant_dict(t: Tenant, db: Session) -> Dict[str, Any]:
             district = "सिन्धुपाल्चोक"
         elif "धादिङ" in (t.name_np or "") or t.subdomain in ["benighatrorang", "benighat", "benighat_rorang"]:
             district = "धादिङ"
+        elif "रामेछाप" in (t.name_np or "") or t.subdomain in ["ramechhap", "ramechhapmun", "khadadevi", "khandadevi"]:
+            district = "रामेछाप"
         else:
             district = ""
 
@@ -195,6 +197,9 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         (MunicipalityProfile.tenant_id == subdomain) | (MunicipalityProfile.name_np == clean_name_np)
     ).first()
 
+    default_wards = 9 if palika_type != "गाउँपालिका" else 8
+    office_title_default = "नगर कार्यपालिकाको कार्यालय" if palika_type != "गाउँपालिका" else "गाउँ कार्यपालिकाको कार्यालय"
+
     if not existing_prof:
         auto_profile = MunicipalityProfile(
             id=str(uuid.uuid4()),
@@ -205,7 +210,7 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
             province=province or "बागमती प्रदेश",
             type=palika_type,
             headquarters=f"{name_np} केन्द्र, {district}",
-            ward_count=8,
+            ward_count=default_wards,
             area_sq_km=154.25,
             elevation_meters="५५० मी. देखि २,६०० मी.",
             introduction=(
@@ -289,9 +294,10 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         ("email", admin_email or f"info@{subdomain}.gov.np"),
         ("phone", "०१-XXXXXX"),
         ("website", f"https://{subdomain}.digitaltwin.gov.np"),
-        ("address", f"गाउँ कार्यपालिकाको कार्यालय, {clean_name_np}, {district}"),
+        ("address", f"{office_title_default}, {clean_name_np}, {district}"),
+        ("office_title", office_title_default),
         ("slogan", "आधुनिक, सुशासनयुक्त र समृद्ध पालिका"),
-        ("total_wards", "8"),
+        ("total_wards", str(default_wards)),
         ("active_fiscal_year", "२०८१/०८२"),
     ]
     for key, val in settings_to_seed:
@@ -304,9 +310,9 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         ))
 
     # ──────────────────────────────────────────────────────────────────────────
-    # 3. AUTOMATIC DEFAULT WARDS SEEDING (८ वटा वडाहरू स्वतः सिर्जना)
+    # 3. AUTOMATIC DEFAULT WARDS SEEDING (वडाहरू स्वतः सिर्जना)
     # ──────────────────────────────────────────────────────────────────────────
-    for w_num in range(1, 9):
+    for w_num in range(1, default_wards + 1):
         w_id = uuid.uuid4()
         new_ward = Ward(
             id=w_id,

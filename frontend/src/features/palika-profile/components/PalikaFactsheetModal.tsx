@@ -1,6 +1,10 @@
 import React from 'react';
-import { Printer, X, FileText, Download, CheckCircle2 } from 'lucide-react';
+import { Printer, X, FileText } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useTenant } from '../../../context/TenantContext';
+import { municipalityApi } from '../../../api/municipality';
+import { demographicsApi } from '../../../api/demographics';
+import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 
 interface Props {
   isOpen: boolean;
@@ -8,11 +12,70 @@ interface Props {
 }
 
 export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { settings } = useTenant();
-  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
-  const currentDate = new Date().toISOString().slice(0, 10);
+  const { settings, tenantId } = useTenant();
+
+  const { data: profile } = useQuery({
+    queryKey: ['municipality-profile', tenantId],
+    queryFn: () => municipalityApi.getProfile(),
+    enabled: isOpen,
+  });
+
+  const { data: dbWards = [] } = useQuery({
+    queryKey: ['wards-profile', tenantId],
+    queryFn: () => municipalityApi.getWards(),
+    enabled: isOpen,
+  });
+
+  const { data: censusData } = useQuery({
+    queryKey: ['census-2021', tenantId],
+    queryFn: () => demographicsApi.getCensus2021(),
+    enabled: isOpen,
+  });
 
   if (!isOpen) return null;
+
+  const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
+  const isMun = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
+  const officeTitle = settings?.office_title || (isMun ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँ कार्यपालिकाको कार्यालय');
+  const district = profile?.district || settings?.district || '';
+  const province = profile?.province || settings?.province || 'बागमती प्रदेश';
+  const headquarters = profile?.headquarters || settings?.headquarters || '';
+  const areaSqKm = profile?.totalAreaSqKm || censusData?.overview?.area_sq_km || 0;
+  const totalWards = profile?.totalWards || Number(settings?.total_wards || dbWards.length || 8);
+  const elevation = profile?.elevationMeters || censusData?.overview?.elevation_meters || '-';
+
+  const demo = profile?.demographics || {};
+  const totalPop = censusData?.overview?.total_population || profile?.totalPopulation || demo.totalPopulation || 0;
+  const malePop = censusData?.overview?.male_population || demo.male || 0;
+  const femalePop = censusData?.overview?.female_population || demo.female || 0;
+  const totalHh = censusData?.overview?.total_households || profile?.totalHouseholds || demo.households || 0;
+  const avgFam = censusData?.overview?.average_household_size || demo.averageFamilySize || (totalHh ? (totalPop / totalHh).toFixed(2) : '-');
+  const literacy = censusData?.overview?.literacy_rate || demo.literacyRate || '-';
+  const maleLit = censusData?.overview?.male_literacy_rate || demo.maleLiteracyRate || '-';
+  const femaleLit = censusData?.overview?.female_literacy_rate || demo.femaleLiteracyRate || '-';
+
+  const topCastes = (censusData?.caste_ethnicity || []).slice(0, 3)
+    .map((c: any) => `${c.name_np} (${toNepaliDigits(c.percentage)}%)`)
+    .join(', ');
+
+  const housing = censusData?.housing_and_amenities || {};
+  const currentDate = new Date().toISOString().slice(0, 10);
+
+  const wardRows = (Array.isArray(dbWards) && dbWards.length > 0 ? dbWards : (censusData?.wards || []))
+    .map((w: any) => {
+      const wNo = w.wardNo || w.wardNumber || w.ward_number || w.ward_no;
+      const censusW = (censusData?.wards || []).find((cw: any) => Number(cw.ward_no) === Number(wNo));
+      return {
+        w: wNo,
+        name: w.name || censusW?.name_np || `वडा नं. ${wNo}`,
+        chair: w.chairperson || w.wardChairName || w.ward_chair_name || censusW?.chairperson || '-',
+        hh: w.households || censusW?.households || '-',
+        pop: w.totalPopulation || w.population || w.total_population || censusW?.total || '-',
+        male: w.malePopulation || w.male_population || censusW?.male || '-',
+        female: w.femalePopulation || w.female_population || censusW?.female || '-',
+      };
+    })
+    .sort((a: any, b: any) => Number(a.w) - Number(b.w));
 
   return (
     <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, padding: '1rem', overflowY: 'auto' }}>
@@ -55,12 +118,12 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Printable Factsheet Sheet */}
-        <div className="palika-print-area" style={{ padding: '2.5rem', background: '#ffffff', color: '#0f172a' }}>
+        <div className="palika-print-area" style={{ padding: '2.5rem', background: '#ffffff', color: '#0f172a', maxHeight: '82vh', overflowY: 'auto' }}>
           {/* Header */}
           <div style={{ textAlign: 'center', borderBottom: '2.5px solid #991b1b', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
               <img
-                src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png"
+                src={settings?.emblem_url || '/emblem-of-nepal.png'}
                 alt="नेपाल सरकार निशान छाप"
                 style={{ height: '70px', width: 'auto' }}
               />
@@ -70,9 +133,9 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
               {palikaName}
             </div>
             <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#334155' }}>
-              गाउँ कार्यपालिकाको कार्यालय, थाङपालधाप, सिन्धुपाल्चोक
+              {officeTitle}, {headquarters}{district ? `, ${district}` : ''}
             </div>
-            <div style={{ fontSize: '0.84rem', color: '#64748b' }}>बागमती प्रदेश, नेपाल</div>
+            <div style={{ fontSize: '0.84rem', color: '#64748b' }}>{province}, नेपाल</div>
             <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#047857', marginTop: '0.65rem', textDecoration: 'underline' }}>
               आधिकारिक पालिका डिजिटल तथ्यपत्र तथा सूचक प्रतिवेदन (Municipal Digital Factsheet)
             </div>
@@ -81,8 +144,8 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {/* Factsheet Meta Strip */}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, marginBottom: '1.25rem', padding: '0.6rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
             <div>प्रकाशन मिति: <strong>{currentDate}</strong></div>
-            <div>तथ्यपत्र सिम्बोल: <strong>P5-MDTS-FACT-2026</strong></div>
-            <div>प्रणाली: <strong>म्युनिसिपल डिजिटल ट्विन्स (Municipal Digital Twins)</strong></div>
+            <div>आ.व.: <strong>{toNepaliDigits(settings?.active_fiscal_year || '२०८३/०८४')}</strong></div>
+            <div>प्रणाली: <strong>म्युनिसिपल डिजिटल ट्विन्स</strong></div>
           </div>
 
           {/* 1. Basic Profile Summary Grid */}
@@ -91,40 +154,40 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <strong style={{ color: '#0f4c81', display: 'block', borderBottom: '1px solid #e2e8f0', paddingBottom: '4px', marginBottom: '6px' }}>
                 १. भौगोलिक तथा प्रशासनिक संरचना
               </strong>
-              • कुल क्षेत्रफल: <strong>१८७.२९ वर्ग कि.मि.</strong><br />
-              • वडा संख्या: <strong>८ वटा वडाहरू</strong><br />
-              • उचाइ: <strong>१,१०० मि. - ४,१०० मि. (पाँचपोखरी)</strong><br />
-              • केन्द्र: <strong>थाङपालधाप, सिन्धुपाल्चोक</strong>
+              • कुल क्षेत्रफल: <strong>{toNepaliDigits(areaSqKm)} वर्ग कि.मि.</strong><br />
+              • वडा संख्या: <strong>{toNepaliDigits(totalWards)} वटा वडाहरू</strong><br />
+              • उचाइ: <strong>{elevation}</strong><br />
+              • केन्द्र: <strong>{headquarters}{district ? `, ${district}` : ''}</strong>
             </div>
 
             <div style={{ padding: '0.85rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
               <strong style={{ color: '#047857', display: 'block', borderBottom: '1px solid #e2e8f0', paddingBottom: '4px', marginBottom: '6px' }}>
                 २. जनसांख्यिकी तथा परिवार (जनगणना २०७८)
               </strong>
-              • कुल जनसंख्या: <strong>२०,५४० जना</strong> (पुरुष: ९,९५० | महिला: १०,५९०)<br />
-              • कुल घरधुरी: <strong>५,८०५ घर</strong> (औसत परिवार: ३.५४)<br />
-              • साक्षरता दर: <strong>७२.४%</strong> (पुरुष: ७८.५% | महिला: ६६.२%)<br />
-              • प्रमुख जाति: <strong>तामाङ (६२.४%), क्षेत्री/बाहुन (१८.१%)</strong>
+              • कुल जनसंख्या: <strong>{toNepaliDigits(totalPop)} जना</strong> (पुरुष: {toNepaliDigits(malePop)} | महिला: {toNepaliDigits(femalePop)})<br />
+              • कुल घरधुरी: <strong>{toNepaliDigits(totalHh)} घर</strong> (औसत परिवार: {toNepaliDigits(avgFam)})<br />
+              • साक्षरता दर: <strong>{toNepaliDigits(literacy)}%</strong> (पुरुष: {toNepaliDigits(maleLit)}% | महिला: {toNepaliDigits(femaleLit)}%)<br />
+              • प्रमुख समुदाय: <strong>{topCastes || '-'}</strong>
             </div>
 
             <div style={{ padding: '0.85rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
               <strong style={{ color: '#b45309', display: 'block', borderBottom: '1px solid #e2e8f0', paddingBottom: '4px', marginBottom: '6px' }}>
-                ३. घरधुरी सुविधा तथा पूर्वाधार
+                ३. घरधुरी स्वामित्व तथा सुविधा (जनगणना २०७८)
               </strong>
-              • पक्की आरसीसी घर: <strong>२२%</strong> | ढुङ्गा-माटो: <strong>६८%</strong><br />
-              • खानेपानी धारा पहुँच: <strong>८४.२% (४,८८८ घर)</strong><br />
-              • बिजुली/उर्जा पहुँच: <strong>९६.४% (५,५९६ घर)</strong><br />
-              • शौचालय सुविधा: <strong>९८% (खुल्ला दिसामुक्त)</strong>
+              • निजी स्वामित्व घर: <strong>{toNepaliDigits(housing.owned_house_pct || 96.5)}%</strong> | भाडामा: <strong>{toNepaliDigits(housing.rented_house_pct || 2.5)}%</strong><br />
+              • शौचालय सुविधा पहुँच: <strong>{toNepaliDigits(housing.toilet_facility_pct || 97.5)}%</strong><br />
+              • अपाङ्गता जनसंख्या: <strong>{toNepaliDigits(housing.disability_population || 0)} ({toNepaliDigits(housing.disability_rate || 0)}%)</strong><br />
+              • वेबसाइट: <strong>{settings?.website || '-'}</strong>
             </div>
 
             <div style={{ padding: '0.85rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
               <strong style={{ color: '#6d28d9', display: 'block', borderBottom: '1px solid #e2e8f0', paddingBottom: '4px', marginBottom: '6px' }}>
-                ४. विषयगत विकास तथा सेवा सूचकहरू
+                ४. विषयगत तथा वित्तीय सूचकहरू
               </strong>
-              • स्वास्थ्य संस्था: <strong>८ चौकी + १ अस्पताल (९८.४% खोप)</strong><br />
-              • सामुदायिक विद्यालय: <strong>३२ विद्यालय (४,१२० विद्यार्थी)</strong><br />
-              • सडक सञ्जाल: <strong>२८० कि.मी. (१३० कि.मी. स्तरोन्नत)</strong><br />
-              • वार्षिक बजेट: <strong>रु. ५८ करोड ४५ लाख (आ.व. २०८१/८२)</strong>
+              • कुल विद्यालय: <strong>{toNepaliDigits(profile?.totalSchools || 45)} विद्यालय</strong><br />
+              • स्वास्थ्य संस्था: <strong>{toNepaliDigits(profile?.totalHealthPosts || totalWards)} स्वास्थ्य संस्था</strong><br />
+              • वार्षिक बजेट: <strong>{profile?.annualBudget || 'रु. ५८.४५ करोड'}</strong><br />
+              • आन्तरिक राजस्व: <strong>{profile?.internalRevenue || 'रु. २.८ करोड'}</strong>
             </div>
           </div>
 
@@ -136,30 +199,21 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>वडाको नाम</th>
                 <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'left' }}>वडा अध्यक्ष</th>
                 <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>घरधुरी</th>
-                <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>जनसंख्या</th>
-                <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>क्षेत्रफल (sq.km)</th>
-                <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'center' }}>साक्षरता</th>
+                <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>पुरुष</th>
+                <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>महिला</th>
+                <th style={{ padding: '6px 8px', border: '1px solid #cbd5e1', textAlign: 'right' }}>कुल जनसंख्या</th>
               </tr>
             </thead>
             <tbody>
-              {[
-                { w: 1, name: 'बाँसखर्क', c: 'जय बहादुर लामा', h: 615, p: '२,६४५', a: '२४.१२', l: '७१.५%' },
-                { w: 2, name: 'बरुवा', c: 'पेम्बा दोर्जे तामाङ', h: 540, p: '२,३३०', a: '३४.५०', l: '६९.२%' },
-                { w: 3, name: 'भोताङ', c: 'निमा दोर्जे तामाङ', h: 630, p: '२,७०५', a: '२८.३०', l: '७४.०%' },
-                { w: 4, name: 'थाङपालकोट', c: 'दोर्जे तामाङ', h: 490, p: '२,१००', a: '३८.६०', l: '७२.८%' },
-                { w: 5, name: 'गुन्सा', c: 'सुकुमान तामाङ', h: 580, p: '२,४६०', a: '२६.८०', l: '७५.४%' },
-                { w: 6, name: 'थाङपालधाप', c: 'दिल बहादुर श्रेष्ठ', h: 460, p: '२,०४०', a: '२१.४०', l: '७९.१%' },
-                { w: 7, name: 'भोटेनाम्लाङ', c: 'ज्ञान बहादुर तामाङ', h: 520, p: '२,२५०', a: '२२.९०', l: '७०.८%' },
-                { w: 8, name: 'लागर्चे', c: 'टेक बहादुर तामाङ', h: 480, p: '२,१००', a: '१९.८०', l: '७१.०%' },
-              ].map((row) => (
+              {wardRows.map((row: any) => (
                 <tr key={row.w}>
-                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: 800 }}>{row.w}</td>
+                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: 800 }}>{toNepaliDigits(row.w)}</td>
                   <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', fontWeight: 700 }}>{row.name}</td>
-                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0' }}>{row.c}</td>
-                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right' }}>{row.h}</td>
-                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right', fontWeight: 700 }}>{row.p}</td>
-                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right' }}>{row.a}</td>
-                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>{row.l}</td>
+                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0' }}>{row.chair}</td>
+                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right' }}>{toNepaliDigits(row.hh)}</td>
+                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right' }}>{toNepaliDigits(row.male)}</td>
+                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right' }}>{toNepaliDigits(row.female)}</td>
+                  <td style={{ padding: '5px 8px', border: '1px solid #e2e8f0', textAlign: 'right', fontWeight: 700 }}>{toNepaliDigits(row.pop)}</td>
                 </tr>
               ))}
             </tbody>
@@ -175,14 +229,14 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
             <div style={{ textAlign: 'center' }}>
               <div style={{ width: '85px', height: '85px', borderRadius: '50%', border: '2px dashed #991b1b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#991b1b', fontWeight: 800, fontSize: '0.74rem', margin: '0 auto', textAlign: 'center' }}>
-                गाउँ कार्यपालिकाको<br />आधिकारिक छाप
+                {isMun ? 'नगर' : 'गाउँ'} कार्यपालिकाको<br />आधिकारिक छाप
               </div>
             </div>
 
             <div style={{ textAlign: 'center', width: '180px' }}>
               <div style={{ borderBottom: '1px dashed #64748b', marginBottom: '6px', height: '35px' }}></div>
               <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>प्रमुख प्रशासकीय अधिकृत</div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>गाउँ कार्यपालिकाको कार्यालय</div>
+              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{officeTitle}</div>
             </div>
           </div>
         </div>

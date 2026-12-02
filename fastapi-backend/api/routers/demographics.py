@@ -123,6 +123,8 @@ def get_nso_census_2021(
         filename = "khadadevi_nso_census_2021.json"
     elif eff_tenant in ["gaushala", "gaushalamun", "gaushala_municipality"]:
         filename = "gaushala_nso_census_2021.json"
+    elif eff_tenant in ["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"]:
+        filename = "ramechhap_nso_census_2021.json"
 
     json_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", filename)
     if os.path.exists(json_path):
@@ -683,6 +685,8 @@ def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = No
         return "helambu"
     if any(k in raw for k in ("melamchi", "e4a22081", "c7a7e816")):
         return "melamchi"
+    if any(k in raw for k in ("ramechhap", "ramechhapmun", "c65f1379")):
+        return "ramechhap"
     return "panchpokhari"
 
 @router.get("/ward-boundaries")

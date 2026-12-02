@@ -176,9 +176,9 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const isAdmin = !isReadOnly && location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
   const { settings, tenantId } = useTenant();
-  const palikaName = settings?.palika_name || 'गौशाला नगरपालिका';
+  const palikaName = settings?.palika_name || 'रामेछाप नगरपालिका';
   const isGaushala = tenantId === 'gaushala' || tenantId === 'gaushalamun' || (palikaName || '').includes('गौशाला');
-  const palikaAddress = settings?.address || (isGaushala ? 'नगर कार्यपालिकाको कार्यालय, गौशाला, महोत्तरी' : 'गाउँ कार्यपालिकाको कार्यालय, सिन्धुपाल्चोक');
+  const palikaAddress = settings?.address || (isGaushala ? 'नगर कार्यपालिकाको कार्यालय, गौशाला, महोत्तरी' : 'नगर कार्यपालिकाको कार्यालय');
   const palikaProvince = settings?.province || (isGaushala ? 'मधेश प्रदेश' : 'बागमती प्रदेश');
   const palikaLogoUrl = settings?.logo_url;
   const palikaSlogan = settings?.slogan || (isGaushala ? 'कृषि, उद्योग र समृद्धिको सहर: हाम्रो गौशाला नगर' : 'डाटामा आधारित राजनीति र प्रमाणमा आधारित विकास');
@@ -217,13 +217,18 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
   // Queries
+  const { data: reportStats } = useQuery({
+    queryKey: ['progress-stats', tenantId],
+    queryFn: () => reportsApi.getStats(),
+  });
+
   const { data: kpiData, isLoading: isKpiLoading } = useQuery({
-    queryKey: ['progress-kpis', selectedWard],
+    queryKey: ['progress-kpis', tenantId, selectedWard],
     queryFn: () => reportsApi.getDashboardKpis(selectedWard),
   });
 
   const { data: recordsData, isLoading: isRecordsLoading } = useQuery({
-    queryKey: ['progress-records', selectedModuleKey, selectedWard, selectedFiscalYear, searchTerm, selectedCondition],
+    queryKey: ['progress-records', tenantId, selectedModuleKey, selectedWard, selectedFiscalYear, searchTerm, selectedCondition],
     queryFn: () =>
       reportsApi.getThematicRecords({
         moduleKey: selectedModuleKey || undefined,
@@ -236,7 +241,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   });
 
   const { data: generatedReport, isLoading: isReportLoading } = useQuery({
-    queryKey: ['generated-report', reportType, reportFiscalYear, selectedWard],
+    queryKey: ['generated-report', tenantId, reportType, reportFiscalYear, selectedWard],
     queryFn: () =>
       reportsApi.generateReport({
         type: reportType,
@@ -246,7 +251,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   });
 
   const { data: beforeAfterData } = useQuery({
-    queryKey: ['before-after-metrics'],
+    queryKey: ['before-after-metrics', tenantId],
     queryFn: () => reportsApi.getBeforeAfter(),
   });
 
@@ -255,6 +260,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     mutationFn: (data: any) => reportsApi.createThematicRecord(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['progress-records'] });
+      queryClient.invalidateQueries({ queryKey: ['progress-stats'] });
       queryClient.invalidateQueries({ queryKey: ['progress-kpis'] });
       queryClient.invalidateQueries({ queryKey: ['generated-report'] });
       setIsModalOpen(false);
@@ -802,8 +808,13 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                       >
                         {m.title}
                       </div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {m.fields.length} फिल्डहरू • {m.indicators.length} सूचक
+                      <div style={{ fontSize: '0.7rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.15rem' }}>
+                        <span>{m.fields.length} फिल्डहरू • {m.indicators.length} सूचक</span>
+                        {reportStats?.byModuleKey?.[String(m.key)] !== undefined && (
+                          <span style={{ backgroundColor: '#DCFCE7', color: '#15803D', padding: '0 0.35rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.65rem' }}>
+                            {toNepaliDigits(reportStats.byModuleKey[String(m.key)])} रेकर्ड
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -1721,11 +1732,11 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <span>वडा अनुसार विकास श्रेणी तथा कार्यसम्पादन (Ward Rankings)</span>
                 </h3>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.2rem 0 0' }}>
-                  पाँचपोखरी थाङपालका ८ वटै वडाहरूको वास्तविक घरधुरी, जनसंख्या र विकास योजना कार्यसम्पादन
+                  {palikaName}का {toNepaliDigits(dbWards.length || kpiData?.wardCount || 8)} वटै वडाहरूको वास्तविक घरधुरी, जनसंख्या र विकास योजना कार्यसम्पादन
                 </p>
               </div>
               <span style={{ fontSize: '0.75rem', backgroundColor: '#F0FDF4', color: '#16A34A', padding: '0.25rem 0.75rem', borderRadius: '14px', fontWeight: 700, border: '1px solid #BBF7D0' }}>
-                ८ वटै वडा डेटाबेसबाट प्रत्यक्ष अद्यावधिक
+                {toNepaliDigits(dbWards.length || kpiData?.wardCount || 8)} वटै वडा डेटाबेसबाट प्रत्यक्ष अद्यावधिक
               </span>
             </div>
 
@@ -2047,8 +2058,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 १. पृष्ठभूमि तथा कार्यकारी संक्षेप (Executive Summary)
               </h3>
               <p style={{ fontSize: '0.9rem', lineHeight: '1.7', textAlign: 'justify', color: '#374151' }}>
-                पाँचपोखरी थाङपाल गाउँपालिकाले सुशासन, जवाफदेहिता र परिणाममुखी विकासका लागि <strong>"डाटामा आधारित राजनीति र प्रमाणमा आधारित विकास"</strong> को मूल मान्यतालाई व्यवहारमा उतारेको छ। परम्परागत अनुमानका भरमा योजना छनोट गर्ने परिपाटीको अन्त्य गरी प्रत्येक आयोजनालाई वास्तविक GIS/GPS लोकेशन, Before/After डिजिटल फोटो प्रमाण, प्रत्यक्ष लाभान्वित जनसंख्या, बजेट विनियोजन र खर्च अडिटसँग आबद्ध गरिएको छ।
-                यस प्रतिवेदनले <strong>{reportType === '1_year' ? 'आर्थिक वर्ष २०८०/०८१ को वार्षिक' : reportType === '5_year' ? '५ वर्षे आवधिक कार्यकालको' : 'दश वर्षे (२०७४-२०८४) ऐतिहासिक'}</strong> प्रगति, भौतिक पूर्वाधार, सामाजिक समावेशीकरण, र सेवा प्रवाहको वस्तुनिष्ठ प्रमाण प्रस्तुत गर्दछ।
+                {palikaName}ले सुशासन, जवाफदेहिता र परिणाममुखी विकासका लागि <strong>"डाटामा आधारित राजनीति र प्रमाणमा आधारित विकास"</strong> को मूल मान्यतालाई व्यवहारमा उतारेको छ। परम्परागत अनुमानका भरमा योजना छनोट गर्ने परिपाटीको अन्त्य गरी प्रत्येक आयोजनालाई वास्तविक GIS/GPS लोकेशन, Before/After डिजिटल फोटो प्रमाण, प्रत्यक्ष लाभान्वित जनसंख्या, बजेट विनियोजन र खर्च अडिटसँग आबद्ध गरिएको छ।
+                यस प्रतिवेदनले <strong>{reportType === '1_year' ? `आर्थिक वर्ष ${reportFiscalYear} को वार्षिक` : reportType === '5_year' ? '५ वर्षे आवधिक कार्यकालको' : 'दश वर्षे (२०७४-२०८४) ऐतिहासिक'}</strong> प्रगति, भौतिक पूर्वाधार, सामाजिक समावेशीकरण, र सेवा प्रवाहको वस्तुनिष्ठ प्रमाण प्रस्तुत गर्दछ।
               </p>
             </div>
 

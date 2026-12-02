@@ -108,6 +108,69 @@ const INITIAL_HEARINGS: PublicHearingItem[] = [
   },
 ];
 
+const RAMECHHAP_INITIAL_AUDITS: SocialAuditRecord[] = [
+  {
+    id: 'rm-sa-1',
+    projectName: 'रामेछाप बजार–भालुखोप पर्यटन सडक कालोपत्रे आयोजना',
+    ward: 8,
+    budgetNpr: 12500000,
+    actualExpenditureNpr: 12180000,
+    completionDateBs: '२०८१-०३-२०',
+    auditDateBs: '२०८१-०४-१०',
+    citizenAttendees: 145,
+    facilitator: 'नागरिक समाज सञ्जाल रामेछाप',
+    findingsSummary: 'योजना बोर्ड, बिल भरपाई र गुणस्तर परीक्षण प्रतिवेदन सार्वजनिक गरिएको र उपभोक्ताबाट सन्तुष्टि व्यक्त।',
+    satisfactionStatus: 'उत्कृष्ट',
+  },
+  {
+    id: 'rm-sa-2',
+    projectName: 'साँघुटार–हिमगंगा एक घर एक धारा खानेपानी योजना',
+    ward: 3,
+    budgetNpr: 8200000,
+    actualExpenditureNpr: 8050000,
+    completionDateBs: '२०८१-०४-१५',
+    auditDateBs: '२०८१-०५-०४',
+    citizenAttendees: 98,
+    facilitator: 'वडा नागरिक मञ्च (साँघुटार)',
+    findingsSummary: '४१० घरधुरीमा धारा जडान सम्पन्न, मर्मत कोष पारदर्शी रहेको।',
+    satisfactionStatus: 'सन्तोषजनक',
+  },
+  {
+    id: 'rm-sa-3',
+    projectName: 'रामपुर मा.वि. आईसीटी प्रयोगशाला तथा भवन सुदृढीकरण',
+    ward: 5,
+    budgetNpr: 4200000,
+    actualExpenditureNpr: 4125000,
+    completionDateBs: '२०८१-०५-१२',
+    auditDateBs: '२०८१-०६-०२',
+    citizenAttendees: 84,
+    facilitator: 'शिक्षा अनुगमन तथा सामाजिक परीक्षण समिति',
+    findingsSummary: '२० थान कम्प्युटर र स्मार्ट बोर्ड जडान जाँचपास सम्पन्न।',
+    satisfactionStatus: 'उत्कृष्ट',
+  },
+];
+
+const RAMECHHAP_INITIAL_HEARINGS: PublicHearingItem[] = [
+  {
+    id: 'rm-ph-1',
+    hearingTitle: 'रामेछाप नगरपालिका आ.व. २०८१/०८२ प्रथम चौमासिक सार्वजनिक सुनुवाइ',
+    quarter: 'प्रथम चौमासिक',
+    dateBs: '२०८१-०८-०५',
+    venue: 'नगर कार्यपालिका सभाहल, रामेछाप बजार (वडा ८)',
+    attendeeCount: 410,
+    citizensIssuesRaised: [
+      'तामाकोशी तटीय सुख्खा क्षेत्रका किसानका लागि लिफ्ट सिँचाइ र अनुदान वृद्धि गर्नुपर्ने',
+      'भालुखोप भ्युटावर–तिल्केस्थान पर्यटन पदमार्गमा सूचना बोर्ड र स्वच्छता प्रबन्ध गर्नुपर्ने',
+      'सबै ९ वटै वडाबाट डिजिटल सिफारिस र राजस्व भुक्तानी क्यूआर सहज बनाइनुपर्ने',
+    ],
+    palikaCommitments: [
+      'रामपुर, सुकाजोर र साँघुटारमा सौर्य लिफ्ट सिँचाइका लागि रू. ८५ लाख विनियोजन',
+      'रामेछाप पर्यटन सर्किटमा ५ स्थानमा स्मार्ट डिजिटल नक्सा र शौचालय निर्माण सुरु',
+      'सबै वडामा Auto-Chalani र डिजिटल ई-सिफारिस पूर्ण रूपमा लागू गरिएको',
+    ],
+  },
+];
+
 export interface SocialAuditPageProps {
   isPublic?: boolean;
 }
@@ -118,15 +181,28 @@ export const SocialAuditPage: React.FC<SocialAuditPageProps> = ({ isPublic: prop
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
+  const getDefaultAudits = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_AUDITS : INITIAL_AUDITS;
+  const getDefaultHearings = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_HEARINGS : INITIAL_HEARINGS;
+
   const [activeTab, setActiveTab] = useState<'audit' | 'hearings' | 'rti' | 'monitoring'>('audit');
   const [audits, setAudits] = useState<SocialAuditRecord[]>(() => {
     const saved = localStorage.getItem(`social_audits_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_AUDITS;
+    return saved ? JSON.parse(saved) : getDefaultAudits(tenantId);
   });
   const [hearings, setHearings] = useState<PublicHearingItem[]>(() => {
     const saved = localStorage.getItem(`public_hearings_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_HEARINGS;
+    return saved ? JSON.parse(saved) : getDefaultHearings(tenantId);
   });
+
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const savedA = localStorage.getItem(`social_audits_${tenantId}`);
+    setAudits(savedA ? JSON.parse(savedA) : getDefaultAudits(tenantId));
+    const savedH = localStorage.getItem(`public_hearings_${tenantId}`);
+    setHearings(savedH ? JSON.parse(savedH) : getDefaultHearings(tenantId));
+  }, [tenantId]);
 
   const [isAddAuditModalOpen, setIsAddAuditModalOpen] = useState(false);
   const [auditForm, setAuditForm] = useState({
@@ -139,10 +215,12 @@ export const SocialAuditPage: React.FC<SocialAuditPageProps> = ({ isPublic: prop
   });
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`social_audits_${tenantId}`, JSON.stringify(audits));
   }, [audits, tenantId]);
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`public_hearings_${tenantId}`, JSON.stringify(hearings));
   }, [hearings, tenantId]);
 

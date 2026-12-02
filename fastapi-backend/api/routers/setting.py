@@ -150,6 +150,58 @@ TENANT_SETTING_DEFAULTS: Dict[str, Dict[str, str]] = {
         "total_wards": "8",
         "logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png",
     },
+    "ramechhap": {
+        "palika_name": "रामेछाप नगरपालिका",
+        "palika_name_en": "Ramechhap Municipality",
+        "local_gov_type": "स्थानीय सरकार",
+        "office_title": "नगर कार्यपालिकाको कार्यालय",
+        "location": "रामेछाप बजार, रामेछाप",
+        "address": "नगर कार्यपालिकाको कार्यालय, रामेछाप बजार, रामेछाप, बागमती प्रदेश",
+        "province_country": "बागमती प्रदेश, नेपाल",
+        "province": "बागमती प्रदेश",
+        "district": "रामेछाप",
+        "headquarters": "रामेछाप बजार",
+        "established_year": "२०७३",
+        "active_fiscal_year": "२०८३/०८४",
+        "slogan": "“शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार।”",
+        "email": "ramechhapmun@gmail.com",
+        "phone": "९८५४०४३५२८ / ०४८-४००११६",
+        "fax": "०४८-४००११७",
+        "website": "https://ramechhapmun.gov.np/",
+        "total_wards": "9",
+        "logo_url": "https://lgwebprimarycdn.gov.np/media/logo/logo%20Nagar%20remove%20bg_xnpspgl.png",
+        "emblem_url": "/emblem-of-nepal.png",
+        "emergency_police": "१०० / ०४८-५४००९९",
+        "emergency_ambulance": "१०२ / ०४८-५४००४३",
+        "emergency_fire": "१०१",
+        "emergency_disaster": "११४४ / ९८५४०५७७७७",
+    },
+    "ramechhapmun": {
+        "palika_name": "रामेछाप नगरपालिका",
+        "palika_name_en": "Ramechhap Municipality",
+        "local_gov_type": "स्थानीय सरकार",
+        "office_title": "नगर कार्यपालिकाको कार्यालय",
+        "location": "रामेछाप बजार, रामेछाप",
+        "address": "नगर कार्यपालिकाको कार्यालय, रामेछाप बजार, रामेछाप, बागमती प्रदेश",
+        "province_country": "बागमती प्रदेश, नेपाल",
+        "province": "बागमती प्रदेश",
+        "district": "रामेछाप",
+        "headquarters": "रामेछाप बजार",
+        "established_year": "२०७३",
+        "active_fiscal_year": "२०८३/०८४",
+        "slogan": "“शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार।”",
+        "email": "ramechhapmun@gmail.com",
+        "phone": "९८५४०४३५२८ / ०४८-४००११६",
+        "fax": "०४८-४००११७",
+        "website": "https://ramechhapmun.gov.np/",
+        "total_wards": "9",
+        "logo_url": "https://lgwebprimarycdn.gov.np/media/logo/logo%20Nagar%20remove%20bg_xnpspgl.png",
+        "emblem_url": "/emblem-of-nepal.png",
+        "emergency_police": "१०० / ०४८-५४००९९",
+        "emergency_ambulance": "१०२ / ०४८-५४००४३",
+        "emergency_fire": "१०१",
+        "emergency_disaster": "११४४ / ९८५४०५७७७७",
+    },
 }
 
 UUID_TO_SUBDOMAIN = {
@@ -164,6 +216,7 @@ UUID_TO_SUBDOMAIN = {
     "94bf02d3-9c23-4d84-a346-6461f414bcda": "khadadevi",
     "7c9f1805-7907-4955-a138-813b9aa61499": "gaushala",
     "767297b4-deac-430b-8b32-f1010bb0f12d": "gaushalamun",
+    "c65f1379-25f3-4056-a04d-0374b0f6cf81": "ramechhap",
 }
 
 def resolve_subdomain(tenant_id: Optional[str]) -> str:
@@ -197,10 +250,14 @@ def get_tenant_merged_settings(tenant_id: Optional[str], db: Session) -> Dict[st
             slogan_val = "सुन्दर, सभ्य र समृद्ध खाँडादेवी !!!"
         elif "बेनिघाट" in palika_np or subdomain in ["benighatrorang", "benighat"]:
             slogan_val = "कृषि, पर्यटन र पूर्वाधार: समृद्ध बेनीघाट रोराङ्गको आधार"
+        elif "रामेछाप" in palika_np or subdomain in ["ramechhap", "ramechhapmun"]:
+            slogan_val = "“शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार।”"
 
+        is_mun = "नगरपालिका" in palika_np and "गाउँपालिका" not in palika_np
         defaults = {
             "palika_name": palika_np,
             "palika_name_en": palika_en,
+            "office_title": "नगर कार्यपालिकाको कार्यालय" if is_mun else "गाउँकार्यपालिकाको कार्यालय",
             "slogan": slogan_val,
             "province": prov,
             "district": dist,
@@ -208,16 +265,23 @@ def get_tenant_merged_settings(tenant_id: Optional[str], db: Session) -> Dict[st
             "email": f"info@{subdomain}.gov.np",
             "phone": "",
             "website": f"https://{subdomain}.gov.np",
-            "address": f"कार्यालय, {palika_np}, {dist}",
-            "total_wards": str(prof.ward_count if prof else 8),
+            "address": f"{'नगर कार्यपालिकाको कार्यालय' if is_mun else 'गाउँ कार्यपालिकाको कार्यालय'}, {palika_np}, {dist}",
+            "total_wards": str(prof.ward_count if prof else (9 if is_mun else 8)),
             "logo_url": (t.logo_url if t else "") or "/images/p5-logo.png",
         }
 
     result = dict(defaults)
 
-    # First load global default settings (tenant_id == None)
+    # First load global default settings (tenant_id == None) without overwriting non-panchpokhari tenant identity keys
+    identity_keys = {
+        "palika_name", "palika_name_en", "office_title", "location", "address",
+        "province", "province_country", "district", "headquarters", "email",
+        "phone", "fax", "website", "slogan", "total_wards", "logo_url",
+    }
     for item in db.query(SystemSetting).filter(SystemSetting.tenant_id == None).all():
         if item.value is not None:
+            if subdomain != "panchpokhari" and item.key in identity_keys and result.get(item.key):
+                continue
             result[item.key] = item.value
 
     # Then override with tenant-specific settings

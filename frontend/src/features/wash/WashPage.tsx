@@ -152,6 +152,112 @@ const INITIAL_TESTS: QualityTestLog[] = [
   },
 ];
 
+const RAMECHHAP_INITIAL_SCHEMES: WashScheme[] = [
+  {
+    id: 'rm-w-1',
+    name: 'सुनकोशी–रामेछाप बजार बृहत लिफ्टिङ खानेपानी आयोजना',
+    ward: 8,
+    sourceType: 'तामाकोशी/सुनकोशी लिफ्टिङ',
+    capacityLpd: 480000,
+    householdsServed: 920,
+    tapsInstalled: 910,
+    wucName: 'रामेछाप बजार बृहत खानेपानी उपभोक्ता समिति',
+    wucChairperson: 'हरिकृष्ण श्रेष्ठ',
+    wucContact: '९८५४०२११०१',
+    maintenanceFundNpr: 1450000,
+    status: 'सञ्चालनमा',
+  },
+  {
+    id: 'rm-w-2',
+    name: 'साँघुटार–हिमगंगा एक घर एक धारा खानेपानी योजना',
+    ward: 3,
+    sourceType: 'स्प्रिङ (मुहान)',
+    capacityLpd: 210000,
+    householdsServed: 415,
+    tapsInstalled: 410,
+    wucName: 'साँघुटार जलस्रोत उपभोक्ता समिति',
+    wucChairperson: 'नारायण बहादुर मगर',
+    wucContact: '९८४४१५२२३०',
+    maintenanceFundNpr: 620000,
+    status: 'सञ्चालनमा',
+  },
+  {
+    id: 'rm-w-3',
+    name: 'रामपुर–सुकाजोर सौर्य लिफ्टिङ खानेपानी आयोजना',
+    ward: 5,
+    sourceType: 'सौर्य पम्प लिफ्टिङ',
+    capacityLpd: 295000,
+    householdsServed: 540,
+    tapsInstalled: 498,
+    wucName: 'रामपुर स्वच्छ खानेपानी उपभोक्ता समिति',
+    wucChairperson: 'सरस्वती खड्का',
+    wucContact: '९८४१७८९०१२',
+    maintenanceFundNpr: 540000,
+    status: 'निर्माणाधीन',
+  },
+  {
+    id: 'rm-w-4',
+    name: 'गोठगाउँ–देउराली मुहान संरक्षण तथा वितरण प्रणाली',
+    ward: 1,
+    sourceType: 'स्प्रिङ (मुहान)',
+    capacityLpd: 165000,
+    householdsServed: 330,
+    tapsInstalled: 330,
+    wucName: 'गोठगाउँ खानेपानी समिति',
+    wucChairperson: 'प्रेम बहादुर कार्की',
+    wucContact: '९८४४०९८८११',
+    maintenanceFundNpr: 390000,
+    status: 'मर्मत आवश्यक',
+  },
+  {
+    id: 'rm-w-5',
+    name: 'ओख्रेनी–ल्याङ्ल्याङ शुद्ध खानेपानी विस्तार आयोजना',
+    ward: 9,
+    sourceType: 'ग्रेभिटी फ्लो',
+    capacityLpd: 140000,
+    householdsServed: 285,
+    tapsInstalled: 270,
+    wucName: 'ल्याङ्ल्याङ जल उपभोक्ता समूह',
+    wucChairperson: 'दावा तामाङ',
+    wucContact: '९८६०५५४४३३',
+    maintenanceFundNpr: 315000,
+    status: 'सञ्चालनमा',
+  },
+];
+
+const RAMECHHAP_INITIAL_TESTS: QualityTestLog[] = [
+  {
+    id: 'rm-t-1',
+    schemeName: 'सुनकोशी–रामेछाप बजार बृहत लिफ्टिङ खानेपानी आयोजना',
+    testDateBs: '२०८१-०७-१८',
+    phLevel: 7.1,
+    turbidityNtu: 1.4,
+    eColiPresent: false,
+    residualChlorine: 0.3,
+    resultStatus: 'मानक अनुरुप',
+  },
+  {
+    id: 'rm-t-2',
+    schemeName: 'साँघुटार–हिमगंगा एक घर एक धारा खानेपानी योजना',
+    testDateBs: '२०८१-०७-१२',
+    phLevel: 7.0,
+    turbidityNtu: 2.1,
+    eColiPresent: false,
+    residualChlorine: 0.22,
+    resultStatus: 'मानक अनुरुप',
+  },
+  {
+    id: 'rm-t-3',
+    schemeName: 'गोठगाउँ–देउराली मुहान संरक्षण तथा वितरण प्रणाली',
+    testDateBs: '२०८१-०७-०४',
+    phLevel: 6.5,
+    turbidityNtu: 5.4,
+    eColiPresent: false,
+    residualChlorine: 0.1,
+    resultStatus: 'सुधार आवश्यक',
+  },
+];
+
 export interface WashPageProps {
   isPublic?: boolean;
 }
@@ -162,15 +268,28 @@ export const WashPage: React.FC<WashPageProps> = ({ isPublic: propIsPublic }) =>
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
+  const getDefaultSchemes = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_SCHEMES : INITIAL_SCHEMES;
+  const getDefaultTests = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_TESTS : INITIAL_TESTS;
+
   const [activeTab, setActiveTab] = useState<'schemes' | 'wuc' | 'quality' | 'sanitation'>('schemes');
   const [schemes, setSchemes] = useState<WashScheme[]>(() => {
     const saved = localStorage.getItem(`wash_schemes_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_SCHEMES;
+    return saved ? JSON.parse(saved) : getDefaultSchemes(tenantId);
   });
   const [tests, setTests] = useState<QualityTestLog[]>(() => {
     const saved = localStorage.getItem(`wash_tests_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_TESTS;
+    return saved ? JSON.parse(saved) : getDefaultTests(tenantId);
   });
+
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const savedS = localStorage.getItem(`wash_schemes_${tenantId}`);
+    setSchemes(savedS ? JSON.parse(savedS) : getDefaultSchemes(tenantId));
+    const savedT = localStorage.getItem(`wash_tests_${tenantId}`);
+    setTests(savedT ? JSON.parse(savedT) : getDefaultTests(tenantId));
+  }, [tenantId]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedWard, setSelectedWard] = useState<string>('all');
@@ -191,10 +310,12 @@ export const WashPage: React.FC<WashPageProps> = ({ isPublic: propIsPublic }) =>
   const [formStatus, setFormStatus] = useState<WashScheme['status']>('सञ्चालनमा');
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`wash_schemes_${tenantId}`, JSON.stringify(schemes));
   }, [schemes, tenantId]);
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`wash_tests_${tenantId}`, JSON.stringify(tests));
   }, [tests, tenantId]);
 

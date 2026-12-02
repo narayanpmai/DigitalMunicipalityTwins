@@ -48,8 +48,9 @@ import {
   type GdbInfo,
   type CadastreSummary,
 } from '../../api/landClassification';
+import { useTenant } from '../../context/TenantContext';
 
-const WARD_LABELS: Record<number, string> = {
+const PANCHPOKHARI_WARD_LABELS: Record<number, string> = {
   1: 'वडा नं. १ (बाँसखर्क)',
   2: 'वडा नं. २ (बरुवा)',
   3: 'वडा नं. ३ (भोताङ)',
@@ -59,6 +60,18 @@ const WARD_LABELS: Record<number, string> = {
   7: 'वडा नं. ७ (तिपेनी)',
   8: 'वडा नं. ८ (लागर्चे)',
   99: 'लाङटाङ राष्ट्रिय निकुञ्ज क्षेत्र',
+};
+
+const RAMECHHAP_WARD_LABELS: Record<number, string> = {
+  1: 'वडा नं. १ (गोठगाउँ)',
+  2: 'वडा नं. २ (देउराली)',
+  3: 'वडा नं. ३ (साँघुटार)',
+  4: 'वडा नं. ४ (हिमगंगा)',
+  5: 'वडा नं. ५ (रामपुर)',
+  6: 'वडा नं. ६ (ओख्रेनी)',
+  7: 'वडा नं. ७ (सुकाजोर)',
+  8: 'वडा नं. ८ (रामेछाप बजार)',
+  9: 'वडा नं. ९ (ल्याङ्ल्याङ)',
 };
 
 const ZONE_ICONS: Record<string, any> = {
@@ -80,6 +93,10 @@ interface LandClassificationPageProps {
 export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ isPublic: isPublicProp }) => {
   const location = useLocation();
   const isPublic = isPublicProp !== undefined ? isPublicProp : !location.pathname.startsWith('/app');
+  const { tenantId, settings } = useTenant();
+  const isRamechhap = tenantId === 'ramechhap' || (settings?.palika_name || '').includes('रामेछाप');
+  const WARD_LABELS = useMemo(() => (isRamechhap ? RAMECHHAP_WARD_LABELS : PANCHPOKHARI_WARD_LABELS), [isRamechhap]);
+  const wardNumbers = useMemo(() => (isRamechhap ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8]), [isRamechhap]);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const wardsLayerRef = useRef<L.GeoJSON | null>(null);
@@ -176,7 +193,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
     if (mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [27.9736, 85.6425],
+      center: isRamechhap ? [27.326, 86.135] : [27.9736, 85.6425],
       zoom: 12,
       minZoom: 10,
       maxZoom: 22,
@@ -490,7 +507,11 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
 
   const resetMapView = () => {
     if (mapInstanceRef.current) {
-      mapInstanceRef.current.setView([27.9736, 85.6425], 12);
+      if (wardsLayerRef.current && wardsLayerRef.current.getBounds().isValid()) {
+        mapInstanceRef.current.fitBounds(wardsLayerRef.current.getBounds(), { padding: [25, 25] });
+      } else {
+        mapInstanceRef.current.setView(isRamechhap ? [27.326, 86.135] : [27.9736, 85.6425], 12);
+      }
     }
     setSelectedWard('all');
     setSelectedZone('ALL');
@@ -987,9 +1008,9 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
                   outline: 'none',
                 }}
               >
-                <option value="all">सबै वडाहरू (All Wards 1-8)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
-                  <option key={w} value={w}>{WARD_LABELS[w]}</option>
+                <option value="all">सबै वडाहरू (All Wards 1-{wardNumbers.length})</option>
+                {wardNumbers.map((w) => (
+                  <option key={w} value={w}>{WARD_LABELS[w] || `वडा नं. ${w}`}</option>
                 ))}
               </select>
 

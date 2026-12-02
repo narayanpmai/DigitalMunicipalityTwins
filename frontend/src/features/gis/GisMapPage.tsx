@@ -11,6 +11,7 @@ import { citizenServicesApi } from '../../api/citizenServices';
 import { sectoralApi } from '../../api/sectoral';
 import { api } from '../../api/client';
 import { cooperativesApi } from '../../api/cooperatives';
+import { useTenant } from '../../context/TenantContext';
 import { PalikaMap } from '../../components/maps/PalikaMap';
 import { Terrain3DView } from '../../components/maps/Terrain3DView';
 import { PANCHPOKHARI_TRAIL_HOTELS, PANCHPOKHARI_WAYPOINTS } from '../../data/panchpokhariTrailData';
@@ -68,7 +69,23 @@ interface RiskResult {
 
 export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false }) => {
   const queryClient = useQueryClient();
+  const { tenantId, settings } = useTenant();
   const [searchParams] = useSearchParams();
+  const isPanchpokhari = useMemo(() => {
+    const s = `${tenantId || ''} ${settings?.palika_name || ''}`.toLowerCase();
+    return !s.trim() || s.includes('panchpokhari') || s.includes('पाँचपोखरी');
+  }, [tenantId, settings?.palika_name]);
+  const isRamechhap = useMemo(() => {
+    const s = `${tenantId || ''} ${settings?.palika_name || ''}`.toLowerCase();
+    return s.includes('ramechhap') || s.includes('रामेछाप');
+  }, [tenantId, settings?.palika_name]);
+  const totalWards = useMemo(() => {
+    return Number(settings?.total_wards) || (isRamechhap ? 9 : 8);
+  }, [settings?.total_wards, isRamechhap]);
+  const palikaDefaultCenter = useMemo<[number, number]>(() => {
+    if (isRamechhap) return [27.326, 86.135];
+    return [27.9736, 85.6425];
+  }, [isRamechhap]);
   const urlFilter = searchParams.get('filter');
   const urlWard = searchParams.get('ward');
   const initialType = (urlFilter === 'health' || urlFilter === 'health_post')
@@ -128,11 +145,19 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
     lat: number;
     lng: number;
     name?: string;
-  }>({
-    lat: 27.9736,
-    lng: 85.6425,
-    name: 'गाउँपालिका प्रशासकीय भवन (थाङपालधाप)',
-  });
+  }>(() =>
+    isRamechhap
+      ? { lat: 27.320147, lng: 86.081933, name: 'रामेछाप नगरपालिका कार्यालय (रामेछाप बजार)' }
+      : { lat: 27.9736, lng: 85.6425, name: 'गाउँपालिका प्रशासकीय भवन (थाङपालधाप)' }
+  );
+
+  useEffect(() => {
+    setSelectedLocation(
+      isRamechhap
+        ? { lat: 27.320147, lng: 86.081933, name: 'रामेछाप नगरपालिका कार्यालय (रामेछाप बजार)' }
+        : { lat: 27.9736, lng: 85.6425, name: 'गाउँपालिका प्रशासकीय भवन (थाङपालधाप)' }
+    );
+  }, [isRamechhap]);
 
   const [bufferDistanceMeters, setBufferDistanceMeters] = useState<number>(500);
   const [hazardType, setHazardType] = useState<'flood' | 'landslide'>('landslide');
@@ -215,16 +240,28 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
   const allFacilities = useMemo(() => {
     const list = [...facilities];
 
-    const WARD_OFFSETS: Record<number, { lat: number; lng: number }> = {
-      1: { lat: 28.025, lng: 85.690 },
-      2: { lat: 27.995, lng: 85.670 },
-      3: { lat: 27.980, lng: 85.655 },
-      4: { lat: 27.965, lng: 85.645 },
-      5: { lat: 27.950, lng: 85.630 },
-      6: { lat: 27.9736, lng: 85.6425 },
-      7: { lat: 27.935, lng: 85.615 },
-      8: { lat: 27.920, lng: 85.600 },
-    };
+    const WARD_OFFSETS: Record<number, { lat: number; lng: number }> = isRamechhap
+      ? {
+          1: { lat: 27.383904, lng: 86.202879 },
+          2: { lat: 27.366058, lng: 86.175799 },
+          3: { lat: 27.355959, lng: 86.207401 },
+          4: { lat: 27.310231, lng: 86.205605 },
+          5: { lat: 27.272306, lng: 86.169852 },
+          6: { lat: 27.314877, lng: 86.150211 },
+          7: { lat: 27.302287, lng: 86.107789 },
+          8: { lat: 27.320147, lng: 86.081933 },
+          9: { lat: 27.326699, lng: 86.057146 },
+        }
+      : {
+          1: { lat: 28.025, lng: 85.690 },
+          2: { lat: 27.995, lng: 85.670 },
+          3: { lat: 27.980, lng: 85.655 },
+          4: { lat: 27.965, lng: 85.645 },
+          5: { lat: 27.950, lng: 85.630 },
+          6: { lat: 27.9736, lng: 85.6425 },
+          7: { lat: 27.935, lng: 85.615 },
+          8: { lat: 27.920, lng: 85.600 },
+        };
 
     businesses.forEach((b: any, idx: number) => {
       const coord = WARD_OFFSETS[b.wardNumber] || WARD_OFFSETS[6];
@@ -293,40 +330,42 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       } as any);
     });
 
-    // Authentic Panchpokhari Trekking Route Hotels & Lodges
-    PANCHPOKHARI_TRAIL_HOTELS.forEach((th) => {
-      list.push({
-        id: `trail-${th.id}`,
-        name: th.name,
-        type: 'hotel',
-        wardNo: 3,
-        lat: th.lat,
-        lng: th.lng,
-        categoryNepali: `पदमार्ग ${th.typeNepali}`,
-        contact: `${th.ownerName} (${th.phone})`,
-        elevation: th.altitudeMeters,
-        capacity: th.bedCapacity,
-        price: th.priceRange,
-        imageUrl: th.imageUrl,
-        description: th.description,
-      } as any);
-    });
+    // Authentic Panchpokhari Trekking Route Hotels & Lodges (Panchpokhari only)
+    if (isPanchpokhari) {
+      PANCHPOKHARI_TRAIL_HOTELS.forEach((th) => {
+        list.push({
+          id: `trail-${th.id}`,
+          name: th.name,
+          type: 'hotel',
+          wardNo: 3,
+          lat: th.lat,
+          lng: th.lng,
+          categoryNepali: `पदमार्ग ${th.typeNepali}`,
+          contact: `${th.ownerName} (${th.phone})`,
+          elevation: th.altitudeMeters,
+          capacity: th.bedCapacity,
+          price: th.priceRange,
+          imageUrl: th.imageUrl,
+          description: th.description,
+        } as any);
+      });
 
-    // Panchpokhari Trekking Route Waypoints
-    PANCHPOKHARI_WAYPOINTS.forEach((wp) => {
-      list.push({
-        id: `waypoint-${wp.id}`,
-        name: wp.name,
-        type: 'viewpoint',
-        wardNo: 3,
-        lat: wp.lat,
-        lng: wp.lng,
-        categoryNepali: `पदमार्ग स्थान (${wp.nameEn})`,
-        contact: `उचाइ: ${wp.altitudeMeters} मिटर`,
-        elevation: wp.altitudeMeters,
-        description: wp.description,
-      } as any);
-    });
+      // Panchpokhari Trekking Route Waypoints
+      PANCHPOKHARI_WAYPOINTS.forEach((wp) => {
+        list.push({
+          id: `waypoint-${wp.id}`,
+          name: wp.name,
+          type: 'viewpoint',
+          wardNo: 3,
+          lat: wp.lat,
+          lng: wp.lng,
+          categoryNepali: `पदमार्ग स्थान (${wp.nameEn})`,
+          contact: `उचाइ: ${wp.altitudeMeters} मिटर`,
+          elevation: wp.altitudeMeters,
+          description: wp.description,
+        } as any);
+      });
+    }
 
     // Real Safe Evacuation Shelters from Disaster Database
     shelters.forEach((sh: Shelter, idx: number) => {
@@ -348,8 +387,8 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       } as any);
     });
 
-    // Real Agricultural Collection Centers, Cold Storage & Vet Hubs
-    const agriFacilities = [
+    // Agricultural Collection Centers, Cold Storage & Vet Hubs (Tenant-isolated)
+    const agriFacilities = isPanchpokhari ? [
       {
         id: 'agri-bhotang-hub',
         name: 'भोताङ कृषि उपज संकलन केन्द्र',
@@ -454,7 +493,60 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         address: 'लाङटाङ, बेसी टोल',
         capacity: 60,
       },
-    ];
+    ] : isRamechhap ? [
+      {
+        id: 'rm-agri-junar-w6',
+        name: 'ओख्रेनी जुनार तथा सुन्तला पकेट संकलन केन्द्र',
+        type: 'agriculture',
+        wardNo: 6,
+        lat: 27.3149,
+        lng: 86.1502,
+        categoryNepali: 'जुनार तथा सुन्तला पकेट संकलन केन्द्र',
+        contact: 'कृषि सेवा केन्द्र, ओख्रेनी: ९८५४०४११०६',
+        elevation: 1480,
+        address: 'रामेछाप नगरपालिका-६, ओख्रेनी',
+        capacity: 180,
+      },
+      {
+        id: 'rm-agri-cold-w8',
+        name: 'रामेछाप बजार शीत भण्डार तथा कृषि उपज केन्द्र',
+        type: 'agriculture',
+        wardNo: 8,
+        lat: 27.3208,
+        lng: 86.0826,
+        categoryNepali: 'शीत भण्डार (Cold Storage) तथा तरकारी संकलन',
+        contact: 'नगर कृषि शाखा: ९८५४०४०००८',
+        elevation: 1218,
+        address: 'रामेछाप बजार, टूँडिखेल',
+        capacity: 300,
+      },
+      {
+        id: 'rm-agri-sukajor-w7',
+        name: 'सुकाजोर–तामाकोशी ताजा तरकारी तथा बिउ बैंक',
+        type: 'agriculture',
+        wardNo: 7,
+        lat: 27.3023,
+        lng: 86.1078,
+        categoryNepali: 'ताजा तरकारी तथा अन्नबाली बीउ बैंक',
+        contact: 'किसान समूह, सुकाजोर: ९८४४०९८८११',
+        elevation: 780,
+        address: 'रामेछाप नगरपालिका-७, सुकाजोर',
+        capacity: 140,
+      },
+      {
+        id: 'rm-agri-vet-w3',
+        name: 'साँघुटार पशुपन्छी उपचार तथा दुग्ध चिस्यान केन्द्र',
+        type: 'agriculture',
+        wardNo: 3,
+        lat: 27.3560,
+        lng: 86.2074,
+        categoryNepali: 'पशु सेवा उपकेन्द्र तथा दुग्ध संकलन',
+        contact: 'पशु प्राविधिक, साँघुटार: ९८६१८३८०८३',
+        elevation: 960,
+        address: 'रामेछाप नगरपालिका-३, साँघुटार',
+        capacity: 220,
+      },
+    ] : [];
 
     agriFacilities.forEach((ag) => {
       list.push(ag as any);
@@ -481,8 +573,8 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       } as any);
     });
 
-    // Ward Citizen Service & e-Sifarish Centers (1 - 8)
-    const WARD_SERVICE_DESKS = [
+    // Ward Citizen Service & e-Sifarish Centers (Tenant-aware)
+    const WARD_SERVICE_DESKS = isPanchpokhari ? [
       { ward: 1, name: 'वडा नं. १ नागरिक सहायता तथा ई-सिफारिस डेस्क (बाँसखर्क)', officer: 'कृष्ण प्रसाद (वडा सचिव)', phone: '९८०३४५६७८९' },
       { ward: 2, name: 'वडा नं. २ नागरिक सहायता तथा ई-सिफारिस डेस्क (बरुवा)', officer: 'सुरेश श्रेष्ठ (वडा सचिव)', phone: '९८५१२३४०२२' },
       { ward: 3, name: 'वडा नं. ३ नागरिक सहायता तथा ई-सिफारिस डेस्क (भोताङ)', officer: 'रामकृष्ण श्रेष्ठ (वडा सचिव)', phone: '९८४१२३४५६७' },
@@ -491,9 +583,20 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       { ward: 6, name: 'वडा नं. ६ नागरिक सहायता तथा ई-सिफारिस डेस्क (तिपेनी)', officer: 'प्रकाश सापकोटा (वडा सचिव)', phone: '९८१३५५४४३३' },
       { ward: 7, name: 'वडा नं. ७ नागरिक सहायता तथा ई-सिफारिस डेस्क (थाङपालधाप)', officer: 'सुवास तामाङ (वडा सचिव)', phone: '९८०१९९८८७७' },
       { ward: 8, name: 'वडा नं. ८ नागरिक सहायता तथा ई-सिफारिस डेस्क (लागर्चे)', officer: 'कृष्णबहादुर दनुवार (वडा अध्यक्ष)', phone: '९८०८११२२३३' },
-    ];
+    ] : isRamechhap ? [
+      { ward: 1, name: 'वडा नं. १ नागरिक सहायता तथा ई-सिफारिस डेस्क (गोठगाउँ)', officer: 'सन्जित कार्की (कार्यवाहक)', phone: '९८६९६२१५०१' },
+      { ward: 2, name: 'वडा नं. २ नागरिक सहायता तथा ई-सिफारिस डेस्क (देउराली)', officer: 'निर बहादुर श्रेष्ठ (वडा अध्यक्ष)', phone: '९८४९६६५३३४' },
+      { ward: 3, name: 'वडा नं. ३ नागरिक सहायता तथा ई-सिफारिस डेस्क (साँघुटार)', officer: 'दल बहादुर प्रधान (वडा अध्यक्ष)', phone: '९८६१८३८०८३' },
+      { ward: 4, name: 'वडा नं. ४ नागरिक सहायता तथा ई-सिफारिस डेस्क (हिमगंगा)', officer: 'कृपा थापा मगर (वडा अध्यक्ष)', phone: '९८५४०४०८४५' },
+      { ward: 5, name: 'वडा नं. ५ नागरिक सहायता तथा ई-सिफारिस डेस्क (रामपुर)', officer: 'हरिश्चन्द्र श्रेष्ठ (वडा अध्यक्ष)', phone: '९८४४३२६२७४' },
+      { ward: 6, name: 'वडा नं. ६ नागरिक सहायता तथा ई-सिफारिस डेस्क (ओख्रेनी)', officer: 'राजेश तामाङ (वडा अध्यक्ष)', phone: '९८५१२७७४४९' },
+      { ward: 7, name: 'वडा नं. ७ नागरिक सहायता तथा ई-सिफारिस डेस्क (सुकाजोर)', officer: 'समिर कार्की (प्रवक्ता)', phone: '९८५४०४३०११' },
+      { ward: 8, name: 'वडा नं. ८ नागरिक सहायता तथा ई-सिफारिस डेस्क (रामेछाप बजार)', officer: 'सन्तोष कुमार तामाङ (वडा अध्यक्ष)', phone: '९८४११४१११२' },
+      { ward: 9, name: 'वडा नं. ९ नागरिक सहायता तथा ई-सिफारिस डेस्क (ल्याङ्ल्याङ)', officer: 'चन्द्र बहादुर श्रेष्ठ (वडा अध्यक्ष)', phone: '९८४४३१५५७९' },
+    ] : [];
     WARD_SERVICE_DESKS.forEach((desk) => {
-      const coord = WARD_OFFSETS[desk.ward];
+      const coord = WARD_OFFSETS[desk.ward] || WARD_OFFSETS[1];
+      if (!coord) return;
       list.push({
         id: `desk-w${desk.ward}`,
         name: desk.name,
@@ -529,8 +632,8 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       } as any);
     });
 
-    // Ward Disability & Senior Citizen Social Care Desks (1 - 8)
-    const SOCIAL_CARE_DESKS = [
+    // Ward Disability & Senior Citizen Social Care Desks (Tenant-aware)
+    const SOCIAL_CARE_DESKS = isPanchpokhari ? [
       { ward: 1, name: 'बाँसखर्क अपाङ्गता तथा ज्येष्ठ नागरिक सहायता डेस्क', contact: 'रामबहादुर लामा: ९८६४१६५३८१', loc: 'बाँसखर्क वडा कार्यालय' },
       { ward: 2, name: 'बरुवा ज्येष्ठ नागरिक तथा अपाङ्गता सेवा केन्द्र', contact: 'दावा तामाङ: ९८६४१६५३८२', loc: 'बरुवा वडा कार्यालय' },
       { ward: 3, name: 'भोताङ सामाजिक सुरक्षा तथा पुनर्स्थापना डेस्क', contact: 'पेम्बा शेर्पा: ९८६४१६५३८३', loc: 'भोताङ मानेडाँडा' },
@@ -539,9 +642,15 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       { ward: 6, name: 'थाङपालधाप केन्द्रीय सामाजिक सुरक्षा महाशाखा', contact: 'गोपाल खड्का: ९८६४१६५३८६', loc: 'गाउँ कार्यपालिका प्रशासकीय भवन' },
       { ward: 7, name: 'भोटेनाम्लाङ ज्येष्ठ नागरिक सहायता केन्द्र', contact: 'दावा शेर्पा: ९८६४१६५३८७', loc: 'भोटेनाम्लाङ वडा कार्यालय' },
       { ward: 8, name: 'लाँगर्चे सामाजिक सुरक्षा तथा बाल संरक्षण डेस्क', contact: 'केशव दुलाल: ९८६४१६५३८८', loc: 'लाँगर्चे वडा कार्यालय' },
-    ];
+    ] : isRamechhap ? [
+      { ward: 1, name: 'गोठगाउँ सामाजिक सुरक्षा तथा ज्येष्ठ नागरिक डेस्क', contact: 'वडा कार्यालय गोठगाउँ: ९८६९६२१५०१', loc: 'गोठगाउँ वडा कार्यालय' },
+      { ward: 3, name: 'साँघुटार अपाङ्गता तथा पुनर्स्थापना सहायता केन्द्र', contact: 'वडा कार्यालय साँघुटार: ९८६१८३८०८३', loc: 'साँघुटार बजार' },
+      { ward: 5, name: 'रामपुर ज्येष्ठ नागरिक मिलन तथा सेवा केन्द्र', contact: 'वडा कार्यालय रामपुर: ९८४४३२६२७४', loc: 'रामपुर वडा कार्यालय' },
+      { ward: 8, name: 'रामेछाप नगरपालिका केन्द्रीय सामाजिक सुरक्षा शाखा', contact: 'नगर कार्यपालिका कार्यालय: ०४८-५४००१२', loc: 'रामेछाप बजार' },
+    ] : [];
     SOCIAL_CARE_DESKS.forEach((sc) => {
-      const coord = WARD_OFFSETS[sc.ward];
+      const coord = WARD_OFFSETS[sc.ward] || WARD_OFFSETS[1];
+      if (!coord) return;
       list.push({
         id: `care-w${sc.ward}`,
         name: sc.name,
@@ -580,7 +689,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         physicalProgressPercent: prog,
         budget: prj.budget || prj.allocatedBudget || prj.totalAgreementAmount,
         elevation: 1950,
-        address: `वडा नं. ${wardNo}, पाँचपोखरी`,
+        address: `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी')}`,
       } as any);
     });
 
@@ -623,7 +732,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         contact: c.chairperson_name ? `${c.chairperson_name}: ${c.chairperson_phone || ''}` : (c.phone || ''),
         code: c.copomis_code || c.registration_no,
         elevation: 1950,
-        address: c.tole_address || `वडा नं. ${wardNo}, पाँचपोखरी`,
+        address: c.tole_address || `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी')}`,
       } as any);
     });
 
@@ -644,7 +753,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         contact: s.principalName ? `${s.principalName}: ${s.contactNumber || s.contactPhone || ''}` : (s.contactNumber || s.contactPhone || ''),
         code: s.emisCode || s.code,
         elevation: 1950,
-        address: s.tole || s.location || `वडा नं. ${wardNo}, पाँचपोखरी`,
+        address: s.tole || s.location || `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी')}`,
       } as any);
     });
 
@@ -682,8 +791,10 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
     // Real Environmental Hazards & Risk Zones from Database
     envRisks.forEach((er: any, idx: number) => {
       const poly = er.gis_polygon || er.gisPolygon;
-      let lat = 27.985 + (idx * 0.005 - 0.01);
-      let lng = 85.642 + (idx * 0.005 - 0.01);
+      const wardNum = (idx % totalWards) + 1;
+      const fallbackCoord = WARD_OFFSETS[wardNum] || { lat: palikaDefaultCenter[0], lng: palikaDefaultCenter[1] };
+      let lat = fallbackCoord.lat + (idx * 0.002 - 0.004);
+      let lng = fallbackCoord.lng + (idx * 0.002 - 0.004);
       if (Array.isArray(poly?.coordinates?.[0]?.[0])) {
         lng = poly.coordinates[0][0][0];
         lat = poly.coordinates[0][0][1];
@@ -692,7 +803,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         id: `risk-${er.id || idx}`,
         name: `${er.risk_type || er.riskType} जोखिम क्षेत्र (${er.id})`,
         type: 'hazard',
-        wardNo: idx % 8 + 1,
+        wardNo: wardNum,
         lat,
         lng,
         categoryNepali: `वातावरणीय जोखिम: ${er.risk_type || er.riskType} (${er.severity_level || er.severityLevel})`,
@@ -702,7 +813,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
     });
 
     return list;
-  }, [facilities, businesses, assets, destinations, hotels, shelters, complaints, citizenServices, ambulances, projects, buildingPermits, coops, schools, naturalResources, envRisks]);
+  }, [facilities, businesses, assets, destinations, hotels, shelters, complaints, citizenServices, ambulances, projects, buildingPermits, coops, schools, naturalResources, envRisks, isPanchpokhari, isRamechhap, totalWards, palikaDefaultCenter, settings?.palika_name]);
 
 
   // IoT Sensors Query
@@ -1510,8 +1621,8 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
               onChange={(e) => setSelectedWard(e.target.value === 'all' ? 'all' : Number(e.target.value))}
               style={{ minWidth: '160px' }}
             >
-              <option value="all">सबै वडाहरू (१ - ८)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+              <option value="all">सबै वडाहरू (१ - {totalWards})</option>
+              {Array.from({ length: totalWards }, (_, i) => i + 1).map((w) => (
                 <option key={w} value={w}>
                   वडा नं. {w}
                 </option>
@@ -1624,6 +1735,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
             <PalikaMap
               facilities={filteredFacilities}
               sensors={sensors}
+              center={palikaDefaultCenter}
               selectedWard={selectedWard}
               selectedLocation={selectedLocation}
               isPublic={isPublic}
@@ -2439,8 +2551,8 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                   cursor: 'pointer',
                 }}
               >
-                <option value="all">सबै वडाहरू (१ - ८)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                <option value="all">सबै वडाहरू (१ - {totalWards})</option>
+                {Array.from({ length: totalWards }, (_, i) => i + 1).map((w) => (
                   <option key={w} value={w}>
                     वडा नं. {w}
                   </option>
@@ -2486,6 +2598,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
               <PalikaMap
                 facilities={filteredFacilities}
                 sensors={sensors}
+                center={palikaDefaultCenter}
                 selectedWard={selectedWard}
                 selectedLocation={selectedLocation}
                 isPublic={isPublic}

@@ -53,6 +53,10 @@ import {
   Droplets,
   Trees,
   Trophy,
+  Search,
+  ChevronsLeft,
+  ChevronsRight,
+  Star,
 } from 'lucide-react';
 
 // ── Official Nepal Government Sidebar Tokens ─────────────────────────
@@ -840,6 +844,42 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [sidebarQuery, setSidebarQuery] = useState('');
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('p5_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [pinnedPaths, setPinnedPaths] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('p5_sidebar_pinned');
+      return saved ? JSON.parse(saved) : ['/app', '/app/e-office', '/app/darta-chalani', '/app/citizen-services'];
+    } catch {
+      return ['/app', '/app/e-office', '/app/darta-chalani', '/app/citizen-services'];
+    }
+  });
+  const toggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('p5_sidebar_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  };
+  const togglePin = (e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setPinnedPaths((prev) => {
+      const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path].slice(0, 7);
+      try {
+        localStorage.setItem('p5_sidebar_pinned', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
   const location = useLocation();
   const { user } = useAuth();
   const { settings, currentTenant, tenantId } = useTenant();
@@ -873,6 +913,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
   const tenantBadge = useMemo(() => {
     const sub = (currentTenant?.subdomain || tenantId || '').toLowerCase();
     const name = (palikaName || '').toLowerCase();
+    if (sub.includes('ramechhap') || name.includes('रामेछाप')) return 'RM';
     if (sub.includes('gaushala') || name.includes('गौशाला')) return 'GM';
     if (sub.includes('khada') || sub.includes('khanda') || name.includes('खाँडादेवी')) return 'KD';
     if (sub.includes('benighat') || name.includes('बेनिघाट')) return 'BR';
@@ -941,14 +982,42 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       .filter((section) => section.items.length > 0);
   }, [isPublic, user?.role, dbRoles]);
 
-  // Track expanded state for sections (all open by default, expandable/collapsible)
+  // Track expanded state for sections (first section + active route open by default for fast navigation)
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
-    currentSections.forEach((sec) => {
-      initial[sec.title] = true;
+    currentSections.forEach((sec, idx) => {
+      const hasActive = sec.items.some((item) =>
+        item.path === '/' || item.path === '/app'
+          ? location.pathname === item.path
+          : location.pathname.startsWith(item.path)
+      );
+      initial[sec.title] = idx < 2 || hasActive;
     });
     return initial;
   });
+
+  const allPinnedItems = useMemo(() => {
+    const allItems = currentSections.flatMap((s) => s.items);
+    return pinnedPaths
+      .map((p) => allItems.find((i) => i.path === p))
+      .filter((x): x is NavItem => Boolean(x));
+  }, [currentSections, pinnedPaths]);
+
+  const visibleSections = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return currentSections;
+    return currentSections
+      .map((sec) => ({
+        ...sec,
+        items: sec.items.filter(
+          (it) =>
+            it.label.toLowerCase().includes(q) ||
+            (it.badge || '').toLowerCase().includes(q) ||
+            it.path.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((sec) => sec.items.length > 0);
+  }, [currentSections, sidebarQuery]);
 
   useEffect(() => {
     setIsMobileOpen(false);
@@ -974,49 +1043,173 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
 
   const navContent = (
     <>
-      {/* Brand Header */}
+      {/* Brand Header with Collapse Toggle */}
       <div
         style={{
-          padding: '1.25rem 1rem',
+          padding: isCollapsed ? '0.9rem 0.5rem' : '0.9rem 0.9rem',
           borderBottom: `1px solid ${S.border}`,
           display: 'flex',
           alignItems: 'center',
-          gap: '0.75rem',
+          justifyContent: isCollapsed ? 'center' : 'space-between',
+          gap: '0.6rem',
           flexShrink: 0,
         }}
       >
-        <div
-          style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #1565C0, #0284c7)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 800,
-            fontSize: '0.9rem',
-            flexShrink: 0,
-            boxShadow: '0 2px 8px rgba(2,132,199,0.4)',
-          }}
-        >
-          {tenantBadge}
-        </div>
-        <div>
-          <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.85rem', lineHeight: 1.3 }}>
-            Municipal Digital Twins
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+          <div
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '9px',
+              background: 'linear-gradient(135deg, #003893, #0284c7)',
+              border: '1.5px solid rgba(220,20,60,0.65)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+              fontWeight: 800,
+              fontSize: '0.85rem',
+              flexShrink: 0,
+              boxShadow: '0 2px 8px rgba(2,132,199,0.35)',
+            }}
+            title={palikaName}
+          >
+            {tenantBadge}
           </div>
-          <div style={{ color: S.sectionLabel, fontSize: '0.72rem', marginTop: '1px' }}>
-            v2.0-ts
-          </div>
+          {!isCollapsed && (
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.82rem', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {palikaName}
+              </div>
+              <div style={{ color: S.sectionLabel, fontSize: '0.68rem', marginTop: '1px' }}>
+                एकीकृत कार्यालय प्रणाली v2.0
+              </div>
+            </div>
+          )}
         </div>
+        {!isCollapsed && (
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            title="साइडबार खुम्च्याउनुहोस्"
+            style={{
+              background: 'rgba(255,255,255,0.07)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              color: '#cbd5e1',
+              borderRadius: '6px',
+              width: '26px',
+              height: '26px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <ChevronsLeft size={14} />
+          </button>
+        )}
       </div>
 
+      {/* Expand button when collapsed */}
+      {isCollapsed && (
+        <div style={{ padding: '0.5rem 0', display: 'flex', justifyContent: 'center', borderBottom: `1px solid ${S.border}` }}>
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            title="साइडबार खोल्नुहोस्"
+            style={{
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              color: '#e2e8f0',
+              borderRadius: '6px',
+              width: '32px',
+              height: '28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronsRight size={15} />
+          </button>
+        </div>
+      )}
+
+      {/* Quick Module Filter Search */}
+      {!isCollapsed && (
+        <div style={{ padding: '0.6rem 0.65rem 0.35rem', flexShrink: 0 }}>
+          <div style={{ position: 'relative' }}>
+            <Search size={13} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+            <input
+              type="text"
+              value={sidebarQuery}
+              onChange={(e) => setSidebarQuery(e.target.value)}
+              placeholder="मोड्युल खोज्नुहोस् (जस्तै: चलानी, योजना)..."
+              style={{
+                width: '100%',
+                padding: '0.38rem 1.6rem 0.38rem 1.75rem',
+                borderRadius: '7px',
+                border: '1px solid rgba(255,255,255,0.14)',
+                backgroundColor: 'rgba(255,255,255,0.07)',
+                color: '#f8fafc',
+                fontSize: '0.75rem',
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+            {sidebarQuery && (
+              <button
+                type="button"
+                onClick={() => setSidebarQuery('')}
+                style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                title="खाली गर्नुहोस्"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Nav Sections with Collapsible Accordion */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '0.75rem 0.625rem' }}>
-        {currentSections.map((section) => {
-          const isOpen = openSections[section.title] ?? true;
+      <div style={{ flex: 1, overflowY: 'auto', padding: isCollapsed ? '0.5rem 0.35rem' : '0.45rem 0.625rem' }}>
+        {/* Pinned Quick Favorites */}
+        {!isCollapsed && !sidebarQuery.trim() && allPinnedItems.length > 0 && (
+          <div style={{ marginBottom: '0.7rem', paddingBottom: '0.55rem', borderBottom: `1px solid ${S.border}` }}>
+            <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#fbbf24', padding: '0.2rem 0.5rem', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Star size={11} fill="#fbbf24" color="#fbbf24" /> प्रमुख छिटो मेनु (Pinned)
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+              {allPinnedItems.map((item) => (
+                <NavLink
+                  key={`pin-${item.path}`}
+                  to={item.path}
+                  end={item.path === '/' || item.path === '/app'}
+                  style={({ isActive }) => ({
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.55rem',
+                    padding: '0.4rem 0.55rem',
+                    borderRadius: '7px',
+                    textDecoration: 'none',
+                    fontSize: '0.79rem',
+                    fontWeight: isActive ? 700 : 500,
+                    color: isActive ? S.textActive : '#e2e8f0',
+                    backgroundColor: isActive ? S.bgActive : 'rgba(255,255,255,0.03)',
+                    borderLeft: isActive ? '3px solid #dc2626' : '3px solid transparent',
+                  })}
+                >
+                  <span style={{ flexShrink: 0 }}>{item.icon}</span>
+                  <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {visibleSections.map((section) => {
+          const isOpen = sidebarQuery.trim() ? true : (openSections[section.title] ?? false);
           const hasActiveItem = section.items.some((item) =>
             item.path === '/' || item.path === '/app'
               ? location.pathname === item.path
@@ -1024,8 +1217,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
           );
 
           return (
-            <div key={section.title} style={{ marginBottom: '0.75rem' }}>
+            <div key={section.title} style={{ marginBottom: isCollapsed ? '0.45rem' : '0.65rem' }}>
               {/* Section Accordion Header */}
+              {!isCollapsed && (
               <button
                 type="button"
                 onClick={() => toggleSection(section.title)}
@@ -1056,7 +1250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                       fontSize: '0.7rem',
                       fontWeight: 700,
                       textTransform: 'uppercase',
-                      letterSpacing: '0.08em',
+                      letterSpacing: '0.06em',
                       color: hasActiveItem ? '#60a5fa' : S.sectionLabel,
                     }}
                   >
@@ -1085,12 +1279,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                   }}
                 />
               </button>
+              )}
 
               {/* Nav Items */}
-              {isOpen && (
+              {(isOpen || isCollapsed) && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
                   {section.items.map((item) => {
                     if (item.comingSoon) {
+                      if (isCollapsed) return null;
                       return (
                         <div
                           key={item.path}
@@ -1119,19 +1315,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                       );
                     }
 
+                    const isPinned = pinnedPaths.includes(item.path);
                     return (
                       <NavLink
                         key={item.path}
                         to={item.path}
                         end={item.path === '/' || item.path === '/app'}
+                        title={item.label}
                         style={({ isActive }) => ({
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.625rem',
-                          padding: '0.5rem 0.625rem',
+                          justifyContent: isCollapsed ? 'center' : 'flex-start',
+                          gap: '0.6rem',
+                          padding: isCollapsed ? '0.52rem 0.35rem' : '0.46rem 0.58rem',
                           borderRadius: '8px',
                           textDecoration: 'none',
-                          fontSize: '0.825rem',
+                          fontSize: '0.81rem',
                           fontWeight: isActive ? 700 : 400,
                           color: isActive ? S.textActive : S.text,
                           backgroundColor: isActive ? S.bgActive : 'transparent',
@@ -1155,27 +1354,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                           }
                         }}
                       >
-                        <span style={{ opacity: 0.85, flexShrink: 0 }}>{item.icon}</span>
-                        <span style={{ flex: 1, lineHeight: 1.3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem' }}>
-                          <span>{item.label}</span>
-                          {item.badge && (
-                            <span
-                              style={{
-                                fontSize: '0.58rem',
-                                padding: '1px 5px',
-                                borderRadius: '4px',
-                                backgroundColor: item.badgeColor ? `${item.badgeColor}22` : 'rgba(255,255,255,0.08)',
-                                color: item.badgeColor || '#93c5fd',
-                                border: `1px solid ${item.badgeColor ? `${item.badgeColor}44` : 'rgba(255,255,255,0.15)'}`,
-                                fontWeight: 700,
-                                whiteSpace: 'nowrap',
-                                letterSpacing: '0.02em',
-                              }}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
+                        <span style={{ opacity: 0.9, flexShrink: 0 }}>{item.icon}</span>
+                        {!isCollapsed && (
+                        <span style={{ flex: 1, lineHeight: 1.3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.3rem', minWidth: 0 }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
+                          <button
+                            type="button"
+                            onClick={(e) => togglePin(e, item.path)}
+                            title={isPinned ? 'पिन हटाउनुहोस्' : 'शीर्षमा पिन गर्नुहोस्'}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: '1px',
+                              cursor: 'pointer',
+                              opacity: isPinned ? 0.95 : 0.25,
+                              flexShrink: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Star size={11} fill={isPinned ? '#fbbf24' : 'none'} color={isPinned ? '#fbbf24' : '#94a3b8'} />
+                          </button>
                         </span>
+                        )}
                       </NavLink>
                     );
                   })}
@@ -1189,17 +1390,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       {/* Footer */}
       <div
         style={{
-          padding: '0.875rem 1rem',
+          padding: isCollapsed ? '0.75rem 0.5rem' : '0.8rem 1rem',
           borderTop: `1px solid ${S.border}`,
           fontSize: '0.72rem',
           color: S.sectionLabel,
           display: 'flex',
           alignItems: 'center',
+          justifyContent: isCollapsed ? 'center' : 'flex-start',
           gap: '0.5rem',
         }}
+        title={palikaName}
       >
         <Settings size={13} />
-        <span>{palikaName}</span>
+        {!isCollapsed && <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{palikaName}</span>}
       </div>
     </>
   );
@@ -1248,13 +1451,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       {/* Desktop Sidebar */}
       <aside
         style={{
-          width: '256px',
+          width: isCollapsed ? '68px' : '256px',
+          transition: 'width 0.2s ease',
           backgroundColor: S.bg,
           display: 'flex',
           flexDirection: 'column',
-          height: 'calc(100vh - 64px)',
+          height: 'calc(100vh - 68px)',
           position: 'sticky',
-          top: '64px',
+          top: '68px',
           flexShrink: 0,
           boxShadow: S.shadow,
         }}

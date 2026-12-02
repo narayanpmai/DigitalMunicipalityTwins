@@ -171,6 +171,56 @@ const TENANT_DEFAULTS: Record<string, Partial<PublicSettings>> = {
     total_wards: 8,
     logo_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png',
   },
+  ramechhap: {
+    palika_name: 'रामेछाप नगरपालिका',
+    palika_name_en: 'Ramechhap Municipality',
+    local_gov_type: 'स्थानीय सरकार',
+    office_title: 'नगर कार्यपालिकाको कार्यालय',
+    location: 'रामेछाप बजार, रामेछाप',
+    slogan: '“शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार।”',
+    province: 'बागमती प्रदेश',
+    province_country: 'बागमती प्रदेश, नेपाल',
+    district: 'रामेछाप',
+    headquarters: 'रामेछाप बजार',
+    established_year: '२०७३',
+    email: 'ramechhapmun@gmail.com',
+    phone: '९८५४०४३५२८ / ०४८-४००११६',
+    fax: '०४८-४००११७',
+    website: 'https://ramechhapmun.gov.np/',
+    address: 'नगर कार्यपालिकाको कार्यालय, रामेछाप बजार, रामेछाप, बागमती प्रदेश',
+    total_wards: 9,
+    logo_url: 'https://lgwebprimarycdn.gov.np/media/logo/logo%20Nagar%20remove%20bg_xnpspgl.png',
+    emblem_url: '/emblem-of-nepal.png',
+    emergency_police: '१०० / ०४८-५४००९९',
+    emergency_ambulance: '१०२ / ०४८-५४००४३',
+    emergency_fire: '१०१',
+    emergency_disaster: '११४४ / ९८५४०५७७७७',
+  },
+  ramechhapmun: {
+    palika_name: 'रामेछाप नगरपालिका',
+    palika_name_en: 'Ramechhap Municipality',
+    local_gov_type: 'स्थानीय सरकार',
+    office_title: 'नगर कार्यपालिकाको कार्यालय',
+    location: 'रामेछाप बजार, रामेछाप',
+    slogan: '“शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार।”',
+    province: 'बागमती प्रदेश',
+    province_country: 'बागमती प्रदेश, नेपाल',
+    district: 'रामेछाप',
+    headquarters: 'रामेछाप बजार',
+    established_year: '२०७३',
+    email: 'ramechhapmun@gmail.com',
+    phone: '९८५४०४३५२८ / ०४८-४००११६',
+    fax: '०४८-४००११७',
+    website: 'https://ramechhapmun.gov.np/',
+    address: 'नगर कार्यपालिकाको कार्यालय, रामेछाप बजार, रामेछाप, बागमती प्रदेश',
+    total_wards: 9,
+    logo_url: 'https://lgwebprimarycdn.gov.np/media/logo/logo%20Nagar%20remove%20bg_xnpspgl.png',
+    emblem_url: '/emblem-of-nepal.png',
+    emergency_police: '१०० / ०४८-५४००९९',
+    emergency_ambulance: '१०२ / ०४८-५४००४३',
+    emergency_fire: '१०१',
+    emergency_disaster: '११४४ / ९८५४०५७७७७',
+  },
 };
 
 
@@ -227,6 +277,17 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Fetch from backend — x-tenant-id header is set by getTenantId() in client.ts
       const remoteData = await tenantApi.getPublicSettings().catch(() => ({} as PublicSettings));
 
+      // Guard against stale localStorage override from earlier municipality/gaunpalika setup
+      if (
+        (tenantId === 'ramechhap' || tenantId === 'ramechhapmun') &&
+        localData.palika_name &&
+        localData.palika_name.includes('गाउँपालिका') &&
+        remoteData?.palika_name?.includes('नगरपालिका')
+      ) {
+        delete localData.palika_name;
+        delete localData.office_title;
+      }
+
       // Merge priority: common < tenant defaults < backend < local override
       const merged: PublicSettings = {
         ...COMMON_DEFAULTS,
@@ -234,6 +295,16 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...remoteData,
         ...localData,
       } as PublicSettings;
+
+      // Ensure Municipalities don't accidentally display "गाउँकार्यपालिकाको कार्यालय"
+      if (
+        merged.palika_name &&
+        merged.palika_name.includes('नगरपालिका') &&
+        !merged.palika_name.includes('गाउँपालिका') &&
+        (!merged.office_title || merged.office_title.includes('गाउँकार्यपालिका') || merged.office_title.includes('गाउँ कार्यपालिका'))
+      ) {
+        merged.office_title = 'नगर कार्यपालिकाको कार्यालय';
+      }
 
       setSettings(merged);
       const palika = merged.palika_name || remoteData?.palika_name || tenantDefaults?.palika_name || 'Municipal Digital Twins';

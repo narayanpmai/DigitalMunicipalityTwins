@@ -11,12 +11,12 @@ class OpenDataBase(BaseModel):
     description: Optional[str] = None
     format: Optional[str] = 'CSV, JSON'
     file_size: Optional[str] = None
-    records_count: int = 0
+    records_count: Optional[int] = 0
     file_url: Optional[str] = None
     publish_date: Optional[str] = None
     author_or_department: Optional[str] = None
     target_goal: Optional[str] = None
-    budget_allocated: float = 0.0
+    budget_allocated: Optional[float] = 0.0
     tag_badge: Optional[str] = None
     status: str = 'प्रकाशित'
     key_indicators: Optional[Any] = None
@@ -25,7 +25,7 @@ class OpenDataBase(BaseModel):
     license: Optional[str] = 'CC-BY-SA 4.0'
     api_endpoint: Optional[str] = None
     is_featured: Optional[bool] = False
-    download_count: int = 0
+    download_count: Optional[int] = 0
 
 class OpenDataCreate(OpenDataBase):
     pass

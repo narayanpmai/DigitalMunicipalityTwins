@@ -72,38 +72,13 @@ export const PalikaOverviewTab: React.FC = () => {
   const introduction = profile?.introduction || `${palikaName} नेपालको ${province} अन्तर्गत ${district} जिल्लामा अवस्थित स्थानीय तह हो।`;
 
   const boundaries = profile?.boundaries || {
-    east: 'जुगल गाउँपालिका',
-    west: 'हेलम्बु गाउँपालिका',
-    north: 'रसुवा जिल्ला तथा चीनको तिब्बत स्वायत्त क्षेत्र',
-    south: 'मेलम्ची नगरपालिका',
+    east: '-',
+    west: '-',
+    north: '-',
+    south: '-',
   };
 
-  const culturalIdentity = profile?.culturalIdentity || [
-    {
-      title: 'पवित्र पाँचपोखरी कुण्ड (४,१०० मी.)',
-      desc: 'विश्वकै ९औँ उच्च स्थानमा रहेको रामसार सिमसार क्षेत्र, जहाँ जनैपूर्णिमाका दिन विशाल धार्मिक मेला लाग्दछ।',
-      color: '#059669',
-      bg: '#ecfdf5',
-      border: '#a7f3d0',
-      icon: '🌊'
-    },
-    {
-      title: 'आमा याङ्ग्री तथा ह्योल्मो संस्कृति',
-      desc: 'ह्योल्मो, तामाङ र नेवार जातिको मौलिक संस्कृति, परम्परागत गुम्बा, माने र पदमार्ग पर्यटनको केन्द्रबिन्दु।',
-      color: '#1e40af',
-      bg: '#eff6ff',
-      border: '#bfdbfe',
-      icon: '🏔️'
-    },
-    {
-      title: 'अर्गानिक कृषि तथा ट्राउट मत्स्य',
-      desc: 'हिमाली रातो आलु, किवी फल, अर्गानिक अलैंची, रेन्बो ट्राउट र चौँरी घ्यूको प्रसिद्ध उद्गम स्थल।',
-      color: '#9d174d',
-      bg: '#fdf2f8',
-      border: '#fbcfe8',
-      icon: '🍎'
-    }
-  ];
+  const culturalIdentity = profile?.culturalIdentity || [];
 
   // Derive leaders from saved MunicipalityProfile leadership, enriched with live photos from Representatives & HRMS
   const leaders = React.useMemo(() => {
@@ -141,54 +116,55 @@ export const PalikaOverviewTab: React.FC = () => {
       r.isCurrent !== false && r.designation?.includes('प्रवक्ता')
     );
 
-    const mayorName = savedLd.mayor?.name || apiLeaders[0]?.name || repChair?.name || 'टासी लामा ह्योल्मो';
-    const deputyName = savedLd.deputyMayor?.name || apiLeaders[1]?.name || repVice?.name || 'सुनिता अधिकारी';
-    const caoName = savedLd.chiefOfficer?.name || apiLeaders[2]?.name || empCao?.fullName || repCao?.name || 'लक्ष्मण कुईकेल';
-    const spokesName = savedLd.spokesperson?.name || apiLeaders[3]?.name || repSpokesperson?.name || 'नारायण भट्टराई';
+    const isMun = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
+    const mayorName = savedLd.mayor?.name || apiLeaders[0]?.name || repChair?.name || (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष');
+    const deputyName = savedLd.deputyMayor?.name || apiLeaders[1]?.name || repVice?.name || (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष');
+    const caoName = savedLd.chiefOfficer?.name || apiLeaders[2]?.name || empCao?.fullName || repCao?.name || 'प्रमुख प्रशासकीय अधिकृत';
+    const spokesName = savedLd.spokesperson?.name || apiLeaders[3]?.name || repSpokesperson?.name || 'प्रवक्ता';
 
     return [
       {
         name: mayorName,
-        role: savedLd.mayor?.designation || apiLeaders[0]?.role || repChair?.designation || 'गाउँपालिका अध्यक्ष',
-        phone: savedLd.mayor?.phone || apiLeaders[0]?.phone || repChair?.phone || '९८५११०२८३७',
-        email: savedLd.mayor?.email || apiLeaders[0]?.email || repChair?.email || 'chairperson@panchpokharimun.gov.np',
+        role: savedLd.mayor?.designation || apiLeaders[0]?.role || repChair?.designation || (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष'),
+        phone: savedLd.mayor?.phone || apiLeaders[0]?.phone || repChair?.phone || settings?.phone || '-',
+        email: savedLd.mayor?.email || apiLeaders[0]?.email || repChair?.email || settings?.email || '-',
         badge: 'कार्यकारी प्रमुख',
         color: '#0f4c81',
-        initials: mayorName.slice(0, 2) || 'TL',
+        initials: mayorName.slice(0, 2) || 'PM',
         photoUrl: findPhotoUrl(mayorName, repChair?.photoUrl),
       },
       {
         name: deputyName,
-        role: savedLd.deputyMayor?.designation || apiLeaders[1]?.role || repVice?.designation || 'गाउँपालिका उपाध्यक्ष',
-        phone: savedLd.deputyMayor?.phone || apiLeaders[1]?.phone || repVice?.phone || '९७४९३२६६२७',
-        email: savedLd.deputyMayor?.email || apiLeaders[1]?.email || repVice?.email || 'vicechair@panchpokharimun.gov.np',
+        role: savedLd.deputyMayor?.designation || apiLeaders[1]?.role || repVice?.designation || (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष'),
+        phone: savedLd.deputyMayor?.phone || apiLeaders[1]?.phone || repVice?.phone || settings?.phone || '-',
+        email: savedLd.deputyMayor?.email || apiLeaders[1]?.email || repVice?.email || settings?.email || '-',
         badge: 'न्यायिक समिति संयोजक',
         color: '#047857',
-        initials: deputyName.slice(0, 2) || 'SA',
+        initials: deputyName.slice(0, 2) || 'DM',
         photoUrl: findPhotoUrl(deputyName, repVice?.photoUrl),
       },
       {
         name: caoName,
         role: savedLd.chiefOfficer?.designation || apiLeaders[2]?.role || empCao?.designation || repCao?.designation || 'प्रमुख प्रशासकीय अधिकृत',
-        phone: savedLd.chiefOfficer?.phone || apiLeaders[2]?.phone || empCao?.contactPhone || repCao?.phone || '९७४९३२६६१९',
-        email: savedLd.chiefOfficer?.email || apiLeaders[2]?.email || empCao?.email || repCao?.email || 'cao@panchpokharimun.gov.np',
+        phone: savedLd.chiefOfficer?.phone || apiLeaders[2]?.phone || empCao?.contactPhone || repCao?.phone || settings?.phone || '-',
+        email: savedLd.chiefOfficer?.email || apiLeaders[2]?.email || empCao?.email || repCao?.email || settings?.email || '-',
         badge: 'प्रशासनिक प्रमुख',
         color: '#b45309',
-        initials: caoName.slice(0, 2) || 'LK',
+        initials: caoName.slice(0, 2) || 'CA',
         photoUrl: findPhotoUrl(caoName, empCao?.photoUrl || repCao?.photoUrl),
       },
       {
         name: spokesName,
         role: savedLd.spokesperson?.designation || apiLeaders[3]?.role || repSpokesperson?.designation || 'प्रवक्ता',
-        phone: savedLd.spokesperson?.phone || apiLeaders[3]?.phone || repSpokesperson?.phone || '9864165366',
-        email: savedLd.spokesperson?.email || apiLeaders[3]?.email || repSpokesperson?.email || 'spokesperson@panchpokharimun.gov.np',
+        phone: savedLd.spokesperson?.phone || apiLeaders[3]?.phone || repSpokesperson?.phone || settings?.phone || '-',
+        email: savedLd.spokesperson?.email || apiLeaders[3]?.email || repSpokesperson?.email || settings?.email || '-',
         badge: 'सञ्चार तथा समन्वय',
         color: '#6d28d9',
-        initials: spokesName.slice(0, 2) || 'NB',
+        initials: spokesName.slice(0, 2) || 'SP',
         photoUrl: findPhotoUrl(spokesName, repSpokesperson?.photoUrl),
       },
     ];
-  }, [profile, representatives, hrmsEmployees]);
+  }, [profile, representatives, hrmsEmployees, palikaName, settings]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>

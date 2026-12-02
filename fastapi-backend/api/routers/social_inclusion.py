@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from typing import List, Optional, Any, Dict
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.social_inclusion import SocialInclusionRecord
 import uuid
 from datetime import datetime
@@ -604,14 +605,16 @@ def _to_camel_record(rec: Any) -> Dict[str, Any]:
         d["coordinatorPhone"] = d["coordinator_phone"]
     return d
 
-def _get_records_dataset(db: Session) -> List[Dict[str, Any]]:
+def _get_records_dataset(db: Session, ctx: TenantContext) -> List[Dict[str, Any]]:
     try:
-        results = db.query(SocialInclusionRecord).all()
+        results = ctx.filter_query(db.query(SocialInclusionRecord), SocialInclusionRecord).all()
         if results and len(results) > 0:
             return [_to_camel_record(r) for r in results]
     except Exception:
         pass
-    return [_to_camel_record(r) for r in SEED_SOCIAL_INCLUSION_RECORDS]
+    if ctx.tenant_subdomain == "panchpokhari":
+        return [_to_camel_record(r) for r in SEED_SOCIAL_INCLUSION_RECORDS]
+    return []
 
 
 # ---------------------------------------------------------------------------
@@ -619,17 +622,14 @@ def _get_records_dataset(db: Session) -> List[Dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 @router.get("/stats")
-def get_social_inclusion_stats(db: Session = Depends(get_db)):
+def get_social_inclusion_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """
-    Returns aggregated KPI statistics for Social Inclusion Dashboard:
-    - totalTargetedBeneficiaries
-    - seniorCitizensCount
-    - disabilityCardHolders & breakdown (ka, kha, ga, gha)
-    - womenEmpowermentGroups
-    - childProtectionCommittees
-    - allocatedBudgetNpr & disbursedBudgetNpr
+    Returns aggregated KPI statistics for Social Inclusion Dashboard
     """
-    records = _get_records_dataset(db)
+    records = _get_records_dataset(db, ctx)
 
     total_beneficiaries = sum(r.get("beneficiariesCount", 0) for r in records)
     senior_count = sum(r.get("beneficiariesCount", 0) for r in records if r.get("category") == "senior")
@@ -641,7 +641,7 @@ def get_social_inclusion_stats(db: Session = Depends(get_db)):
     ga_count = sum(r.get("beneficiariesCount", 0) for r in disability_records if r.get("disabilityCardType") == "ga")
     gha_count = sum(r.get("beneficiariesCount", 0) for r in disability_records if r.get("disabilityCardType") == "gha")
     total_disability = ka_count + kha_count + ga_count + gha_count
-    if total_disability == 0:
+    if total_disability == 0 and ctx.tenant_subdomain == "panchpokhari":
         total_disability = sum(r.get("beneficiariesCount", 0) for r in disability_records) or 345
         ka_count, kha_count, ga_count, gha_count = 42, 98, 125, 80
 
@@ -649,19 +649,19 @@ def get_social_inclusion_stats(db: Session = Depends(get_db)):
     total_spent = sum(float(r.get("budgetSpent", 0) or 0) for r in records)
 
     return {
-        "totalTargetedBeneficiaries": total_beneficiaries or 3420,
-        "seniorCitizensCount": senior_count or 1680,
-        "disabilityCardHolders": total_disability or 345,
+        "totalTargetedBeneficiaries": total_beneficiaries or (3420 if ctx.tenant_subdomain == "panchpokhari" else 0),
+        "seniorCitizensCount": senior_count or (1680 if ctx.tenant_subdomain == "panchpokhari" else 0),
+        "disabilityCardHolders": total_disability,
         "disabilityBreakdown": {
             "ka_red": ka_count,
             "kha_blue": kha_count,
             "ga_yellow": ga_count,
             "gha_white": gha_count,
         },
-        "womenEmpowermentGroups": 48,
-        "childProtectionCommittees": 28,
-        "allocatedBudgetNpr": total_allocated or 38500000.0,
-        "disbursedBudgetNpr": total_spent or 35600000.0,
+        "womenEmpowermentGroups": len([r for r in records if r.get("category") == "women_children"]) or (48 if ctx.tenant_subdomain == "panchpokhari" else 0),
+        "childProtectionCommittees": 28 if ctx.tenant_subdomain == "panchpokhari" else 9,
+        "allocatedBudgetNpr": total_allocated or (38500000.0 if ctx.tenant_subdomain == "panchpokhari" else 0.0),
+        "disbursedBudgetNpr": total_spent or (35600000.0 if ctx.tenant_subdomain == "panchpokhari" else 0.0),
     }
 
 
@@ -670,17 +670,17 @@ def get_social_inclusion_stats(db: Session = Depends(get_db)):
 @router.get("/records/", response_model=List[Dict[str, Any]])
 def list_records(
     category: Optional[str] = Query(None, description="Category filter (women_children, senior, disability, economic, marginalized)"),
-    ward: Optional[int] = Query(None, description="Ward number filter (1-8)"),
+    ward: Optional[int] = Query(None, description="Ward number filter"),
     fiscalYear: Optional[str] = Query(None, description="Fiscal year (e.g. २०८१/०८२)"),
     search: Optional[str] = Query(None, description="Search term in title, remarks, location"),
     status: Optional[str] = Query(None, description="Status filter"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """
     List social inclusion records with multi-criteria filtering.
-    Falls back gracefully to rich Panchpokhari seed records if DB table is unpopulated.
     """
-    records = _get_records_dataset(db)
+    records = _get_records_dataset(db, ctx)
 
     filtered = records
     if category and category.lower() != "all":
@@ -707,18 +707,23 @@ def list_records(
 
 @router.get("/{id}")
 @router.get("/records/{id}")
-def get_record_by_id(id: str, db: Session = Depends(get_db)):
+def get_record_by_id(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """Get single social inclusion record by ID"""
     try:
-        rec = db.query(SocialInclusionRecord).filter(SocialInclusionRecord.id == id).first()
+        rec = ctx.filter_query(db.query(SocialInclusionRecord), SocialInclusionRecord).filter(SocialInclusionRecord.id == id).first()
         if rec:
             return _to_camel_record(rec)
     except Exception:
         pass
 
-    for r in SEED_SOCIAL_INCLUSION_RECORDS:
-        if r["id"] == id:
-            return _to_camel_record(r)
+    if ctx.tenant_subdomain == "panchpokhari":
+        for r in SEED_SOCIAL_INCLUSION_RECORDS:
+            if r["id"] == id:
+                return _to_camel_record(r)
 
     raise HTTPException(status_code=404, detail="Social Inclusion Record not found (रेकर्ड फेला परेन)")
 
@@ -726,18 +731,24 @@ def get_record_by_id(id: str, db: Session = Depends(get_db)):
 @router.post("", status_code=status.HTTP_201_CREATED)
 @router.post("/", status_code=status.HTTP_201_CREATED)
 @router.post("/records/", status_code=status.HTTP_201_CREATED)
-def create_record(data: Dict[str, Any], db: Session = Depends(get_db)):
+def create_record(
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """Create a new social inclusion record"""
     rec_id = str(uuid.uuid4())
     category = data.get("category", "women_children")
     ward_num = int(data.get("wardNumber") or data.get("ward_number") or 1)
     fiscal_year = str(data.get("fiscalYear") or data.get("fiscal_year") or "२०८१/०८२")
     title = str(data.get("title") or "नयाँ सामाजिक कार्यक्रम")
+    default_addr = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गा.पा."
     
     # Try DB insert
     try:
         db_record = SocialInclusionRecord(
             id=rec_id,
+            tenant_id=ctx.effective_tenant_id,
             category=category,
             ward_number=ward_num,
             fiscal_year=fiscal_year,
@@ -754,7 +765,7 @@ def create_record(data: Dict[str, Any], db: Session = Depends(get_db)):
             coordinator_name=data.get("coordinatorName") or data.get("coordinator_name"),
             coordinator_phone=data.get("coordinatorPhone") or data.get("coordinator_phone"),
             location=data.get("location"),
-            address=data.get("address") or "पाँचपोखरी थाङपाल गा.पा.",
+            address=data.get("address") or default_addr,
             latitude=float(data.get("latitude")) if data.get("latitude") is not None else None,
             longitude=float(data.get("longitude")) if data.get("longitude") is not None else None,
             status=data.get("status", "regular"),
@@ -765,28 +776,22 @@ def create_record(data: Dict[str, Any], db: Session = Depends(get_db)):
         db.commit()
         db.refresh(db_record)
         return _to_camel_record(db_record)
-    except Exception:
-        # Fallback in-memory
-        new_item = {
-            "id": rec_id,
-            "category": category,
-            "wardNumber": ward_num,
-            "ward_number": ward_num,
-            "fiscalYear": fiscal_year,
-            "fiscal_year": fiscal_year,
-            "title": title,
-            **data
-        }
-        SEED_SOCIAL_INCLUSION_RECORDS.insert(0, new_item)
-        return _to_camel_record(new_item)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.put("/{id}")
 @router.put("/records/{id}")
-def update_record(id: str, data: Dict[str, Any], db: Session = Depends(get_db)):
+def update_record(
+    id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """Update an existing social inclusion record"""
     try:
-        db_record = db.query(SocialInclusionRecord).filter(SocialInclusionRecord.id == id).first()
+        db_record = ctx.filter_query(db.query(SocialInclusionRecord), SocialInclusionRecord).filter(SocialInclusionRecord.id == id).first()
         if db_record:
             if "category" in data: db_record.category = data["category"]
             if "wardNumber" in data: db_record.ward_number = int(data["wardNumber"])
@@ -825,10 +830,14 @@ def update_record(id: str, data: Dict[str, Any], db: Session = Depends(get_db)):
 
 @router.delete("/{id}")
 @router.delete("/records/{id}")
-def delete_record(id: str, db: Session = Depends(get_db)):
+def delete_record(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """Delete a social inclusion record"""
     try:
-        db_record = db.query(SocialInclusionRecord).filter(SocialInclusionRecord.id == id).first()
+        db_record = ctx.filter_query(db.query(SocialInclusionRecord), SocialInclusionRecord).filter(SocialInclusionRecord.id == id).first()
         if db_record:
             db.delete(db_record)
             db.commit()
@@ -836,24 +845,31 @@ def delete_record(id: str, db: Session = Depends(get_db)):
     except Exception:
         pass
 
-    global SEED_SOCIAL_INCLUSION_RECORDS
-    SEED_SOCIAL_INCLUSION_RECORDS = [r for r in SEED_SOCIAL_INCLUSION_RECORDS if r["id"] != id]
+    if ctx.tenant_subdomain == "panchpokhari":
+        global SEED_SOCIAL_INCLUSION_RECORDS
+        SEED_SOCIAL_INCLUSION_RECORDS = [r for r in SEED_SOCIAL_INCLUSION_RECORDS if r["id"] != id]
     return {"success": True, "message": "Record deleted successfully", "id": id}
 
 
 @router.post("/bulk")
-def bulk_import_records(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def bulk_import_records(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """Bulk import multiple social inclusion records from Excel / JSON import"""
     records = payload.get("records", [])
     if not records:
         raise HTTPException(status_code=400, detail="No records provided for import")
 
+    default_addr = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गा.पा."
     imported_count = 0
     for r in records:
         rec_id = r.get("id") or str(uuid.uuid4())
         try:
             db_record = SocialInclusionRecord(
                 id=rec_id,
+                tenant_id=ctx.effective_tenant_id,
                 category=r.get("category", "women_children"),
                 ward_number=int(r.get("wardNumber") or r.get("ward_number") or 1),
                 fiscal_year=str(r.get("fiscalYear") or r.get("fiscal_year") or "२०८१/०८२"),
@@ -869,7 +885,7 @@ def bulk_import_records(payload: Dict[str, Any], db: Session = Depends(get_db)):
                 coordinator_name=r.get("coordinatorName") or r.get("coordinator_name"),
                 coordinator_phone=r.get("coordinatorPhone") or r.get("coordinator_phone"),
                 location=r.get("location"),
-                address=r.get("address") or "पाँचपोखरी थाङपाल गा.पा.",
+                address=r.get("address") or default_addr,
                 latitude=float(r.get("latitude")) if r.get("latitude") is not None else None,
                 longitude=float(r.get("longitude")) if r.get("longitude") is not None else None,
                 status=r.get("status", "regular"),

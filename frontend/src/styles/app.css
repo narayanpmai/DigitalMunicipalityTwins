@@ -107,6 +107,37 @@ body {
   box-sizing: border-box;
 }
 
+.gov-public-shell .page-body,
+.gov-public-shell .public-page-body {
+  padding: 0 !important;
+  overflow-y: visible;
+}
+
+.gov-container {
+  max-width: 1380px !important;
+  width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box;
+}
+
+.gov-mobile-toggle {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .gov-desktop-nav {
+    display: none !important;
+  }
+  .gov-mobile-toggle {
+    display: inline-flex !important;
+  }
+  .gov-hero-grid,
+  .gov-notice-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 /* Ensure top-level page containers stretch to 100% of available screen width */
 .public-portal-layout .public-page-body > div,
 .public-portal-layout .public-page-body > main,

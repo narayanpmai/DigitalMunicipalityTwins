@@ -1,0 +1,767 @@
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useTenant } from '../../context/TenantContext';
+import { useAuth } from '../../context/AuthContext';
+import { useFiscalYear } from '../../context/FiscalYearContext';
+import { api } from '../../api/client';
+import { adToBs } from '../../utils/nepaliCalendar';
+import {
+  Search,
+  ChevronDown,
+  Calendar,
+  Phone,
+  Shield,
+  User,
+  Menu,
+  X,
+  LayoutGrid,
+  FileCheck2,
+  MapPin,
+  Layers,
+  CreditCard,
+  AlertTriangle,
+  Building2,
+  BookOpen,
+  HeartPulse,
+  GraduationCap,
+  Sprout,
+  Compass,
+  TrendingUp,
+  Database,
+  Landmark,
+  Briefcase,
+  Sparkles,
+  LogOut,
+  Coins,
+  Smartphone,
+} from 'lucide-react';
+
+const GOV = {
+  navy: '#003893',
+  navyDark: '#002664',
+  crimson: '#DC143C',
+  crimsonDark: '#b01030',
+  bg: '#ffffff',
+  surface: '#f8fafc',
+  border: '#e2e8f0',
+  text: '#0f172a',
+  muted: '#475569',
+};
+
+const MEGA_MENU_GROUPS = [
+  {
+    title: 'नागरिक सेवा र दर्ता',
+    color: '#003893',
+    items: [
+      { label: 'नागरिक सेवा पोर्टल ३६०', to: '/citizen-portal', icon: <User size={14} /> },
+      { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
+      { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
+      { label: 'घटना दर्ता (जन्म/मृत्यु/विवाह)', to: '/vital-events', icon: <FileCheck2 size={14} /> },
+      { label: 'व्यवसाय दर्ता र इजाजत', to: '/business-registration', icon: <Briefcase size={14} /> },
+      { label: 'प्रमाणपत्र प्रमाणीकरण (QR)', to: '/app/verify-certificate', icon: <Shield size={14} /> },
+    ],
+  },
+  {
+    title: 'योजना, बजेट र खरिद',
+    color: '#059669',
+    items: [
+      { label: 'वार्षिक योजना तथा कार्यक्रम', to: '/projects', icon: <Layers size={14} /> },
+      { label: 'ई-बोलपत्र र सार्वजनिक खरिद', to: '/procurement', icon: <Landmark size={14} /> },
+      { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
+      { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
+      { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
+      { label: 'सामाजिक परीक्षण र सुशासन', to: '/social-audit', icon: <BookOpen size={14} /> },
+    ],
+  },
+  {
+    title: 'भौतिक पूर्वाधार र GIS नक्सा',
+    color: '#0284c7',
+    items: [
+      { label: 'एकीकृत GIS डिजिटल नक्सा', to: '/gis-map', icon: <MapPin size={14} /> },
+      { label: 'अनलाइन नक्सा पास (e-BPS)', to: '/ebps', icon: <Building2 size={14} /> },
+      { label: 'जग्गा वर्गीकरण र भू-उपयोग', to: '/land-classification', icon: <Layers size={14} /> },
+      { label: 'सडक सञ्जाल (MTMP)', to: '/roads', icon: <Compass size={14} /> },
+      { label: 'खानेपानी र सरसफाइ (WASH)', to: '/wash', icon: <Sparkles size={14} /> },
+      { label: 'विपद् व्यवस्थापन र पूर्वसूचना', to: '/disaster', icon: <AlertTriangle size={14} /> },
+    ],
+  },
+  {
+    title: 'सामाजिक विकास र क्षेत्रगत',
+    color: '#7c3aed',
+    items: [
+      { label: 'शिक्षा (MunSMS / छात्रवृत्ति)', to: '/education', icon: <GraduationCap size={14} /> },
+      { label: 'स्वास्थ्य र खोप सेवा', to: '/health', icon: <HeartPulse size={14} /> },
+      { label: 'कृषि तथा किसान प्रोफाइल', to: '/agriculture', icon: <Sprout size={14} /> },
+      { label: 'पशुपन्छी तथा भेटेरिनरी', to: '/livestock', icon: <Sprout size={14} /> },
+      { label: 'पर्यटन र सांस्कृतिक सम्पदा', to: '/tourism', icon: <Compass size={14} /> },
+      { label: 'सहकारी र रोजगार (PMEP)', to: '/organizations', icon: <Briefcase size={14} /> },
+    ],
+  },
+];
+
+export const GovPublicHeader: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const { isAuthenticated, user, logout } = useAuth();
+  const { fiscalYears, activeFiscalYear, setActiveFiscalYear } = useFiscalYear();
+  const navigate = useNavigate();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [fontScale, setFontScale] = useState<number>(100);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navRef = useRef<HTMLDivElement>(null);
+
+  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const isMunicipality = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
+  const officeTitle =
+    settings?.office_title && (!isMunicipality || !settings.office_title.includes('गाउँ'))
+      ? settings.office_title
+      : isMunicipality
+      ? 'नगर कार्यपालिकाको कार्यालय'
+      : 'गाउँकार्यपालिकाको कार्यालय';
+  const locationText =
+    settings?.location ||
+    (settings?.headquarters && settings?.district
+      ? `${settings.headquarters}, ${settings.district}`
+      : 'बागमती प्रदेश, नेपाल');
+  const provinceText = `${settings?.local_gov_type || 'स्थानीय सरकार'} • ${settings?.province || 'बागमती प्रदेश'}`;
+
+  const { data: wardGeo } = useQuery<any>({
+    queryKey: ['public-header-wards', tenantId],
+    queryFn: () => api.get('/demographics/ward-boundaries').then((r: any) => r?.features ? r : r?.data || r),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const wardsList = useMemo(() => {
+    const feats = wardGeo?.features;
+    if (Array.isArray(feats) && feats.length > 0) {
+      return [...feats]
+        .sort((a: any, b: any) => Number(a?.properties?.ward_no || 0) - Number(b?.properties?.ward_no || 0))
+        .map((f: any) => ({
+          wardNo: Number(f?.properties?.ward_no),
+          name: f?.properties?.ward_name || `वडा नं. ${f?.properties?.ward_no}`,
+        }));
+    }
+    const cnt = Number(settings?.total_wards) || 8;
+    return Array.from({ length: cnt }, (_, i) => ({
+      wardNo: i + 1,
+      name: `वडा नं. ${i + 1}`,
+    }));
+  }, [wardGeo, settings?.total_wards]);
+
+  // Nepali BS Date
+  const nepaliDateStr = useMemo(() => {
+    try {
+      const todayAd = new Date().toISOString().split('T')[0];
+      const bs = adToBs(todayAd);
+      const parts = bs.split('-');
+      return parts.length === 3 ? `वि.सं. ${parts[0]}/${parts[1]}/${parts[2]}` : `वि.सं. ${bs}`;
+    } catch {
+      return 'वि.सं. २०८३';
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--gov-font-scale', `${fontScale}%`);
+    const el = document.querySelector('.public-portal-layout') as HTMLElement | null;
+    if (el) {
+      el.style.fontSize = `${fontScale}%`;
+    }
+  }, [fontScale]);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setActiveDropdown(null);
+        setMegaMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return;
+    if (q.includes('नक्सा') && !q.includes('gis')) navigate('/ebps');
+    else if (q.includes('gis') || q.includes('भू')) navigate('/gis-map');
+    else if (q.includes('बोलपत्र') || q.includes('खरिद') || q.includes('ठेक्का')) navigate('/procurement');
+    else if (q.includes('योजना') || q.includes('बजेट')) navigate('/projects');
+    else if (q.includes('सिफारिस') || q.includes('बडापत्र')) navigate('/citizen-services');
+    else if (q.includes('कर') || q.includes('राजस्व')) navigate('/revenue');
+    else if (q.includes('गुनासो')) navigate('/complaints');
+    else if (q.includes('विपद्') || q.includes('बाढी')) navigate('/disaster');
+    else navigate('/citizen-portal');
+    setSearchTerm('');
+  };
+
+  return (
+    <div ref={navRef} style={{ width: '100%', zIndex: 120, position: 'relative' }}>
+      {/* ── TIER 1: TOP OFFICIAL GOVERNMENT UTILITY BAR ──────────────────────── */}
+      <div
+        style={{
+          backgroundColor: GOV.navyDark,
+          color: '#e2e8f0',
+          fontSize: '0.75rem',
+          borderBottom: `2px solid ${GOV.crimson}`,
+        }}
+      >
+        <div
+          className="gov-container"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+            padding: '0.38rem 1.25rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, color: '#ffffff' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e', display: 'inline-block' }} />
+              नेपाल सरकार • स्थानीय तह आधिकारिक डिजिटल पोर्टल
+            </span>
+            <span style={{ opacity: 0.4 }}>|</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#bfdbfe', fontWeight: 600 }}>
+              <Calendar size={12} /> {nepaliDateStr}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#fde68a', fontWeight: 600 }}>
+              <Coins size={12} /> आ.व.
+              <select
+                aria-label="आर्थिक वर्ष"
+                value={activeFiscalYear}
+                onChange={(e) => setActiveFiscalYear(e.target.value)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#fde68a',
+                  fontWeight: 700,
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                  outline: 'none',
+                }}
+              >
+                {activeFiscalYear && !fiscalYears.some((f) => f.name === activeFiscalYear) && (
+                  <option value={activeFiscalYear} style={{ color: '#0f172a' }}>{activeFiscalYear}</option>
+                )}
+                {fiscalYears.map((fy) => (
+                  <option key={fy.id || fy.name} value={fy.name} style={{ color: '#0f172a' }}>
+                    {fy.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            {settings?.phone && (
+              <a
+                href={`tel:${settings.phone}`}
+                className="dt-hide-on-mobile"
+                style={{ color: '#e2e8f0', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}
+              >
+                <Phone size={12} /> {settings.phone}
+              </a>
+            )}
+            <div className="dt-hide-on-mobile" style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', padding: '1px 4px' }}>
+              <button type="button" onClick={() => setFontScale((s) => Math.max(85, s - 5))} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.7rem', padding: '1px 4px' }} title="अक्षर सानो बनाउनुहोस्">अ-</button>
+              <button type="button" onClick={() => setFontScale(100)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, padding: '1px 4px' }} title="सामान्य अक्षर">अ</button>
+              <button type="button" onClick={() => setFontScale((s) => Math.min(120, s + 5))} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 700, padding: '1px 4px' }} title="अक्षर ठूलो बनाउनुहोस्">अ+</button>
+            </div>
+            <Link
+              to="/badapatra"
+              style={{ color: '#ffffff', textDecoration: 'none', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(255,255,255,0.12)', fontWeight: 600 }}
+            >
+              नागरिक बडापत्र
+            </Link>
+            <Link
+              to="/pwa"
+              style={{ color: '#bae6fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(14,165,233,0.18)', fontWeight: 700 }}
+            >
+              <Smartphone size={12} /> नागरिक एप
+            </Link>
+            {isAuthenticated && user ? (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Link
+                  to="/app"
+                  style={{
+                    backgroundColor: GOV.crimson,
+                    color: '#ffffff',
+                    textDecoration: 'none',
+                    padding: '3px 9px',
+                    borderRadius: '4px',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <Shield size={12} /> कार्यालय पोर्टल
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    window.location.href = '/';
+                  }}
+                  style={{
+                    background: 'rgba(255,255,255,0.12)',
+                    border: 'none',
+                    color: '#fecaca',
+                    padding: '3px 7px',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                    fontSize: '0.72rem',
+                  }}
+                  title="लगआउट"
+                >
+                  <LogOut size={12} />
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                style={{
+                  backgroundColor: GOV.crimson,
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '3px 10px',
+                  borderRadius: '4px',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <User size={12} /> कर्मचारी लगइन
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── TIER 2: OFFICIAL MASTHEAD HEADER ─────────────────────────────────── */}
+      <div style={{ backgroundColor: GOV.bg, borderBottom: `1px solid ${GOV.border}` }}>
+        <div
+          className="gov-container"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            padding: '0.75rem 1.25rem',
+          }}
+        >
+          {/* Left: Palika Logo + Official Title */}
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', textDecoration: 'none', color: 'inherit' }}>
+            <img
+              src={settings?.logo_url || settings?.emblem_url || '/emblem-of-nepal.png'}
+              alt={palikaName}
+              style={{ width: '60px', height: '60px', objectFit: 'contain', flexShrink: 0 }}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
+              }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: GOV.crimson }}>
+                {provinceText}
+              </span>
+              <span style={{ fontSize: 'clamp(1.18rem, 2.1vw, 1.52rem)', fontWeight: 900, color: GOV.navy, letterSpacing: '-0.01em' }}>
+                {palikaName}
+              </span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: GOV.muted }}>
+                {officeTitle} • {locationText}
+              </span>
+              {settings?.slogan && (
+                <span className="dt-hide-on-mobile" style={{ fontSize: '0.72rem', color: '#64748b', fontStyle: 'italic', marginTop: '1px' }}>
+                  {settings.slogan}
+                </span>
+              )}
+            </div>
+          </Link>
+
+          {/* Right: Citizen Search + Official Flag */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: '0 1 420px', justifyContent: 'flex-end' }}>
+            <form onSubmit={handleSearchSubmit} style={{ display: 'flex', flex: 1, minWidth: '220px' }}>
+              <div style={{ position: 'relative', flex: 1 }}>
+                <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="सूचना, ई-सिफारिस, योजना, कर वा नक्सा खोज्नुहोस्..."
+                  style={{
+                    width: '100%',
+                    padding: '0.48rem 0.75rem 0.48rem 2.15rem',
+                    border: `1.5px solid #cbd5e1`,
+                    borderRight: 'none',
+                    borderRadius: '6px 0 0 6px',
+                    fontSize: '0.82rem',
+                    outline: 'none',
+                    backgroundColor: '#f8fafc',
+                    color: '#0f172a',
+                  }}
+                />
+              </div>
+              <button
+                type="submit"
+                style={{
+                  backgroundColor: GOV.navy,
+                  color: '#ffffff',
+                  border: `1.5px solid ${GOV.navy}`,
+                  borderRadius: '0 6px 6px 0',
+                  padding: '0.48rem 0.9rem',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                खोज्नुहोस्
+              </button>
+            </form>
+
+            {/* Right: Nepal Official Emblem (निशान छाप) on opposite side */}
+            <div
+              className="dt-hide-on-mobile"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                flexShrink: 0,
+              }}
+              title="नेपाल सरकारको आधिकारिक निशान छाप"
+            >
+              <img
+                src={settings?.emblem_url || '/emblem-of-nepal.png'}
+                alt="नेपाल सरकारको निशान छाप"
+                style={{ width: '56px', height: '56px', objectFit: 'contain' }}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── TIER 3: STICKY GOVERNMENT HORIZONTAL NAVIGATION BAR ──────────────── */}
+      <nav
+        style={{
+          backgroundColor: GOV.navy,
+          color: '#ffffff',
+          position: 'sticky',
+          top: 0,
+          zIndex: 110,
+          boxShadow: '0 3px 10px rgba(0, 38, 100, 0.18)',
+        }}
+      >
+        <div
+          className="gov-container"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 1.25rem',
+            minHeight: '44px',
+          }}
+        >
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="gov-mobile-toggle"
+            style={{
+              background: 'none',
+              border: '1px solid rgba(255,255,255,0.25)',
+              color: '#ffffff',
+              borderRadius: '6px',
+              padding: '0.3rem 0.65rem',
+              cursor: 'pointer',
+              alignItems: 'center',
+              gap: '0.35rem',
+              fontWeight: 700,
+              fontSize: '0.84rem',
+            }}
+          >
+            {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />} मेनु
+          </button>
+
+          {/* Desktop Horizontal Navigation */}
+          <div className="gov-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', flexWrap: 'wrap' }}>
+            <NavLink
+              to="/"
+              end
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+                transition: 'background-color 0.15s',
+              })}
+            >
+              गृहपृष्ठ
+            </NavLink>
+
+            <NavLink
+              to="/profile"
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+              })}
+            >
+              परिचय र प्रोफाइल
+            </NavLink>
+
+            {/* Dropdown: वडा विवरण */}
+            <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('wards')} onMouseLeave={() => setActiveDropdown(null)}>
+              <button
+                type="button"
+                onClick={() => setActiveDropdown(activeDropdown === 'wards' ? null : 'wards')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#ffffff',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                वडा कार्यालय ({wardsList.length}) <ChevronDown size={13} />
+              </button>
+              {activeDropdown === 'wards' && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, width: '240px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
+                  {wardsList.map((w) => (
+                    <Link
+                      key={w.wardNo}
+                      to={`/gis-map?ward=${w.wardNo}`}
+                      onClick={() => setActiveDropdown(null)}
+                      style={{ display: 'block', padding: '0.45rem 0.9rem', fontSize: '0.81rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                    >
+                      {w.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Dropdown: नागरिक सेवा */}
+            <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('services')} onMouseLeave={() => setActiveDropdown(null)}>
+              <button
+                type="button"
+                onClick={() => setActiveDropdown(activeDropdown === 'services' ? null : 'services')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#ffffff',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                नागरिक सेवा <ChevronDown size={13} />
+              </button>
+              {activeDropdown === 'services' && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, width: '250px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
+                  {[
+                    { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस (e-Sifarish)' },
+                    { to: '/citizen-portal', label: 'नागरिक सेवा पोर्टल ३६०' },
+                    { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
+                    { to: '/vital-events', label: 'घटना दर्ता (जन्म/मृत्यु/विवाह)' },
+                    { to: '/business-registration', label: 'व्यवसाय दर्ता तथा इजाजत' },
+                    { to: '/ebps', label: 'घर-नक्सा पास प्रणाली (e-BPS)' },
+                    { to: '/revenue', label: 'स्थानीय कर तथा राजस्व (e-Tax)' },
+                  ].map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setActiveDropdown(null)}
+                      style={{ display: 'block', padding: '0.48rem 0.9rem', fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <NavLink
+              to="/projects"
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+              })}
+            >
+              योजना तथा बजेट
+            </NavLink>
+
+            <NavLink
+              to="/procurement"
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+              })}
+            >
+              सूचना र बोलपत्र
+            </NavLink>
+
+            <NavLink
+              to="/gis-map"
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+              })}
+            >
+              GIS नक्सा ट्विन
+            </NavLink>
+
+            <NavLink
+              to="/open-data"
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+              })}
+            >
+              खुला तथ्याङ्क
+            </NavLink>
+
+            <NavLink
+              to="/complaints"
+              style={({ isActive }) => ({
+                color: '#ffffff',
+                textDecoration: 'none',
+                padding: '0.68rem 0.85rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: isActive ? GOV.crimson : 'transparent',
+              })}
+            >
+              गुनासो र सम्पर्क
+            </NavLink>
+          </div>
+
+          {/* Right: Mega Menu Toggle for all 33+ Digital Modules */}
+          <button
+            type="button"
+            onClick={() => setMegaMenuOpen((v) => !v)}
+            style={{
+              backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.25)',
+              borderRadius: '6px',
+              padding: '0.35rem 0.85rem',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+            }}
+          >
+            <LayoutGrid size={14} />
+            <span>सबै डिजिटल सेवाहरू</span>
+            <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+          </button>
+        </div>
+
+        {/* Mega Menu Drawer */}
+        {megaMenuOpen && (
+          <div style={{ backgroundColor: '#ffffff', color: '#0f172a', borderTop: `3px solid ${GOV.crimson}`, boxShadow: '0 16px 36px rgba(0,0,0,0.2)', padding: '1.25rem', zIndex: 250 }}>
+            <div className="gov-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
+              {MEGA_MENU_GROUPS.map((grp) => (
+                <div key={grp.title}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: grp.color, borderBottom: `2px solid ${grp.color}25`, paddingBottom: '0.4rem', marginBottom: '0.6rem' }}>
+                    {grp.title}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                    {grp.items.map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setMegaMenuOpen(false)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.81rem', fontWeight: 600, color: '#334155', textDecoration: 'none', padding: '0.28rem 0.4rem', borderRadius: '5px' }}
+                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.color = grp.color; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#334155'; }}
+                      >
+                        <span style={{ color: grp.color }}>{item.icon}</span>
+                        <span>{item.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div style={{ backgroundColor: GOV.navyDark, padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
+            {[
+              { to: '/', label: 'गृहपृष्ठ' },
+              { to: '/profile', label: 'परिचय र प्रोफाइल' },
+              { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस' },
+              { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
+              { to: '/projects', label: 'योजना तथा बजेट' },
+              { to: '/procurement', label: 'सूचना र बोलपत्र' },
+              { to: '/gis-map', label: 'GIS नक्सा ट्विन' },
+              { to: '/revenue', label: 'राजस्व र कर (e-Tax)' },
+              { to: '/complaints', label: 'गुनासो र सम्पर्क' },
+            ].map((m) => (
+              <Link
+                key={m.to}
+                to={m.to}
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ color: '#ffffff', textDecoration: 'none', padding: '0.45rem 0.5rem', fontSize: '0.88rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+              >
+                {m.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </nav>
+    </div>
+  );
+};

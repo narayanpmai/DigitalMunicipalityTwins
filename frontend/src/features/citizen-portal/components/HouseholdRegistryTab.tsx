@@ -578,6 +578,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
   const palikaName = settings?.palika_name || 'पालिका';
   const defaultCenter = useMemo<[number, number]>(() => {
     const t = `${settings?.palika_name || ''} ${palikaName || ''} ${tenantId || ''}`.toLowerCase();
+    if (t.includes('रामेछाप') || t.includes('ramechhap')) return [27.326, 86.135];
     if (t.includes('गौशाला') || t.includes('gaushala')) return [26.9667, 85.8333];
     if (t.includes('बेनिघाट') || t.includes('benighat')) return [27.8182, 84.7645];
     if (t.includes('खाँडादेवी') || t.includes('khadadevi')) return [27.5458, 85.9872];
@@ -1780,10 +1781,18 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
   }, [settings?.total_wards]);
 
   const dynamicWards = useMemo(() => {
-    const isPanchpokhari = (settings?.palika_name || palikaName || '').includes('पाँचपोखरी');
+    const tStr = `${settings?.palika_name || ''} ${palikaName || ''} ${tenantId || ''}`.toLowerCase();
+    const isPanchpokhari = tStr.includes('पाँचपोखरी') || tStr.includes('panchpokhari');
     
     let baseWards: { id: string; name: string }[] = [];
-    if (isPanchpokhari) {
+    if (wardBoundariesGeoJson?.features?.length) {
+      baseWards = [...wardBoundariesGeoJson.features]
+        .sort((a: any, b: any) => Number(a?.properties?.ward_no || 0) - Number(b?.properties?.ward_no || 0))
+        .map((f: any) => ({
+          id: String(f?.properties?.ward_no),
+          name: f?.properties?.ward_name || `वडा नं. ${f?.properties?.ward_no}`,
+        }));
+    } else if (isPanchpokhari) {
       baseWards = WARD_METADATA;
     } else {
       baseWards = Array.from({ length: totalWardsCount }, (_, i) => ({
@@ -1793,13 +1802,13 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     }
 
     return [
-      { id: 'all', name: `सबै वडा (१-${totalWardsCount})`, count: households.length },
+      { id: 'all', name: `सबै वडा (१-${baseWards.length || totalWardsCount})`, count: households.length },
       ...baseWards.map((w) => ({
         ...w,
         count: wardCounts[w.id] || 0,
       })),
     ];
-  }, [households, wardCounts, settings?.total_wards, settings?.palika_name, palikaName, totalWardsCount]);
+  }, [households, wardCounts, wardBoundariesGeoJson, settings?.total_wards, settings?.palika_name, palikaName, tenantId, totalWardsCount]);
 
   // Summary counts
   const totalCount = households.length;
@@ -2310,7 +2319,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     }
 
     if (selectedWard === 'all') {
-      if (mapPoints.length === 0 && palikaBoundaryGeoJson?.features?.length) {
+      if (palikaBoundaryGeoJson?.features?.length) {
         try {
           const palikaBounds = L.geoJSON(palikaBoundaryGeoJson).getBounds();
           if (palikaBounds.isValid()) {
@@ -2318,10 +2327,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             return;
           }
         } catch (e) {
-          map.setView(defaultCenter, 13);
+          map.setView(defaultCenter, 12);
         }
       } else if (mapPoints.length === 0) {
-        map.setView(defaultCenter, 13);
+        map.setView(defaultCenter, 12);
       }
     }
   }, [selectedWard, wardBoundariesGeoJson, palikaBoundaryGeoJson, mapPoints.length, viewMode, defaultCenter]);

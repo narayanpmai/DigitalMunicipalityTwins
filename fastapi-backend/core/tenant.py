@@ -39,6 +39,8 @@ class TenantContext:
                 raw_ids.extend(["benighatrorang", "benighat", "benighat_rorang", "050b8da4-61d2-49d0-b788-0729be064b26"])
             if any(k in raw_ids for k in ("khadadevi", "khandadevi", "94bf02d3-9c23-4d84-a346-6461f414bcda")):
                 raw_ids.extend(["khadadevi", "khandadevi", "94bf02d3-9c23-4d84-a346-6461f414bcda"])
+            if any(k in raw_ids for k in ("ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81")):
+                raw_ids.extend(["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"])
             if any(k in raw_ids for k in ("galchhi", "0cea29fe-1247-4ce3-840d-3a3d3d0323d6")):
                 raw_ids.extend(["galchhi", "0cea29fe-1247-4ce3-840d-3a3d3d0323d6"])
             if any(k in raw_ids for k in ("helambu", "a18b3cde-92be-5f38-bf00-2b76f15fa017", "82b27265-df98-47aa-a47d-5350ce5ffbbc")):

@@ -11,6 +11,7 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.social_security import SocialSecurityBeneficiary
 from schemas.social_security import (
     SocialSecurityBeneficiarySchema,
@@ -43,9 +44,10 @@ def get_beneficiaries(
     category: Optional[str] = Query(None, description="भत्ताको प्रकार"),
     status: Optional[str] = Query(None, description="अवस्था (सक्रिय, नवीकृत, आदि)"),
     search: Optional[str] = Query(None, description="नाम वा परिचयपत्र नम्बर"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(SocialSecurityBeneficiary)
+    query = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary)
     if ward:
         query = query.filter(SocialSecurityBeneficiary.ward_number == ward)
     if category and category != 'all':
@@ -63,8 +65,11 @@ def get_beneficiaries(
     return query.order_by(SocialSecurityBeneficiary.ward_number, SocialSecurityBeneficiary.full_name).all()
 
 @router.get("/summary")
-def get_social_security_summary(db: Session = Depends(get_db)):
-    beneficiaries = db.query(SocialSecurityBeneficiary).all()
+def get_social_security_summary(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    beneficiaries = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).all()
     total_count = len(beneficiaries)
     
     total_monthly = sum(float(b.monthly_allowance_npr or 0) for b in beneficiaries)
@@ -79,9 +84,8 @@ def get_social_security_summary(db: Session = Depends(get_db)):
         cat_counts[c] = cat_counts.get(c, 0) + 1
         
     # Ward breakdown
-    ward_counts = {}
-    for w in range(1, 9):
-        ward_counts[w] = 0
+    ward_max = 10 if ctx.tenant_subdomain == "ramechhap" else 9
+    ward_counts = {w: 0 for w in range(1, ward_max)}
     for b in beneficiaries:
         w = b.ward_number or 1
         ward_counts[w] = ward_counts.get(w, 0) + 1
@@ -99,12 +103,17 @@ def get_social_security_summary(db: Session = Depends(get_db)):
 @router.post("/", response_model=SocialSecurityBeneficiarySchema)
 @router.post("/beneficiaries", response_model=SocialSecurityBeneficiarySchema)
 @router.post("/beneficiaries/", response_model=SocialSecurityBeneficiarySchema)
-def create_beneficiary(beneficiary: SocialSecurityBeneficiaryCreate, db: Session = Depends(get_db)):
+def create_beneficiary(
+    beneficiary: SocialSecurityBeneficiaryCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     # Auto-generate beneficiary_id if empty
     b_id = beneficiary.beneficiary_id
     if not b_id:
-        count = db.query(SocialSecurityBeneficiary).count() + 1
-        b_id = f"SSIS-2081-W0{beneficiary.ward_number}-{count:04d}"
+        count = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).count() + 1
+        prefix = "RM-SSIS" if ctx.tenant_subdomain == "ramechhap" else "SSIS"
+        b_id = f"{prefix}-2081-W0{beneficiary.ward_number}-{count:04d}"
         
     # Standard rates check
     monthly = beneficiary.monthly_allowance_npr
@@ -114,6 +123,7 @@ def create_beneficiary(beneficiary: SocialSecurityBeneficiaryCreate, db: Session
     
     db_beneficiary = SocialSecurityBeneficiary(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         beneficiary_id=b_id,
         full_name=beneficiary.full_name,
         full_name_en=beneficiary.full_name_en,
@@ -140,8 +150,12 @@ def create_beneficiary(beneficiary: SocialSecurityBeneficiaryCreate, db: Session
 
 @router.put("/beneficiaries/{id}/renew", response_model=SocialSecurityBeneficiarySchema)
 @router.put("/{id}/renew", response_model=SocialSecurityBeneficiarySchema)
-def renew_beneficiary(id: str, db: Session = Depends(get_db)):
-    b = db.query(SocialSecurityBeneficiary).filter(
+def renew_beneficiary(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    b = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).filter(
         (SocialSecurityBeneficiary.id == id) | (SocialSecurityBeneficiary.beneficiary_id == id)
     ).first()
     if not b:
@@ -154,8 +168,12 @@ def renew_beneficiary(id: str, db: Session = Depends(get_db)):
 
 @router.put("/beneficiaries/{id}/cancel")
 @router.put("/{id}/cancel")
-def cancel_beneficiary(id: str, db: Session = Depends(get_db)):
-    b = db.query(SocialSecurityBeneficiary).filter(
+def cancel_beneficiary(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    b = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).filter(
         (SocialSecurityBeneficiary.id == id) | (SocialSecurityBeneficiary.beneficiary_id == id)
     ).first()
     if not b:
@@ -166,8 +184,13 @@ def cancel_beneficiary(id: str, db: Session = Depends(get_db)):
     return {"message": "लाभग्राही लगत कट्टा गरियो"}
 
 @router.put("/beneficiaries/{id}", response_model=SocialSecurityBeneficiarySchema)
-def update_beneficiary(id: str, updates: SocialSecurityBeneficiaryUpdate, db: Session = Depends(get_db)):
-    b = db.query(SocialSecurityBeneficiary).filter(
+def update_beneficiary(
+    id: str,
+    updates: SocialSecurityBeneficiaryUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    b = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).filter(
         (SocialSecurityBeneficiary.id == id) | (SocialSecurityBeneficiary.beneficiary_id == id)
     ).first()
     if not b:
@@ -185,8 +208,12 @@ def update_beneficiary(id: str, updates: SocialSecurityBeneficiaryUpdate, db: Se
     return b
 
 @router.delete("/beneficiaries/{id}")
-def delete_beneficiary(id: str, db: Session = Depends(get_db)):
-    b = db.query(SocialSecurityBeneficiary).filter(
+def delete_beneficiary(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    b = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).filter(
         (SocialSecurityBeneficiary.id == id) | (SocialSecurityBeneficiary.beneficiary_id == id)
     ).first()
     if not b:
@@ -196,8 +223,11 @@ def delete_beneficiary(id: str, db: Session = Depends(get_db)):
     return {"message": "लाभग्राही लगत सफलतापूर्वक हटाइयो"}
 
 @router.get("/export-excel")
-def export_beneficiaries_excel(db: Session = Depends(get_db)):
-    beneficiaries = db.query(SocialSecurityBeneficiary).order_by(
+def export_beneficiaries_excel(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    beneficiaries = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).order_by(
         SocialSecurityBeneficiary.ward_number,
         SocialSecurityBeneficiary.full_name
     ).all()
@@ -208,7 +238,8 @@ def export_beneficiaries_excel(db: Session = Depends(get_db)):
     
     ws.merge_cells("A1:K1")
     t1 = ws["A1"]
-    t1.value = "पाँचपोखरी थाङपाल गाउँपालिका - सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता प्रणाली"
+    palika_title = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    t1.value = f"{palika_title} - सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता प्रणाली"
     t1.font = Font(name="Kalimati", size=14, bold=True, color="1E3A8A")
     t1.alignment = Alignment(horizontal="center", vertical="center")
 
@@ -284,5 +315,9 @@ def export_beneficiaries_excel(db: Session = Depends(get_db)):
 
 
 @router.get('/stats')
-def get_social_security_stats():
-    return {'total': 0}
+def get_social_security_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    total = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).count()
+    return {'total': total}

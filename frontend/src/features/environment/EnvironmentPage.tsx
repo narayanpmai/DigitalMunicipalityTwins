@@ -114,6 +114,84 @@ const INITIAL_FORESTS: CommunityForest[] = [
   },
 ];
 
+const RAMECHHAP_INITIAL_SITES: RiverMiningSite[] = [
+  {
+    id: 'rm-mine-1',
+    siteName: 'सुकाजोर–तामाकोशी दोभान नदीजन्य पदार्थ खानी क्षेत्र',
+    riverName: 'तामाकोशी / सुकाजोर खोला',
+    ward: 7,
+    contractorName: 'रामेछाप कन्स्ट्रक्सन प्रा.लि.',
+    approvedVolumeCuM: 38000,
+    extractedVolumeCuM: 21500,
+    contractAmountNpr: 6400000,
+    paidAmountNpr: 4200000,
+    ieeStatus: 'स्वीकृत',
+    status: 'सञ्चालन अनुमति',
+  },
+  {
+    id: 'rm-mine-2',
+    siteName: 'सुनकोशी रामपुर बगर गिट्टी-बालुवा संकलन घाट',
+    riverName: 'सुनकोशी नदी',
+    ward: 5,
+    contractorName: 'सुनकोशी निर्माण सेवा',
+    approvedVolumeCuM: 25000,
+    extractedVolumeCuM: 12000,
+    contractAmountNpr: 4800000,
+    paidAmountNpr: 3100000,
+    ieeStatus: 'स्वीकृत',
+    status: 'सञ्चालन अनुमति',
+  },
+  {
+    id: 'rm-mine-3',
+    siteName: 'साँघुटार लिखु खोला तटीय उत्खनन प्लट',
+    riverName: 'लिखु खोला',
+    ward: 3,
+    contractorName: 'हिमगंगा एग्रिगेट एण्ड सप्लायर्स',
+    approvedVolumeCuM: 18000,
+    extractedVolumeCuM: 6500,
+    contractAmountNpr: 3100000,
+    paidAmountNpr: 1550000,
+    ieeStatus: 'अध्ययनरत',
+    status: 'बन्द/निरीक्षण',
+  },
+];
+
+const RAMECHHAP_INITIAL_FORESTS: CommunityForest[] = [
+  {
+    id: 'rm-cf-1',
+    name: 'भालुखोप–तिल्केस्थान सामुदायिक वन उपभोक्ता समूह',
+    ward: 8,
+    areaHectares: 428.5,
+    userHouseholds: 410,
+    chairperson: 'कृष्ण बहादुर मगर',
+    contact: '९८४४१२३४५६',
+    handoverYearBs: '२०५३',
+    mainSpecies: 'सल्ला, साल, चिलाउने, लालीगुराँस',
+  },
+  {
+    id: 'rm-cf-2',
+    name: 'देउराली–गोठगाउँ हरियाली सामुदायिक वन समूह',
+    ward: 2,
+    areaHectares: 356.0,
+    userHouseholds: 345,
+    chairperson: 'लक्ष्मी कुमारी कार्की',
+    contact: '९८४१६५४३२१',
+    handoverYearBs: '२०५६',
+    mainSpecies: 'साल, कटुस, उत्तिस, खस्रु',
+  },
+  {
+    id: 'rm-cf-3',
+    name: 'ओख्रेनी ताराखसे जलधार सामुदायिक वन समूह',
+    ward: 6,
+    areaHectares: 294.0,
+    userHouseholds: 265,
+    chairperson: 'मान सिंह तामाङ',
+    contact: '९८६०८८९९११',
+    handoverYearBs: '२०५९',
+    mainSpecies: 'बाँझ, काफल, चिराइतो, लोठसल्ला',
+  },
+];
+
 export interface EnvironmentPageProps {
   isPublic?: boolean;
 }
@@ -124,15 +202,28 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
+  const getDefaultSites = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_SITES : INITIAL_SITES;
+  const getDefaultForests = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_FORESTS : INITIAL_FORESTS;
+
   const [activeTab, setActiveTab] = useState<'mining' | 'iee' | 'forests' | 'watershed'>('mining');
   const [sites, setSites] = useState<RiverMiningSite[]>(() => {
     const saved = localStorage.getItem(`env_sites_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_SITES;
+    return saved ? JSON.parse(saved) : getDefaultSites(tenantId);
   });
   const [forests, setForests] = useState<CommunityForest[]>(() => {
     const saved = localStorage.getItem(`env_forests_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_FORESTS;
+    return saved ? JSON.parse(saved) : getDefaultForests(tenantId);
   });
+
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const savedS = localStorage.getItem(`env_sites_${tenantId}`);
+    setSites(savedS ? JSON.parse(savedS) : getDefaultSites(tenantId));
+    const savedF = localStorage.getItem(`env_forests_${tenantId}`);
+    setForests(savedF ? JSON.parse(savedF) : getDefaultForests(tenantId));
+  }, [tenantId]);
 
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [siteForm, setSiteForm] = useState({
@@ -145,10 +236,12 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
   });
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`env_sites_${tenantId}`, JSON.stringify(sites));
   }, [sites, tenantId]);
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`env_forests_${tenantId}`, JSON.stringify(forests));
   }, [forests, tenantId]);
 

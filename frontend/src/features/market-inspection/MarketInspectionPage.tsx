@@ -93,6 +93,65 @@ const INITIAL_INSPECTIONS: InspectionRecord[] = [
   },
 ];
 
+const RAMECHHAP_INITIAL_INSPECTIONS: InspectionRecord[] = [
+  {
+    id: 'rm-insp-1',
+    shopName: 'रामेछाप बजार कोल्ड स्टोर एण्ड किराना सप्लायर्स',
+    ownerName: 'रामशरण श्रेष्ठ',
+    ward: 8,
+    location: 'रामेछाप बजार मुख्य चोक',
+    businessType: 'किराना/खाद्य',
+    inspectionDateBs: '२०८१-०७-१५',
+    teamLeader: 'उप-प्रमुख बाल कुमारी कार्की (संयोजक)',
+    checklistPassed: true,
+    deficiencies: 'मूल्यसूची स्पष्ट र म्याद गुज्रिएका सामग्री नरहेको',
+    actionTaken: 'सन्तोषजनक',
+    fineAmountNpr: 0,
+  },
+  {
+    id: 'rm-insp-2',
+    shopName: 'साँघुटार एग्रोभेट तथा कृषि बीउ भण्डार',
+    ownerName: 'पदम बहादुर तामाङ',
+    ward: 3,
+    location: 'साँघुटार बजार',
+    businessType: 'कृषि सामग्री',
+    inspectionDateBs: '२०८१-०७-१०',
+    teamLeader: 'कृषि तथा बजार अनुगमन टोली',
+    checklistPassed: false,
+    deficiencies: 'बीउविजन भण्डारण तापक्रम अभिलेख नराखिएको',
+    actionTaken: 'सचेत गराइएको',
+    fineAmountNpr: 0,
+  },
+  {
+    id: 'rm-insp-3',
+    shopName: 'तामाकोशी गेस्ट हाउस तथा भोजनालय',
+    ownerName: 'बिमला बुढाथोकी',
+    ward: 5,
+    location: 'रामपुर बजार',
+    businessType: 'होटल/रेष्टुरेन्ट',
+    inspectionDateBs: '२०८१-०७-०४',
+    teamLeader: 'उप-प्रमुख बाल कुमारी कार्की (संयोजक)',
+    checklistPassed: false,
+    deficiencies: 'भान्सा सरसफाइ मापदण्ड सुधार आवश्यक र लेबल बिनाका तेल जफत',
+    actionTaken: 'जरिवाना/जफत',
+    fineAmountNpr: 7500,
+  },
+  {
+    id: 'rm-insp-4',
+    shopName: 'जिल्ला अस्पताल गेट रामेछाप फार्मेसी',
+    ownerName: 'डा. सुदिप खड्का',
+    ward: 8,
+    location: 'अस्पताल रोड, रामेछाप',
+    businessType: 'औषधि पसल',
+    inspectionDateBs: '२०८१-०६-२८',
+    teamLeader: 'स्वास्थ्य शाखा प्रमुख',
+    checklistPassed: true,
+    deficiencies: 'औषधि व्यवस्था विभागको दर्ता र बिलिङ दुरुस्त',
+    actionTaken: 'सन्तोषजनक',
+    fineAmountNpr: 0,
+  },
+];
+
 export interface MarketInspectionPageProps {
   isPublic?: boolean;
 }
@@ -103,11 +162,21 @@ export const MarketInspectionPage: React.FC<MarketInspectionPageProps> = ({ isPu
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
+  const getDefaultInspections = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_INSPECTIONS : INITIAL_INSPECTIONS;
+
   const [activeTab, setActiveTab] = useState<'inspections' | 'checklist' | 'actions' | 'haatbazaar'>('inspections');
   const [inspections, setInspections] = useState<InspectionRecord[]>(() => {
     const saved = localStorage.getItem(`market_inspections_${tenantId}`);
-    return saved ? JSON.parse(saved) : INITIAL_INSPECTIONS;
+    return saved ? JSON.parse(saved) : getDefaultInspections(tenantId);
   });
+
+  const loadedTenantRef = React.useRef(tenantId);
+
+  useEffect(() => {
+    loadedTenantRef.current = tenantId;
+    const saved = localStorage.getItem(`market_inspections_${tenantId}`);
+    setInspections(saved ? JSON.parse(saved) : getDefaultInspections(tenantId));
+  }, [tenantId]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -124,6 +193,7 @@ export const MarketInspectionPage: React.FC<MarketInspectionPageProps> = ({ isPu
   const [formFine, setFormFine] = useState('0');
 
   useEffect(() => {
+    if (loadedTenantRef.current !== tenantId) return;
     localStorage.setItem(`market_inspections_${tenantId}`, JSON.stringify(inspections));
   }, [inspections, tenantId]);
 

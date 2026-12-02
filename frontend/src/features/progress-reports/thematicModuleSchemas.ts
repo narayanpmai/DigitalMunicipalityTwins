@@ -460,6 +460,28 @@ export const THEMATIC_MODULE_SCHEMAS: ThematicModuleDef[] = [
     ],
   },
 
+  // १९. जनप्रतिनिधि तथा सुशासन कार्यसम्पादन मूल्याङ्कन
+  {
+    key: 19,
+    category: 'सुशासन',
+    title: 'जनप्रतिनिधि तथा सुशासन कार्यसम्पादन',
+    desc: 'सार्वजनिक सुनुवाइ, सामाजिक परीक्षण, गुनासो फर्स्यौट, वडा सेवा प्रवाह मूल्याङ्कन',
+    indicators: ['जनप्रतिनिधि कार्यसम्पादन %', 'सार्वजनिक सुनुवाइ संख्या', 'सामाजिक परीक्षण सम्पन्न %', 'गुनासो समाधान दर %'],
+    fields: [
+      { id: 'auditType', label: 'मूल्याङ्कन / कार्यक्रम प्रकार', type: 'select', options: [
+        { label: 'सार्वजनिक सुनुवाइ (Public Hearing)', value: 'public_hearing' },
+        { label: 'सामाजिक परीक्षण (Social Audit)', value: 'social_audit' },
+        { label: 'कार्यसम्पादन मूल्याङ्कन (Performance Audit)', value: 'performance_audit' },
+        { label: 'सुशासन तथा पारदर्शिता समीक्षा', value: 'governance_review' },
+      ] },
+      { id: 'participantsCount', label: 'सहभागी नागरिक संख्या', type: 'number', unit: 'जना' },
+      { id: 'issuesRaisedCount', label: 'उठेका गुनासा / सवाल संख्या', type: 'number', unit: 'वटा' },
+      { id: 'issuesResolvedCount', label: 'समाधान गरिएका सवाल संख्या', type: 'number', unit: 'वटा' },
+      { id: 'performanceScorePercent', label: 'कार्यसम्पादन स्कोर (%)', type: 'number', unit: '%' },
+      { id: 'auditSummary', label: 'निष्कर्ष तथा प्रतिबद्धता विवरण', type: 'textarea' },
+    ],
+  },
+
   // २०. झोलुङ्गे पुल (Suspension Bridge)
   {
     key: 20,

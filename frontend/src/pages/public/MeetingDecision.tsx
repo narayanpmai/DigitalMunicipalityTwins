@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTenant } from '../../context/TenantContext';
 import {
   Gavel, Calendar, Users, CheckCircle2, Clock, Search,
   ChevronRight, FileText, Landmark, Tag, Filter, AlertCircle,
@@ -136,11 +137,73 @@ const MEETINGS: Meeting[] = [
   },
 ];
 
+const RAMECHHAP_MEETINGS: Meeting[] = [
+  {
+    id: 'rm-mtg-001',
+    type: 'gaun_sabha',
+    session: 'रामेछाप नगर सभा — १५औं अधिवेशन (बजेट तथा कार्यक्रम)',
+    date: '२०८१ असार १०',
+    venue: 'रामेछाप नगरपालिका सभाहल, रामेछाप बजार',
+    chairperson: 'नगर प्रमुख लवश्री न्यौपाने',
+    attendees: 47, quorum: 25, agendaCount: 9,
+    decisions: [
+      { id: 'rm-d1', title: 'आ.व. २०८१/०८२ को वार्षिक नीति, कार्यक्रम तथा रू. ७६ करोड ५३ लाख बजेट सर्वसम्मत पारित', status: 'implemented', responsibleDept: 'आर्थिक प्रशासन शाखा' },
+      { id: 'rm-d2', title: 'रामेछाप बजार–भालुखोप–तिल्केस्थान पर्यटन सर्किट विकास प्राथमिकता योजना स्वीकृत', status: 'in_progress', responsibleDept: 'पूर्वाधार विकास शाखा', deadline: '२०८२ जेठ' },
+      { id: 'rm-d3', title: 'सुख्खा क्षेत्र रामपुर, ओख्रेनी र साँघुटारमा सौर्य लिफ्ट सिँचाइ विस्तार कार्यक्रम स्वीकृत', status: 'in_progress', responsibleDept: 'कृषि तथा सिँचाइ शाखा', deadline: '२०८१ चैत' },
+    ],
+  },
+  {
+    id: 'rm-mtg-002',
+    type: 'karyapalika',
+    session: 'नगर कार्यपालिका नियमित बैठक — क्र.सं. ४२',
+    date: '२०८१ कार्तिक १५',
+    venue: 'कार्यपालिका बैठक कक्ष, वडा नं. ८',
+    chairperson: 'नगर प्रमुख लवश्री न्यौपाने',
+    attendees: 17, quorum: 10, agendaCount: 6,
+    decisions: [
+      { id: 'rm-d4', title: '९ वटै वडामा एकीकृत डिजिटल ट्विन तथा Auto-Chalani प्रणाली पूर्ण कार्यान्वयन गर्ने निर्णय', status: 'implemented', responsibleDept: 'सूचना प्रविधि शाखा' },
+      { id: 'rm-d5', title: 'तामाकोशी र सुनकोशी नदी कटान नियन्त्रण तटबन्धन डीपीआर स्वीकृत', status: 'in_progress', responsibleDept: 'प्राविधिक शाखा', deadline: '२०८१ फागुन' },
+    ],
+  },
+  {
+    id: 'rm-mtg-003',
+    type: 'ward',
+    session: 'वडा नं. ८ रामेछाप बजार समिति बैठक',
+    date: '२०८१ असोज ०५',
+    venue: 'वडा नं. ८ कार्यालय, रामेछाप बजार',
+    chairperson: 'वडा अध्यक्ष सन्तोष कुमार तामाङ',
+    attendees: 5, quorum: 3, agendaCount: 4,
+    decisions: [
+      { id: 'rm-d6', title: 'रामेछाप बजार फोहोरमैला वर्गीकरण तथा सफा सहर अभियान मासिक तालिका स्वीकृत', status: 'implemented', responsibleDept: 'सरसफाइ एकाइ' },
+      { id: 'rm-d7', title: 'जेष्ठ नागरिक तथा अपाङ्गता परिचयपत्र घरदैलो नवीकरण शिविर सञ्चालन निर्णय', status: 'implemented', responsibleDept: 'सामाजिक विकास शाखा' },
+    ],
+  },
+  {
+    id: 'rm-mtg-004',
+    type: 'committee',
+    session: 'न्यायिक तथा सुशासन समिति संयुक्त बैठक',
+    date: '२०८१ भदौ २२',
+    venue: 'उप-प्रमुख कार्यकक्ष, रामेछाप नगरपालिका',
+    chairperson: 'उप-प्रमुख बाल कुमारी कार्की',
+    attendees: 7, quorum: 5, agendaCount: 4,
+    decisions: [
+      { id: 'rm-d8', title: 'वडा १ देखि ९ सम्म मेलमिलापकर्ताहरूको क्षमता अभिवृद्धि तालिम सञ्चालन', status: 'implemented', responsibleDept: 'न्यायिक शाखा' },
+      { id: 'rm-d9', title: 'सम्पत्ति तथा व्यवसाय कर अनलाइन दर्ता अभियान प्रभावकारी बनाउने निर्णय', status: 'in_progress', responsibleDept: 'राजस्व शाखा', deadline: '२०८१ मंसिर' },
+    ],
+  },
+];
+
 export const MeetingDecisionPage: React.FC = () => {
   const location = useLocation();
+  const { tenantId } = useTenant();
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
-  const [meetings, setMeetings] = useState(MEETINGS);
+  const [meetings, setMeetings] = useState(() => tenantId === 'ramechhap' ? RAMECHHAP_MEETINGS : MEETINGS);
+
+  useEffect(() => {
+    setMeetings(tenantId === 'ramechhap' ? RAMECHHAP_MEETINGS : MEETINGS);
+    setExpandedId(tenantId === 'ramechhap' ? 'rm-mtg-001' : 'mtg-001');
+  }, [tenantId]);
 
   const [searchQuery, setSearchQuery]     = useState('');
   const [activeType, setActiveType]       = useState<MeetingType | 'all'>('all');

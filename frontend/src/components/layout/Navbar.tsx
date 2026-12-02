@@ -1,8 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
+import { api } from '../../api/client';
+import { adminNavSections } from './Sidebar';
 import {
   Search,
   Bell,
@@ -39,10 +42,18 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
   const { settings, tenantId } = useTenant();
   const { user, logout } = useAuth();
   const { fiscalYears, activeFiscalYear, setActiveFiscalYear } = useFiscalYear();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [portalMenuOpen, setPortalMenuOpen] = useState(false);
   const portalMenuRef = useRef<HTMLDivElement>(null);
+  const [cmdQuery, setCmdQuery] = useState('');
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const cmdRef = useRef<HTMLDivElement>(null);
+  const cmdInputRef = useRef<HTMLInputElement>(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   // Palika name
   let tenantPalikaName = settings?.palika_name;
@@ -86,7 +97,53 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
   })();
   const nepaliParts = nepaliDateStr ? nepaliDateStr.split('-') : null;
 
-  // Close dropdown on outside click
+  // Command search results across all Admin modules
+  const allModules = useMemo(() => {
+    return adminNavSections.flatMap((sec) =>
+      sec.items
+        .filter((it) => !it.comingSoon)
+        .map((it) => ({ ...it, section: sec.title }))
+    );
+  }, []);
+
+  const searchResults = useMemo(() => {
+    const q = cmdQuery.trim().toLowerCase();
+    if (!q) return allModules.slice(0, 8);
+    return allModules
+      .filter(
+        (m) =>
+          m.label.toLowerCase().includes(q) ||
+          m.path.toLowerCase().includes(q) ||
+          m.section.toLowerCase().includes(q) ||
+          (m.badge || '').toLowerCase().includes(q)
+      )
+      .slice(0, 10);
+  }, [cmdQuery, allModules]);
+
+  // Live Pending Work Queue notifications for Admin
+  const { data: pendingAlerts = [] } = useQuery<any[]>({
+    queryKey: ['admin-navbar-alerts', tenantId],
+    enabled: !isPublic && !!user,
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const safe = (p: string) => api.get(p).then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []);
+      const [complaints, permits, tippani] = await Promise.all([
+        safe('/complaints'),
+        safe('/building-permits'),
+        safe('/e-office/tippani/'),
+      ]);
+      const alerts: { label: string; sub: string; path: string; color: string }[] = [];
+      const pComp = complaints.filter((c: any) => (c.status || '').toLowerCase() === 'pending').length;
+      if (pComp > 0) alerts.push({ label: `${pComp} वटा नागरिक गुनासो सुनुवाई बाँकी`, sub: 'गुनासो व्यवस्थापन', path: '/app/complaints', color: '#dc2626' });
+      const pPerm = permits.filter((b: any) => ['pending', 'submitted', 'verification'].includes((b.status || '').toLowerCase())).length;
+      if (pPerm > 0) alerts.push({ label: `${pPerm} वटा नक्सा पास (e-BPS) फाइल प्रक्रियामा`, sub: 'भवन अनुमति शाखा', path: '/app/ebps-admin', color: '#d97706' });
+      const pTip = tippani.filter((t: any) => ['pending', 'in_review', 'submitted', 'पेन्डिङ'].includes((t.status || '').toLowerCase())).length;
+      if (pTip > 0) alerts.push({ label: `${pTip} वटा ई-अफिस टिप्पणी स्वीकृति बाँकी`, sub: 'एकीकृत ई-अफिस', path: '/app/e-office', color: '#0284c7' });
+      return alerts;
+    },
+  });
+
+  // Close dropdown on outside click & Ctrl+K shortcut
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -95,10 +152,32 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
       if (portalMenuRef.current && !portalMenuRef.current.contains(e.target as Node)) {
         setPortalMenuOpen(false);
       }
+      if (cmdRef.current && !cmdRef.current.contains(e.target as Node)) {
+        setCmdOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        cmdInputRef.current?.focus();
+        setCmdOpen(true);
+      }
     };
     document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      window.removeEventListener('keydown', handleKey);
+    };
   }, []);
+
+  useEffect(() => {
+    setCmdOpen(false);
+    setNotifOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -164,7 +243,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#dc2626', letterSpacing: '0.02em', lineHeight: 1.15 }}>
-            {settings?.province_name || (isGaushalaTenant ? 'स्थानीय सरकार • मधेश प्रदेश' : 'स्थानीय सरकार • बागमती प्रदेश')}
+            {settings?.province_name || `स्थानीय सरकार • ${settings?.province || (isGaushalaTenant ? 'मधेश प्रदेश' : 'बागमती प्रदेश')}`}
           </div>
           <div style={{ fontWeight: 800, fontSize: '1.02rem', color: '#0f172a', lineHeight: 1.25, letterSpacing: '-0.01em' }}>
             {palikaName}
@@ -175,10 +254,10 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
         </div>
       </div>
 
-      {/* ── Center: Search + Date ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, maxWidth: '520px' }}>
-        {/* Search */}
-        <div style={{ position: 'relative', flex: 1 }}>
+      {/* ── Center: Live Command Search + Date ───────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, maxWidth: '540px' }}>
+        {/* Command Search */}
+        <div ref={cmdRef} style={{ position: 'relative', flex: 1 }}>
           <Search
             size={15}
             style={{
@@ -186,23 +265,116 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
               left: '10px',
               top: '50%',
               transform: 'translateY(-50%)',
-              color: N.textMuted,
+              color: cmdOpen ? '#003893' : N.textMuted,
             }}
           />
           <input
+            ref={cmdInputRef}
             type="text"
-            placeholder="सेवा, संस्था, योजना खोज्नुहोस्..."
+            value={cmdQuery}
+            onFocus={() => setCmdOpen(true)}
+            onChange={(e) => {
+              setCmdQuery(e.target.value);
+              setCmdOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searchResults.length > 0) {
+                e.preventDefault();
+                navigate(searchResults[0].path);
+                setCmdQuery('');
+                setCmdOpen(false);
+              } else if (e.key === 'Escape') {
+                setCmdOpen(false);
+              }
+            }}
+            placeholder="मोड्युल वा सेवा खोज्नुहोस्... (Ctrl+K)"
             style={{
               width: '100%',
-              padding: '0.45rem 0.75rem 0.45rem 2rem',
-              border: `1px solid ${N.border}`,
+              padding: '0.45rem 2.7rem 0.45rem 2rem',
+              border: `1.5px solid ${cmdOpen ? '#003893' : N.border}`,
               borderRadius: '8px',
-              fontSize: '0.825rem',
+              fontSize: '0.82rem',
               color: N.text,
-              backgroundColor: '#f8fafc',
+              backgroundColor: cmdOpen ? '#ffffff' : '#f8fafc',
               outline: 'none',
             }}
           />
+          <span
+            className="dt-hide-on-mobile"
+            style={{
+              position: 'absolute',
+              right: '8px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              fontSize: '0.64rem',
+              fontWeight: 700,
+              color: '#64748b',
+              backgroundColor: '#e2e8f0',
+              padding: '1px 5px',
+              borderRadius: '4px',
+              pointerEvents: 'none',
+            }}
+          >
+            Ctrl+K
+          </span>
+
+          {cmdOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 6px)',
+                left: 0,
+                right: 0,
+                backgroundColor: '#ffffff',
+                border: `1px solid ${N.border}`,
+                borderTop: '3px solid #003893',
+                borderRadius: '10px',
+                boxShadow: '0 14px 32px rgba(15,23,42,0.16)',
+                zIndex: 260,
+                maxHeight: '340px',
+                overflowY: 'auto',
+                padding: '0.35rem',
+              }}
+            >
+              {searchResults.length > 0 ? (
+                searchResults.map((m) => (
+                  <button
+                    key={m.path}
+                    type="button"
+                    onClick={() => {
+                      navigate(m.path);
+                      setCmdQuery('');
+                      setCmdOpen(false);
+                    }}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.6rem',
+                      padding: '0.5rem 0.65rem',
+                      border: 'none',
+                      backgroundColor: 'transparent',
+                      borderRadius: '7px',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                  >
+                    <span style={{ flexShrink: 0 }}>{m.icon}</span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{m.label}</div>
+                      <div style={{ fontSize: '0.68rem', color: '#64748b' }}>{m.section}</div>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div style={{ padding: '0.9rem', textAlign: 'center', fontSize: '0.8rem', color: '#64748b' }}>
+                  कुनै मेल खाने मोड्युल भेटिएन।
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Nepali Date Badge */}
@@ -284,27 +456,85 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
       {/* ── Right: Actions ──────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
 
-        {/* Notification Bell */}
-        <button
-          style={{
-            width: '36px', height: '36px', borderRadius: '8px',
-            backgroundColor: 'transparent', border: `1px solid ${N.border}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: 'pointer', color: N.textMuted, position: 'relative',
-            transition: 'all 0.15s ease',
-          }}
-          title="सूचनाहरू"
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#f1f5f9'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-        >
-          <Bell size={16} />
-          {/* Unread dot */}
-          <span style={{
-            position: 'absolute', top: '6px', right: '6px',
-            width: '8px', height: '8px', borderRadius: '50%',
-            backgroundColor: '#ef4444', border: '2px solid white',
-          }} />
-        </button>
+        {/* Live Pending Actions Bell */}
+        <div ref={notifRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setNotifOpen((v) => !v)}
+            style={{
+              width: '36px', height: '36px', borderRadius: '8px',
+              backgroundColor: notifOpen ? '#eff6ff' : 'transparent',
+              border: `1px solid ${notifOpen ? '#93c5fd' : N.border}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: 'pointer', color: notifOpen ? '#003893' : N.textMuted, position: 'relative',
+              transition: 'all 0.15s ease',
+            }}
+            title="कारबाही बाँकी सूचनाहरू"
+          >
+            <Bell size={16} />
+            {pendingAlerts.length > 0 && (
+              <span style={{
+                position: 'absolute', top: '-4px', right: '-4px',
+                minWidth: '17px', height: '17px', borderRadius: '999px',
+                backgroundColor: '#dc2626', color: '#ffffff', border: '2px solid white',
+                fontSize: '0.62rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '0 3px',
+              }}>
+                {pendingAlerts.length}
+              </span>
+            )}
+          </button>
+
+          {notifOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                right: 0,
+                width: '295px',
+                backgroundColor: '#ffffff',
+                border: `1px solid ${N.border}`,
+                borderTop: '3px solid #dc2626',
+                borderRadius: '10px',
+                boxShadow: '0 14px 32px rgba(15,23,42,0.16)',
+                zIndex: 250,
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ padding: '0.65rem 0.9rem', backgroundColor: '#f8fafc', borderBottom: `1px solid ${N.border}`, fontWeight: 800, fontSize: '0.8rem', color: '#003893', display: 'flex', justifyContent: 'space-between' }}>
+                <span>कारबाही बाँकी कार्यसूची</span>
+                <span style={{ color: '#dc2626' }}>{pendingAlerts.length} विषय</span>
+              </div>
+              <div style={{ padding: '0.45rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {pendingAlerts.length > 0 ? (
+                  pendingAlerts.map((a, idx) => (
+                    <Link
+                      key={idx}
+                      to={a.path}
+                      onClick={() => setNotifOpen(false)}
+                      style={{
+                        display: 'block',
+                        padding: '0.55rem 0.7rem',
+                        borderRadius: '7px',
+                        border: '1px solid #e2e8f0',
+                        borderLeft: `3.5px solid ${a.color}`,
+                        textDecoration: 'none',
+                        backgroundColor: '#fafcff',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>{a.label}</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>{a.sub} →</div>
+                    </Link>
+                  ))
+                ) : (
+                  <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.78rem', color: '#64748b' }}>
+                    सबै प्रमुख कार्यसूची अद्यावधिक छन्।
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* FAQ Help */}
         <Link
@@ -743,5 +973,50 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
         }
       `}</style>
     </header>
+  );
+};
+
+export const AdminBreadcrumb: React.FC = () => {
+  const location = useLocation();
+  const match = useMemo(() => {
+    for (const sec of adminNavSections) {
+      for (const item of sec.items) {
+        if (item.path === '/app' ? location.pathname === '/app' : location.pathname.startsWith(item.path)) {
+          return { section: sec.title, label: item.label, path: item.path };
+        }
+      }
+    }
+    return null;
+  }, [location.pathname]);
+
+  if (!match || location.pathname === '/app' || location.pathname === '/app/dashboard') {
+    return null;
+  }
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.45rem',
+        fontSize: '0.78rem',
+        color: '#475569',
+        backgroundColor: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderLeft: '3.5px solid #003893',
+        borderRadius: '8px',
+        padding: '0.45rem 0.85rem',
+        marginBottom: '1rem',
+        flexWrap: 'wrap',
+      }}
+    >
+      <Link to="/app" style={{ color: '#003893', fontWeight: 700, textDecoration: 'none' }}>
+        एकीकृत कार्यालय
+      </Link>
+      <span style={{ color: '#94a3b8' }}>›</span>
+      <span style={{ color: '#64748b', fontWeight: 600 }}>{match.section}</span>
+      <span style={{ color: '#94a3b8' }}>›</span>
+      <span style={{ color: '#0f172a', fontWeight: 800 }}>{match.label}</span>
+    </div>
   );
 };

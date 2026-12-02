@@ -55,6 +55,28 @@ export const getTenantId = (): string => {
   return 'panchpokhari'; // Default tenant
 };
 
+// Ensure raw window.fetch('/api/...') calls also carry X-Tenant-Id & Authorization
+export const installTenantFetchInterceptor = (): void => {
+  if (typeof window === 'undefined' || (window as any).__tenantFetchInstalled) return;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const urlStr = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+    if (urlStr.startsWith('/api') || urlStr.includes('/api/v1/')) {
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+      if (!headers.has('x-tenant-id') && !headers.has('X-Tenant-Id')) {
+        headers.set('x-tenant-id', getTenantId());
+      }
+      const token = getAuthToken();
+      if (token && !headers.has('Authorization')) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      return origFetch(input, { ...init, headers });
+    }
+    return origFetch(input, init);
+  };
+  (window as any).__tenantFetchInstalled = true;
+};
+
 export const createApiClient = (): AxiosInstance => {
   const instance = axios.create({
     baseURL: BASE_URL,

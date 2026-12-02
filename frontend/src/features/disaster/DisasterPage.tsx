@@ -6,6 +6,7 @@ import { municipalityApi, type SensorItem, type CameraItem } from '../../api/mun
 import { disasterApi } from '../../api/disaster';
 import type { DisasterEvent, EmergencyContact, Shelter, ReliefInventoryItem, DisasterFundDistribution, VulnerableSettlement } from '../../api/disaster';
 import { api } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   PhoneCall,
   AlertTriangle,
@@ -98,8 +99,30 @@ const INITIAL_VULNERABLE_SETTLEMENTS: VulnerableSettlement[] = [
   { id: 'vs-5', settlementName: 'बरुवा खोला गल्छी बस्ती', wardNumber: 8, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'उच्च', atRiskHouseholds: 22, atRiskPopulation: 104, resettlementPriority: 'तटबन्धन/रोकथाम निर्माण', safeShelterName: 'बरुवा आधारभूत विद्यालय', focalPerson: 'सूर्य बहादुर तामाङ', focalPersonPhone: '९८०८१२३४५६' }
 ];
 
+const RAMECHHAP_RELIEF_INVENTORY: ReliefInventoryItem[] = [
+  { id: 'rm-rel-1', itemName: 'हेभी-ड्युटी वाटरप्रुफ त्रिपाल (Tarpaulins)', category: 'shelter', quantity: 520, unit: 'थान', warehouseLocation: 'रामेछाप नगरपालिका मुख्य गोदाम (वडा ८)', wardNumber: 8, condition: 'good', lastUpdatedBs: '२०८१-०७-१५', contactPerson: 'राजन के.सी. (जिन्सी शाखा)' },
+  { id: 'rm-rel-2', itemName: 'पारिवारिक टेन्ट सेट (६-८ जना क्षमता)', category: 'shelter', quantity: 95, unit: 'सेट', warehouseLocation: 'साँघुटार आपतकालीन डिपो (वडा ३)', wardNumber: 3, condition: 'good', lastUpdatedBs: '२०८१-०७-१२', contactPerson: 'पदम मगर' },
+  { id: 'rm-rel-3', itemName: 'न्यानो कम्बल तथा म्याट्रेस सेट', category: 'clothing', quantity: 710, unit: 'थान', warehouseLocation: 'रामपुर विपद् उप-केन्द्र (वडा ५)', wardNumber: 5, condition: 'good', lastUpdatedBs: '२०८१-०७-१०', contactPerson: 'लक्ष्मी श्रेष्ठ' },
+  { id: 'rm-rel-4', itemName: 'तामाकोशी जल उद्धार लाइफ ज्याकेट र रबर बोट सेट', category: 'search_rescue', quantity: 32, unit: 'सेट', warehouseLocation: 'सुकाजोर रिभर बेस क्याम्प (वडा ७)', wardNumber: 7, condition: 'good', lastUpdatedBs: '२०८१-०७-१४', contactPerson: 'जिल्ला विपद् समन्वय टोली' },
+  { id: 'rm-rel-5', itemName: 'आकस्मिक औषधि तथा प्राथमिक उपचार किट', category: 'medical', quantity: 48, unit: 'सेट', warehouseLocation: 'रामेछाप बजार स्वास्थ्य कक्ष', wardNumber: 8, condition: 'good', lastUpdatedBs: '२०८१-०७-१८', contactPerson: 'डा. सुवास श्रेष्ठ' },
+];
+
+const RAMECHHAP_RELIEF_FUNDS: DisasterFundDistribution[] = [
+  { id: 'rm-df-1', disasterTitle: 'सुकाजोर–तामाकोशी तटीय बाढी कटान राहत', wardNumber: 7, beneficiaryName: 'हर्क बहादुर माझी', citizenshipNo: '२१-०१-७१-०१४५६', familyCount: 5, reliefType: 'नगद राहत (DBT)', amountNPR: 30000, distributionDateBs: '२०८१-०६-१८', disbursedByOfficer: 'रमेश अधिकारी (विपद् फोकल पर्सन)', voucherNo: 'RM-VCH-DIS-०८१-००१', status: 'वितरण सम्पन्न' },
+  { id: 'rm-df-2', disasterTitle: 'गोठगाउँ भिरालो पहिरो विस्थापित परिवार', wardNumber: 1, beneficiaryName: 'श्याम कुमार कार्की', citizenshipNo: '२१-०१-६९-०४२१०', familyCount: 4, reliefType: 'पुनर्स्थापना सहयोग', amountNPR: 25000, distributionDateBs: '२०८१-०६-२४', disbursedByOfficer: 'रमेश अधिकारी (विपद् फोकल पर्सन)', voucherNo: 'RM-VCH-DIS-०८१-००२', status: 'वितरण सम्पन्न' },
+  { id: 'rm-df-3', disasterTitle: 'साँघुटार हावाहुरी तथा असिनापानी क्षति राहत', wardNumber: 3, beneficiaryName: 'सीता कुमारी तामाङ', citizenshipNo: '२१-०१-७४-०८९१२', familyCount: 6, reliefType: 'त्रिपाल/टेन्ट', amountNPR: 15000, distributionDateBs: '२०८१-०७-०३', disbursedByOfficer: 'राजन के.सी. (जिन्सी शाखा)', voucherNo: 'RM-VCH-DIS-०८१-००३', status: 'वितरण सम्पन्न' },
+];
+
+const RAMECHHAP_VULNERABLE_SETTLEMENTS: VulnerableSettlement[] = [
+  { id: 'rm-vs-1', settlementName: 'सुकाजोर–तामाकोशी तटीय बस्ती', wardNumber: 7, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'अति उच्च', atRiskHouseholds: 54, atRiskPopulation: 238, resettlementPriority: 'तटबन्धन तथा पूर्वसूचना साइरन जडान', safeShelterName: 'सुकाजोर मा.वि. प्राङ्गण', focalPerson: 'बिष्णु कुमार माझी', focalPersonPhone: '९८४४११०२९३' },
+  { id: 'rm-vs-2', settlementName: 'गोठगाउँ उपल्लो भिर बस्ती', wardNumber: 1, hazardType: 'पहिरो (Landslide)', riskLevel: 'अति उच्च', atRiskHouseholds: 36, atRiskPopulation: 162, resettlementPriority: 'तत्काल सुरक्षित स्थानान्तरण', safeShelterName: 'गोठगाउँ सामुदायिक भवन', focalPerson: 'प्रेम कार्की', focalPersonPhone: '९८४४०९८८११' },
+  { id: 'rm-vs-3', settlementName: 'साँघुटार लिखु बगर क्षेत्र', wardNumber: 3, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'उच्च', atRiskHouseholds: 31, atRiskPopulation: 140, resettlementPriority: 'ग्याबिन पर्खाल तथा नदी नियन्त्रण', safeShelterName: 'साँघुटार बहुउद्देश्यीय कभर्ड हल', focalPerson: 'नारायण मगर', focalPersonPhone: '९८४४१५२२३०' },
+  { id: 'rm-vs-4', settlementName: 'ल्याङ्ल्याङ सुख्खा तथा डढेलो संवेदनशील बस्ती', wardNumber: 9, hazardType: 'वन डढेलो / सुख्खा (Fire/Drought)', riskLevel: 'उच्च', atRiskHouseholds: 29, atRiskPopulation: 128, resettlementPriority: 'अग्नि रेखा र पानी ट्याङ्की निर्माण', safeShelterName: 'ल्याङ्ल्याङ आधारभूत विद्यालय', focalPerson: 'दावा तामाङ', focalPersonPhone: '९८६०५५४४३३' },
+];
+
 export const DisasterPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
   const [activeTab, setActiveTab] = useState<
     | 'events'
     | 'relief_inventory'
@@ -132,13 +155,17 @@ export const DisasterPage: React.FC = () => {
     queryFn: () => api.get('/gis/environmental-risks/stats').then((r: any) => r.data || r),
   });
 
+  const getDefaultReliefInv = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_RELIEF_INVENTORY : INITIAL_RELIEF_INVENTORY;
+  const getDefaultReliefFunds = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_RELIEF_FUNDS : INITIAL_RELIEF_FUNDS;
+  const getDefaultSettlements = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_VULNERABLE_SETTLEMENTS : INITIAL_VULNERABLE_SETTLEMENTS;
+
   // Municipal Relief Inventory State
   const [reliefItems, setReliefItems] = useState<ReliefInventoryItem[]>(() => {
     try {
-      const saved = localStorage.getItem('palika_relief_inventory');
-      return saved ? JSON.parse(saved) : INITIAL_RELIEF_INVENTORY;
+      const saved = localStorage.getItem(`palika_relief_inventory_${tenantId}`);
+      return saved ? JSON.parse(saved) : getDefaultReliefInv(tenantId);
     } catch {
-      return INITIAL_RELIEF_INVENTORY;
+      return getDefaultReliefInv(tenantId);
     }
   });
   const [isReliefModalOpen, setIsReliefModalOpen] = useState(false);
@@ -147,10 +174,10 @@ export const DisasterPage: React.FC = () => {
   // Municipal Relief Fund Distributions State
   const [reliefFunds, setReliefFunds] = useState<DisasterFundDistribution[]>(() => {
     try {
-      const saved = localStorage.getItem('palika_disaster_funds');
-      return saved ? JSON.parse(saved) : INITIAL_RELIEF_FUNDS;
+      const saved = localStorage.getItem(`palika_disaster_funds_${tenantId}`);
+      return saved ? JSON.parse(saved) : getDefaultReliefFunds(tenantId);
     } catch {
-      return INITIAL_RELIEF_FUNDS;
+      return getDefaultReliefFunds(tenantId);
     }
   });
   const [isFundModalOpen, setIsFundModalOpen] = useState(false);
@@ -158,12 +185,23 @@ export const DisasterPage: React.FC = () => {
   // Vulnerable Settlements State
   const [vulnerableSettlements, setVulnerableSettlements] = useState<VulnerableSettlement[]>(() => {
     try {
-      const saved = localStorage.getItem('palika_vulnerable_settlements');
-      return saved ? JSON.parse(saved) : INITIAL_VULNERABLE_SETTLEMENTS;
+      const saved = localStorage.getItem(`palika_vulnerable_settlements_${tenantId}`);
+      return saved ? JSON.parse(saved) : getDefaultSettlements(tenantId);
     } catch {
-      return INITIAL_VULNERABLE_SETTLEMENTS;
+      return getDefaultSettlements(tenantId);
     }
   });
+
+  useEffect(() => {
+    try {
+      const sInv = localStorage.getItem(`palika_relief_inventory_${tenantId}`);
+      setReliefItems(sInv ? JSON.parse(sInv) : getDefaultReliefInv(tenantId));
+      const sFunds = localStorage.getItem(`palika_disaster_funds_${tenantId}`);
+      setReliefFunds(sFunds ? JSON.parse(sFunds) : getDefaultReliefFunds(tenantId));
+      const sSet = localStorage.getItem(`palika_vulnerable_settlements_${tenantId}`);
+      setVulnerableSettlements(sSet ? JSON.parse(sSet) : getDefaultSettlements(tenantId));
+    } catch {}
+  }, [tenantId]);
   const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
 
   // Modal and Filter states
@@ -1111,7 +1149,7 @@ export const DisasterPage: React.FC = () => {
                               if (confirm(`के तपाईं "${item.itemName}" हटाउन चाहनुहुन्छ?`)) {
                                 const updated = reliefItems.filter(i => i.id !== item.id);
                                 setReliefItems(updated);
-                                localStorage.setItem('palika_relief_inventory', JSON.stringify(updated));
+                                localStorage.setItem(`palika_relief_inventory_${tenantId}`, JSON.stringify(updated));
                               }
                             }}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
@@ -1237,7 +1275,7 @@ export const DisasterPage: React.FC = () => {
                             if (confirm(`के तपाईं "${rf.beneficiaryName}" को राहत रेकर्ड हटाउन चाहनुहुन्छ?`)) {
                               const updated = reliefFunds.filter(f => f.id !== rf.id);
                               setReliefFunds(updated);
-                              localStorage.setItem('palika_disaster_funds', JSON.stringify(updated));
+                              localStorage.setItem(`palika_disaster_funds_${tenantId}`, JSON.stringify(updated));
                             }
                           }}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
@@ -1326,7 +1364,7 @@ export const DisasterPage: React.FC = () => {
                         if (confirm(`के तपाईं "${vs.settlementName}" हटाउन चाहनुहुन्छ?`)) {
                           const updated = vulnerableSettlements.filter(s => s.id !== vs.id);
                           setVulnerableSettlements(updated);
-                          localStorage.setItem('palika_vulnerable_settlements', JSON.stringify(updated));
+                          localStorage.setItem(`palika_vulnerable_settlements_${tenantId}`, JSON.stringify(updated));
                         }
                       }}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
@@ -3209,7 +3247,7 @@ export const DisasterPage: React.FC = () => {
               };
               const updated = [newItem, ...reliefItems];
               setReliefItems(updated);
-              localStorage.setItem('palika_relief_inventory', JSON.stringify(updated));
+              localStorage.setItem(`palika_relief_inventory_${tenantId}`, JSON.stringify(updated));
               setIsReliefModalOpen(false);
             }} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
@@ -3298,7 +3336,7 @@ export const DisasterPage: React.FC = () => {
               };
               const updated = [newFund, ...reliefFunds];
               setReliefFunds(updated);
-              localStorage.setItem('palika_disaster_funds', JSON.stringify(updated));
+              localStorage.setItem(`palika_disaster_funds_${tenantId}`, JSON.stringify(updated));
               setIsFundModalOpen(false);
             }} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -3388,7 +3426,7 @@ export const DisasterPage: React.FC = () => {
               };
               const updated = [newSettlement, ...vulnerableSettlements];
               setVulnerableSettlements(updated);
-              localStorage.setItem('palika_vulnerable_settlements', JSON.stringify(updated));
+              localStorage.setItem(`palika_vulnerable_settlements_${tenantId}`, JSON.stringify(updated));
               setIsSettlementModalOpen(false);
             }} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.75rem' }}>

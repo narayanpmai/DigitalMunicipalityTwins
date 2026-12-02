@@ -10,6 +10,7 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.employment import (
     EmploymentLabourBank,
     EmploymentProject,
@@ -36,13 +37,22 @@ router = APIRouter(
 
 
 @router.get('/job-seekers')
-def get_employment_job_seekers():
-    return []
+def get_employment_job_seekers(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    workers = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank).all()
+    return [serialize_worker(w) for w in workers]
 
 
 @router.get('/stats')
-def get_employment_stats():
-    return {'total': 0}
+def get_employment_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    total = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank).count()
+    projects = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).count()
+    return {'total': total, 'totalWorkers': total, 'totalProjects': projects}
 
 # -------------------------------------------------------------
 # HELPERS
@@ -54,12 +64,13 @@ def is_valid_uuid(val: str) -> bool:
     except (ValueError, AttributeError):
         return False
 
-def find_worker(db: Session, id_or_worker_id: str) -> Optional[EmploymentLabourBank]:
+def find_worker(db: Session, ctx: TenantContext, id_or_worker_id: str) -> Optional[EmploymentLabourBank]:
+    base_q = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank)
     if is_valid_uuid(id_or_worker_id):
-        return db.query(EmploymentLabourBank).filter(
+        return base_q.filter(
             (EmploymentLabourBank.id == id_or_worker_id) | (EmploymentLabourBank.worker_id == id_or_worker_id)
         ).first()
-    return db.query(EmploymentLabourBank).filter(
+    return base_q.filter(
         EmploymentLabourBank.worker_id == id_or_worker_id
     ).first()
 
@@ -117,8 +128,11 @@ def serialize_worker(w: EmploymentLabourBank) -> dict:
 # 1. SUMMARY STATS (MUST BE FIRST)
 # -------------------------------------------------------------
 @router.get("/summary")
-def get_employment_summary(db: Session = Depends(get_db)):
-    workers = db.query(EmploymentLabourBank).all()
+def get_employment_summary(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    workers = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank).all()
     total_registered = len(workers)
     
     total_deployed = sum(1 for w in workers if w.allocated_project or 'परिचालित' in (w.status or ''))
@@ -134,20 +148,24 @@ def get_employment_summary(db: Session = Depends(get_db)):
     skill_breakdown = [{"skill": k, "count": str(v)} for k, v in skill_map.items()]
     
     # Ward breakdown
-    ward_map = {w: 0 for w in range(1, 9)}
+    ward_max = 10 if ctx.tenant_subdomain == "ramechhap" else 9
+    ward_map = {w: 0 for w in range(1, ward_max)}
     for w in workers:
         wn = w.ward_number or 1
         ward_map[wn] = ward_map.get(wn, 0) + 1
     ward_breakdown = [{"ward": k, "count": str(v)} for k, v in ward_map.items()]
     
     # Project statistics
-    projects_count = db.query(EmploymentProject).count()
-    active_projects = db.query(EmploymentProject).filter(EmploymentProject.status.ilike('%सञ्चालनमा%')).count()
-    completed_projects = db.query(EmploymentProject).filter(EmploymentProject.status.ilike('%सम्पन्न%')).count()
-    total_budget = float(db.query(func.sum(EmploymentProject.allocated_budget)).scalar() or 0.0)
+    proj_q = ctx.filter_query(db.query(EmploymentProject), EmploymentProject)
+    projects_count = proj_q.count()
+    active_projects = proj_q.filter(EmploymentProject.status.ilike('%सञ्चालनमा%')).count()
+    completed_projects = proj_q.filter(EmploymentProject.status.ilike('%सम्पन्न%')).count()
+    total_budget = float(
+        ctx.filter_query(db.query(func.sum(EmploymentProject.allocated_budget)), EmploymentProject).scalar() or 0.0
+    )
 
     # Demands count
-    total_demands = db.query(EmploymentLabourDemand).count()
+    total_demands = ctx.filter_query(db.query(EmploymentLabourDemand), EmploymentLabourDemand).count()
 
     return {
         "totalRegistered": total_registered,
@@ -173,9 +191,10 @@ def get_employment_summary(db: Session = Depends(get_db)):
 def get_projects(
     ward: Optional[int] = Query(None),
     status: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    q = db.query(EmploymentProject)
+    q = ctx.filter_query(db.query(EmploymentProject), EmploymentProject)
     if ward:
         q = q.filter(EmploymentProject.ward_number == ward)
     if status and status != 'all':
@@ -185,14 +204,20 @@ def get_projects(
 
 @router.post("/projects", response_model=EmploymentProjectSchema)
 @router.post("/projects/", response_model=EmploymentProjectSchema)
-def create_project(data: EmploymentProjectCreate, db: Session = Depends(get_db)):
+def create_project(
+    data: EmploymentProjectCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     code = data.project_code
     if not code:
-        count = db.query(EmploymentProject).count() + 1
-        code = f"PMEP-PRJ-081-{count:02d}"
+        count = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).count() + 1
+        prefix = "RM-PMEP" if ctx.tenant_subdomain == "ramechhap" else "PMEP"
+        code = f"{prefix}-PRJ-081-{count:02d}"
         
     proj = EmploymentProject(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         project_code=code,
         title=data.title,
         ward_number=data.ward_number,
@@ -216,8 +241,13 @@ def create_project(data: EmploymentProjectCreate, db: Session = Depends(get_db))
 
 
 @router.put("/projects/{id}", response_model=EmploymentProjectSchema)
-def update_project(id: str, data: EmploymentProjectCreate, db: Session = Depends(get_db)):
-    proj = db.query(EmploymentProject).filter(
+def update_project(
+    id: str,
+    data: EmploymentProjectCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    proj = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).filter(
         (EmploymentProject.id == id) | (EmploymentProject.project_code == id)
     ).first()
     if not proj:
@@ -233,8 +263,12 @@ def update_project(id: str, data: EmploymentProjectCreate, db: Session = Depends
 
 
 @router.delete("/projects/{id}")
-def delete_project(id: str, db: Session = Depends(get_db)):
-    proj = db.query(EmploymentProject).filter(
+def delete_project(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    proj = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).filter(
         (EmploymentProject.id == id) | (EmploymentProject.project_code == id)
     ).first()
     if not proj:
@@ -252,9 +286,10 @@ def delete_project(id: str, db: Session = Depends(get_db)):
 def get_work_logs(
     worker_id: Optional[str] = Query(None),
     payout_status: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    q = db.query(EmploymentWorkLog)
+    q = ctx.filter_query(db.query(EmploymentWorkLog), EmploymentWorkLog)
     if worker_id:
         q = q.filter(EmploymentWorkLog.worker_id == worker_id)
     if payout_status and payout_status != 'all':
@@ -264,10 +299,15 @@ def get_work_logs(
 
 @router.post("/work-logs", response_model=EmploymentWorkLogSchema)
 @router.post("/work-logs/", response_model=EmploymentWorkLogSchema)
-def create_work_log(data: WorkLogCreate, db: Session = Depends(get_db)):
+def create_work_log(
+    data: WorkLogCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     wage = (data.daily_wage_rate or 850.0) * data.days_worked
     log = EmploymentWorkLog(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         worker_id=data.worker_id,
         worker_name=data.worker_name or "श्रमिक",
         project_title=data.project_title,
@@ -283,7 +323,7 @@ def create_work_log(data: WorkLogCreate, db: Session = Depends(get_db)):
     db.add(log)
     
     # Also update worker cumulative days
-    w = find_worker(db, data.worker_id)
+    w = find_worker(db, ctx, data.worker_id)
     if w:
         w.total_days_worked = (w.total_days_worked or 0) + data.days_worked
         w.total_wage_paid = float(w.total_wage_paid or 0.0) + wage
@@ -299,9 +339,10 @@ def create_work_log(data: WorkLogCreate, db: Session = Depends(get_db)):
 def disburse_work_log(
     id: str,
     voucher_no: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    log = db.query(EmploymentWorkLog).filter(EmploymentWorkLog.id == id).first()
+    log = ctx.filter_query(db.query(EmploymentWorkLog), EmploymentWorkLog).filter(EmploymentWorkLog.id == id).first()
     if not log:
         raise HTTPException(status_code=404, detail="कार्य लग फेला परेन")
         
@@ -317,14 +358,22 @@ def disburse_work_log(
 # 4. PRIVATE / LOCAL LABOUR DEMANDS (STATIC SUB-ROUTE)
 # -------------------------------------------------------------
 @router.get("/demands", response_model=List[EmploymentLabourDemandSchema])
-def get_demands(db: Session = Depends(get_db)):
-    return db.query(EmploymentLabourDemand).order_by(EmploymentLabourDemand.created_at.desc()).all()
+def get_demands(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    return ctx.filter_query(db.query(EmploymentLabourDemand), EmploymentLabourDemand).order_by(EmploymentLabourDemand.created_at.desc()).all()
 
 
 @router.post("/demands", response_model=EmploymentLabourDemandSchema)
-def create_demand(data: EmploymentLabourDemandCreate, db: Session = Depends(get_db)):
+def create_demand(
+    data: EmploymentLabourDemandCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     dem = EmploymentLabourDemand(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         employer_name=data.employer_name,
         contact_person=data.contact_person,
         contact_phone=data.contact_phone,
@@ -342,8 +391,13 @@ def create_demand(data: EmploymentLabourDemandCreate, db: Session = Depends(get_
 
 
 @router.put("/demands/{id}/status")
-def update_demand_status(id: str, status: str = Query(...), db: Session = Depends(get_db)):
-    dem = db.query(EmploymentLabourDemand).filter(EmploymentLabourDemand.id == id).first()
+def update_demand_status(
+    id: str,
+    status: str = Query(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    dem = ctx.filter_query(db.query(EmploymentLabourDemand), EmploymentLabourDemand).filter(EmploymentLabourDemand.id == id).first()
     if not dem:
         raise HTTPException(status_code=404, detail="श्रम माग फेला परेन")
     dem.status = status
@@ -356,10 +410,13 @@ def update_demand_status(id: str, status: str = Query(...), db: Session = Depend
 # 5. COMPREHENSIVE EXCEL EXPORT (STATIC SUB-ROUTE)
 # -------------------------------------------------------------
 @router.get("/export-excel")
-def export_employment_excel(db: Session = Depends(get_db)):
-    workers = db.query(EmploymentLabourBank).order_by(EmploymentLabourBank.ward_number, EmploymentLabourBank.worker_id).all()
-    projects = db.query(EmploymentProject).order_by(EmploymentProject.ward_number).all()
-    logs = db.query(EmploymentWorkLog).order_by(EmploymentWorkLog.created_at.desc()).all()
+def export_employment_excel(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    workers = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank).order_by(EmploymentLabourBank.ward_number, EmploymentLabourBank.worker_id).all()
+    projects = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).order_by(EmploymentProject.ward_number).all()
+    logs = ctx.filter_query(db.query(EmploymentWorkLog), EmploymentWorkLog).order_by(EmploymentWorkLog.created_at.desc()).all()
     
     wb = openpyxl.Workbook()
     
@@ -369,7 +426,8 @@ def export_employment_excel(db: Session = Depends(get_db)):
     
     ws1.merge_cells("A1:N1")
     t1 = ws1["A1"]
-    t1.value = "पाँचपोखरी थाङपाल गाउँपालिका — रोजगार सेवा केन्द्र तथा स्थानीय श्रम बैंक"
+    palika_title = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    t1.value = f"{palika_title} — रोजगार सेवा केन्द्र तथा स्थानीय श्रम बैंक"
     t1.font = Font(name="Kalimati", size=13, bold=True, color="FFFFFF")
     t1.fill = PatternFill(start_color="065F46", end_color="065F46", fill_type="solid")
     t1.alignment = Alignment(horizontal="center", vertical="center")
@@ -504,7 +562,8 @@ def export_employment_excel(db: Session = Depends(get_db)):
     wb.save(stream)
     stream.seek(0)
     
-    filename = f"Paanchpokhari_ESC_LabourBank_Report_{datetime.datetime.now().strftime('%Y%m%d')}.xlsx"
+    prefix = "Ramechhap" if ctx.tenant_subdomain == "ramechhap" else "Paanchpokhari"
+    filename = f"{prefix}_ESC_LabourBank_Report_{datetime.datetime.now().strftime('%Y%m%d')}.xlsx"
     return StreamingResponse(
         stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -525,9 +584,10 @@ def get_workers(
     skill: Optional[str] = Query(None, description="सीप वर्ग"),
     status: Optional[str] = Query(None, description="अवस्था"),
     search: Optional[str] = Query(None, description="नाम, संकेत वा फोन"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(EmploymentLabourBank)
+    query = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank)
     if ward:
         query = query.filter(EmploymentLabourBank.ward_number == ward)
     if skill and skill != 'all':
@@ -551,14 +611,21 @@ def get_workers(
 @router.post("/")
 @router.post("/labour-bank")
 @router.post("/labour-bank/")
-def create_worker(data: EmploymentLabourBankCreate, db: Session = Depends(get_db)):
+def create_worker(
+    data: EmploymentLabourBankCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     w_id = data.worker_id
     if not w_id:
-        count = db.query(EmploymentLabourBank).count() + 1
-        w_id = f"ESC-2081-W0{data.ward_number}-{count:03d}"
+        count = ctx.filter_query(db.query(EmploymentLabourBank), EmploymentLabourBank).count() + 1
+        prefix = "RM-ESC" if ctx.tenant_subdomain == "ramechhap" else "ESC"
+        w_id = f"{prefix}-2081-W0{data.ward_number}-{count:03d}"
+    default_bank = "राष्ट्रिय वाणिज्य बैंक, मन्थली/रामेछाप शाखा" if ctx.tenant_subdomain == "ramechhap" else "नेपाल बैंक लि., भोताङ शाखा"
         
     db_worker = EmploymentLabourBank(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         worker_id=w_id,
         full_name=data.full_name,
         citizenship_no=data.citizenship_no,
@@ -573,7 +640,7 @@ def create_worker(data: EmploymentLabourBankCreate, db: Session = Depends(get_db
         total_days_worked=data.total_days_worked or 0,
         total_wage_paid=data.total_wage_paid or 0.0,
         allocated_project=data.allocated_project,
-        bank_name=data.bank_name or "नेपाल बैंक लि., भोताङ शाखा",
+        bank_name=data.bank_name or default_bank,
         bank_account_no=data.bank_account_no,
         status=data.status or "सूचीकृत (Registered)",
         pmep_fiscal_year=data.pmep_fiscal_year or "२०८१/०८२",
@@ -587,16 +654,25 @@ def create_worker(data: EmploymentLabourBankCreate, db: Session = Depends(get_db
 
 
 @router.get("/{id}")
-def get_worker_by_id(id: str, db: Session = Depends(get_db)):
-    w = find_worker(db, id)
+def get_worker_by_id(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    w = find_worker(db, ctx, id)
     if not w:
         raise HTTPException(status_code=404, detail="श्रमिक लगत फेला परेन")
     return serialize_worker(w)
 
 
 @router.put("/{id}")
-def update_worker(id: str, updates: EmploymentLabourBankUpdate, db: Session = Depends(get_db)):
-    w = find_worker(db, id)
+def update_worker(
+    id: str,
+    updates: EmploymentLabourBankUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    w = find_worker(db, ctx, id)
     if not w:
         raise HTTPException(status_code=404, detail="श्रमिक लगत फेला परेन")
         
@@ -611,8 +687,13 @@ def update_worker(id: str, updates: EmploymentLabourBankUpdate, db: Session = De
 
 
 @router.put("/{id}/allocate")
-def allocate_worker_to_project(id: str, req: ProjectAllocationRequest, db: Session = Depends(get_db)):
-    w = find_worker(db, id)
+def allocate_worker_to_project(
+    id: str,
+    req: ProjectAllocationRequest,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    w = find_worker(db, ctx, id)
     if not w:
         raise HTTPException(status_code=404, detail="श्रमिक लगत फेला परेन")
         
@@ -623,8 +704,8 @@ def allocate_worker_to_project(id: str, req: ProjectAllocationRequest, db: Sessi
         w.guaranteed_days_allocated = req.days
     w.status = "परिचालित (Deployed)"
     
-    # Increment project workers_count if project found
-    proj = db.query(EmploymentProject).filter(EmploymentProject.title == req.projectTitle).first()
+    # Increment project workers_count if project found within tenant
+    proj = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).filter(EmploymentProject.title == req.projectTitle).first()
     if proj:
         proj.workers_count = (proj.workers_count or 0) + 1
         
@@ -639,9 +720,10 @@ def log_worker_days(
     days: int = Query(..., description="थप कार्य दिन संख्या"),
     work_date_bs: str = Query("२०८१-०३-१५", description="कार्य मिति"),
     remarks: Optional[str] = Query(None, description="कैफियत"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    w = find_worker(db, id)
+    w = find_worker(db, ctx, id)
     if not w:
         raise HTTPException(status_code=404, detail="श्रमिक लगत फेला परेन")
         
@@ -658,6 +740,7 @@ def log_worker_days(
     # Also create Work Log entry
     log = EmploymentWorkLog(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.effective_tenant_id,
         worker_id=w.worker_id,
         worker_name=w.full_name,
         project_title=w.allocated_project or "स्थानीय पूर्वाधार मर्मत",
@@ -671,9 +754,9 @@ def log_worker_days(
     )
     db.add(log)
     
-    # Update project completed person days if project title matches
+    # Update project completed person days if project title matches within tenant
     if w.allocated_project:
-        proj = db.query(EmploymentProject).filter(EmploymentProject.title == w.allocated_project).first()
+        proj = ctx.filter_query(db.query(EmploymentProject), EmploymentProject).filter(EmploymentProject.title == w.allocated_project).first()
         if proj:
             proj.completed_person_days = (proj.completed_person_days or 0) + days
             
@@ -683,8 +766,12 @@ def log_worker_days(
 
 
 @router.delete("/{id}")
-def delete_worker(id: str, db: Session = Depends(get_db)):
-    w = find_worker(db, id)
+def delete_worker(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    w = find_worker(db, ctx, id)
     if not w:
         raise HTTPException(status_code=404, detail="श्रमिक लगत फेला परेन")
     db.delete(w)

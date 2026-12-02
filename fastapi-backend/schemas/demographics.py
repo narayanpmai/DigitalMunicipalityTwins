@@ -10,7 +10,7 @@ def to_camel(string: str) -> str:
 class FamilyMemberSchema(BaseModel):
     name: str
     relation: str
-    gender: str
+    gender: Optional[str] = "male"
     age: int
     education: Optional[str] = None
     occupation: Optional[str] = None

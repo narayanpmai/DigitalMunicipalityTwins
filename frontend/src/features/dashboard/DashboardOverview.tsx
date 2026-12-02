@@ -398,20 +398,23 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { settings, tenantId } = useTenant();
-  const palikaName = settings?.palika_name || 'गौशाला नगरपालिका';
+  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
   const isGaushala = tenantId === 'gaushala' || tenantId === 'gaushalamun' || (palikaName || '').includes('गौशाला');
   const isKhadadevi = tenantId === 'khadadevi' || tenantId === 'khandadevi' || (palikaName || '').includes('खाँडादेवी');
   const isBenighat = tenantId === 'benighatrorang' || (palikaName || '').includes('बेनिघाट');
+  const isRamechhap = tenantId === 'ramechhap' || tenantId === 'ramechhapmun' || (palikaName || '').includes('रामेछाप');
 
   const palikaSlogan = (settings?.slogan && settings.slogan !== 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका')
     ? settings.slogan
-    : (isGaushala
-        ? 'कृषि, उद्योग र समृद्धिको सहर: हाम्रो गौशाला नगर'
-        : (isKhadadevi
-            ? 'सुन्दर, सभ्य र समृद्ध खाँडादेवी !!!'
-            : (isBenighat
-                ? 'कृषि, पर्यटन र पूर्वाधार: समृद्ध बेनीघाट रोराङ्गको आधार'
-                : 'शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन!')));
+    : (isRamechhap
+        ? 'शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार'
+        : (isGaushala
+            ? 'कृषि, उद्योग र समृद्धिको सहर: हाम्रो गौशाला नगर'
+            : (isKhadadevi
+                ? 'सुन्दर, सभ्य र समृद्ध खाँडादेवी !!!'
+                : (isBenighat
+                    ? 'कृषि, पर्यटन र पूर्वाधार: समृद्ध बेनीघाट रोराङ्गको आधार'
+                    : 'शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन!'))));
 
   const palikaTypeLabel = (palikaName || '').includes('नगरपालिका') ? 'नगरपालिका' : 'गाउँपालिका';
 
@@ -1089,6 +1092,18 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     { rank: 8, wardNo: 8, name: 'वडा नं. ८ (लागर्चे)', score: 84.1, completed: 2, budget: '९१.८%' },
   ];
 
+  const RAMECHHAP_DEFAULT_WARDS = [
+    { rank: 1, wardNo: 8, name: 'वडा नं. ८ (रामेछाप बजार)', score: 94.5, completed: 6, budget: '९७.२%' },
+    { rank: 2, wardNo: 1, name: 'वडा नं. १ (गोठगाउँ)', score: 92.4, completed: 5, budget: '९५.६%' },
+    { rank: 3, wardNo: 7, name: 'वडा नं. ७ (सुकाजोर)', score: 91.0, completed: 5, budget: '९४.८%' },
+    { rank: 4, wardNo: 4, name: 'वडा नं. ४ (हिमगंगा)', score: 89.6, completed: 4, budget: '९३.४%' },
+    { rank: 5, wardNo: 6, name: 'वडा नं. ६ (ओख्रेनी)', score: 88.9, completed: 4, budget: '९२.१%' },
+    { rank: 6, wardNo: 5, name: 'वडा नं. ५ (रामपुर)', score: 87.8, completed: 4, budget: '९१.५%' },
+    { rank: 7, wardNo: 2, name: 'वडा नं. २ (देउराली)', score: 86.7, completed: 3, budget: '९०.२%' },
+    { rank: 8, wardNo: 3, name: 'वडा नं. ३ (साँघुटार)', score: 85.4, completed: 3, budget: '८९.४%' },
+    { rank: 9, wardNo: 9, name: 'वडा नं. ९ (ल्याङ्ल्याङ)', score: 84.6, completed: 2, budget: '८८.०%' },
+  ];
+
   const wardRankings = useMemo(() => {
     if (Array.isArray(dbWards) && dbWards.length > 0) {
       const baseScores = [94.8, 93.5, 92.1, 90.4, 89.2, 88.6, 87.4, 86.9, 85.5, 84.8, 83.9, 82.5];
@@ -1107,9 +1122,10 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         };
       }).sort((a, b) => b.score - a.score).map((w, rankIdx) => ({ ...w, rank: rankIdx + 1 }));
     }
+    if (isRamechhap) return RAMECHHAP_DEFAULT_WARDS;
     if (isGaushala) return GAUSHALA_DEFAULT_WARDS;
     return PANCHPOKHARI_DEFAULT_WARDS;
-  }, [dbWards, isGaushala]);
+  }, [dbWards, isGaushala, isRamechhap]);
 
   const wardsList = useMemo(() => {
     if (Array.isArray(dbWards) && dbWards.length > 0) {
@@ -1120,13 +1136,51 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         return { ward_number: wNo, name: wName };
       });
     }
+    if (isRamechhap) {
+      return [...RAMECHHAP_DEFAULT_WARDS].sort((a, b) => a.wardNo - b.wardNo).map((w) => ({ ward_number: w.wardNo, name: w.name }));
+    }
     if (isGaushala) {
       return GAUSHALA_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
     }
     return PANCHPOKHARI_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
-  }, [dbWards, isGaushala]);
+  }, [dbWards, isGaushala, isRamechhap]);
 
-  const totalWardsCount = wardsList.length || profile?.totalWards || (isGaushala ? 12 : (isKhadadevi ? 9 : (isBenighat ? 10 : 8)));
+  const totalWardsCount = wardsList.length || profile?.totalWards || (isGaushala ? 12 : (isRamechhap || isKhadadevi ? 9 : (isBenighat ? 10 : 8)));
+
+  // Live Admin Action Queue (My Daily Work Queue)
+  const { data: actionQueue = { pendingTippani: 0, pendingSifaris: 0, pendingComplaints: 0, pendingPermits: 0 } } = useQuery({
+    queryKey: ['admin-dashboard-action-queue', tenantId],
+    enabled: !readOnly,
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const token = localStorage.getItem('p5_token') || localStorage.getItem('auth_token') || '';
+      const h: Record<string, string> = { 'X-Tenant-Id': tenantId || 'panchpokhari' };
+      if (token) h['Authorization'] = `Bearer ${token}`;
+      const fetchList = async (url: string) => {
+        try {
+          const r = await fetch(url, { headers: h });
+          if (!r.ok) return [];
+          const d = await r.json();
+          return Array.isArray(d) ? d : (d?.data || d?.items || []);
+        } catch {
+          return [];
+        }
+      };
+      const [tippani, sifaris, complaints, permits] = await Promise.all([
+        fetchList('/api/v1/e-office/tippani/'),
+        fetchList('/api/v1/citizen-services'),
+        fetchList('/api/v1/complaints'),
+        fetchList('/api/v1/building-permits'),
+      ]);
+      const isPending = (v: any) => ['pending', 'submitted', 'in_review', 'review', 'पेन्डिङ'].includes(String(v || '').toLowerCase());
+      return {
+        pendingTippani: tippani.filter((x: any) => isPending(x.status)).length,
+        pendingSifaris: sifaris.filter((x: any) => isPending(x.status)).length || sifaris.length,
+        pendingComplaints: complaints.filter((x: any) => isPending(x.status)).length,
+        pendingPermits: permits.filter((x: any) => isPending(x.status)).length,
+      };
+    },
+  });
 
   // ── 6 Core Executive KPI Cards (Single Source of Truth) ────────────────────
   const kpiMetrics = [
@@ -1134,14 +1188,14 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'total_citizens',
       titleNepali: 'कुल नागरिक (जनसंख्या)',
       titleEn: 'TOTAL CITIZENS',
-      value: toNepaliDigits(profile?.totalPopulation || (isGaushala ? 72481 : (stats.totalPopulation || 20540))),
+      value: toNepaliDigits(profile?.totalPopulation || (isRamechhap ? 24971 : isGaushala ? 72481 : (stats.totalPopulation || 20540))),
       unit: 'जना',
       icon: <Users size={22} />,
       color: '#38BDF8',
       bgColor: 'rgba(56, 189, 248, 0.15)',
       trendText: '🟢 केन्द्रीय SSoT सिंक',
       isUp: true,
-      note: `घरधुरी औसत: ${profile?.demographics?.averageFamilySize || (isGaushala ? '५.०२' : '३.५')} जना • जनघनत्व: ${profile?.demographics?.density || (isGaushala ? '५००.८' : '४७.१')}/कि.मि.²`,
+      note: `घरधुरी औसत: ${profile?.demographics?.averageFamilySize || (isRamechhap ? '३.७७' : isGaushala ? '५.०२' : '३.५')} जना • जनघनत्व: ${profile?.demographics?.density || (isRamechhap ? '१२३.३' : isGaushala ? '५००.८' : '४७.१')}/कि.मि.²`,
       onClick: () => navigate(readOnly ? '/profile?tab=demographics' : '/app/profile?tab=demographics'),
       tooltip: 'पालिका प्रोफाइल तथा जनसांख्यिकी हेर्न क्लिक गर्नुहोस्',
     },
@@ -1149,7 +1203,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'total_households',
       titleNepali: 'डिजिटल दर्ता घरधुरी',
       titleEn: 'REGISTERED HOUSEHOLDS',
-      value: toNepaliDigits(profile?.totalHouseholds || (isGaushala ? 14446 : (stats.totalHouseholds || 5805))),
+      value: toNepaliDigits(profile?.totalHouseholds || (isRamechhap ? 6627 : isGaushala ? 14446 : (stats.totalHouseholds || 5805))),
       unit: 'घर',
       icon: <Home size={22} />,
       color: '#10B981',
@@ -1233,205 +1287,74 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.35)} }
       `}</style>
 
-      {/* ── Hero Banner (Admin Hero vs Public View Banner) ─────────────────── */}
+      {/* ── Hero Banner (Clean Admin Executive Workbench vs Public View Banner) ── */}
       {!readOnly ? (
-        <div
-          style={{
-            borderRadius: '24px',
-            background: 'linear-gradient(135deg, #091e3a 0%, #0d284f 40%, #0f3d3e 75%, #064e3b 100%)',
-            color: '#ffffff',
-            padding: '2.25rem 2.5rem',
-            position: 'relative',
-            overflow: 'hidden',
-            boxShadow: '0 16px 40px rgba(9,30,58,0.28)',
-            border: '1px solid rgba(255,255,255,0.12)',
-          }}
-        >
-          {/* Subtle glowing radial backdrop */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {/* 1. Compact Government Executive Command Bar */}
           <div
             style={{
-              position: 'absolute',
-              top: '-40%',
-              right: '-10%',
-              width: '450px',
-              height: '450px',
-              borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(16,185,129,0.18) 0%, rgba(59,130,246,0) 70%)',
-              pointerEvents: 'none',
+              backgroundColor: '#ffffff',
+              borderRadius: '14px',
+              border: '1px solid #dbe4f0',
+              borderTop: '4px solid #003893',
+              padding: '1.25rem 1.5rem',
+              boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem',
             }}
-          />
-
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            {/* Top row: Headline on left, Live HUD on right */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(0, 1fr) auto',
-                gap: '2rem',
-                alignItems: 'center',
-              }}
-            >
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                    backgroundColor: 'rgba(255,255,255,0.14)',
-                    padding: '0.35rem 0.95rem',
-                    borderRadius: '9999px',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    marginBottom: '1rem',
-                    backdropFilter: 'blur(10px)',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.15)',
-                  }}
-                >
-                  <span
-                    style={{
-                      width: '8px',
-                      height: '8px',
-                      borderRadius: '50%',
-                      backgroundColor: '#10b981',
-                      boxShadow: '0 0 10px #10b981',
-                      animation: 'pulse-dot 2s infinite',
-                      display: 'inline-block',
-                    }}
-                  />
-                  <span style={{ letterSpacing: '0.02em' }}>LIVE · एकीकृत डिजिटल ट्विन प्लेटफर्म</span>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', color: '#003893', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 800, marginBottom: '0.45rem' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#16a34a', display: 'inline-block' }} />
+                  <span>LIVE · एकीकृत कार्यालय कमान्ड ड्यासबोर्ड</span>
                   <span style={{ opacity: 0.4 }}>|</span>
-                  <span style={{ color: '#a7f3d0', fontWeight: 700 }}>३३ विषयगत क्षेत्र सिङ्क</span>
-                  <span style={{ opacity: 0.4 }}>|</span>
-                  <span style={{ fontSize: '0.75rem', opacity: 0.9 }}>
-                    अन्तिम अपडेट: {lastUpdated.toLocaleTimeString('ne-NP')}
-                  </span>
+                  <span style={{ color: '#dc2626' }}>{toNepaliDigits(totalWardsCount)} वडा • ३३ विषयगत क्षेत्र</span>
                 </div>
-
-                <h1
-                  style={{
-                    fontSize: '2.3rem',
-                    fontWeight: 800,
-                    marginBottom: '0.75rem',
-                    lineHeight: 1.25,
-                    color: '#ffffff',
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  नक्सामा विकास। तथ्याङ्कमा प्रगति। <br />
-                  <span style={{ color: '#fbbf24' }}>AI र GIS बाट एकीकृत निर्णय प्रणाली</span>
+                <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.25rem' }}>
+                  {palikaName} — कार्यकारी कार्यकक्ष
                 </h1>
-
-                <p style={{ opacity: 0.92, fontSize: '0.98rem', lineHeight: 1.6, margin: 0, color: '#e2e8f0', maxWidth: '820px' }}>
-                  {palikaName}को आधिकारिक एकीकृत डिजिटल ट्विन — ३३ विषयगत क्षेत्रहरू, राष्ट्रिय जनगणना तथा डिजिटल घरधुरी लगत,
-                  ३D टोपोग्राफी, र नागरिक सेवा एउटै प्रणालीमा।
+                <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569' }}>
+                  {palikaSlogan} • अन्तिम सिङ्क: {lastUpdated.toLocaleTimeString('ne-NP')}
                 </p>
               </div>
 
-              {/* Right Mini Live HUD Card (fills the empty space) */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.6rem',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  backdropFilter: 'blur(14px)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
-                  borderRadius: '18px',
-                  padding: '1.1rem 1.35rem',
-                  minWidth: '290px',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: '0.5rem' }}>
-                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#a7f3d0', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    डिजिटल ट्विन अवस्था
-                  </span>
-                  <span style={{ fontSize: '0.7rem', background: 'rgba(16,185,129,0.25)', color: '#34d399', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700, border: '1px solid rgba(52,211,153,0.3)' }}>
-                    ● सक्रिय
-                  </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.45rem 0.75rem', textAlign: 'center', minWidth: '88px' }}>
+                  <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कुल घरधुरी</div>
+                  <div style={{ fontSize: '1rem', fontWeight: 800, color: '#003893' }}>
+                    {toNepaliDigits(profile?.totalHouseholds || (isRamechhap ? 6627 : isGaushala ? 14446 : (stats.totalHouseholds || 5805)))}
+                  </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
-                  <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '10px', padding: '0.45rem 0.65rem' }}>
-                    <div style={{ fontSize: '0.68rem', color: '#cbd5e1' }}>कुल घरधुरी</div>
-                    <div style={{ fontSize: '1.18rem', fontWeight: 800, color: '#ffffff' }}>
-                      {toNepaliDigits(profile?.totalHouseholds || stats.totalHouseholds || 5805)}
-                    </div>
-                  </div>
-                  <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '10px', padding: '0.45rem 0.65rem' }}>
-                    <div style={{ fontSize: '0.68rem', color: '#cbd5e1' }}>कुल जनसंख्या</div>
-                    <div style={{ fontSize: '1.18rem', fontWeight: 800, color: '#ffffff' }}>
-                      {toNepaliDigits(profile?.totalPopulation || stats.totalPopulation || 20540)}
-                    </div>
-                  </div>
-                  <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '10px', padding: '0.45rem 0.65rem' }}>
-                    <div style={{ fontSize: '0.68rem', color: '#cbd5e1' }}>विषयगत शाखा</div>
-                    <div style={{ fontSize: '1.18rem', fontWeight: 800, color: '#fbbf24' }}>३३ क्षेत्र</div>
-                  </div>
-                  <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '10px', padding: '0.45rem 0.65rem' }}>
-                    <div style={{ fontSize: '0.68rem', color: '#cbd5e1' }}>GPS प्रमाणीकरण</div>
-                    <div style={{ fontSize: '1.18rem', fontWeight: 800, color: '#34d399' }}>१००%</div>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.45rem 0.75rem', textAlign: 'center', minWidth: '88px' }}>
+                  <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कुल जनसंख्या</div>
+                  <div style={{ fontSize: '1rem', fontWeight: 800, color: '#059669' }}>
+                    {toNepaliDigits(profile?.totalPopulation || (isRamechhap ? 24971 : isGaushala ? 72481 : (stats.totalPopulation || 20540)))}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* ── Integrated Executive Controls & Action Bar ── */}
-            <div
-              style={{
-                marginTop: '1.65rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.75rem',
-                flexWrap: 'wrap',
-                padding: '0.65rem 0.85rem',
-                background: 'rgba(15, 23, 42, 0.55)',
-                borderRadius: '16px',
-                border: '1px solid rgba(255, 255, 255, 0.14)',
-                backdropFilter: 'blur(12px)',
-                boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.1), 0 8px 24px rgba(0, 0, 0, 0.2)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                {/* Ward Filter */}
+            {/* Executive Controls & Quick Filters */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                 <select
                   value={selectedWard}
                   onChange={(e) => setSelectedWard(Number(e.target.value))}
-                  style={{
-                    background: 'rgba(30, 41, 59, 0.85)',
-                    color: '#F8FAFC',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '10px',
-                    padding: '0.5rem 0.85rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    outline: 'none',
-                    cursor: 'pointer',
-                  }}
+                  style={{ backgroundColor: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.44rem 0.75rem', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
                   title="वडा अनुसार फिल्टर गर्नुहोस्"
                 >
-                  <option value={0}>समग्र {palikaTypeLabel} (All Wards)</option>
+                  <option value={0}>समग्र {palikaTypeLabel} (१–{toNepaliDigits(totalWardsCount)})</option>
                   {wardsList.map((w: any) => (
                     <option key={w.ward_number} value={w.ward_number}>{w.name}</option>
                   ))}
                 </select>
 
-                {/* Fiscal Year Selector */}
                 <select
                   value={fiscalYear}
                   onChange={(e) => setFiscalYear(e.target.value)}
-                  style={{
-                    background: 'rgba(30, 41, 59, 0.85)',
-                    color: '#F8FAFC',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '10px',
-                    padding: '0.5rem 0.85rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    outline: 'none',
-                    cursor: 'pointer',
-                  }}
+                  style={{ backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.44rem 0.75rem', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
                   title="आर्थिक वर्ष छनोट गर्नुहोस्"
                 >
                   {fiscalYears.map((fy) => (
@@ -1442,95 +1365,104 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                 </select>
 
                 <Link
-                  to="/gis-map"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    backgroundColor: '#fbbf24',
-                    color: '#0f172a',
-                    padding: '0.5rem 0.95rem',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    textDecoration: 'none',
-                    boxShadow: '0 2px 8px rgba(251,191,36,0.3)',
-                    whiteSpace: 'nowrap',
-                  }}
+                  to="/app/gis-map"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#003893', color: '#ffffff', padding: '0.44rem 0.85rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none' }}
                 >
-                  <Layers size={15} />
-                  <span>३D डिजिटल नक्सा</span>
+                  <Layers size={14} /> <span>GIS नक्सा</span>
                 </Link>
 
                 <Link
                   to="/app/progress-reports"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    backgroundColor: '#6366f1',
-                    color: '#ffffff',
-                    padding: '0.5rem 0.95rem',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    textDecoration: 'none',
-                    boxShadow: '0 2px 8px rgba(99,102,241,0.35)',
-                    whiteSpace: 'nowrap',
-                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#4f46e5', color: '#ffffff', padding: '0.44rem 0.85rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none' }}
                 >
-                  <FileCheck2 size={15} />
-                  <span>३३ विषयगत प्रगति प्रतिवेदन</span>
+                  <FileCheck2 size={14} /> <span>३३ विषयगत प्रतिवेदन</span>
                 </Link>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                 <Link
                   to="/app/profile?tab=demographics"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    background: 'rgba(245, 158, 11, 0.18)',
-                    color: '#FBBF24',
-                    border: '1px solid rgba(245, 158, 11, 0.4)',
-                    padding: '0.5rem 0.95rem',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    textDecoration: 'none',
-                    whiteSpace: 'nowrap',
-                  }}
-                  title="केन्द्रीय पालिका प्रोफाइल तथा जनसांख्यिकी सम्पादन गर्नुहोस्"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '0.44rem 0.8rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none' }}
                 >
-                  <Edit3 size={15} />
-                  <span>केन्द्रीय प्रोफाइल सम्पादन</span>
+                  <Edit3 size={14} /> <span>प्रोफाइल सम्पादन</span>
                 </Link>
-
                 <button
-                  onClick={fetchStats}
+                  onClick={() => fetchStats()}
                   disabled={isRefreshing}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    backgroundColor: 'rgba(255,255,255,0.12)',
-                    color: '#ffffff',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                    padding: '0.5rem 0.95rem',
-                    borderRadius: '10px',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.15s ease',
-                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1', padding: '0.44rem 0.8rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
                 >
                   <RefreshCw size={14} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
                   <span>{isRefreshing ? 'ताजा हुँदै...' : 'ताजा डाटा'}</span>
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* 2. Today's Action Queue (दैनिक कारबाही कार्यसूची) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+            {[
+              {
+                title: 'ई-अफिस टिप्पणी तथा फाइल',
+                count: actionQueue.pendingTippani,
+                sub: 'स्वीकृति / सदर बाँकी',
+                to: '/app/e-office',
+                color: '#003893',
+                icon: <Inbox size={18} color="#003893" />,
+              },
+              {
+                title: 'नागरिक ई-सिफारिस',
+                count: actionQueue.pendingSifaris,
+                sub: 'दर्ता तथा प्रमाणपत्र जारी',
+                to: '/app/citizen-services',
+                color: '#059669',
+                icon: <FileCheck2 size={18} color="#059669" />,
+              },
+              {
+                title: 'नागरिक गुनासो सुनुवाई',
+                count: actionQueue.pendingComplaints,
+                sub: 'प्रक्रियामा / सम्बोधन बाँकी',
+                to: '/app/complaints',
+                color: '#dc2626',
+                icon: <AlertTriangle size={18} color="#dc2626" />,
+              },
+              {
+                title: 'घर-नक्सा (e-BPS) र चलानी',
+                count: actionQueue.pendingPermits,
+                sub: 'प्राविधिक रुजु र दर्ता/चलानी',
+                to: '/app/darta-chalani',
+                color: '#d97706',
+                icon: <Building2 size={18} color="#d97706" />,
+              },
+            ].map((q) => (
+              <Link
+                key={q.title}
+                to={q.to}
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderLeft: `4px solid ${q.color}`,
+                  borderRadius: '10px',
+                  padding: '0.85rem 1rem',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>{q.title}</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 900, color: q.color, lineHeight: 1.2, margin: '2px 0' }}>
+                    {toNepaliDigits(q.count)} <span style={{ fontSize: '0.74rem', fontWeight: 600, color: '#64748b' }}>वटा</span>
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{q.sub} →</div>
+                </div>
+                <div style={{ width: '38px', height: '38px', borderRadius: '9px', backgroundColor: `${q.color}14`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  {q.icon}
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       ) : (
@@ -1822,7 +1754,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   <span>मासिक बजेट विनियोजन तथा पूँजीगत खर्च ट्रेन्ड ({fiscalYear})</span>
                 </h3>
                 <span className="exec-panel-subtitle">
-                  कुल खर्च: <strong style={{ color: '#34D399' }}>{isGaushala ? 'रु. ५९.८० करोड (८०.३%)' : 'रु. ५७.६८ करोड (८२.४%)'}</strong>
+                  कुल खर्च: <strong style={{ color: '#059669' }}>{isGaushala ? 'रु. ५९.८० करोड (८०.३%)' : (isRamechhap ? (profile?.annualBudget || 'रु. ५२.४० करोड (७९.८%)') : 'रु. ५७.६८ करोड (८२.४%)')}</strong>
                 </span>
               </div>
 

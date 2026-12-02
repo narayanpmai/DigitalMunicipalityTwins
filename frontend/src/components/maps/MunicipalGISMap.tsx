@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { Layers, AlertTriangle, Crosshair, Loader2 } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
 import './MunicipalGISMap.css';
 
 // Fix for default marker icon in React-Leaflet
@@ -24,14 +25,24 @@ const MapClickHandler = ({ onMapClick }: { onMapClick: (lat: number, lng: number
 };
 
 export const MunicipalGISMap: React.FC = () => {
+  const { tenantId, settings } = useTenant();
   const [clickedPos, setClickedPos] = useState<{lat: number, lng: number} | null>(null);
   const [bufferData, setBufferData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [riskData, setRiskData] = useState<any>(null);
   const [activeTool, setActiveTool] = useState<'buffer' | 'risk'>('buffer');
 
-  // Center of Narayan Municipality (approximate)
-  const mapCenter: [number, number] = [28.7667, 81.6500];
+  const mapCenter = useMemo<[number, number]>(() => {
+    const t = `${settings?.palika_name || ''} ${tenantId || ''}`.toLowerCase();
+    if (t.includes('रामेछाप') || t.includes('ramechhap')) return [27.326, 86.135];
+    if (t.includes('गौशाला') || t.includes('gaushala')) return [26.9667, 85.8333];
+    if (t.includes('बेनिघाट') || t.includes('benighat')) return [27.8182, 84.7645];
+    if (t.includes('खाँडादेवी') || t.includes('khadadevi')) return [27.45, 85.94];
+    if (t.includes('गल्छी') || t.includes('galchhi')) return [27.8000, 85.0000];
+    if (t.includes('मेलम्ची') || t.includes('melamchi')) return [27.8300, 85.5800];
+    if (t.includes('हेलम्बु') || t.includes('helambu')) return [27.9736, 85.6425];
+    return [27.9736, 85.6425];
+  }, [settings?.palika_name, tenantId]);
 
   const handleMapClick = async (lat: number, lng: number) => {
     if (activeTool !== 'buffer') return;

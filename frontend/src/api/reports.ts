@@ -151,6 +151,9 @@ export const reportsApi = {
   getDashboardKpis: (ward?: number): Promise<ProgressKpiData> =>
     api.get('/reports/kpis', { params: { ward } }),
 
+  getStats: (): Promise<{ totalIndicators: number; byModuleKey?: Record<string, number>; byModule?: Record<string, number> }> =>
+    api.get('/reports/stats'),
+
   getThematicRecords: (params?: {
     moduleKey?: number;
     ward?: number;

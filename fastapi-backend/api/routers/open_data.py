@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from typing import List, Optional, Any, Dict
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.open_data import OpenDataRecord, MunicipalIndicator, CitizenDataRequest
 from models.dashboard_analytics import OpenDataPublication, DashboardAnalyticsCache
 from schemas.open_data import (
@@ -24,12 +25,13 @@ router = APIRouter(
 
 def query_records(
     db: Session,
+    ctx: TenantContext,
     category: Optional[str] = None,
     search: Optional[str] = None,
     fiscal_year: Optional[str] = None,
     ward: Optional[int] = None
 ) -> List[OpenDataRecord]:
-    if db.query(OpenDataRecord).count() == 0:
+    if ctx.tenant_subdomain == "panchpokhari" and ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).count() == 0:
         try:
             import importlib
             seed_mod = importlib.import_module("seed_open_data_transparency")
@@ -38,7 +40,7 @@ def query_records(
         except Exception as e:
             pass
 
-    query = db.query(OpenDataRecord).filter(OpenDataRecord.deleted_at == None)
+    query = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.deleted_at == None)
     
     if category and category != "all":
         query = query.filter(OpenDataRecord.category == category)
@@ -66,8 +68,11 @@ def query_records(
 
 # ── 1. Statistics & Overview ──────────────────────────────────────────
 @router.get("/stats", response_model=OpenDataStats)
-def get_stats(db: Session = Depends(get_db)):
-    if db.query(OpenDataRecord).count() == 0:
+def get_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    if ctx.tenant_subdomain == "panchpokhari" and ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).count() == 0:
         try:
             import importlib
             seed_mod = importlib.import_module("seed_open_data_transparency")
@@ -75,7 +80,7 @@ def get_stats(db: Session = Depends(get_db)):
                 seed_mod.seed_open_data_transparency()
         except Exception as e:
             pass
-    records = db.query(OpenDataRecord).filter(OpenDataRecord.deleted_at == None).all()
+    records = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.deleted_at == None).all()
     
     datasets = [r for r in records if r.category == "datasets"]
     reports = [r for r in records if r.category == "reports"]
@@ -84,8 +89,8 @@ def get_stats(db: Session = Depends(get_db)):
     
     total_records_indexed = sum(r.records_count or 0 for r in datasets)
     total_downloads = sum(r.download_count or 0 for r in records)
-    active_indicators = db.query(MunicipalIndicator).count()
-    pending_requests = db.query(CitizenDataRequest).filter(CitizenDataRequest.status == "दर्ता भएको").count()
+    active_indicators = ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator).count()
+    pending_requests = ctx.filter_query(db.query(CitizenDataRequest), CitizenDataRequest).filter(CitizenDataRequest.status == "दर्ता भएको").count()
     
     return OpenDataStats(
         totalDatasets=len(datasets),
@@ -94,7 +99,7 @@ def get_stats(db: Session = Depends(get_db)):
         goodPractices=len(practices),
         totalRecordsIndexed=total_records_indexed,
         totalDownloads=total_downloads,
-        transparencyScore=88.5,
+        transparencyScore=91.2 if ctx.tenant_subdomain == "ramechhap" else 88.5,
         activeIndicatorsCount=active_indicators,
         pendingRequestsCount=pending_requests
     )
@@ -107,60 +112,75 @@ def get_all(
     search: Optional[str] = Query(None),
     fiscalYear: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    return query_records(db, category=category, search=search, fiscal_year=fiscalYear, ward=ward)
+    return query_records(db, ctx=ctx, category=category, search=search, fiscal_year=fiscalYear, ward=ward)
 
 @router.get("/datasets", response_model=List[OpenDataSchema])
 def get_datasets(
     search: Optional[str] = Query(None),
     fiscalYear: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    return query_records(db, category="datasets", search=search, fiscal_year=fiscalYear, ward=ward)
+    return query_records(db, ctx=ctx, category="datasets", search=search, fiscal_year=fiscalYear, ward=ward)
 
 @router.get("/reports", response_model=List[OpenDataSchema])
 def get_reports(
     search: Optional[str] = Query(None),
     fiscalYear: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    return query_records(db, category="reports", search=search, fiscal_year=fiscalYear, ward=ward)
+    return query_records(db, ctx=ctx, category="reports", search=search, fiscal_year=fiscalYear, ward=ward)
 
 @router.get("/strategic", response_model=List[OpenDataSchema])
 def get_strategic(
     search: Optional[str] = Query(None),
     fiscalYear: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    return query_records(db, category="strategic", search=search, fiscal_year=fiscalYear, ward=ward)
+    return query_records(db, ctx=ctx, category="strategic", search=search, fiscal_year=fiscalYear, ward=ward)
 
 @router.get("/practices", response_model=List[OpenDataSchema])
 def get_practices(
     search: Optional[str] = Query(None),
     fiscalYear: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    return query_records(db, category="practices", search=search, fiscal_year=fiscalYear, ward=ward)
+    return query_records(db, ctx=ctx, category="practices", search=search, fiscal_year=fiscalYear, ward=ward)
 
 
 # ── 3. Single Dataset & CRUD ──────────────────────────────────────────
 @router.get("/records/{id}", response_model=OpenDataSchema)
-def get_record(id: str, db: Session = Depends(get_db)):
-    record = db.query(OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
+def get_record(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    record = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
     if not record:
         raise HTTPException(status_code=404, detail="Open data record not found")
     return record
 
 @router.post("", response_model=OpenDataSchema)
-def create_record(data: OpenDataCreate, db: Session = Depends(get_db)):
+def create_record(
+    data: OpenDataCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    payload = data.dict()
+    payload["tenant_id"] = ctx.effective_tenant_id
     db_record = OpenDataRecord(
         id=str(uuid.uuid4()),
-        **data.dict()
+        **payload
     )
     db.add(db_record)
     db.commit()
@@ -168,8 +188,13 @@ def create_record(data: OpenDataCreate, db: Session = Depends(get_db)):
     return db_record
 
 @router.put("/{id}", response_model=OpenDataSchema)
-def update_record(id: str, data: OpenDataUpdate, db: Session = Depends(get_db)):
-    record = db.query(OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
+def update_record(
+    id: str,
+    data: OpenDataUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    record = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
     if not record:
         raise HTTPException(status_code=404, detail="Open data record not found")
         
@@ -182,8 +207,12 @@ def update_record(id: str, data: OpenDataUpdate, db: Session = Depends(get_db)):
     return record
 
 @router.delete("/{id}")
-def delete_record(id: str, db: Session = Depends(get_db)):
-    record = db.query(OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
+def delete_record(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    record = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
     if not record:
         raise HTTPException(status_code=404, detail="Open data record not found")
         
@@ -192,8 +221,12 @@ def delete_record(id: str, db: Session = Depends(get_db)):
     return {"success": True, "message": "Record deleted successfully"}
 
 @router.post("/{id}/download")
-def increment_download(id: str, db: Session = Depends(get_db)):
-    record = db.query(OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
+def increment_download(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    record = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
     if not record:
         raise HTTPException(status_code=404, detail="Open data record not found")
         
@@ -204,8 +237,13 @@ def increment_download(id: str, db: Session = Depends(get_db)):
 
 # ── 4. Direct Dataset Export (CSV / JSON) ──────────────────────────────
 @router.get("/{id}/export")
-def export_dataset(id: str, format: str = Query("json", description="'json' | 'csv'"), db: Session = Depends(get_db)):
-    record = db.query(OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
+def export_dataset(
+    id: str,
+    format: str = Query("json", description="'json' | 'csv'"),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    record = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).filter(OpenDataRecord.id == id, OpenDataRecord.deleted_at == None).first()
     if not record:
         raise HTTPException(status_code=404, detail="Dataset not found")
         
@@ -249,7 +287,7 @@ def export_dataset(id: str, format: str = Query("json", description="'json' | 'c
                 "records_count": record.records_count,
                 "license": record.license or "CC-BY-SA 4.0",
                 "exported_at": datetime.utcnow().isoformat(),
-                "palika": "पाँचपोखरी थाङपाल गाउँपालिका (Panchpokhari Thangpal Rural Municipality)"
+                "palika": "रामेछाप नगरपालिका (Ramechhap Municipality)" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका (Panchpokhari Thangpal Rural Municipality)"
             },
             "columns": record.columns_schema or [],
             "records": sample
@@ -258,12 +296,18 @@ def export_dataset(id: str, format: str = Query("json", description="'json' | 'c
 
 
 @router.post("/bulk", response_model=List[OpenDataSchema])
-def bulk_create(records: List[OpenDataCreate], db: Session = Depends(get_db)):
+def bulk_create(
+    records: List[OpenDataCreate],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     created = []
     for r in records:
+        payload = r.dict()
+        payload["tenant_id"] = ctx.effective_tenant_id
         db_record = OpenDataRecord(
             id=str(uuid.uuid4()),
-            **r.dict()
+            **payload
         )
         db.add(db_record)
         created.append(db_record)
@@ -276,8 +320,13 @@ def bulk_create(records: List[OpenDataCreate], db: Session = Depends(get_db)):
 
 # ── 5. Municipal Indicators (पालिका सूचकहरू & SDGs) ─────────────────────
 @router.get("/indicators/all", response_model=List[MunicipalIndicatorSchema])
-def get_indicators(category: Optional[str] = None, sdg_goal: Optional[str] = None, db: Session = Depends(get_db)):
-    query = db.query(MunicipalIndicator)
+def get_indicators(
+    category: Optional[str] = None,
+    sdg_goal: Optional[str] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    query = ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator)
     if category and category != "all":
         query = query.filter(MunicipalIndicator.category == category)
     if sdg_goal and sdg_goal != "all":
@@ -285,13 +334,19 @@ def get_indicators(category: Optional[str] = None, sdg_goal: Optional[str] = Non
     return query.order_by(MunicipalIndicator.indicator_code.asc()).all()
 
 @router.post("/indicators", response_model=MunicipalIndicatorSchema)
-def create_indicator(data: MunicipalIndicatorCreate, db: Session = Depends(get_db)):
-    existing = db.query(MunicipalIndicator).filter(MunicipalIndicator.indicator_code == data.indicator_code).first()
+def create_indicator(
+    data: MunicipalIndicatorCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    existing = ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator).filter(MunicipalIndicator.indicator_code == data.indicator_code).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Indicator code '{data.indicator_code}' already exists")
+    payload = data.dict()
+    payload["tenant_id"] = ctx.effective_tenant_id
     db_indicator = MunicipalIndicator(
         id=str(uuid.uuid4()),
-        **data.dict()
+        **payload
     )
     db.add(db_indicator)
     db.commit()
@@ -299,8 +354,13 @@ def create_indicator(data: MunicipalIndicatorCreate, db: Session = Depends(get_d
     return db_indicator
 
 @router.put("/indicators/{id}", response_model=MunicipalIndicatorSchema)
-def update_indicator(id: str, data: MunicipalIndicatorUpdate, db: Session = Depends(get_db)):
-    indicator = db.query(MunicipalIndicator).filter(MunicipalIndicator.id == id).first()
+def update_indicator(
+    id: str,
+    data: MunicipalIndicatorUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    indicator = ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator).filter(MunicipalIndicator.id == id).first()
     if not indicator:
         raise HTTPException(status_code=404, detail="Municipal indicator not found")
     update_data = data.dict(exclude_unset=True)
@@ -311,8 +371,12 @@ def update_indicator(id: str, data: MunicipalIndicatorUpdate, db: Session = Depe
     return indicator
 
 @router.delete("/indicators/{id}")
-def delete_indicator(id: str, db: Session = Depends(get_db)):
-    indicator = db.query(MunicipalIndicator).filter(MunicipalIndicator.id == id).first()
+def delete_indicator(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    indicator = ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator).filter(MunicipalIndicator.id == id).first()
     if not indicator:
         raise HTTPException(status_code=404, detail="Municipal indicator not found")
     db.delete(indicator)
@@ -322,7 +386,46 @@ def delete_indicator(id: str, db: Session = Depends(get_db)):
 
 # ── 6. Public Transparency & Citizen Dashboard Overview ────────────────
 @router.get("/transparency/overview")
-def get_transparency_overview(db: Session = Depends(get_db)):
+def get_transparency_overview(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    if ctx.tenant_subdomain == "ramechhap":
+        return {
+            "palika_name": "रामेछाप नगरपालिका (Ramechhap Municipality)",
+            "district": "रामेछाप, बागमती प्रदेश",
+            "transparency_score": 91.2,
+            "fiscal_year": "२०८१/०८२",
+            "pillars": {
+                "proactive_rti_disclosure": {
+                    "status": "सम्पन्न (Quarterly Disclosed)",
+                    "sections_covered": "२० प्रकारका अनिवार्य सार्वजनिक सूचनाहरू",
+                    "last_published": "२०८१-०४-२०",
+                    "officer": "सूचना अधिकारी (रामेछाप नगरपालिका, मो: ९८५४०४००११)"
+                },
+                "public_hearing_audit": {
+                    "total_hearings": 4,
+                    "latest_hearing_date": "२०८१-०२-१८ (वडा नं. ८ रामेछाप बजार)",
+                    "social_audit_completed": "सम्पन्न (९ वटै वडा)",
+                    "citizen_participants": 1680
+                },
+                "citizen_charter": {
+                    "total_services": 48,
+                    "average_delivery_time": "२.० घण्टा (डिजिटल सिफारिस)",
+                    "on_time_fulfillment_pct": 95.4
+                },
+                "financial_transparency": {
+                    "budget_publication_status": "सार्वजनिक गरिएको",
+                    "beruju_clearance_pct": 90.8,
+                    "procurement_e_bidding_pct": 100.0
+                }
+            },
+            "digital_standards": {
+                "open_data_license": "Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA 4.0)",
+                "api_access": "सार्वजनिक खुला REST API",
+                "api_catalog_url": "/api/v1/open-data"
+            }
+        }
     return {
         "palika_name": "पाँचपोखरी थाङपाल गाउँपालिका (Panchpokhari Thangpal Rural Municipality)",
         "district": "सिन्धुपाल्चोक, बागमती प्रदेश",
@@ -362,17 +465,27 @@ def get_transparency_overview(db: Session = Depends(get_db)):
 
 # ── 7. Citizen Data Requests (RTI / Civic Research Inquiries) ─────────
 @router.get("/requests", response_model=List[CitizenDataRequestSchema])
-def get_data_requests(status: Optional[str] = None, db: Session = Depends(get_db)):
-    query = db.query(CitizenDataRequest)
+def get_data_requests(
+    status: Optional[str] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    query = ctx.filter_query(db.query(CitizenDataRequest), CitizenDataRequest)
     if status and status != "all":
         query = query.filter(CitizenDataRequest.status == status)
     return query.order_by(CitizenDataRequest.created_at.desc()).all()
 
 @router.post("/requests", response_model=CitizenDataRequestSchema)
-def submit_data_request(data: CitizenDataRequestCreate, db: Session = Depends(get_db)):
+def submit_data_request(
+    data: CitizenDataRequestCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    payload = data.dict()
+    payload["tenant_id"] = ctx.effective_tenant_id
     db_req = CitizenDataRequest(
         id=str(uuid.uuid4()),
-        **data.dict()
+        **payload
     )
     db.add(db_req)
     db.commit()
@@ -380,8 +493,13 @@ def submit_data_request(data: CitizenDataRequestCreate, db: Session = Depends(ge
     return db_req
 
 @router.put("/requests/{id}/status", response_model=CitizenDataRequestSchema)
-def update_data_request_status(id: str, data: CitizenDataRequestUpdate, db: Session = Depends(get_db)):
-    req = db.query(CitizenDataRequest).filter(CitizenDataRequest.id == id).first()
+def update_data_request_status(
+    id: str,
+    data: CitizenDataRequestUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    req = ctx.filter_query(db.query(CitizenDataRequest), CitizenDataRequest).filter(CitizenDataRequest.id == id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Request not found")
     update_data = data.dict(exclude_unset=True)
@@ -394,13 +512,20 @@ def update_data_request_status(id: str, data: CitizenDataRequestUpdate, db: Sess
 
 # ── 8. Open Data Publications (dash_open_data_publications) ───────────
 @router.get("/publications/list")
-def list_publications(db: Session = Depends(get_db)):
-    publications = db.query(OpenDataPublication).order_by(OpenDataPublication.created_at.desc()).all()
+def list_publications(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    publications = ctx.filter_query(db.query(OpenDataPublication), OpenDataPublication).order_by(OpenDataPublication.created_at.desc()).all()
     return publications
 
 @router.post("/publications/toggle/{id}")
-def toggle_publication(id: str, db: Session = Depends(get_db)):
-    pub = db.query(OpenDataPublication).filter(OpenDataPublication.id == id).first()
+def toggle_publication(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    pub = ctx.filter_query(db.query(OpenDataPublication), OpenDataPublication).filter(OpenDataPublication.id == id).first()
     if not pub:
         raise HTTPException(status_code=404, detail="Publication record not found")
     pub.is_published = not pub.is_published

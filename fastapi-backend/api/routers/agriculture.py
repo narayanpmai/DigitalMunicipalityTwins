@@ -931,15 +931,23 @@ def disburse_fertilizer_distribution(payload: Dict[str, Any], db: Session = Depe
 # ==========================================
 
 @router.get("/vet-medicines")
-def get_vet_medicines(db: Session = Depends(get_db)):
-    medicines = db.query(AgricultureVetMedicine).order_by(AgricultureVetMedicine.medicine_name.asc()).all()
+def get_vet_medicines(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    medicines = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).order_by(AgricultureVetMedicine.medicine_name.asc()).all()
     return [m.to_dict() for m in medicines]
 
 
 @router.post("/vet-medicines")
-def create_vet_medicine(payload: VetMedicineCreate, db: Session = Depends(get_db)):
+def create_vet_medicine(
+    payload: VetMedicineCreate,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
     new_med = AgricultureVetMedicine(
         id=uuid.uuid4(),
+        tenant_id=ctx.effective_tenant_id,
         medicine_name=payload.medicineName,
         batch_number=payload.batchNumber,
         manufacture_date=safe_date(payload.manufactureDate),
@@ -956,13 +964,18 @@ def create_vet_medicine(payload: VetMedicineCreate, db: Session = Depends(get_db
 
 
 @router.put("/vet-medicines/{medicine_id}/stock")
-def adjust_vet_medicine_stock(medicine_id: str, payload: VetStockAdjust, db: Session = Depends(get_db)):
+def adjust_vet_medicine_stock(
+    medicine_id: str,
+    payload: VetStockAdjust,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
     try:
         med_uuid = uuid.UUID(medicine_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid medicine UUID format")
 
-    med = db.query(AgricultureVetMedicine).filter(AgricultureVetMedicine.id == med_uuid).first()
+    med = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).filter(AgricultureVetMedicine.id == med_uuid).first()
     if not med:
         raise HTTPException(status_code=404, detail="Medicine not found")
 
@@ -980,13 +993,17 @@ def adjust_vet_medicine_stock(medicine_id: str, payload: VetStockAdjust, db: Ses
 
 
 @router.delete("/vet-medicines/{medicine_id}")
-def delete_vet_medicine(medicine_id: str, db: Session = Depends(get_db)):
+def delete_vet_medicine(
+    medicine_id: str,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
     try:
         med_uuid = uuid.UUID(medicine_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid medicine UUID format")
 
-    med = db.query(AgricultureVetMedicine).filter(AgricultureVetMedicine.id == med_uuid).first()
+    med = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).filter(AgricultureVetMedicine.id == med_uuid).first()
     if not med:
         raise HTTPException(status_code=404, detail="Medicine not found")
 
@@ -1000,12 +1017,15 @@ def delete_vet_medicine(medicine_id: str, db: Session = Depends(get_db)):
 # ==========================================
 
 @router.get("/vet-distributions")
-def get_vet_distributions(db: Session = Depends(get_db)):
-    distributions = db.query(AgricultureVetDistribution).order_by(desc(AgricultureVetDistribution.created_at)).all()
+def get_vet_distributions(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    distributions = ctx.filter_query(db.query(AgricultureVetDistribution), AgricultureVetDistribution).order_by(desc(AgricultureVetDistribution.created_at)).all()
     med_ids = {d.medicine_id for d in distributions if d.medicine_id}
     med_map = {}
     if med_ids:
-        meds = db.query(AgricultureVetMedicine).filter(AgricultureVetMedicine.id.in_(med_ids)).all()
+        meds = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).filter(AgricultureVetMedicine.id.in_(med_ids)).all()
         med_map = {m.id: m.to_dict() for m in meds}
 
     results = []
@@ -1015,13 +1035,17 @@ def get_vet_distributions(db: Session = Depends(get_db)):
 
 
 @router.post("/vet-distributions")
-def distribute_vet_medicine(payload: VetDistributionCreate, db: Session = Depends(get_db)):
+def distribute_vet_medicine(
+    payload: VetDistributionCreate,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
     try:
         med_uuid = uuid.UUID(payload.medicineId)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid medicine UUID format")
 
-    med = db.query(AgricultureVetMedicine).filter(AgricultureVetMedicine.id == med_uuid).first()
+    med = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).filter(AgricultureVetMedicine.id == med_uuid).first()
     if not med:
         raise HTTPException(status_code=404, detail="Associated medicine not found in inventory")
 
@@ -1032,6 +1056,7 @@ def distribute_vet_medicine(payload: VetDistributionCreate, db: Session = Depend
     dist_date = safe_date(payload.distributedDate) or datetime.utcnow().date()
     new_dist = AgricultureVetDistribution(
         id=uuid.uuid4(),
+        tenant_id=ctx.effective_tenant_id,
         medicine_id=med_uuid,
         farmer_id=payload.farmerId,
         animal_type=payload.animalType or "गाई (Cow)",

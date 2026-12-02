@@ -4,6 +4,7 @@ from sqlalchemy import func
 from typing import List, Optional, Any
 from pydantic import BaseModel
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.engineer_payment import EngineerProfile, Payment, PaymentStatus, PaymentType
 from datetime import datetime
 import uuid
@@ -42,10 +43,11 @@ class EngineerUpdate(BaseModel):
 def get_all_engineers(
     status: Optional[str] = Query(None),
     specialization: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """सबै इन्जिनियर प्रोफाइलहरू प्राप्त गर्नुहोस्"""
-    q = db.query(EngineerProfile)
+    q = ctx.filter_query(db.query(EngineerProfile), EngineerProfile)
     if status:
         q = q.filter(EngineerProfile.status == status)
     if specialization:
@@ -54,21 +56,31 @@ def get_all_engineers(
 
 
 @engineer_router.get("/{id}")
-def get_engineer(id: str, db: Session = Depends(get_db)):
+def get_engineer(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """ID अनुसार इन्जिनियर प्रोफाइल प्राप्त गर्नुहोस्"""
-    eng = db.query(EngineerProfile).filter(EngineerProfile.id == id).first()
+    eng = ctx.filter_query(db.query(EngineerProfile), EngineerProfile).filter(EngineerProfile.id == id).first()
     if not eng:
         raise HTTPException(status_code=404, detail="Engineer not found")
     return eng
 
 
 @engineer_router.post("/", status_code=201)
-def create_engineer(body: EngineerCreate, db: Session = Depends(get_db)):
+def create_engineer(
+    body: EngineerCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """नयाँ इन्जिनियर प्रोफाइल दर्ता गर्नुहोस्"""
-    existing = db.query(EngineerProfile).filter(EngineerProfile.license_no == body.license_no).first()
+    existing = ctx.filter_query(db.query(EngineerProfile), EngineerProfile).filter(EngineerProfile.license_no == body.license_no).first()
     if existing:
         raise HTTPException(status_code=409, detail=f"License No '{body.license_no}' already registered")
-    eng = EngineerProfile(id=str(uuid.uuid4()), **body.dict())
+    payload = body.dict()
+    payload["tenant_id"] = ctx.effective_tenant_id
+    eng = EngineerProfile(id=str(uuid.uuid4()), **payload)
     db.add(eng)
     db.commit()
     db.refresh(eng)
@@ -76,9 +88,14 @@ def create_engineer(body: EngineerCreate, db: Session = Depends(get_db)):
 
 
 @engineer_router.put("/{id}")
-def update_engineer(id: str, body: EngineerUpdate, db: Session = Depends(get_db)):
+def update_engineer(
+    id: str,
+    body: EngineerUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """इन्जिनियर प्रोफाइल अद्यावधिक गर्नुहोस्"""
-    eng = db.query(EngineerProfile).filter(EngineerProfile.id == id).first()
+    eng = ctx.filter_query(db.query(EngineerProfile), EngineerProfile).filter(EngineerProfile.id == id).first()
     if not eng:
         raise HTTPException(status_code=404, detail="Engineer not found")
     for field, value in body.dict(exclude_unset=True).items():
@@ -89,9 +106,13 @@ def update_engineer(id: str, body: EngineerUpdate, db: Session = Depends(get_db)
 
 
 @engineer_router.delete("/{id}")
-def delete_engineer(id: str, db: Session = Depends(get_db)):
+def delete_engineer(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """इन्जिनियर प्रोफाइल हटाउनुहोस्"""
-    eng = db.query(EngineerProfile).filter(EngineerProfile.id == id).first()
+    eng = ctx.filter_query(db.query(EngineerProfile), EngineerProfile).filter(EngineerProfile.id == id).first()
     if not eng:
         raise HTTPException(status_code=404, detail="Engineer not found")
     db.delete(eng)
@@ -142,10 +163,11 @@ def get_payments(
     status: Optional[str] = Query(None),
     type: Optional[str] = Query(None),
     fiscal_year: Optional[str] = Query(None, alias="fiscalYear"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """भुक्तानी अभिलेखहरूको सूची (स्थिति, प्रकार, आर्थिक वर्ष अनुसार फिल्टर)"""
-    q = db.query(Payment)
+    q = ctx.filter_query(db.query(Payment), Payment)
     if status:
         q = q.filter(Payment.status == status)
     if type:
@@ -158,23 +180,26 @@ def get_payments(
 @payment_router.get("/summary")
 def get_payment_summary(
     fiscal_year: Optional[str] = Query(None, alias="fiscalYear"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """आर्थिक वर्ष अनुसार भुक्तानी सारांश"""
-    q = db.query(Payment)
+    q = ctx.filter_query(db.query(Payment), Payment)
     if fiscal_year:
         q = q.filter(Payment.fiscal_year == fiscal_year)
 
     total = q.count()
-    total_amount = db.query(func.sum(Payment.amount)).scalar() or 0
-    by_status = (
-        db.query(Payment.status, func.count(Payment.id).label("count"), func.sum(Payment.amount).label("total"))
-        .group_by(Payment.status).all()
-    )
-    by_type = (
-        db.query(Payment.type, func.count(Payment.id).label("count"), func.sum(Payment.amount).label("total"))
-        .group_by(Payment.type).all()
-    )
+    amt_q = ctx.filter_query(db.query(func.sum(Payment.amount)), Payment)
+    stat_q = ctx.filter_query(db.query(Payment.status, func.count(Payment.id).label("count"), func.sum(Payment.amount).label("total")), Payment)
+    type_q = ctx.filter_query(db.query(Payment.type, func.count(Payment.id).label("count"), func.sum(Payment.amount).label("total")), Payment)
+    if fiscal_year:
+        amt_q = amt_q.filter(Payment.fiscal_year == fiscal_year)
+        stat_q = stat_q.filter(Payment.fiscal_year == fiscal_year)
+        type_q = type_q.filter(Payment.fiscal_year == fiscal_year)
+
+    total_amount = amt_q.scalar() or 0
+    by_status = stat_q.group_by(Payment.status).all()
+    by_type = type_q.group_by(Payment.type).all()
 
     return {
         "total": total,
@@ -185,8 +210,12 @@ def get_payment_summary(
 
 
 @payment_router.get("/{id}")
-def get_payment(id: str, db: Session = Depends(get_db)):
-    p = db.query(Payment).filter(Payment.id == id).first()
+def get_payment(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    p = ctx.filter_query(db.query(Payment), Payment).filter(Payment.id == id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Payment not found")
     return p
@@ -206,7 +235,11 @@ def verify_gateway_payment(body: dict):
 
 
 @payment_router.post("/", status_code=201)
-def create_payment(body: PaymentCreate, db: Session = Depends(get_db)):
+def create_payment(
+    body: PaymentCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """नयाँ भुक्तानी दर्ता गर्नुहोस्"""
     p = Payment(
         id=str(uuid.uuid4()),
@@ -223,7 +256,7 @@ def create_payment(body: PaymentCreate, db: Session = Depends(get_db)):
         description=body.description,
         approved_by=body.approved_by,
         cheque_no=body.cheque_no,
-        tenant_id=body.tenant_id,
+        tenant_id=ctx.effective_tenant_id,
     )
     db.add(p)
     db.commit()
@@ -232,9 +265,14 @@ def create_payment(body: PaymentCreate, db: Session = Depends(get_db)):
 
 
 @payment_router.put("/{id}")
-def update_payment(id: str, body: PaymentUpdate, db: Session = Depends(get_db)):
+def update_payment(
+    id: str,
+    body: PaymentUpdate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """भुक्तानी अद्यावधिक गर्नुहोस्"""
-    p = db.query(Payment).filter(Payment.id == id).first()
+    p = ctx.filter_query(db.query(Payment), Payment).filter(Payment.id == id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Payment not found")
     for field, value in body.dict(exclude_unset=True).items():
@@ -247,9 +285,13 @@ def update_payment(id: str, body: PaymentUpdate, db: Session = Depends(get_db)):
 
 
 @payment_router.delete("/{id}")
-def delete_payment(id: str, db: Session = Depends(get_db)):
+def delete_payment(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """भुक्तानी अभिलेख हटाउनुहोस्"""
-    p = db.query(Payment).filter(Payment.id == id).first()
+    p = ctx.filter_query(db.query(Payment), Payment).filter(Payment.id == id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Payment not found")
     db.delete(p)

@@ -218,6 +218,50 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Munic
             }
             budget_val = "रु. ७४.५० करोड"
             rev_val = "रु. ४.२० करोड"
+        elif eff_tenant in ["ramechhap", "ramechhapmun", "ramechhap_municipality"]:
+            clean_np = "रामेछाप नगरपालिका"
+            clean_en = "Ramechhap Municipality"
+            dist_val = "रामेछाप"
+            prov_val = "बागमती प्रदेश"
+            palika_type = "नगरपालिका"
+            hq_val = "रामेछाप बजार, रामेछाप"
+            wards_val = 9
+            area_val = 202.45
+            elev_val = "४५० मी. देखि २,४०० मी. (केन्द्र: १,२१८ मी.)"
+            pop_val = 24971
+            hh_val = 6627
+            schools_val = 54
+            hp_val = 10
+            geog_val = "रामेछाप जिल्लाको मध्य-पूर्वी पहाडी तथा तामाकोशी र सुकाजोर नदी जलाधार क्षेत्र"
+            rivers_val = "तामाकोशी नदी, सुनकोशी नदी, सुकाजोर खोला, साँघुटार खोला"
+            relig_val = "ऐतिहासिक भिमसेन मन्दिर (ल्याङ्ल्याङ), तिल्केस्थान गढी, रामेछाप बजार मन्दिर, ताराखसे पोखरी, गुम्बा तथा शिवालयहरू"
+            tourist_val = "भालुखोप भ्युटावर (गौरीशंकर तथा नुम्बुर हिमाल दृश्यावलोकन), ताराखसे पोखरी (तारकेश्वर), तिल्केस्थान गढी, रामेछाप बजार, साँघुटार"
+            bound_val = {
+                "east": "ओखलढुंगा जिल्ला",
+                "west": "मन्थली नगरपालिका",
+                "north": "लिखु तामाकोशी गाउँपालिका",
+                "south": "सिन्धुली जिल्ला"
+            }
+            demo_val = {
+                "totalPopulation": 24971,
+                "male": 11758,
+                "female": 13213,
+                "households": 6627,
+                "totalGpsHouses": 6420,
+                "highRiskHouses": 84,
+                "literacyRate": 68.4,
+                "maleLiteracyRate": 78.2,
+                "femaleLiteracyRate": 59.7,
+                "averageFamilySize": 3.77,
+                "sexRatio": 88.99,
+                "density": 123.3,
+                "growthRate": -1.31,
+                "economicallyActive": 10850,
+                "participationRate": 64.5,
+                "abroad": 1950
+            }
+            budget_val = "रु. ६८.५० करोड"
+            rev_val = "रु. २.९५ करोड"
         elif eff_tenant in ["khadadevi", "khandadevi"]:
             dist_val = "रामेछाप"
             prov_val = "बागमती प्रदेश"
@@ -347,6 +391,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
     is_gaushala = profile.tenant_id in ["gaushala", "gaushalamun", "gaushala_municipality"] or "गौशाला" in (profile.name_np or "")
     is_benighat = profile.tenant_id in ["benighatrorang", "benighat"] or "बेनिघाट" in (profile.name_np or "")
     is_khadadevi = profile.tenant_id in ["khadadevi", "khandadevi"] or "खाँडादेवी" in (profile.name_np or "")
+    is_ramechhap = profile.tenant_id in ["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"] or "रामेछाप नगर" in (profile.name_np or "")
     reps_query = db.query(Representative)
     if profile.tenant_id and profile.tenant_id not in ["panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]:
         reps_query = reps_query.filter(Representative.tenant_id == profile.tenant_id)
@@ -361,7 +406,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         lambda r: not r.ward_no and (
             (r.designation and "अध्यक्ष" in r.designation and "उपाध्यक्ष" not in r.designation) or
             (r.designation and "Mayor" in r.designation and "Deputy" not in r.designation) or
-            (r.designation and "प्रमुख" in r.designation and "उपप्रमुख" not in r.designation)
+            (r.designation and "प्रमुख" in r.designation and "उपप्रमुख" not in r.designation and "प्रशासकीय" not in r.designation)
         )
     )
     deputy_rep = find_rep(
@@ -375,7 +420,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         )
     )
     spokesperson_rep = find_rep(
-        lambda r: (r.designation and "प्रवक्ता" in r.designation) or (r.ward_no == (5 if is_gaushala else (6 if is_khadadevi else (2 if is_benighat else 3))))
+        lambda r: (r.designation and "प्रवक्ता" in r.designation) or (r.ward_no == (7 if is_ramechhap else (5 if is_gaushala else (6 if is_khadadevi else (2 if is_benighat else 3)))))
     )
 
     saved_ld = profile.leadership if isinstance(profile.leadership, dict) else {}
@@ -432,6 +477,26 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         def_spokesperson_role = "प्रवक्ता तथा वडा अध्यक्ष (वडा ६)"
         def_spokesperson_phone = "०६०-४२०१०६"
         def_spokesperson_email = "ward6@khandadevimun.gov.np"
+    elif is_ramechhap:
+        def_mayor_name = "लवश्री न्यौपाने"
+        def_mayor_role = "नगर प्रमुख"
+        def_mayor_phone = "०४८-४००११७"
+        def_mayor_email = "mayor.ramechhapmun@gmail.com"
+
+        def_deputy_name = "बाल कुमारी कार्की थापा"
+        def_deputy_role = "नगर उपप्रमुख"
+        def_deputy_phone = "०४८-४००११८"
+        def_deputy_email = "balkumarikarki221@gmail.com"
+
+        def_cao_name = "हरिकृष्ण बुढाथोकी"
+        def_cao_role = "प्रमुख प्रशासकीय अधिकृत"
+        def_cao_phone = "०४८-४००११६"
+        def_cao_email = "ramechhapmun@gmail.com"
+
+        def_spokesperson_name = "समिर कार्की"
+        def_spokesperson_role = "नगर प्रवक्ता तथा वडा अध्यक्ष (वडा ७)"
+        def_spokesperson_phone = "९८५४०४३०११"
+        def_spokesperson_email = "ramechhapmun07@gmail.com"
     elif is_benighat:
         def_mayor_name = "श्री कृष्णबहादुर थपलिया (विवेक)"
         def_mayor_role = "गाउँपालिका अध्यक्ष"
@@ -564,7 +629,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         "totalAreaSqKm": profile.area_sq_km or 187.29,
         "elevationMeters": profile.elevation_meters or "१,१०० - ४,१०० मी.",
         "introduction": profile.introduction,
-        "coordinates": {"lat": 26.9667, "lng": 85.8333} if is_gaushala else ({"lat": 27.5458, "lng": 85.9872} if is_khadadevi else ({"lat": 27.8182, "lng": 84.7645} if is_benighat else {"lat": 27.9736, "lng": 85.6425})),
+        "coordinates": {"lat": 27.3256, "lng": 86.0875} if is_ramechhap else ({"lat": 26.9667, "lng": 85.8333} if is_gaushala else ({"lat": 27.5458, "lng": 85.9872} if is_khadadevi else ({"lat": 27.8182, "lng": 84.7645} if is_benighat else {"lat": 27.9736, "lng": 85.6425}))),
         "boundaries": profile.boundaries or DEFAULT_BOUNDARIES,
         "culturalIdentity": profile.cultural_identity or DEFAULT_CULTURAL_IDENTITY,
         "goodPractices": profile.good_practices or DEFAULT_GOOD_PRACTICES,
@@ -691,21 +756,28 @@ def update_profile(
             "spokesperson": leaders_val[3] if len(leaders_val) > 3 else {},
         }
 
-    # Leadership sync: Single Source of Truth – update representatives & HRMS employees tables
+    # Leadership sync: Single Source of Truth – update representatives & HRMS employees tables (tenant-scoped)
     def sync_leadership(role_type: str, info: dict):
         if not info or not info.get("name"):
             return
-        reps = db.query(Representative).all()
+        rep_q = db.query(Representative)
+        emp_q_tenant = profile.tenant_id
+        if emp_q_tenant and emp_q_tenant not in ["panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]:
+            rep_q = rep_q.filter(Representative.tenant_id == emp_q_tenant)
+        else:
+            rep_q = rep_q.filter((Representative.tenant_id == "panchpokhari") | (Representative.tenant_id == None))
+        reps = rep_q.all()
         target = None
 
         if role_type == "mayor":
             target = next(
                 (r for r in reps if not r.ward_no and r.designation and
-                 "अध्यक्ष" in r.designation and "उपाध्यक्ष" not in r.designation), None
+                 (("अध्यक्ष" in r.designation and "उपाध्यक्ष" not in r.designation) or
+                  ("प्रमुख" in r.designation and "उपप्रमुख" not in r.designation and "प्रशासकीय" not in r.designation))), None
             )
         elif role_type == "deputyMayor":
             target = next(
-                (r for r in reps if not r.ward_no and r.designation and "उपाध्यक्ष" in r.designation), None
+                (r for r in reps if not r.ward_no and r.designation and ("उपाध्यक्ष" in r.designation or "उपप्रमुख" in r.designation)), None
             )
         elif role_type == "chiefOfficer":
             target = next(
@@ -716,7 +788,10 @@ def update_profile(
             # Also sync CAO into HRMS Employee record if present
             try:
                 from models.employee import Employee
-                cao_emp = db.query(Employee).filter(Employee.designation.ilike("%प्रमुख प्रशासकीय%")).first()
+                emp_q = db.query(Employee).filter(Employee.designation.ilike("%प्रमुख प्रशासकीय%"))
+                if emp_q_tenant and emp_q_tenant not in ["panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]:
+                    emp_q = emp_q.filter(Employee.tenant_id == emp_q_tenant)
+                cao_emp = emp_q.first()
                 if cao_emp:
                     cao_emp.full_name = info["name"]
                     if info.get("phone"):

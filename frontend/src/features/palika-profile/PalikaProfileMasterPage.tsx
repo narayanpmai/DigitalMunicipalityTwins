@@ -53,23 +53,22 @@ export const PalikaProfileMasterPage: React.FC = () => {
     queryFn: () => municipalityApi.getProfile(),
   });
 
-  const isGaushala = tenantId === 'gaushala' || tenantId === 'gaushalamun' || (settings?.palika_name || '').includes('गौशाला');
-  const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || (isGaushala ? 'गौशाला नगरपालिका' : 'पाँचपोखरी थाङपाल गाउँपालिका');
-  const district = profile?.district || settings?.district || (isGaushala ? 'महोत्तरी' : 'सिन्धुपाल्चोक');
-  const province = profile?.province || settings?.province || (isGaushala ? 'मधेश प्रदेश' : 'बागमती प्रदेश');
-  const totalWards = profile?.totalWards || (isGaushala ? 12 : 8);
-  const areaSqKm = profile?.totalAreaSqKm || (isGaushala ? 144.73 : 187.29);
-  const headquarters = profile?.headquarters || (isGaushala ? 'गौशाला बजार' : 'थाङपालधाप');
-  const totalPopVal = profile?.totalPopulation || profile?.demographics?.totalPopulation || (isGaushala ? 72481 : 20540);
-  const malePopVal = profile?.demographics?.male || profile?.malePopulation || (isGaushala ? 36250 : 9950);
-  const femalePopVal = profile?.demographics?.female || profile?.femalePopulation || (isGaushala ? 36231 : 10590);
-  const totalHhVal = profile?.totalHouseholds || profile?.demographics?.households || (isGaushala ? 14446 : 5805);
+  const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
+  const district = profile?.district || settings?.district || '';
+  const province = profile?.province || settings?.province || 'बागमती प्रदेश';
+  const totalWards = profile?.totalWards || Number(settings?.total_wards || 8);
+  const areaSqKm = profile?.totalAreaSqKm || 0;
+  const headquarters = profile?.headquarters || settings?.headquarters || '';
+  const totalPopVal = profile?.totalPopulation || profile?.demographics?.totalPopulation || 0;
+  const malePopVal = profile?.demographics?.male || profile?.malePopulation || 0;
+  const femalePopVal = profile?.demographics?.female || profile?.femalePopulation || 0;
+  const totalHhVal = profile?.totalHouseholds || profile?.demographics?.households || 0;
   const totalPopulation = toNepaliDigits(totalPopVal);
   const malePopulation = toNepaliDigits(malePopVal);
   const femalePopulation = toNepaliDigits(femalePopVal);
   const totalHouseholds = toNepaliDigits(totalHhVal);
-  const annualBudget = profile?.annualBudget || (isGaushala ? 'रु. ७४.५० करोड' : 'रु. ५८.४५ करोड');
-  const internalRevenue = profile?.internalRevenue || (isGaushala ? 'रु. ४.२५ करोड' : 'रु. २.८ करोड');
+  const annualBudget = profile?.annualBudget || 'रु. ५८.४५ करोड';
+  const internalRevenue = profile?.internalRevenue || 'रु. २.८ करोड';
 
   // Sync tab with URL query parameter or path
   useEffect(() => {
