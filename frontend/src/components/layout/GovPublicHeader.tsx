@@ -233,14 +233,10 @@ export const GovPublicHeader: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, color: '#ffffff' }}>
-              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e', display: 'inline-block' }} />
-              नेपाल सरकार • स्थानीय तह आधिकारिक डिजिटल पोर्टल
-            </span>
-            <span style={{ opacity: 0.4 }}>|</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#bfdbfe', fontWeight: 600 }}>
               <Calendar size={12} /> {nepaliDateStr}
             </span>
+            <span style={{ opacity: 0.35 }}>|</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#fde68a', fontWeight: 600 }}>
               <Coins size={12} /> आ.व.
               <select
@@ -270,6 +266,49 @@ export const GovPublicHeader: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <NavLink
+              to="/recruitment"
+              style={({ isActive }) => ({
+                background: isActive
+                  ? GOV.crimson
+                  : 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)',
+                color: isActive ? '#ffffff' : '#0f172a',
+                border: isActive ? '1px solid rgba(255,255,255,0.4)' : '1px solid #fbbf24',
+                borderRadius: '5px',
+                padding: '2px 9px',
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                boxShadow: '0 2px 8px rgba(245, 158, 11, 0.35)',
+                whiteSpace: 'nowrap',
+              })}
+              title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
+            >
+              <img
+                src="/e-recruit-emblem.svg"
+                alt=""
+                style={{ width: '16px', height: '16px', objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
+              />
+              <span>अनलाइन दरखास्त (e-Recruit)</span>
+              {openVacancies.length > 0 && (
+                <span
+                  style={{
+                    backgroundColor: GOV.crimson,
+                    color: '#ffffff',
+                    fontSize: '0.64rem',
+                    fontWeight: 800,
+                    padding: '0 5px',
+                    borderRadius: '999px',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  खुला
+                </span>
+              )}
+            </NavLink>
             {settings?.phone && (
               <a
                 href={`tel:${settings.phone}`}
@@ -711,75 +750,30 @@ export const GovPublicHeader: React.FC = () => {
             </NavLink>
           </div>
 
-          {/* Right: Highlighted e-Recruit CTA + Mega Menu Toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-            <NavLink
-              to="/recruitment"
-              style={({ isActive }) => ({
-                background: isActive
-                  ? GOV.crimson
-                  : 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)',
-                color: isActive ? '#ffffff' : '#0f172a',
-                border: isActive ? '1px solid #ffffff50' : '1px solid #fbbf24',
-                borderRadius: '6px',
-                padding: '0.34rem 0.78rem',
-                fontSize: '0.79rem',
-                fontWeight: 800,
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.38rem',
-                boxShadow: '0 2px 10px rgba(245, 158, 11, 0.35)',
-                whiteSpace: 'nowrap',
-              })}
-              title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
-            >
-              <img
-                src="/e-recruit-emblem.svg"
-                alt=""
-                style={{ width: '20px', height: '20px', objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
-              />
-              <span>अनलाइन दरखास्त (e-Recruit)</span>
-              {openVacancies.length > 0 && (
-                <span
-                  style={{
-                    backgroundColor: GOV.crimson,
-                    color: '#ffffff',
-                    fontSize: '0.67rem',
-                    fontWeight: 800,
-                    padding: '0 5px',
-                    borderRadius: '999px',
-                    lineHeight: 1.45,
-                  }}
-                >
-                  खुला
-                </span>
-              )}
-            </NavLink>
-
-            <button
-              type="button"
-              onClick={() => setMegaMenuOpen((v) => !v)}
-              style={{
-                backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
-                color: '#ffffff',
-                border: '1px solid rgba(255,255,255,0.25)',
-                borderRadius: '6px',
-                padding: '0.35rem 0.85rem',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <LayoutGrid size={14} />
-              <span>सबै डिजिटल सेवाहरू</span>
-              <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-            </button>
-          </div>
+          {/* Right: Mega Menu Toggle for all 33+ Digital Modules */}
+          <button
+            type="button"
+            onClick={() => setMegaMenuOpen((v) => !v)}
+            style={{
+              backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.25)',
+              borderRadius: '6px',
+              padding: '0.35rem 0.85rem',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
+          >
+            <LayoutGrid size={14} />
+            <span>सबै डिजिटल सेवाहरू</span>
+            <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+          </button>
         </div>
 
         {/* Mega Menu Drawer */}
