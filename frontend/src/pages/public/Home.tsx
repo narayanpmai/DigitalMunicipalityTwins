@@ -54,7 +54,7 @@ export const Home: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { settings, tenantId } = useTenant();
   const [searchQuery, setSearchQuery] = useState('');
-  const [noticeTab, setNoticeTab] = useState<'procurement' | 'projects' | 'badapatra' | 'tourism'>('procurement');
+  const [noticeTab, setNoticeTab] = useState<'procurement' | 'projects' | 'badapatra' | 'tourism' | null>(null);
   const [showCommandDashboard, setShowCommandDashboard] = useState(false);
 
   const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
@@ -109,6 +109,10 @@ export const Home: React.FC = () => {
     queryFn: () => api.get('/badapatra/summary').then((r: any) => r?.stats ? r : r?.data || r).catch(() => null),
     staleTime: 5 * 60 * 1000,
   });
+
+  // Automatically display a populated tab by default when procurement notices are empty
+  const activeNoticeTab: 'procurement' | 'projects' | 'badapatra' | 'tourism' =
+    noticeTab ?? (procurements.length > 0 ? 'procurement' : projects.length > 0 ? 'projects' : 'badapatra');
 
   const { data: sensors = [] } = useQuery<SensorItem[]>({
     queryKey: ['home-sensors', tenantId],
@@ -597,7 +601,7 @@ export const Home: React.FC = () => {
           }}
         >
           {/* Left: Tabbed Information & Notice Board */}
-          <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
+          <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: '0 2px 10px rgba(15,23,42,0.04)', display: 'flex', flexDirection: 'column' }}>
             {/* Tabs Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: '#f1f5f9', borderBottom: `2px solid ${GOV.navy}` }}>
               {[
@@ -606,7 +610,7 @@ export const Home: React.FC = () => {
                 { id: 'badapatra', label: 'नागरिक बडापत्र सेवा' },
                 { id: 'tourism', label: `पर्यटन तथा सम्पदा (${toNepaliDigits(destinations.length)})` },
               ].map((t) => {
-                const active = noticeTab === t.id;
+                const active = activeNoticeTab === t.id;
                 return (
                   <button
                     key={t.id}
@@ -628,9 +632,9 @@ export const Home: React.FC = () => {
               })}
             </div>
 
-            <div style={{ padding: '1rem' }}>
-              {noticeTab === 'procurement' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {activeNoticeTab === 'procurement' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
                   {procurements.length > 0 ? procurements.slice(0, 5).map((p: any, i: number) => (
                     <Link
                       key={p.id || i}
@@ -652,15 +656,52 @@ export const Home: React.FC = () => {
                       </div>
                     </Link>
                   )) : (
-                    <div style={{ padding: '1.5rem', textAlign: 'center', color: GOV.muted, fontSize: '0.85rem' }}>
-                      कुनै बोलपत्र सूचना उपलब्ध छैन। <Link to="/procurement" style={{ color: GOV.navy, fontWeight: 700 }}>खरिद पोर्टल हेर्नुहोस्</Link>
+                    <div
+                      style={{
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        textAlign: 'center',
+                        padding: '2rem 1.25rem',
+                        backgroundColor: '#f8fafc',
+                        borderRadius: '10px',
+                        border: '1px dashed #cbd5e1',
+                        gap: '0.6rem',
+                      }}
+                    >
+                      <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#e0f2fe', color: GOV.navy, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Megaphone size={22} />
+                      </div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: GOV.text }}>
+                        हाल नयाँ ई-बोलपत्र / खरिद सूचना प्रकाशित छैन।
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: GOV.muted, maxWidth: '420px', lineHeight: 1.5 }}>
+                        पालिकाका विगतका ठेक्कापट्टा, वार्षिक खरिद योजना तथा बोलपत्रसम्बन्धी सम्पूर्ण विवरण खरिद पोर्टलबाट हेर्न सकिन्छ।
+                      </div>
+                      <Link
+                        to="/procurement"
+                        style={{
+                          marginTop: '0.35rem',
+                          backgroundColor: GOV.navy,
+                          color: '#ffffff',
+                          padding: '0.45rem 0.95rem',
+                          borderRadius: '6px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        खरिद तथा बोलपत्र पोर्टल हेर्नुहोस् →
+                      </Link>
                     </div>
                   )}
                 </div>
               )}
 
-              {noticeTab === 'projects' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {activeNoticeTab === 'projects' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
                   {projects.length > 0 ? projects.slice(0, 5).map((pr: any, i: number) => {
                     const prog = Number(pr.physicalProgressPercent || pr.progressPercentage || 0);
                     return (
@@ -694,8 +735,8 @@ export const Home: React.FC = () => {
                 </div>
               )}
 
-              {noticeTab === 'badapatra' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
+              {activeNoticeTab === 'badapatra' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem', flex: 1, alignContent: 'start' }}>
                   {[
                     { name: 'जन्म / मृत्यु / विवाह दर्ता', fee: 'निःशुल्क (३५ दिनभित्र)', time: 'सोही दिन' },
                     { name: 'नाता प्रमाणित / नागरिकता सिफारिस', fee: 'तोकिएको वडा दस्तुर', time: 'तत्काल / सोही दिन' },
@@ -716,8 +757,8 @@ export const Home: React.FC = () => {
                 </div>
               )}
 
-              {noticeTab === 'tourism' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.7rem' }}>
+              {activeNoticeTab === 'tourism' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.7rem', flex: 1, alignContent: 'start' }}>
                   {destinations.length > 0 ? destinations.slice(0, 4).map((d: any, i: number) => (
                     <Link
                       key={d.id || i}
@@ -740,7 +781,7 @@ export const Home: React.FC = () => {
                 </div>
               )}
 
-              <div style={{ marginTop: '0.85rem', paddingTop: '0.65rem', borderTop: '1px dashed #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
+              <div style={{ marginTop: 'auto', paddingTop: '0.75rem', borderTop: '1px dashed #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
                 <Link to="/progress-reports" style={{ color: GOV.navy, fontWeight: 700, textDecoration: 'none' }}>
                   ३३ विषयगत प्रगति प्रतिवेदन हेर्नुहोस् →
                 </Link>
