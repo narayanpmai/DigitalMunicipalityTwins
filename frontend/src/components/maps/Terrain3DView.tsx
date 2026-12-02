@@ -20,11 +20,22 @@ interface Point3D {
   z: number;
 }
 
+interface HitMarker {
+  id: string;
+  x: number;
+  y: number;
+  label: string;
+  color: string;
+}
+
 export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   sensors = [],
   height = '560px',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hitMarkersRef = useRef<HitMarker[]>([]);
+  const hoveredIdRef = useRef<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [rotationX, setRotationX] = useState<number>(0.55); // tilt angle
   const [rotationY, setRotationY] = useState<number>(0.75); // azimuth
   const [zoom, setZoom] = useState<number>(1.0);
@@ -180,17 +191,49 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
       }
       ctx.stroke();
 
+      // Shared canvas teardrop pin renderer matching 2D GIS teardrop style
+      const drawTeardropPin = (px: number, py: number, color: string, isHovered: boolean) => {
+        const s = isHovered ? 1.2 : 1.0;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(s, s);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = isHovered ? 10 : 5;
+        ctx.shadowOffsetY = 2;
+
+        // Teardrop outer silhouette (tip at 0,0)
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-9, -9, -10, -18, 0, -24);
+        ctx.bezierCurveTo(10, -18, 9, -9, 0, 0);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // Crisp white center hole
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(0, -14.5, 4.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const frameHits: HitMarker[] = [];
+
       // 3. Render 3D Spatial IoT Sensors & Major Mountain Landmarks
       const landmarks = [
         {
+          id: 'lm-panchpokhari',
           name: 'पाँचपोखरी पवित्र कुण्ड (४,१०० मिटर)',
           gx: 20,
           gz: 21,
           type: 'peak',
-          color: '#38bdf8',
+          color: '#f59e0b',
           icon: '⛰️'
         },
         {
+          id: 'lm-amayangri',
           name: 'आमा याङ्ग्री पिक (३,७७१ मिटर)',
           gx: 6,
           gz: 19,
@@ -199,41 +242,37 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
           icon: '⛰️'
         },
         {
+          id: 'lm-bhotekoshi',
           name: 'भोटेकोशी होमस्टे',
           gx: 12,
           gz: 15,
           type: 'hotel',
-          color: '#8b5cf6',
+          color: '#a855f7',
           icon: '🏨'
         },
         {
+          id: 'lm-ecoresort',
           name: 'पाँचपोखरी इको रिसोर्ट',
           gx: 14,
           gz: 12,
           type: 'hotel',
-          color: '#8b5cf6',
+          color: '#a855f7',
           icon: '🏨'
         }
       ];
 
-      // Landmarks rendering
+      // Landmarks rendering (hover-only labels)
       landmarks.forEach((lm) => {
         const x = lm.gx * gridSpacing - halfGrid;
         const z = lm.gz * gridSpacing - halfGrid;
-        const y = getElevation(lm.gx, lm.gz) + 12;
+        const y = getElevation(lm.gx, lm.gz) + 4;
         const p = project({ x, y, z });
-
-        ctx.fillStyle = lm.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '11px sans-serif';
-        ctx.fillText(`${lm.icon || '📍'} ${lm.name}`, p.x + 8, p.y - 4);
+        const labelText = `${lm.icon} ${lm.name}`;
+        drawTeardropPin(p.x, p.y, lm.color, hoveredIdRef.current === lm.id);
+        frameHits.push({ id: lm.id, x: p.x, y: p.y - 12, label: labelText, color: lm.color });
       });
 
-      // Render Active IoT Sensors with Pulsing Radar Rings
+      // Render Active IoT Sensors with Pulsing Radar Rings (hover-only labels)
       const time = Date.now() * 0.003;
       sensors.forEach((s, idx) => {
         // Map sensor coordinates to 3D grid
@@ -262,29 +301,45 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
         // Pulsing radar ring
         const pulse = (Math.sin(time + idx) * 0.5 + 0.5) * 8 + 4;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y - 12, pulse, 0, Math.PI * 2);
         ctx.strokeStyle = sensorColor;
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Solid marker core
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-        ctx.fillStyle = sensorColor;
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Label
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.shadowColor = 'rgba(0,0,0,0.8)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(`📡 ${s.sensorId} (${s.lastValue} ${s.unit})`, p.x + 8, p.y + 3);
-        ctx.shadowBlur = 0;
+        const sId = `sensor-${s.sensorId || idx}`;
+        const labelText = `📡 ${s.name || s.sensorId} (${s.lastValue} ${s.unit})`;
+        drawTeardropPin(p.x, p.y, sensorColor, hoveredIdRef.current === sId);
+        frameHits.push({ id: sId, x: p.x, y: p.y - 12, label: labelText, color: sensorColor });
       });
 
+      // Render hovered tooltip pill cleanly on top of all pins
+      if (hoveredIdRef.current) {
+        const hit = frameHits.find((h) => h.id === hoveredIdRef.current);
+        if (hit) {
+          ctx.save();
+          ctx.font = 'bold 11.5px sans-serif';
+          const padX = 10;
+          const textW = ctx.measureText(hit.label).width;
+          const boxW = textW + padX * 2;
+          const boxH = 24;
+          const bx = Math.min(width - boxW - 8, Math.max(8, hit.x - boxW / 2));
+          const by = Math.max(8, hit.y - 42);
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          ctx.strokeStyle = hit.color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, boxW, boxH, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(hit.label, bx + padX, by + 16);
+          ctx.restore();
+        }
+      }
+
+      hitMarkersRef.current = frameHits;
       animId = requestAnimationFrame(render);
     };
 
@@ -302,17 +357,37 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    const deltaX = e.clientX - lastMousePos.x;
-    const deltaY = e.clientY - lastMousePos.y;
+    if (isDragging) {
+      const deltaX = e.clientX - lastMousePos.x;
+      const deltaY = e.clientY - lastMousePos.y;
 
-    setRotationY((prev) => prev + deltaX * 0.008);
-    setRotationX((prev) => Math.max(0.15, Math.min(1.25, prev - deltaY * 0.008)));
-    setLastMousePos({ x: e.clientX, y: e.clientY });
+      setRotationY((prev) => prev + deltaX * 0.008);
+      setRotationX((prev) => Math.max(0.15, Math.min(1.25, prev - deltaY * 0.008)));
+      setLastMousePos({ x: e.clientX, y: e.clientY });
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const found = hitMarkersRef.current.find((h) => Math.hypot(mx - h.x, my - h.y) <= 18);
+    const nextId = found ? found.id : null;
+    if (nextId !== hoveredIdRef.current) {
+      hoveredIdRef.current = nextId;
+      setHoveredId(nextId);
+    }
   };
 
   const handleMouseUp = () => {
     setIsDragging(false);
+  };
+
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+    hoveredIdRef.current = null;
+    setHoveredId(null);
   };
 
   const handleResetCamera = () => {
@@ -331,13 +406,13 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
         overflow: 'hidden',
         border: '1px solid var(--border)',
         boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-        cursor: isDragging ? 'grabbing' : 'grab',
+        cursor: hoveredId ? 'pointer' : isDragging ? 'grabbing' : 'grab',
         userSelect: 'none',
       }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
+      onMouseLeave={handleMouseLeave}
       onWheel={(e) => {
         e.preventDefault();
         setZoom((prev) => Math.max(0.6, Math.min(2.0, prev - e.deltaY * 0.001)));

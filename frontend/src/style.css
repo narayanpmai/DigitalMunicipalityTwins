@@ -2824,10 +2824,63 @@ body:not(.dark-theme) .modal-content .form-control::placeholder {
   border-top-color: rgba(76, 29, 149, 0.95) !important;
 }
 
-/* Custom Trekking Marker Pins */
-.custom-trail-waypoint-pin, .custom-trail-hotel-pin {
+/* Custom Trekking & GIS Teardrop Marker Pins */
+.custom-trail-waypoint-pin, .custom-trail-hotel-pin, .custom-gis-teardrop-pin {
   background: transparent !important;
   border: none !important;
+}
+
+.teardrop-pin-wrap {
+  position: relative;
+  width: 26px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.teardrop-pin-svg {
+  display: block;
+  filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.45));
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.16s ease;
+  transform-origin: 50% 100%;
+}
+
+.teardrop-pin-wrap:hover .teardrop-pin-svg,
+.leaflet-marker-icon:hover .teardrop-pin-svg {
+  transform: scale(1.18);
+  filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.6));
+}
+
+.teardrop-pin-pulse {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  opacity: 0.42;
+  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.gis-hover-tooltip {
+  background: rgba(15, 23, 42, 0.94) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 8px !important;
+  padding: 5px 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42) !important;
+  white-space: nowrap !important;
+}
+
+.gis-hover-tooltip::before {
+  border-top-color: rgba(15, 23, 42, 0.94) !important;
 }
 
 .trail-waypoint-pin-inner {

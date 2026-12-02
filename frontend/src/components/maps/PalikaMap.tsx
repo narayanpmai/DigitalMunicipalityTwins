@@ -67,6 +67,42 @@ interface PendingMoveInfo {
   newLng: number;
 }
 
+function createTeardropPinIcon(color: string, opts?: { pulse?: boolean }): L.DivIcon {
+  return L.divIcon({
+    className: 'custom-gis-teardrop-pin',
+    html: `
+      <div class="teardrop-pin-wrap">
+        ${opts?.pulse ? `<span class="teardrop-pin-pulse" style="background:${color};"></span>` : ''}
+        <svg class="teardrop-pin-svg" viewBox="0 0 26 34" width="26" height="34" aria-hidden="true">
+          <path d="M13 1C6.373 1 1 6.373 1 13c0 8.2 12 20 12 20s12-11.8 12-20C25 6.373 19.627 1 13 1z" fill="${color}" />
+          <path d="M13 1C19.627 1 25 6.373 25 13c0 8.2-12 20-12 20V20.2c3.8 0 6.8-3.1 6.8-7.2 0-3.976-3.024-7-6.8-7V1z" fill="#000000" fill-opacity="0.16" />
+          <path d="M13 2.1C6.98 2.1 2.1 6.98 2.1 13c0 .45.03.9.08 1.33C2.78 8.48 7.42 4 13 4s10.22 4.48 10.82 10.33c.05-.43.08-.88.08-1.33C23.9 6.98 19.02 2.1 13 2.1z" fill="#ffffff" fill-opacity="0.24" />
+          <circle cx="13" cy="12.6" r="6.1" fill="#ffffff" stroke="rgba(15,23,42,0.18)" stroke-width="0.9" />
+        </svg>
+      </div>
+    `,
+    iconSize: [26, 34],
+    iconAnchor: [13, 34],
+    popupAnchor: [0, -32],
+  });
+}
+
+function attachHoverBehavior(marker: L.Marker, tooltipHtml: string, className = 'gis-hover-tooltip') {
+  marker.bindTooltip(tooltipHtml, {
+    permanent: false,
+    sticky: false,
+    direction: 'top',
+    offset: [0, -30],
+    className,
+  });
+  marker.on('mouseover', () => {
+    marker.setZIndexOffset(1000);
+  });
+  marker.on('mouseout', () => {
+    marker.setZIndexOffset(0);
+  });
+}
+
 export const PalikaMap: React.FC<PalikaMapProps> = ({
   facilities = [],
   sensors = [],
@@ -332,7 +368,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
         iconEmoji = '🏪';
         if (!fac.categoryNepali) typeNepali = 'व्यवसाय / फर्म';
       } else if (fac.type === 'hotel') {
-        iconColor = '#8b5cf6';
+        iconColor = '#a855f7';
         iconEmoji = '🏨';
         if (!fac.categoryNepali) typeNepali = 'होटल तथा होमस्टे';
       } else if (fac.type === 'asset') {
@@ -413,41 +449,19 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
       // Check if user previously dragged this facility in the current session
       const activeCoords = movedCoordsRef.current.get(fac.id) || { lat: fac.lat, lng: fac.lng };
 
-      const customIcon = L.divIcon({
-        className: 'custom-gis-pin',
-        html: `
-          <div style="
-            position: relative;
-            background: ${iconColor};
-            color: white;
-            min-width: 34px;
-            height: 32px;
-            padding: 0 6px;
-            border-radius: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.38);
-            border: 2px solid white;
-            font-size: 11px;
-            font-weight: bold;
-            cursor: grab;
-            transition: transform 0.15s ease;
-          ">
-            <span>${iconEmoji}</span>
-            <span style="font-size: 10px; opacity: 0.95;">W${fac.wardNo}</span>
-          </div>
-        `,
-        iconSize: [44, 32],
-        iconAnchor: [22, 16],
-      });
+      const customIcon = createTeardropPinIcon(iconColor);
 
       const marker = L.marker([activeCoords.lat, activeCoords.lng], {
         icon: customIcon,
         draggable: !isPublic,
-        title: isPublic ? fac.name : `${fac.name} (तानेर नयाँ GPS स्थानमा सार्न सकिन्छ)`,
       });
+
+      const elevText = (fac as any).elevation ? ` • ${(fac as any).elevation}m` : '';
+      const wardBadge = fac.wardNo ? ` • वडा ${fac.wardNo}` : '';
+      attachHoverBehavior(
+        marker,
+        `<div style="display:flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${iconColor};display:inline-block;flex-shrink:0;"></span><span><strong>${fac.name}</strong> <span style="opacity:0.8;font-size:10.5px;">(${typeNepali}${wardBadge}${elevText})</span></span></div>`
+      );
 
       const buildPopupContent = (curLat: number, curLng: number, isMoved: boolean) => {
         const popupEl = document.createElement('div');
@@ -719,44 +733,13 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
       const isWarning = s.status === 'Warning';
       const color = isCritical ? '#ef4444' : isWarning ? '#f59e0b' : '#10b981';
 
-      const sensorIcon = L.divIcon({
-        className: 'custom-iot-pin',
-        html: `
-          <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-            <div style="
-              position: absolute;
-              width: 100%;
-              height: 100%;
-              border-radius: 50%;
-              background: ${color};
-              opacity: 0.35;
-              animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-            "></div>
-            <div style="
-              background: ${color};
-              color: white;
-              width: 24px;
-              height: 24px;
-              border-radius: 50%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-              border: 2px solid white;
-              font-size: 11px;
-              font-weight: 800;
-              z-index: 2;
-              cursor: pointer;
-            ">
-              📡
-            </div>
-          </div>
-        `,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-      });
+      const sensorIcon = createTeardropPinIcon(color, { pulse: true });
 
       const sMarker = L.marker([s.latitude, s.longitude], { icon: sensorIcon });
+      attachHoverBehavior(
+        sMarker,
+        `<span>📡 <strong>${s.name}</strong> <span style="opacity:0.85;font-size:10.5px;">(${s.lastValue} ${s.unit})</span></span>`
+      );
 
       const sPopup = `
         <div style="font-family: inherit; padding: 4px; min-width: 220px;">
@@ -824,17 +807,12 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
       // Road Waypoints along the Highway
       ROAD_WAYPOINTS.forEach((rwp) => {
-        const rIcon = L.divIcon({
-          className: 'custom-trail-waypoint-pin',
-          html: `<div class="trail-waypoint-pin-inner" style="background: ${rwp.color}; font-size: 13px;">${rwp.iconEmoji}</div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-        });
+        const rIcon = createTeardropPinIcon(rwp.color || '#475569');
 
         const rMarker = L.marker([rwp.lat, rwp.lng], { icon: rIcon });
-        rMarker.bindTooltip(
-          `<span style="display:inline-flex; align-items:center; gap:4px;"><span>${rwp.iconEmoji}</span><strong>${rwp.name}</strong> <span style="opacity:0.85; font-size:10px;">(${rwp.altitudeMeters}m)</span></span>`,
-          { permanent: true, direction: 'top', offset: [0, -12], className: 'trail-waypoint-tooltip' }
+        attachHoverBehavior(
+          rMarker,
+          `<span style="display:inline-flex; align-items:center; gap:5px;"><span>${rwp.iconEmoji}</span><strong>${rwp.name}</strong> <span style="opacity:0.85; font-size:10px;">(${rwp.altitudeMeters}m)</span></span>`
         );
 
         rMarker.bindPopup(`
@@ -877,31 +855,16 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
     // 3. Draw Trail Waypoints / Place Names (Exact coordinates matching OSM & Satellite ridge)
     PANCHPOKHARI_WAYPOINTS.forEach((wp) => {
-      const wpIcon = L.divIcon({
-        className: 'custom-trail-waypoint-pin',
-        html: `
-          <div class="trail-waypoint-pin-inner" style="background: ${wp.color};">
-            ${wp.iconEmoji}
-          </div>
-        `,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-      });
+      const wpIcon = createTeardropPinIcon('#f59e0b');
 
       const wpMarker = L.marker([wp.lat, wp.lng], {
         icon: wpIcon,
-        title: `${wp.name} (${wp.altitudeMeters} मी.)`,
       });
 
-      // Permanent Tooltip: Shows Place Name and Altitude directly on the map
-      wpMarker.bindTooltip(
-        `<span style="display:inline-flex; align-items:center; gap:4px;"><span>${wp.iconEmoji}</span><strong>${wp.name}</strong> <span style="opacity:0.85; font-size:10px;">(${wp.altitudeMeters}m)</span></span>`,
-        {
-          permanent: true,
-          direction: 'top',
-          offset: [0, -14],
-          className: 'trail-waypoint-tooltip',
-        }
+      // Hover-only Tooltip: Shows Place Name and Altitude on mouseover
+      attachHoverBehavior(
+        wpMarker,
+        `<span style="display:inline-flex; align-items:center; gap:5px;"><span>${wp.iconEmoji}</span><strong>${wp.name}</strong> <span style="opacity:0.85; font-size:10px;">(${wp.altitudeMeters}m)</span></span>`
       );
 
       // Interactive Click Popup for Place Waypoint
@@ -956,32 +919,16 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
     // 4. Draw Trail Hotels & Lodges (Tungna, Deurali, Tangu Hotel, etc.)
     PANCHPOKHARI_TRAIL_HOTELS.forEach((hotel) => {
-      const hIcon = L.divIcon({
-        className: 'custom-trail-hotel-pin',
-        html: `
-          <div class="trail-hotel-pin-inner">
-            <span>🏨</span>
-            <span>${hotel.name.split(' ')[0]}</span>
-          </div>
-        `,
-        iconSize: [84, 28],
-        iconAnchor: [42, 14],
-      });
+      const hIcon = createTeardropPinIcon('#a855f7');
 
       const hMarker = L.marker([hotel.lat, hotel.lng], {
         icon: hIcon,
-        title: `${hotel.name} • ${hotel.priceRange}`,
       });
 
-      // Tooltip displaying Hotel Name & Price
-      hMarker.bindTooltip(
-        `<span>🏨 <strong>${hotel.name}</strong> • ${hotel.priceRange.split('/')[0]}</span>`,
-        {
-          permanent: false,
-          direction: 'top',
-          offset: [0, -14],
-          className: 'trail-hotel-tooltip',
-        }
+      // Hover-only Tooltip displaying Hotel Name & Price
+      attachHoverBehavior(
+        hMarker,
+        `<span>🏨 <strong>${hotel.name}</strong> • ${hotel.priceRange.split('/')[0]}</span>`
       );
 
       // Interactive Rich Popup Card with Photo, Specs, Phone and Booking
@@ -1122,48 +1069,19 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
         fillOpacity: 0.15,
       });
 
-      // c. Sacred Lake Badge Marker with Pulse Animation
-      const lakeIcon = L.divIcon({
-        className: 'custom-sacred-lake-badge',
-        html: `
-          <div style="position: relative; display: flex; align-items: center; justify-content: center;">
-            <div style="
-              position: absolute;
-              width: 38px;
-              height: 38px;
-              border-radius: 50%;
-              background: ${lake.color};
-              opacity: 0.4;
-              animation: ping 2.5s cubic-bezier(0, 0, 0.2, 1) infinite;
-            "></div>
-            <div class="sacred-lake-badge-inner" style="
-              background: linear-gradient(135deg, ${lake.color} 0%, #0f172a 100%);
-              border-color: ${lake.glowColor};
-              box-shadow: 0 4px 14px ${lake.color}80;
-            ">
-              ${lake.iconEmoji}
-            </div>
-          </div>
-        `,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19],
-      });
+      // c. Sacred Lake Teardrop Pin Marker with Pulse
+      const lakeIcon = createTeardropPinIcon('#f59e0b', { pulse: true });
 
       const lakeMarker = L.marker(lake.center, { icon: lakeIcon });
 
-      // Tooltip showing Lake Name, Number, and Elevation
-      lakeMarker.bindTooltip(
+      // Hover-only Tooltip showing Lake Name, Number, and Elevation
+      attachHoverBehavior(
+        lakeMarker,
         `<span style="display:inline-flex; align-items:center; gap:5px; border-left: 3px solid ${lake.color}; padding-left: 5px;">` +
           `<span>${lake.iconEmoji}</span>` +
-          `<strong style="color:${lake.color}; font-size:12px;">${lake.number}. ${lake.name}</strong> ` +
-          `<span style="opacity:0.8; font-size:10px; color:#94a3b8;">(${lake.altitudeMeters}m)</span>` +
-        `</span>`,
-        {
-          permanent: true,
-          direction: 'top',
-          offset: [0, -18],
-          className: 'sacred-lake-tooltip',
-        }
+          `<strong>${lake.number}. ${lake.name}</strong> ` +
+          `<span style="opacity:0.8; font-size:10px; color:#cbd5e1;">(${lake.altitudeMeters}m)</span>` +
+        `</span>`
       );
 
       // Detailed Spiritual Popup Card
@@ -1258,28 +1176,12 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
     // Ama Yangri Waypoints
     AMA_YANGRI_WAYPOINTS.forEach((wp) => {
       const isSummit = wp.type === 'summit';
-      const wpIcon = L.divIcon({
-        className: isSummit ? 'custom-sacred-lake-badge' : 'custom-trail-waypoint-pin',
-        html: isSummit ? `
-          <div style="position: relative; display: flex; align-items: center; justify-content: center;">
-            <div style="position: absolute; width: 44px; height: 44px; border-radius: 50%; background: #7c3aed; opacity: 0.35; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-            <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%); color: white; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 2.5px solid #ffffff; box-shadow: 0 0 14px rgba(124, 58, 237, 0.7); font-weight: 900;">
-              🚩
-            </div>
-          </div>
-        ` : `
-          <div class="trail-waypoint-pin-inner" style="background: ${wp.color}; font-size: 13px;">
-            ${wp.iconEmoji}
-          </div>
-        `,
-        iconSize: isSummit ? [44, 44] : [30, 30],
-        iconAnchor: isSummit ? [22, 22] : [15, 15],
-      });
+      const wpIcon = createTeardropPinIcon('#f59e0b', { pulse: isSummit });
 
       const wpMarker = L.marker([wp.lat, wp.lng], { icon: wpIcon });
-      wpMarker.bindTooltip(
-        `<span style="display:inline-flex; align-items:center; gap:4px;"><span>${wp.iconEmoji}</span><strong>${wp.name}</strong> <span style="opacity:0.85; font-size:10px;">(${wp.altitudeMeters}m)</span></span>`,
-        { permanent: true, direction: 'top', offset: [0, isSummit ? -16 : -12], className: 'trail-waypoint-tooltip' }
+      attachHoverBehavior(
+        wpMarker,
+        `<span style="display:inline-flex; align-items:center; gap:5px;"><span>${wp.iconEmoji}</span><strong>${wp.name}</strong> <span style="opacity:0.85; font-size:10px;">(${wp.altitudeMeters}m)</span></span>`
       );
 
       wpMarker.bindPopup(`
@@ -1319,25 +1221,15 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
     // Ama Yangri Hotels & Homestays
     AMA_YANGRI_HOTELS.forEach((hotel) => {
-      const hIcon = L.divIcon({
-        className: 'custom-trail-hotel-pin',
-        html: `
-          <div class="trail-hotel-pin-inner" style="background: #7c3aed;">
-            🏨
-          </div>
-        `,
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
-      });
+      const hIcon = createTeardropPinIcon('#a855f7');
 
       const hMarker = L.marker([hotel.lat, hotel.lng], {
         icon: hIcon,
-        title: `${hotel.name} (${hotel.typeNepali})`,
       });
 
-      hMarker.bindTooltip(
-        `<span style="display:inline-flex; align-items:center; gap:4px;"><span>🏨</span><strong>${hotel.name}</strong> <span style="opacity:0.85; font-size:10px;">(${hotel.bedCapacity} बेड)</span></span>`,
-        { permanent: false, direction: 'top', offset: [0, -12], className: 'trail-waypoint-tooltip' }
+      attachHoverBehavior(
+        hMarker,
+        `<span style="display:inline-flex; align-items:center; gap:4px;"><span>🏨</span><strong>${hotel.name}</strong> <span style="opacity:0.85; font-size:10px;">(${hotel.bedCapacity} बेड)</span></span>`
       );
 
       const popupContainer = document.createElement('div');

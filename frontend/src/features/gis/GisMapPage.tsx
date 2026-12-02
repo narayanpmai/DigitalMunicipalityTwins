@@ -1771,7 +1771,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
               <span style={{ color: '#10b981' }}>● शिक्षा</span>
               <span style={{ color: '#0284c7' }}>● वडा कार्यालय</span>
               <span style={{ color: '#f59e0b' }}>● पर्यटन</span>
-              <span style={{ color: '#8b5cf6' }}>● होटल ({counts.hotel})</span>
+              <span style={{ color: '#a855f7' }}>● होटल ({counts.hotel})</span>
               <span style={{ color: '#6366f1' }}>● व्यवसाय ({businesses.length})</span>
               <span style={{ color: '#059669' }}>● सार्वजनिक जिन्सी ({assets.length})</span>
             </div>
@@ -2641,13 +2641,13 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                 pointerEvents: 'none',
               }}
             >
-              <span style={{ color: '#f87171' }}>● स्वास्थ्य</span>
-              <span style={{ color: '#34d399' }}>● शिक्षा</span>
-              <span style={{ color: '#38bdf8' }}>● वडा कार्यालय</span>
-              <span style={{ color: '#fbbf24' }}>● पर्यटन</span>
-              <span style={{ color: '#a78bfa' }}>● होटल ({counts.hotel})</span>
-              <span style={{ color: '#818cf8' }}>● व्यवसाय ({businesses.length})</span>
-              <span style={{ color: '#10b981' }}>● सार्वजनिक जिन्सी ({assets.length})</span>
+              <span style={{ color: '#ef4444' }}>● स्वास्थ्य</span>
+              <span style={{ color: '#10b981' }}>● शिक्षा</span>
+              <span style={{ color: '#0284c7' }}>● वडा कार्यालय</span>
+              <span style={{ color: '#f59e0b' }}>● पर्यटन</span>
+              <span style={{ color: '#a855f7' }}>● होटल ({counts.hotel})</span>
+              <span style={{ color: '#6366f1' }}>● व्यवसाय ({businesses.length})</span>
+              <span style={{ color: '#059669' }}>● सार्वजनिक जिन्सी ({assets.length})</span>
             </div>
           </div>
         </div>
