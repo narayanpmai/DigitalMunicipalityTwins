@@ -1058,23 +1058,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
           <div
             style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: '9px',
-              background: 'linear-gradient(135deg, #003893, #0284c7)',
-              border: '1.5px solid rgba(220,20,60,0.65)',
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              overflow: 'hidden',
+              flexShrink: 0,
+              boxShadow: '0 2px 10px rgba(2,132,199,0.4)',
+              background: '#09152e',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff',
-              fontWeight: 800,
-              fontSize: '0.85rem',
-              flexShrink: 0,
-              boxShadow: '0 2px 8px rgba(2,132,199,0.35)',
+              border: '1.5px solid rgba(220,20,60,0.65)',
             }}
             title={palikaName}
           >
-            {tenantBadge}
+            <img
+              src="/municipal-digital-twins-logo.png"
+              alt="Municipal Digital Twins"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.style.display = 'none';
+                if (target.parentElement) {
+                  target.parentElement.style.background = 'linear-gradient(135deg, #003893, #0284c7)';
+                  target.parentElement.innerHTML = `<span style="color:#fff;font-weight:800;font-size:0.85rem">${tenantBadge}</span>`;
+                }
+              }}
+            />
           </div>
           {!isCollapsed && (
             <div style={{ minWidth: 0 }}>
