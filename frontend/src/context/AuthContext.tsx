@@ -7,6 +7,7 @@ export interface AuthUser {
   role: string;
   isActive: boolean;
   tenantId?: string;
+  wardNumber?: number | null;
 }
 
 interface AuthContextType {

@@ -125,6 +125,8 @@ import { EnvironmentPage } from './features/environment/EnvironmentPage';
 import { MarketInspectionPage } from './features/market-inspection/MarketInspectionPage';
 import { CflgSportsPage } from './features/cflg-sports/CflgSportsPage';
 import { SocialAuditPage } from './features/social-audit/SocialAuditPage';
+import { CircularCorrespondencePage } from './features/circulars/CircularCorrespondencePage';
+import { LgoaCompliancePage } from './features/lgoa/LgoaCompliancePage';
 
 const ADMIN_ROLES = [
   'super_admin',
@@ -545,6 +547,8 @@ export const App: React.FC = () => {
           <Route path="/app/market-inspection" element={<ErrorBoundary><MarketInspectionPage isPublic={false} /></ErrorBoundary>} />
           <Route path="/app/cflg-sports" element={<ErrorBoundary><CflgSportsPage isPublic={false} /></ErrorBoundary>} />
           <Route path="/app/social-audit" element={<ErrorBoundary><SocialAuditPage isPublic={false} /></ErrorBoundary>} />
+          <Route path="/app/circulars" element={<ErrorBoundary><CircularCorrespondencePage /></ErrorBoundary>} />
+          <Route path="/app/lgoa-compliance" element={<ErrorBoundary><LgoaCompliancePage /></ErrorBoundary>} />
 
           {/* Fallback for any other route inside admin */}
           <Route path="/app/*" element={<Navigate to="/app" replace />} />

@@ -6,6 +6,7 @@ import { projectsApi } from '../../api/projects';
 import type { Project } from '../../api/projects';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { useAuth } from '../../context/AuthContext';
+import { useWardScope } from '../../utils/wardScope';
 import {
   FolderGit2,
   CheckCircle2,
@@ -121,6 +122,14 @@ export const ProjectsPage: React.FC = () => {
 
   const { fiscalYears, activeFiscalYear } = useFiscalYear();
   const { hasRole } = useAuth();
+  const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
+  const [onlyMyWardProjects, setOnlyMyWardProjects] = useState(false);
+
+  React.useEffect(() => {
+    if (isWardScopedUser && assignedWard) {
+      setOnlyMyWardProjects(true);
+    }
+  }, [isWardScopedUser, assignedWard]);
   const canCreateEditProject = hasRole([
     'super_admin',
     'admin',
@@ -177,9 +186,21 @@ export const ProjectsPage: React.FC = () => {
       }),
   });
 
-  const projects: Project[] = Array.isArray(projectsData)
+  const rawProjects: Project[] = Array.isArray(projectsData)
     ? projectsData
     : (projectsData?.data && Array.isArray(projectsData.data) ? projectsData.data : []);
+
+  const projects: Project[] = useMemo(() => {
+    if (!assignedWard) return rawProjects;
+    if (onlyMyWardProjects) {
+      return rawProjects.filter((p) => Number(p.wardNumber) === assignedWard);
+    }
+    return [...rawProjects].sort((a, b) => {
+      const aMatch = Number(a.wardNumber) === assignedWard ? 0 : 1;
+      const bMatch = Number(b.wardNumber) === assignedWard ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [rawProjects, assignedWard, onlyMyWardProjects]);
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMessage({ text, type });
@@ -552,6 +573,24 @@ export const ProjectsPage: React.FC = () => {
               >
                 LGOA २०७४ अनुसूची ८ • स्थानीय स्तरका विकास आयोजना तथा पूर्वाधार
               </span>
+              {wardLabel && (
+                <button
+                  type="button"
+                  onClick={() => setOnlyMyWardProjects((v) => !v)}
+                  style={{
+                    fontSize: '0.72rem',
+                    backgroundColor: onlyMyWardProjects ? '#fde047' : 'rgba(255,255,255,0.22)',
+                    color: onlyMyWardProjects ? '#0f172a' : '#ffffff',
+                    padding: '2px 9px',
+                    borderRadius: '999px',
+                    fontWeight: 800,
+                    border: 'none',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {onlyMyWardProjects ? `वडा कार्यक्षेत्र: ${wardLabel} (सबै हेर्न क्लिक)` : `${wardLabel} मात्र फिल्टर गर्नुहोस्`}
+                </button>
+              )}
             </div>
             <h1 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '4px 0 2px 0' }}>
               आधुनिक योजना सम्झौता तथा कार्यान्वयन व्यवस्थापन प्रणाली

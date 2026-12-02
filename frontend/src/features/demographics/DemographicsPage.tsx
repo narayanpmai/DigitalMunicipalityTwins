@@ -28,6 +28,7 @@ import { DynamicKoboForm } from './components/DynamicKoboForm';
 import { DemographicsAnalytics } from './components/DemographicsAnalytics';
 import { RawSurveyDataTab } from './components/RawSurveyDataTab';
 import { XFormParser, XFormField } from '../../utils/xformParser';
+import { useWardScope } from '../../utils/wardScope';
 import './DemographicsPage.css';
 
 export interface DemographicsPageProps {
@@ -70,6 +71,14 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
   const [sortAsc, setSortAsc] = useState(true);
 
   const { tenantId } = useTenant();
+  const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
+  const [onlyAssignedWard, setOnlyAssignedWard] = useState(false);
+
+  React.useEffect(() => {
+    if (isWardScopedUser && assignedWard) {
+      setOnlyAssignedWard(true);
+    }
+  }, [isWardScopedUser, assignedWard]);
 
   // Fetch summary from backend
   const { data: summary, isLoading: isSummaryLoading } = useQuery({
@@ -183,6 +192,7 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
   const filteredWards = useMemo(() => {
     return wards
       .filter((w) => {
+        if (onlyAssignedWard && assignedWard && w.wardNo !== assignedWard) return false;
         const query = searchTerm.toLowerCase().trim();
         if (!query) return true;
         return (
@@ -193,12 +203,16 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
         );
       })
       .sort((a, b) => {
+        if (assignedWard) {
+          if (a.wardNo === assignedWard && b.wardNo !== assignedWard) return -1;
+          if (b.wardNo === assignedWard && a.wardNo !== assignedWard) return 1;
+        }
         const valA = a[sortField] ?? 0;
         const valB = b[sortField] ?? 0;
         if (sortAsc) return valA > valB ? 1 : -1;
         return valA < valB ? 1 : -1;
       });
-  }, [wards, searchTerm, sortField, sortAsc]);
+  }, [wards, searchTerm, sortField, sortAsc, onlyAssignedWard, assignedWard]);
 
   // Export to CSV function
   const handleExportCsv = () => {
@@ -336,8 +350,28 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(255,255,255,0.18)', padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.5rem' }}>
-              <Sparkles size={14} /> राष्ट्रिय जनगणना २०७८ तथा पालिका घरधुरी सर्वेक्षण २०८१
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(255,255,255,0.18)', padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 600 }}>
+                <Sparkles size={14} /> राष्ट्रिय जनगणना २०७८ तथा पालिका घरधुरी सर्वेक्षण २०८१
+              </div>
+              {wardLabel && (
+                <button
+                  type="button"
+                  onClick={() => setOnlyAssignedWard((v) => !v)}
+                  style={{
+                    backgroundColor: onlyAssignedWard ? '#fde047' : 'rgba(255,255,255,0.18)',
+                    color: onlyAssignedWard ? '#0f172a' : '#ffffff',
+                    border: 'none',
+                    padding: '4px 12px',
+                    borderRadius: '20px',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {onlyAssignedWard ? `सक्रिय वडा: ${wardLabel} (सबै हेर्न क्लिक)` : `सबै वडा (${wardLabel} मात्र हेर्न क्लिक)`}
+                </button>
+              )}
             </div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem', letterSpacing: '-0.02em' }}>
               एकिकृत घरधुरी सर्भे (Dynamic Survey Engine)

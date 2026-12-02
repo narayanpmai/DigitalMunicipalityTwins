@@ -118,6 +118,14 @@ export const adminNavSections: NavSection[] = [
         featureId: 'f_darta',
       },
       {
+        label: 'परिपत्र र चिठ्ठीपत्र',
+        path: '/app/circulars',
+        icon: <Inbox size={16} style={{ color: '#38bdf8' }} />,
+        badge: 'वडा/स्वास्थ्य',
+        badgeColor: '#0284c7',
+        featureId: 'f_darta',
+      },
+      {
         label: 'नागरिक ३६० (MDM)',
         path: '/app/citizen-360',
         icon: <UserCircle size={16} style={{ color: '#38bdf8' }} />,
@@ -494,6 +502,14 @@ export const adminNavSections: NavSection[] = [
         path: '/app/palika-settings',
         icon: <Settings size={16} />,
         roles: ['super_admin', 'admin', 'it_admin'],
+      },
+      {
+        label: 'ऐन २०७४ कम्प्लायन्स',
+        path: '/app/lgoa-compliance',
+        icon: <Scale size={16} style={{ color: '#f59e0b' }} />,
+        badge: 'LGOA 2074',
+        badgeColor: '#d97706',
+        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'ward_user'],
       },
       {
         label: 'मद्दत पुस्तिका',

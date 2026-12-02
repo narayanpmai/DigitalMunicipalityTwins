@@ -384,10 +384,10 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '1.2rem', border: '1px solid #e2e8f0', borderLeft: '4px solid #0284c7' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}>वार्षिक ठेक्का तथा रोयल्टी</div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}>वार्षिक ठेक्का तथा रोयल्टी (६०/४०)</div>
           <div style={{ fontSize: '1.7rem', fontWeight: 900, color: '#0369a1', marginTop: '4px' }}>रू. {(totalRevenue / 100000).toFixed(1)} लाख</div>
-          <div style={{ fontSize: '0.75rem', color: '#0284c7', marginTop: '2px', fontWeight: 600 }}>
-            दाखिला भएको: रू. {(collectedRevenue / 100000).toFixed(1)} लाख
+          <div style={{ fontSize: '0.73rem', color: '#0284c7', marginTop: '2px', fontWeight: 600 }}>
+            दाखिला: रू. {(collectedRevenue / 100000).toFixed(1)} लाख (पालिका ६०%: {((collectedRevenue * 0.6) / 100000).toFixed(1)} • प्रदेश ४०%: {((collectedRevenue * 0.4) / 100000).toFixed(1)})
           </div>
         </div>
 

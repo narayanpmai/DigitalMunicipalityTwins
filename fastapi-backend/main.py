@@ -189,6 +189,12 @@ from api.routers import backup
 app.include_router(backup.router)
 app.include_router(backup.settings_backup_router)
 
+from api.routers import circular
+app.include_router(circular.router)
+
+from api.routers import lgoa
+app.include_router(lgoa.router)
+
 
 uploads_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(uploads_dir, exist_ok=True)

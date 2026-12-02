@@ -36,6 +36,7 @@ import { DynamicServiceForm } from '../../components/common/DynamicServiceForm';
 import { citizenServicesApi, type CitizenServiceApplication } from '../../api/citizenServices';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useWardScope } from '../../utils/wardScope';
 
 interface ServiceItem {
   id: string;
@@ -52,6 +53,7 @@ interface ServiceItem {
 export const CitizenServicesPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
   
   // Main Navigation Tabs
   const [activeTab, setActiveTab] = useState<'catalog' | 'templates' | 'management' | 'dynamic'>('catalog');
@@ -96,6 +98,12 @@ export const CitizenServicesPage: React.FC = () => {
   useEffect(() => {
     fetchApplications();
   }, []);
+
+  useEffect(() => {
+    if (isWardScopedUser && assignedWard) {
+      setWardFilter(String(assignedWard));
+    }
+  }, [isWardScopedUser, assignedWard]);
 
   // Quick tracking handler
   const handleTrackApplication = async (e: React.FormEvent) => {
@@ -259,6 +267,11 @@ export const CitizenServicesPage: React.FC = () => {
           <div style={{ backgroundColor: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#7e22ce', fontWeight: 700 }}>
             ✓ घरमै बसी अनलाइन आवेदन
           </div>
+          {wardLabel && (
+            <div style={{ backgroundColor: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#92400e', fontWeight: 800 }}>
+              🏛️ दफा १२ वडा डेस्क: {wardLabel}
+            </div>
+          )}
         </div>
       </div>
 
