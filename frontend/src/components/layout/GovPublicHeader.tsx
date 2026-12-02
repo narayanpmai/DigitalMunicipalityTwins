@@ -734,15 +734,10 @@ export const GovPublicHeader: React.FC = () => {
               })}
               title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
             >
-              <span
-                style={{
-                  width: '7px',
-                  height: '7px',
-                  borderRadius: '50%',
-                  backgroundColor: openVacancies.length > 0 ? '#dc2626' : '#059669',
-                  display: 'inline-block',
-                  flexShrink: 0,
-                }}
+              <img
+                src="/e-recruit-emblem.svg"
+                alt=""
+                style={{ width: '20px', height: '20px', objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
               />
               <span>अनलाइन दरखास्त (e-Recruit)</span>
               {openVacancies.length > 0 && (

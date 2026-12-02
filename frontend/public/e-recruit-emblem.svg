@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="ringGrad" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#003893" />
+      <stop offset="100%" stop-color="#002664" />
+    </linearGradient>
+    <linearGradient id="skyGrad" x1="128" y1="16" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="81" y1="109" x2="175" y2="181" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#7dd3fc" />
+    </linearGradient>
+    <linearGradient id="btnGrad" x1="102" y1="149" x2="154" y2="167" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#003893" />
+    </linearGradient>
+    <linearGradient id="laptopBase" x1="60" y1="186" x2="196" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e2e8f0" />
+      <stop offset="50%" stop-color="#cbd5e1" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+    <clipPath id="innerCircleClip">
+      <circle cx="128" cy="128" r="109" />
+    </clipPath>
+    <filter id="cardShadow" x="84" y="76" width="88" height="114" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.18" />
+    </filter>
+  </defs>
+
+  <!-- Outer White Disc & Royal Blue Ring -->
+  <circle cx="128" cy="128" r="118" fill="#ffffff" />
+
+  <!-- Clipped Inner Artwork -->
+  <g clip-path="url(#innerCircleClip)">
+    <!-- Soft Sky Backdrop -->
+    <rect x="16" y="16" width="224" height="120" fill="url(#skyGrad)" />
+
+    <!-- Subtle Light Radial Rays Behind Laptop & Bottom -->
+    <path d="M128 148 L20 118 L20 156 Z" fill="#f0f9ff" />
+    <path d="M128 148 L236 118 L236 156 Z" fill="#f0f9ff" />
+    <path d="M128 148 L48 228 L88 240 Z" fill="#f0f9ff" />
+    <path d="M128 148 L208 228 L168 240 Z" fill="#f0f9ff" />
+
+    <!-- Nepal National Flag at Mountain Peak -->
+    <line x1="128" y1="19" x2="128" y2="52" stroke="#002664" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M129 19 L149 29 L136 29 L150 40 L129 40 Z" fill="#DC143C" stroke="#003893" stroke-width="1.8" stroke-linejoin="round" />
+    <circle cx="134.5" cy="26.2" r="2" fill="#ffffff" />
+    <circle cx="134.5" cy="35.3" r="2.3" fill="#ffffff" />
+
+    <!-- Himalayan Mountain Range -->
+    <polygon points="18,108 72,56 126,108" fill="#0369a1" />
+    <polygon points="128,108 184,54 238,108" fill="#0369a1" />
+    <polygon points="62,108 128,45 194,108" fill="#0284c7" />
+    <!-- Snow Caps -->
+    <polygon points="128,45 107,65 117,63 125,70 133,62 141,68 149,65" fill="#ffffff" />
+    <polygon points="72,56 56,71 65,69 72,74 80,69 87,71" fill="#ffffff" />
+    <polygon points="184,54 168,70 176,68 184,73 192,68 200,70" fill="#ffffff" />
+
+    <!-- Green Foothills & Pine Silhouettes -->
+    <path d="M16 105 Q55 88 94 104 Q128 92 162 104 Q202 88 240 105 L240 120 L16 120 Z" fill="#16a34a" />
+    <path d="M16 112 Q70 98 128 110 Q186 98 240 112 L240 124 L16 124 Z" fill="#15803d" />
+
+    <!-- Left Circular Icon Badge: Candidates Group -->
+    <circle cx="48" cy="146" r="22" fill="#ffffff" stroke="#0284c7" stroke-width="3" />
+    <circle cx="48" cy="140" r="4.5" fill="#003893" />
+    <path d="M39.5 154 C39.5 148.5 43.3 145.5 48 145.5 C52.7 145.5 56.5 148.5 56.5 154 Z" fill="#003893" />
+    <circle cx="38" cy="143" r="3.2" fill="#0284c7" />
+    <path d="M33 154 C33 150 35.5 148 38.5 148" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" />
+    <circle cx="58" cy="143" r="3.2" fill="#0284c7" />
+    <path d="M63 154 C63 150 60.5 148 57.5 148" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Right Circular Icon Badge: Briefcase -->
+    <circle cx="208" cy="146" r="22" fill="#ffffff" stroke="#0284c7" stroke-width="3" />
+    <path d="M202 138 V135.5 C202 134.4 202.9 133.5 204 133.5 H212 C213.1 133.5 214 134.4 214 135.5 V138" stroke="#003893" stroke-width="2.4" fill="none" />
+    <rect x="196" y="138" width="24" height="17" rx="3" fill="#003893" />
+    <path d="M196 144 H220" stroke="#38bdf8" stroke-width="1.5" />
+    <rect x="206" y="142.5" width="4" height="3.5" rx="1" fill="#fde047" />
+
+    <!-- Sleek Laptop Body -->
+    <rect x="74" y="106" width="108" height="80" rx="7" fill="#0f172a" />
+    <rect x="80" y="112" width="96" height="68" rx="4" fill="url(#screenGrad)" />
+    <!-- Laptop Keyboard Base -->
+    <path d="M60 186 H196 L203 195 C204 197 202 199 199 199 H57 C54 199 52 197 53 195 Z" fill="url(#laptopBase)" stroke="#64748b" stroke-width="1.2" />
+    <rect x="112" y="189" width="32" height="3.5" rx="1.5" fill="#64748b" />
+
+    <!-- Rising Application Document Card (Zero Text) -->
+    <g filter="url(#cardShadow)">
+      <path d="M92 84 H151 L164 97 V174 C164 176.8 161.8 179 159 179 H97 C94.2 179 92 176.8 92 174 V84 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2" />
+      <!-- Folded Corner -->
+      <path d="M151 84 V97 H164 Z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5" stroke-linejoin="round" />
+
+      <!-- Profile Avatar on Form -->
+      <circle cx="109" cy="100" r="5" fill="#003893" />
+      <path d="M100 111 C100 107 104 105 109 105 C114 105 118 107 118 111" fill="#003893" />
+      <line x1="124" y1="98" x2="152" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+      <line x1="124" y1="106" x2="146" y2="106" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+
+      <!-- Checkmark Row 1 -->
+      <rect x="100" y="118" width="10" height="10" rx="2.5" fill="#0284c7" />
+      <path d="M102.5 123 L104.3 124.8 L107.8 121.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="115" y1="123" x2="154" y2="123" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round" />
+
+      <!-- Checkmark Row 2 -->
+      <rect x="100" y="133" width="10" height="10" rx="2.5" fill="#0284c7" />
+      <path d="M102.5 138 L104.3 139.8 L107.8 136.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="115" y1="138" x2="149" y2="138" stroke="#cbd5e1" stroke-width="2.8" stroke-linecap="round" />
+
+      <!-- Blue Submit Pill Button (Symbol Only: Crisp Checkmark Icon) -->
+      <rect x="101" y="150" width="54" height="19" rx="9.5" fill="url(#btnGrad)" />
+      <circle cx="128" cy="159.5" r="6.5" fill="#ffffff" fill-opacity="0.22" />
+      <path d="M124.2 159.6 L126.9 162.3 L132.2 156.8" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- Hand Click Pointer Cursor -->
+    <g>
+      <!-- Click Sparks -->
+      <line x1="146" y1="152" x2="152" y2="146" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="153" y1="158" x2="160" y2="156" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" />
+      <line x1="138" y1="149" x2="139" y2="143" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" />
+      <!-- Pointer Hand -->
+      <path d="M144 159 L144 176 L149 172 L154 182 L158 180 L153 170 L160 170 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Clean Symmetrical Accent Arc at Bottom (No Text / No Ribbon) -->
+    <path d="M84 211 Q128 222 172 211" stroke="#DC143C" stroke-width="3.2" stroke-linecap="round" opacity="0.85" />
+    <circle cx="70" cy="206" r="2.8" fill="#f59e0b" />
+    <circle cx="186" cy="206" r="2.8" fill="#f59e0b" />
+  </g>
+
+  <!-- Crisp Circular Outer Ring Border -->
+  <circle cx="128" cy="128" r="113" stroke="url(#ringGrad)" stroke-width="11" fill="none" />
+  <circle cx="128" cy="128" r="106.5" stroke="#bae6fd" stroke-width="1.5" fill="none" />
+</svg>

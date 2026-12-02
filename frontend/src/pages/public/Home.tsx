@@ -266,7 +266,20 @@ export const Home: React.FC = () => {
   };
 
   const quickServices = [
-    { title: 'अनलाइन दरखास्त (e-Recruit)', desc: 'पदपूर्ति विज्ञापन, अनलाइन आवेदन, QR भुक्तानी र प्रवेशपत्र', icon: <UserCheck size={24} color="#b45309" />, to: '/recruitment', tag: vacancies.length > 0 ? `विज्ञापन खुला (${toNepaliDigits(vacancies.length)})` : 'अनलाइन दरखास्त', highlight: true },
+    {
+      title: 'अनलाइन दरखास्त (e-Recruit)',
+      desc: 'पदपूर्ति विज्ञापन, अनलाइन आवेदन, QR भुक्तानी र प्रवेशपत्र',
+      icon: (
+        <img
+          src="/e-recruit-emblem.svg"
+          alt="अनलाइन दरखास्त (e-Recruit)"
+          style={{ width: '40px', height: '40px', objectFit: 'contain', display: 'block' }}
+        />
+      ),
+      to: '/recruitment',
+      tag: vacancies.length > 0 ? `विज्ञापन खुला (${toNepaliDigits(vacancies.length)})` : 'अनलाइन दरखास्त',
+      highlight: true,
+    },
     { title: 'अनलाइन ई-सिफारिस', desc: '४५+ वडा सिफारिस अनलाइनबाटै', icon: <FileCheck2 size={24} color={GOV.navy} />, to: '/citizen-services', tag: 'ई-सेवा' },
     { title: 'डिजिटल नागरिक बडापत्र', desc: 'सेवा शुल्क, समय र कागजात विवरण', icon: <BookOpen size={24} color={GOV.crimson} />, to: '/badapatra', tag: 'बडापत्र' },
     { title: 'घर-नक्सा पास (e-BPS)', desc: 'अनलाइन नक्सा पेश र ट्र्याकिङ', icon: <Building2 size={24} color="#0284c7" />, to: '/ebps', tag: 'भवन' },
@@ -589,7 +602,7 @@ export const Home: React.FC = () => {
                   e.currentTarget.style.borderColor = svc.highlight ? '#f59e0b' : GOV.border;
                 }}
               >
-                <div style={{ padding: '0.6rem', borderRadius: '10px', backgroundColor: svc.highlight ? '#fef3c7' : '#f1f5f9', flexShrink: 0 }}>
+                <div style={{ padding: svc.highlight ? '0.25rem' : '0.6rem', borderRadius: '10px', backgroundColor: svc.highlight ? '#fef3c7' : '#f1f5f9', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {svc.icon}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>

@@ -1336,8 +1336,12 @@ return (
   <div className="rec-page">
     {/* 1. TOP HERO BANNER & STATS */}
     <div className="rec-hero">
-      <div className="rec-hero-bg-icon">
-        <FileCheck size={280} />
+      <div className="rec-hero-bg-icon" style={{ opacity: 0.14 }}>
+        <img
+          src="/e-recruit-emblem.svg"
+          alt=""
+          style={{ width: '250px', height: '250px', objectFit: 'contain' }}
+        />
       </div>
 
       <div className="rec-hero-content">
@@ -1351,11 +1355,26 @@ return (
               आ.व. २०८१/०८२
             </span>
           </div>
-          <h1 className="rec-hero-title">
-            <FileCheck size={32} color="#38bdf8" />
-            {isPublicView
-              ? `${dynamicPalikaName} — खुला अनलाइन दरखास्त तथा पदपूर्ति पोर्टल`
-              : 'अनलाइन दरखास्त, भुक्तानी तथा कर्मचारी पदपूर्ति व्यवस्थापन प्रणाली'}
+          <h1 className="rec-hero-title" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <img
+              src="/e-recruit-emblem.svg"
+              alt="अनलाइन दरखास्त तथा पदपूर्ति पोर्टल"
+              style={{
+                width: '54px',
+                height: '54px',
+                objectFit: 'contain',
+                flexShrink: 0,
+                borderRadius: '50%',
+                background: '#ffffff',
+                padding: '2px',
+                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.28)',
+              }}
+            />
+            <span>
+              {isPublicView
+                ? `${dynamicPalikaName} — खुला अनलाइन दरखास्त तथा पदपूर्ति पोर्टल`
+                : 'अनलाइन दरखास्त, भुक्तानी तथा कर्मचारी पदपूर्ति व्यवस्थापन प्रणाली'}
+            </span>
           </h1>
           <p className="rec-hero-desc">
             {isPublicView
