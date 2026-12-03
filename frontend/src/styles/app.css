@@ -114,7 +114,7 @@ body {
 }
 
 .gov-container {
-  max-width: 1380px !important;
+  max-width: min(97vw, 1760px) !important;
   width: 100% !important;
   margin-left: auto !important;
   margin-right: auto !important;
