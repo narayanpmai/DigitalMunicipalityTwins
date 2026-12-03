@@ -226,6 +226,53 @@ export const EmployeeManagementPage: React.FC = () => {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
+  // Excel / Attendance HTM Import Modal
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importingExcel, setImportingExcel] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleDownloadImportTemplate = async () => {
+    try {
+      const res = await apiClient.get('/employees/import-template', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'HRMS_Employee_Import_Template.xlsx';
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setImportFeedback({ type: 'err', text: 'नमूना टेम्प्लेट डाउनलोड गर्न सकिएन।' });
+    }
+  };
+
+  const handleImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingExcel(true);
+    setImportFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiClient.post<any>('/employees/import-excel', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setImportFeedback({
+        type: 'ok',
+        text: res.data?.message || `सफलतापूर्वक कर्मचारी विवरण आयात भयो।`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || err?.message;
+      setImportFeedback({
+        type: 'err',
+        text: typeof detail === 'string' ? detail : 'फाइल आयात गर्न असफल भयो। कृपया सही ढाँचा प्रयोग गर्नुहोस्।',
+      });
+    } finally {
+      setImportingExcel(false);
+      e.target.value = '';
+    }
+  };
+
   // Role Assignment Modal
   const [showRoleModal, setShowRoleModal] = useState<{ open: boolean; employee: Employee | null }>({ open: false, employee: null });
   const [selectedRole, setSelectedRole] = useState('health_officer');
@@ -624,6 +671,28 @@ export const EmployeeManagementPage: React.FC = () => {
             title="CSV ढाँचामा डाउनलोड गर्नुहोस्"
           >
             <Download size={16} /> CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setImportFeedback(null); setShowImportModal(true); }}
+            style={{
+              padding: '0.8rem 1.25rem',
+              background: '#EFF6FF',
+              color: '#1E40AF',
+              borderRadius: '10px',
+              border: '1.5px solid #93C5FD',
+              fontWeight: 700,
+              fontSize: '0.92rem',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              transition: 'all 0.2s',
+            }}
+            title="Excel (.xlsx), CSV वा Attendance Report (sheet001.htm) बाट कर्मचारी आयात गर्नुहोस्"
+          >
+            <Upload size={17} /> Excel / Attendance आयात
           </button>
 
           <button
@@ -2152,6 +2221,92 @@ export const EmployeeManagementPage: React.FC = () => {
               >
                 {assignRoleMutation.isPending ? 'प्रदान गरिँदै...' : 'भूमिका प्रदान गर्नुहोस्'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Excel / AttendanceReport Employee Import Modal */}
+      {showImportModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem' }}>
+          <div style={{ background: '#ffffff', width: '100%', maxWidth: '540px', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 25px 50px rgba(0,0,0,0.25)' }}>
+            <div style={{ padding: '1.15rem 1.4rem', background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)', color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <FileSpreadsheet size={19} /> Excel / Attendance बाट कर्मचारी आयात (Import)
+              </h2>
+              <button onClick={() => setShowImportModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ffffff' }}><X size={20} /></button>
+            </div>
+
+            <div style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '10px', padding: '0.85rem 1rem', fontSize: '0.83rem', color: '#1E3A8A', lineHeight: 1.55 }}>
+                <div><strong>स्वीकृत फाइल ढाँचा:</strong> <code>.xlsx</code>, <code>.csv</code>, वा हाजिरी सफ्टवेयरको <code>sheet001.htm</code>।</div>
+                <div style={{ marginTop: '0.3rem', fontSize: '0.78rem', color: '#334155' }}>
+                  💡 यदि Excel बाट Web Page (<code>AttendanceReport.htm</code>) सेभ गर्नुभएको हो भने बाहिरी फाइल होइन, सँगैको <strong><code>AttendanceReport_files/sheet001.htm</code></strong> फाइल छान्नुहोला।
+                </div>
+              </div>
+
+              {importFeedback && (
+                <div
+                  style={{
+                    padding: '0.75rem 0.95rem',
+                    borderRadius: '9px',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    background: importFeedback.type === 'ok' ? '#ECFDF5' : '#FEF2F2',
+                    border: `1px solid ${importFeedback.type === 'ok' ? '#A7F3D0' : '#FECACA'}`,
+                    color: importFeedback.type === 'ok' ? '#065F46' : '#991B1B',
+                  }}
+                >
+                  {importFeedback.text}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                <button
+                  type="button"
+                  onClick={handleDownloadImportTemplate}
+                  style={{
+                    padding: '0.6rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#f8fafc',
+                    color: '#0f172a',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <Download size={15} /> नमूना टेम्प्लेट डाउनलोड (.xlsx)
+                </button>
+
+                <label
+                  style={{
+                    padding: '0.65rem 1.25rem',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: '0.86rem',
+                    cursor: importingExcel ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                  }}
+                >
+                  <Upload size={16} />
+                  <span>{importingExcel ? 'आयात हुँदैछ...' : 'फाइल छानी अपलोड गर्नुहोस्'}</span>
+                  <input
+                    type="file"
+                    accept=".xlsx,.xlsm,.xls,.csv,.htm,.html"
+                    disabled={importingExcel}
+                    onChange={handleImportFileChange}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              </div>
             </div>
           </div>
         </div>
