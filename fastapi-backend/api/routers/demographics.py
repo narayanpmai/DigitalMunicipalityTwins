@@ -1005,7 +1005,7 @@ import json
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data"))
 BOUNDARIES_DIR = os.path.join(DATA_DIR, "boundaries")
 
-def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = None) -> str:
+def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = None, db: Optional[Session] = None) -> str:
     raw = explicit_tenant or ctx.tenant_subdomain or ctx.effective_tenant_id or ""
     if hasattr(ctx, "allowed_tenant_ids") and ctx.allowed_tenant_ids:
         raw += " " + " ".join(ctx.allowed_tenant_ids)
@@ -1024,10 +1024,24 @@ def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = No
         return "melamchi"
     if any(k in raw for k in ("ramechhap", "ramechhapmun", "c65f1379")):
         return "ramechhap"
+
+    import re
+    def _clean_palika(val: str) -> str:
+        c = val.strip().lower()
+        for suffix in ("rural municipality", "sub-metropolitan", "metropolitan", "municipality", "gaunpalika", "nagarpalika"):
+            c = c.replace(suffix, "")
+        return re.sub(r"[^a-z0-9]+", "", c) or val.strip().lower()
+
+    if db is not None and explicit_tenant:
+        from models.tenant import Tenant
+        t = db.query(Tenant).filter((Tenant.id == explicit_tenant) | (Tenant.subdomain == explicit_tenant)).first()
+        if t:
+            return _clean_palika(t.subdomain or t.name_en or explicit_tenant)
+
     if explicit_tenant:
-        return explicit_tenant.strip().lower()
+        return _clean_palika(explicit_tenant)
     if ctx.tenant_subdomain and ctx.tenant_subdomain not in ("all", "default", "central"):
-        return ctx.tenant_subdomain.strip().lower()
+        return _clean_palika(ctx.tenant_subdomain)
     return "panchpokhari"
 
 
@@ -1060,9 +1074,10 @@ def _lookup_753_municipality(slug: str) -> Optional[Dict[str, Any]]:
 def get_ward_boundaries(
     tenant_id: Optional[str] = Query(None),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id)
+    slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id, db=db)
     ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
     if os.path.exists(ward_path):
         try:
@@ -1085,10 +1100,11 @@ def get_ward_boundaries(
     if feat_753:
         return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
 
-    default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
-    if os.path.exists(default_path):
-        with open(default_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+    if slug == "panchpokhari":
+        default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
+        if os.path.exists(default_path):
+            with open(default_path, "r", encoding="utf-8") as f:
+                return json.load(f)
 
     return {"type": "FeatureCollection", "tenant_id": slug, "features": []}
 
@@ -1096,9 +1112,10 @@ def get_ward_boundaries(
 def get_municipality_boundary(
     tenant_id: Optional[str] = Query(None),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id)
+    slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id, db=db)
     outer_path = os.path.join(BOUNDARIES_DIR, f"{slug}_outer.json")
     if os.path.exists(outer_path):
         try:
