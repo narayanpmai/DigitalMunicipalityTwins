@@ -8,6 +8,8 @@ import json
 
 from core.database import get_db
 from core.tenant import get_tenant_context, TenantContext
+from api.routers.auth import get_current_user
+from models.user import User
 from models.demographics import Household
 from models.agriculture import (
     AgricultureFarmer,
@@ -559,6 +561,7 @@ def get_all_subsidies(
 @router.get("/households/search")
 def search_households_for_profile(
     q: str = Query("", description="खोज शब्द"),
+    current_user: User = Depends(get_current_user),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
@@ -566,6 +569,8 @@ def search_households_for_profile(
         return []
     s = f"%{q.strip()}%"
     base_q = ctx.filter_query(db.query(Household).filter(Household.deleted_at.is_(None)), Household)
+    if ctx.scoped_ward:
+        base_q = base_q.filter(Household.ward_number == ctx.scoped_ward)
     households = base_q.filter(
         (
             (Household.household_name.ilike(s)) |
@@ -593,16 +598,19 @@ def search_households_for_profile(
 @router.get("/profiles/{household_id}")
 def get_agriculture_profile(
     household_id: str,
+    current_user: User = Depends(get_current_user),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
     try:
-        hid = uuid.UUID(household_id)
+        hid = str(uuid.UUID(household_id))
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid household UUID format")
 
-    profile = ctx.filter_query(db.query(AgricultureProfile).filter(AgricultureProfile.household_id == hid), AgricultureProfile).first()
     hh = ctx.filter_query(db.query(Household).filter(Household.id == hid), Household).first()
+    if ctx.scoped_ward and (not hh or hh.ward_number != ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी कृषि विवरण हेर्न अनुमति छैन।")
+    profile = ctx.filter_query(db.query(AgricultureProfile).filter(AgricultureProfile.household_id == hid), AgricultureProfile).first()
     hh_dict = None
     if hh:
         hh_dict = {
@@ -635,13 +643,18 @@ def get_agriculture_profile(
 def save_agriculture_profile(
     household_id: str,
     payload: Dict[str, Any],
+    current_user: User = Depends(get_current_user),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
     try:
-        hid = uuid.UUID(household_id)
+        hid = str(uuid.UUID(household_id))
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid household UUID format")
+
+    hh = ctx.filter_query(db.query(Household).filter(Household.id == hid), Household).first()
+    if ctx.scoped_ward and (not hh or hh.ward_number != ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी कृषि विवरण सम्पादन गर्न अनुमति छैन।")
 
     profile = ctx.filter_query(db.query(AgricultureProfile).filter(AgricultureProfile.household_id == hid), AgricultureProfile).first()
     if not profile:
@@ -659,7 +672,7 @@ def save_agriculture_profile(
         profile.farmer_category = payload["farmerCategory"]
     if "mainCrops" in payload:
         mc = payload["mainCrops"]
-        profile.main_crops = ",".join(mc) if isinstance(mc, list) else str(mc)
+        profile.main_crops = ",".join(str(x) for x in mc) if isinstance(mc, list) else str(mc or "")
     if "livestockDetails" in payload:
         profile.livestock_details = payload["livestockDetails"]
     if "subsidiesReceived" in payload:
@@ -671,22 +684,32 @@ def save_agriculture_profile(
     db.commit()
     db.refresh(profile)
 
-    hh = db.query(Household).filter(Household.id == hid).first()
     hh_dict = {"id": str(hh.id), "householdName": hh.household_name, "wardNumber": hh.ward_number} if hh else None
     return profile.to_dict(household=hh_dict)
 
 
 @router.post("/profiles/{household_id}/subsidies")
-def add_profile_subsidy(household_id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
+def add_profile_subsidy(
+    household_id: str,
+    payload: Dict[str, Any],
+    current_user: User = Depends(get_current_user),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db)
+):
     try:
-        hid = uuid.UUID(household_id)
+        hid = str(uuid.UUID(household_id))
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid household UUID format")
 
-    profile = db.query(AgricultureProfile).filter(AgricultureProfile.household_id == hid).first()
+    hh = ctx.filter_query(db.query(Household).filter(Household.id == hid), Household).first()
+    if ctx.scoped_ward and (not hh or hh.ward_number != ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरीमा अनुदान थप्न अनुमति छैन।")
+
+    profile = ctx.filter_query(db.query(AgricultureProfile).filter(AgricultureProfile.household_id == hid), AgricultureProfile).first()
     if not profile:
         profile = AgricultureProfile(
             id=uuid.uuid4(),
+            tenant_id=ctx.effective_tenant_id,
             household_id=hid,
             created_at=datetime.utcnow()
         )
@@ -711,7 +734,6 @@ def add_profile_subsidy(household_id: str, payload: Dict[str, Any], db: Session 
     db.commit()
     db.refresh(profile)
 
-    hh = db.query(Household).filter(Household.id == hid).first()
     hh_dict = {"id": str(hh.id), "householdName": hh.household_name, "wardNumber": hh.ward_number} if hh else None
     return profile.to_dict(household=hh_dict)
 
