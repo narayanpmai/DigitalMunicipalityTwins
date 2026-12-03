@@ -1071,6 +1071,16 @@ def get_ward_boundaries(
         except Exception:
             pass
 
+    import re
+    clean_slug = re.sub(r"[^a-z0-9]+", "", slug.lower())
+    nepal_ward_path = os.path.join(DATA_DIR, "nepal_wards", f"{clean_slug}_wards.json")
+    if os.path.exists(nepal_ward_path):
+        try:
+            with open(nepal_ward_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+
     feat_753 = _lookup_753_municipality(slug)
     if feat_753:
         return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
