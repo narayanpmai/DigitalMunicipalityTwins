@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Body, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy import desc, func, or_
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import os
@@ -19,6 +19,8 @@ from models.ward import Ward
 from models.health import HealthFacility
 from models.education import School
 from models.branch import Branch
+from models.user import User
+from models.employee import Employee
 from models.darta_chalani import Darta, Chalani
 from models.notification import EmergencyBroadcast
 from api.routers.darta_chalani import to_ne_digit, from_ne_digit
@@ -230,6 +232,244 @@ async def upload_circular_attachment(file: UploadFile = File(...)):
     return {"url": f"/uploads/circulars/{fname}", "filename": file.filename}
 
 
+def _build_employee_lookup(db: Session, ctx: TenantContext) -> Dict[str, Employee]:
+    """Builds a lookup of Employee records keyed by user_id and lowercased email."""
+    emps = ctx.filter_query(db.query(Employee), Employee).all()
+    lookup: Dict[str, Employee] = {}
+    for emp in emps:
+        if emp.user_id:
+            lookup[f"uid:{emp.user_id}"] = emp
+        if emp.email:
+            lookup[f"email:{emp.email.strip().lower()}"] = emp
+    return lookup
+
+
+def _find_receipt_for_action(
+    db: Session,
+    ctx: TenantContext,
+    circular_id: str,
+    payload: Dict[str, Any],
+) -> CircularDeliveryReceipt:
+    """Resolves a CircularDeliveryReceipt by receiptId, unitId, wardNumber, or current user."""
+    q = ctx.filter_query(
+        db.query(CircularDeliveryReceipt).filter(CircularDeliveryReceipt.circular_id == circular_id),
+        CircularDeliveryReceipt,
+    )
+    receipt = None
+    receipt_id = payload.get("receiptId")
+    unit_id = payload.get("unitId")
+    ward_no = payload.get("wardNumber")
+
+    if receipt_id:
+        receipt = q.filter(CircularDeliveryReceipt.id == receipt_id).first()
+    elif unit_id:
+        receipt = q.filter(CircularDeliveryReceipt.unit_id == unit_id).first()
+    elif ward_no is not None:
+        receipt = q.filter(CircularDeliveryReceipt.ward_number == int(ward_no)).first()
+    elif ctx.current_user:
+        uid = str(ctx.current_user.id)
+        uemail = (ctx.current_user.email or "").strip().lower()
+        receipt = q.filter(CircularDeliveryReceipt.recipient_user_id == uid).first()
+        if not receipt and uemail:
+            receipt = q.filter(func.lower(CircularDeliveryReceipt.recipient_email) == uemail).first()
+        if not receipt and ctx.current_user.ward_number is not None:
+            receipt = q.filter(CircularDeliveryReceipt.ward_number == int(ctx.current_user.ward_number)).first()
+
+    if not receipt and not (receipt_id or unit_id or ward_no is not None):
+        receipt = q.first()
+
+    if not receipt:
+        raise HTTPException(status_code=404, detail="सम्बन्धित एकाइ वा प्रयोगकर्ताको प्राप्ति अभिलेख फेला परेन।")
+    return receipt
+
+
+@router.get("/recipients")
+def list_individual_recipients(
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Lists active municipal users/staff within the tenant for individual circular targeting."""
+    users = (
+        ctx.filter_query(
+            db.query(User).filter(User.is_active.is_(True), User.deleted_at.is_(None)),
+            User,
+        )
+        .order_by(User.full_name)
+        .all()
+    )
+    emp_lookup = _build_employee_lookup(db, ctx)
+    results = []
+    q_lower = (search or "").strip().lower()
+
+    for u in users:
+        role_val = u.role.value if hasattr(u.role, "value") else str(u.role or "")
+        if role_val.lower() in ("public", "citizen", "public_user"):
+            continue
+        emp = emp_lookup.get(f"uid:{u.id}") or (emp_lookup.get(f"email:{(u.email or '').strip().lower()}") if u.email else None)
+        designation = (emp.designation if emp and emp.designation else "") or role_val
+        department = (emp.department if emp and emp.department else "") or (f"वडा नं. {to_ne_digit(u.ward_number)}" if u.ward_number else "पालिका केन्द्र")
+        item = {
+            "id": str(u.id),
+            "userId": str(u.id),
+            "fullName": u.full_name or u.email or "प्रयोगकर्ता",
+            "email": u.email or "",
+            "phone": (emp.contact_phone if emp and emp.contact_phone else "") or (u.phone or ""),
+            "role": role_val,
+            "wardNumber": u.ward_number,
+            "designation": designation,
+            "department": department,
+        }
+        if q_lower:
+            haystack = f"{item['fullName']} {item['email']} {item['designation']} {item['department']}".lower()
+            if q_lower not in haystack:
+                continue
+        results.append(item)
+
+    return results
+
+
+@router.get("/my-inbox")
+def get_my_individual_inbox(
+    filterMode: str = Query("all"),  # all | unread | direct | starred | archived
+    fiscalYear: Optional[str] = Query(None),
+    userId: Optional[str] = Query(None),
+    wardNo: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Returns the authenticated user's personal circular inbox (direct + assigned unit circulars)."""
+    eff_tenant = ctx.effective_tenant_id
+    user = ctx.current_user
+    uid = str(user.id) if user else (userId or "")
+    uemail = (user.email or "").strip().lower() if user else ""
+    uward = user.ward_number if (user and user.ward_number is not None) else wardNo
+    role_val = user.role.value if (user and hasattr(user.role, "value")) else (str(user.role) if user else "")
+
+    linked_unit_ids: List[str] = []
+    if uid or uward is not None:
+        unit_q = ctx.filter_query(db.query(SubordinateUnit).filter(SubordinateUnit.is_active.is_(True)), SubordinateUnit)
+        unit_conds = []
+        if uid:
+            unit_conds.append(SubordinateUnit.head_user_id == uid)
+        if uward is not None:
+            unit_conds.append(SubordinateUnit.ward_number == int(uward))
+        if unit_conds:
+            linked_unit_ids = [u.id for u in unit_q.filter(or_(*unit_conds)).all()]
+
+    receipt_q = ctx.filter_query(db.query(CircularDeliveryReceipt), CircularDeliveryReceipt)
+    match_conds = []
+    if uid:
+        match_conds.append(CircularDeliveryReceipt.recipient_user_id == uid)
+    if uemail:
+        match_conds.append(func.lower(CircularDeliveryReceipt.recipient_email) == uemail)
+    if linked_unit_ids:
+        match_conds.append(CircularDeliveryReceipt.unit_id.in_(linked_unit_ids))
+    if uward is not None:
+        match_conds.append(CircularDeliveryReceipt.ward_number == int(uward))
+
+    matched_receipts: List[CircularDeliveryReceipt] = receipt_q.filter(or_(*match_conds)).all() if match_conds else []
+
+    # Deduplicate by circular_id, preferring direct personal receipts over unit-inherited ones
+    best_by_cid: Dict[str, tuple[CircularDeliveryReceipt, bool]] = {}
+    for r in matched_receipts:
+        is_direct = bool(
+            (uid and r.recipient_user_id == uid)
+            or (uemail and (r.recipient_email or "").strip().lower() == uemail)
+            or r.unit_type == "individual"
+        )
+        prev = best_by_cid.get(r.circular_id)
+        if prev is None or (is_direct and not prev[1]):
+            best_by_cid[r.circular_id] = (r, is_direct)
+
+    if not best_by_cid:
+        return {
+            "user": {
+                "id": uid,
+                "fullName": user.full_name if user else "प्रयोगकर्ता",
+                "email": user.email if user else "",
+                "role": role_val,
+                "wardNumber": uward,
+            },
+            "summary": {
+                "total": 0,
+                "unreadCount": 0,
+                "directCount": 0,
+                "starredCount": 0,
+                "archivedCount": 0,
+            },
+            "items": [],
+        }
+
+    circ_q = ctx.filter_query(
+        db.query(OfficialCircular).filter(OfficialCircular.id.in_(list(best_by_cid.keys()))),
+        OfficialCircular,
+    )
+    if fiscalYear and fiscalYear != "all":
+        circ_q = circ_q.filter(OfficialCircular.fiscal_year == fiscalYear)
+
+    circulars = circ_q.order_by(desc(OfficialCircular.created_at)).all()
+
+    unread_count = 0
+    direct_count = 0
+    starred_count = 0
+    archived_count = 0
+    items = []
+
+    for c in circulars:
+        rec, is_direct = best_by_cid[c.id]
+        is_archived = bool(rec.is_archived)
+        is_starred = bool(rec.is_starred)
+        is_unread = rec.delivery_status == "sent"
+
+        if is_archived:
+            archived_count += 1
+        else:
+            if is_unread:
+                unread_count += 1
+            if is_direct:
+                direct_count += 1
+            if is_starred:
+                starred_count += 1
+
+        if filterMode == "archived":
+            if not is_archived:
+                continue
+        else:
+            if is_archived:
+                continue
+            if filterMode == "unread" and not is_unread:
+                continue
+            if filterMode == "direct" and not is_direct:
+                continue
+            if filterMode == "starred" and not is_starred:
+                continue
+
+        entry = c.to_dict()
+        entry["receipt"] = rec.to_dict()
+        entry["isDirectPersonal"] = is_direct
+        items.append(entry)
+
+    active_total = max(0, len(circulars) - archived_count)
+    return {
+        "user": {
+            "id": uid,
+            "fullName": user.full_name if user else "प्रयोगकर्ता",
+            "email": user.email if user else "",
+            "role": role_val,
+            "wardNumber": uward,
+        },
+        "summary": {
+            "total": active_total,
+            "unreadCount": unread_count,
+            "directCount": direct_count,
+            "starredCount": starred_count,
+            "archivedCount": archived_count,
+        },
+        "items": items,
+    }
+
+
 @router.get("")
 @router.get("/")
 def list_circulars(
@@ -313,9 +553,12 @@ def create_circular(
     priority = payload.get("priority") or "normal"
     audience = payload.get("targetAudience") or "all_units"
     target_ids = payload.get("targetUnitIds") or []
+    target_user_ids = [str(x) for x in (payload.get("targetUserIds") or []) if x]
     subject = (payload.get("subject") or "").strip()
     if not subject:
         raise HTTPException(status_code=400, detail="परिपत्रको विषय अनिवार्य छ।")
+    if audience == "individual" and not target_user_ids:
+        raise HTTPException(status_code=400, detail="व्यक्तिगत परिपत्रका लागि कम्तीमा एक जना कर्मचारी वा पदाधिकारी छान्नुहोस्।")
 
     # Ensure subordinate units exist before targeting
     if ctx.filter_query(db.query(SubordinateUnit), SubordinateUnit).count() == 0:
@@ -351,6 +594,7 @@ def create_circular(
         attachment_url=payload.get("attachmentUrl") or "",
         target_audience=audience,
         target_unit_ids=target_ids,
+        target_user_ids=target_user_ids,
         sender_branch=sender_branch,
         issued_by_user_id=str(ctx.current_user.id) if ctx.current_user else None,
         issued_by_name=issued_by,
@@ -368,7 +612,18 @@ def create_circular(
         "all_health_posts": "सबै स्वास्थ्य चौकी तथा स्वास्थ्य संस्थाहरू",
         "all_schools": "सबै सामुदायिक विद्यालयहरू",
         "custom": "तोकिएका अधीनस्थ एकाइहरू",
+        "individual": "तोकिएका व्यक्तिगत कर्मचारी तथा पदाधिकारीहरू",
     }
+    targeted_units = [] if audience == "individual" else _resolve_target_units(db, ctx, audience, target_ids)
+    targeted_users: List[User] = []
+    if target_user_ids:
+        targeted_users = (
+            ctx.filter_query(db.query(User).filter(User.id.in_(target_user_ids), User.deleted_at.is_(None)), User).all()
+        )
+    receiver_label = audience_labels.get(audience, "मातहतका निकायहरू")
+    if audience != "individual" and targeted_users:
+        receiver_label = f"{receiver_label} (+{to_ne_digit(len(targeted_users))} व्यक्तिगत)"
+
     db_chalani = Chalani(
         id=str(uuid.uuid4()),
         tenant_id=eff_tenant,
@@ -377,7 +632,7 @@ def create_circular(
         dispatch_date=issued_bs,
         dispatch_date_ad=issued_ad,
         letter_ref_no=circular_no,
-        receiver_name=audience_labels.get(audience, "मातहतका निकायहरू"),
+        receiver_name=receiver_label,
         subject=subject,
         department=sender_branch,
         signed_by=issued_by,
@@ -394,8 +649,8 @@ def create_circular(
     )
     db.add(db_chalani)
 
-    # Create CircularDeliveryReceipt rows for all targeted subordinate units
-    targeted_units = _resolve_target_units(db, ctx, audience, target_ids)
+    # Create CircularDeliveryReceipt rows for targeted subordinate units and individual users
+    emp_lookup = _build_employee_lookup(db, ctx) if targeted_users else {}
     for unit in targeted_units:
         receipt = CircularDeliveryReceipt(
             id=str(uuid.uuid4()),
@@ -405,9 +660,31 @@ def create_circular(
             unit_name=unit.name_np,
             unit_type=unit.unit_type,
             ward_number=unit.ward_number,
+            recipient_user_id=unit.head_user_id or None,
+            recipient_email=unit.email or None,
             delivery_status="sent",
         )
         db.add(receipt)
+
+    for u in targeted_users:
+        emp = emp_lookup.get(f"uid:{u.id}") or (emp_lookup.get(f"email:{(u.email or '').strip().lower()}") if u.email else None)
+        desig = emp.designation if emp and emp.designation else (u.role.value if hasattr(u.role, "value") else str(u.role or ""))
+        disp_name = f"{u.full_name or u.email}" + (f" ({desig})" if desig else "")
+        receipt = CircularDeliveryReceipt(
+            id=str(uuid.uuid4()),
+            tenant_id=eff_tenant,
+            circular_id=circ.id,
+            unit_id=f"user:{u.id}",
+            unit_name=disp_name,
+            unit_type="individual",
+            ward_number=u.ward_number,
+            recipient_user_id=str(u.id),
+            recipient_email=u.email or "",
+            delivery_status="sent",
+        )
+        db.add(receipt)
+
+    total_targeted = len(targeted_units) + len(targeted_users)
 
     # Trigger notification log for urgent directives / circulars
     sms_dispatched = False
@@ -420,7 +697,7 @@ def create_circular(
             severity="high",
             target_ward="all",
             channels=["in_app", "sms"],
-            recipients_count=len(targeted_units),
+            recipients_count=total_targeted,
             status="delivered",
             timestamp_bs=issued_bs,
         )
@@ -431,11 +708,11 @@ def create_circular(
     db.refresh(circ)
     out = circ.to_dict()
     out["stats"] = {
-        "totalTargeted": len(targeted_units),
+        "totalTargeted": total_targeted,
         "readCount": 0,
         "acknowledgedCount": 0,
         "repliedCount": 0,
-        "pendingCount": len(targeted_units),
+        "pendingCount": total_targeted,
     }
     out["smsNotified"] = sms_dispatched
     return out
@@ -491,22 +768,10 @@ def mark_circular_read(
     if not circ:
         raise HTTPException(status_code=404, detail="परिपत्र फेला परेन।")
 
-    unit_id = payload.get("unitId")
-    ward_no = payload.get("wardNumber")
     reader_name = payload.get("readByName") or (ctx.current_user.full_name if ctx.current_user else "एकाइ प्रमुख")
     acknowledge = bool(payload.get("acknowledge", False))
 
-    q = db.query(CircularDeliveryReceipt).filter(CircularDeliveryReceipt.circular_id == circular_id)
-    receipt = None
-    if unit_id:
-        receipt = q.filter(CircularDeliveryReceipt.unit_id == unit_id).first()
-    elif ward_no is not None:
-        receipt = q.filter(CircularDeliveryReceipt.ward_number == int(ward_no)).first()
-    else:
-        receipt = q.first()
-
-    if not receipt:
-        raise HTTPException(status_code=404, detail="सम्बन्धित एकाइको प्राप्ति अभिलेख फेला परेन।")
+    receipt = _find_receipt_for_action(db, ctx, circular_id, payload)
 
     now = datetime.utcnow()
     if not receipt.read_at:
@@ -539,19 +804,7 @@ def reply_to_circular(
     if not circ:
         raise HTTPException(status_code=404, detail="परिपत्र फेला परेन।")
 
-    unit_id = payload.get("unitId")
-    ward_no = payload.get("wardNumber")
-    q = db.query(CircularDeliveryReceipt).filter(CircularDeliveryReceipt.circular_id == circular_id)
-    receipt = None
-    if unit_id:
-        receipt = q.filter(CircularDeliveryReceipt.unit_id == unit_id).first()
-    elif ward_no is not None:
-        receipt = q.filter(CircularDeliveryReceipt.ward_number == int(ward_no)).first()
-    else:
-        receipt = q.first()
-
-    if not receipt:
-        raise HTTPException(status_code=404, detail="सम्बन्धित एकाइको प्राप्ति अभिलेख फेला परेन।")
+    receipt = _find_receipt_for_action(db, ctx, circular_id, payload)
 
     now = datetime.utcnow()
     replied_by = payload.get("repliedByName") or (ctx.current_user.full_name if ctx.current_user else receipt.unit_name)
@@ -584,6 +837,32 @@ def reply_to_circular(
         attachment_url=receipt.reply_attachment_url or None,
     ))
 
+    db.commit()
+    db.refresh(receipt)
+    return receipt.to_dict()
+
+
+@router.post("/{circular_id}/receipt-flags")
+def update_receipt_flags(
+    circular_id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Toggles individual inbox flags (isStarred, isArchived) on a receipt."""
+    circ = ctx.filter_query(
+        db.query(OfficialCircular).filter(OfficialCircular.id == circular_id),
+        OfficialCircular,
+    ).first()
+    if not circ:
+        raise HTTPException(status_code=404, detail="परिपत्र फेला परेन।")
+
+    receipt = _find_receipt_for_action(db, ctx, circular_id, payload)
+    if "isStarred" in payload:
+        receipt.is_starred = bool(payload["isStarred"])
+    if "isArchived" in payload:
+        receipt.is_archived = bool(payload["isArchived"])
+    db.add(receipt)
     db.commit()
     db.refresh(receipt)
     return receipt.to_dict()

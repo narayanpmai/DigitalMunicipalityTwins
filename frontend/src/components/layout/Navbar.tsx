@@ -127,12 +127,22 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
     staleTime: 60 * 1000,
     queryFn: async () => {
       const safe = (p: string) => api.get(p).then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []);
-      const [complaints, permits, tippani] = await Promise.all([
+      const [complaints, permits, tippani, myInbox] = await Promise.all([
         safe('/complaints'),
         safe('/building-permits'),
         safe('/e-office/tippani/'),
+        api.get('/circulars/my-inbox').then((r: any) => r?.data || r).catch(() => null),
       ]);
       const alerts: { label: string; sub: string; path: string; color: string }[] = [];
+      const unreadCirc = myInbox?.summary?.unreadCount || 0;
+      if (unreadCirc > 0) {
+        alerts.push({
+          label: `${unreadCirc} वटा व्यक्तिगत परिपत्र पढ्न बाँकी`,
+          sub: 'मेरो परिपत्र इनबक्स',
+          path: '/app/circulars?tab=my-inbox',
+          color: '#003893',
+        });
+      }
       const pComp = complaints.filter((c: any) => (c.status || '').toLowerCase() === 'pending').length;
       if (pComp > 0) alerts.push({ label: `${pComp} वटा नागरिक गुनासो सुनुवाई बाँकी`, sub: 'गुनासो व्यवस्थापन', path: '/app/complaints', color: '#dc2626' });
       const pPerm = permits.filter((b: any) => ['pending', 'submitted', 'verification'].includes((b.status || '').toLowerCase())).length;

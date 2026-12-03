@@ -32,6 +32,10 @@ class SubordinateUnit(Base):
             "unitCode": self.unit_code,
             "nameNp": self.name_np,
             "wardNumber": self.ward_number,
+            "recipientUserId": self.recipient_user_id or "",
+            "recipientEmail": self.recipient_email or "",
+            "isStarred": bool(self.is_starred),
+            "isArchived": bool(self.is_archived),
             "headName": self.head_name or "",
             "headUserId": self.head_user_id or "",
             "phone": self.phone or "",
@@ -67,6 +71,7 @@ class OfficialCircular(Base):
     reply_required = Column(Boolean, default=False, name='replyRequired')
     reply_deadline_bs = Column(String, nullable=True, name='replyDeadlineBs')
     qr_token = Column(String, nullable=True, name='qrToken')
+    target_user_ids = Column(JSON, nullable=True, name='targetUserIds')
     status = Column(String, default='published')  # draft | published | archived
     created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
@@ -87,6 +92,7 @@ class OfficialCircular(Base):
             "attachmentUrl": self.attachment_url or "",
             "targetAudience": self.target_audience or "all_units",
             "targetUnitIds": self.target_unit_ids or [],
+            "targetUserIds": self.target_user_ids or [],
             "senderBranch": self.sender_branch or "सामान्य प्रशासन शाखा",
             "issuedByUserId": self.issued_by_user_id or "",
             "issuedByName": self.issued_by_name or "प्रमुख प्रशासकीय अधिकृत",
@@ -106,10 +112,14 @@ class CircularDeliveryReceipt(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     tenant_id = Column(String, nullable=False, index=True, name='tenant_id')
     circular_id = Column(String, nullable=False, index=True, name='circularId')
-    unit_id = Column(String, nullable=False, index=True, name='unitId')
+    unit_id = Column(String, nullable=True, index=True, name='unitId')
     unit_name = Column(String, nullable=False, name='unitName')
     unit_type = Column(String, nullable=False, name='unitType')
     ward_number = Column(Integer, nullable=True, name='wardNumber')
+    recipient_user_id = Column(String, nullable=True, index=True, name='recipientUserId')
+    recipient_email = Column(String, nullable=True, name='recipientEmail')
+    is_starred = Column(Boolean, default=False, name='isStarred')
+    is_archived = Column(Boolean, default=False, name='isArchived')
     delivery_status = Column(String, default='sent', name='deliveryStatus')  # sent | read | acknowledged | replied
     read_at = Column(DateTime, nullable=True, name='readAt')
     read_by_name = Column(String, nullable=True, name='readByName')
@@ -130,6 +140,10 @@ class CircularDeliveryReceipt(Base):
             "unitName": self.unit_name,
             "unitType": self.unit_type,
             "wardNumber": self.ward_number,
+            "recipientUserId": self.recipient_user_id or "",
+            "recipientEmail": self.recipient_email or "",
+            "isStarred": bool(self.is_starred),
+            "isArchived": bool(self.is_archived),
             "deliveryStatus": self.delivery_status or "sent",
             "readAt": self.read_at.isoformat() if self.read_at else None,
             "readByName": self.read_by_name or "",
@@ -149,10 +163,14 @@ class UnitToPalikaLetter(Base):
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     tenant_id = Column(String, nullable=False, index=True, name='tenant_id')
-    unit_id = Column(String, nullable=False, index=True, name='unitId')
+    unit_id = Column(String, nullable=True, index=True, name='unitId')
     unit_name = Column(String, nullable=False, name='unitName')
     unit_type = Column(String, nullable=False, name='unitType')
     ward_number = Column(Integer, nullable=True, name='wardNumber')
+    recipient_user_id = Column(String, nullable=True, index=True, name='recipientUserId')
+    recipient_email = Column(String, nullable=True, name='recipientEmail')
+    is_starred = Column(Boolean, default=False, name='isStarred')
+    is_archived = Column(Boolean, default=False, name='isArchived')
     letter_no = Column(String, nullable=True, name='letterNo')
     darta_no = Column(String, nullable=True, name='dartaNo')
     fiscal_year = Column(String, default='२०८३/०८४', name='fiscalYear')
@@ -176,6 +194,10 @@ class UnitToPalikaLetter(Base):
             "unitName": self.unit_name,
             "unitType": self.unit_type,
             "wardNumber": self.ward_number,
+            "recipientUserId": self.recipient_user_id or "",
+            "recipientEmail": self.recipient_email or "",
+            "isStarred": bool(self.is_starred),
+            "isArchived": bool(self.is_archived),
             "letterNo": self.letter_no or "",
             "dartaNo": self.darta_no or "",
             "fiscalYear": self.fiscal_year or "२०८३/०८४",

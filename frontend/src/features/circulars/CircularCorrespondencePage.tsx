@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import {
   Send,
   Inbox,
@@ -22,6 +23,10 @@ import {
   X,
   Users,
   ArrowUpRight,
+  Star,
+  Archive,
+  UserCheck,
+  Mail,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { api } from '../../api/client';
@@ -60,6 +65,7 @@ interface CircularItem {
   attachmentUrl: string;
   targetAudience: string;
   targetUnitIds: string[];
+  targetUserIds?: string[];
   senderBranch: string;
   issuedByName: string;
   replyRequired: boolean;
@@ -84,6 +90,10 @@ interface DeliveryReceipt {
   unitName: string;
   unitType: string;
   wardNumber: number | null;
+  recipientUserId?: string;
+  recipientEmail?: string;
+  isStarred?: boolean;
+  isArchived?: boolean;
   deliveryStatus: 'sent' | 'read' | 'acknowledged' | 'replied';
   readAt: string | null;
   readByName: string;
@@ -93,6 +103,41 @@ interface DeliveryReceipt {
   replyChalaniNo: string;
   repliedAt: string | null;
   repliedByName: string;
+}
+
+interface RecipientOption {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: string;
+  wardNumber: number | null;
+  designation: string;
+  department: string;
+}
+
+interface MyInboxItem extends CircularItem {
+  receipt: DeliveryReceipt;
+  isDirectPersonal: boolean;
+}
+
+interface MyInboxResponse {
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+    role: string;
+    wardNumber: number | null;
+  };
+  summary: {
+    total: number;
+    unreadCount: number;
+    directCount: number;
+    starredCount: number;
+    archivedCount: number;
+  };
+  items: MyInboxItem[];
 }
 
 interface UpwardLetter {
@@ -122,6 +167,7 @@ const UNIT_TYPE_LABELS: Record<string, { label: string; color: string; bg: strin
   school: { label: 'विद्यालय', color: '#059669', bg: '#d1fae5' },
   branch: { label: 'पालिका शाखा', color: '#7c3aed', bg: '#ede9fe' },
   service_center: { label: 'सेवा केन्द्र', color: '#d97706', bg: '#fef3c7' },
+  individual: { label: 'व्यक्तिगत कर्मचारी', color: '#0f766e', bg: '#ccfbf1' },
 };
 
 const CIRCULAR_TYPE_LABELS: Record<string, string> = {
@@ -143,6 +189,7 @@ export const CircularCorrespondencePage: React.FC = () => {
   const { activeFiscalYear } = useFiscalYear();
   const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const isUnitStaffRole =
     isWardScopedUser ||
@@ -150,13 +197,28 @@ export const CircularCorrespondencePage: React.FC = () => {
     user?.role === 'medical_officer' ||
     user?.role === 'education_officer';
 
-  const [activeTab, setActiveTab] = useState<'dispatch' | 'inbox' | 'upward' | 'units'>(
-    isUnitStaffRole ? 'inbox' : 'dispatch'
+  type CircularTab = 'dispatch' | 'my-inbox' | 'inbox' | 'upward' | 'units';
+  const validTabs: CircularTab[] = ['dispatch', 'my-inbox', 'inbox', 'upward', 'units'];
+  const urlTab = searchParams.get('tab') as CircularTab | null;
+
+  const [activeTab, setActiveTabState] = useState<CircularTab>(
+    urlTab && validTabs.includes(urlTab) ? urlTab : isUnitStaffRole ? 'my-inbox' : 'dispatch'
   );
+  const setActiveTab = (t: CircularTab) => {
+    setActiveTabState(t);
+    setSearchParams(t === 'dispatch' ? {} : { tab: t }, { replace: true });
+  };
+  useEffect(() => {
+    if (urlTab && validTabs.includes(urlTab) && urlTab !== activeTab) {
+      setActiveTabState(urlTab);
+    }
+  }, [urlTab]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedUnitId, setSelectedUnitId] = useState<string>('all');
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [myInboxFilter, setMyInboxFilter] = useState<'all' | 'direct' | 'unread' | 'starred' | 'archived'>('all');
 
   // Compose Circular Modal
   const [showComposeModal, setShowComposeModal] = useState(false);
@@ -164,8 +226,10 @@ export const CircularCorrespondencePage: React.FC = () => {
   const [formBody, setFormBody] = useState('');
   const [formType, setFormType] = useState<'circular' | 'urgent_directive' | 'notice' | 'report_request'>('circular');
   const [formPriority, setFormPriority] = useState<'normal' | 'urgent' | 'confidential'>('normal');
-  const [formAudience, setFormAudience] = useState<'all_units' | 'all_wards' | 'all_health_posts' | 'all_schools' | 'custom'>('all_wards');
+  const [formAudience, setFormAudience] = useState<'all_units' | 'all_wards' | 'all_health_posts' | 'all_schools' | 'custom' | 'individual'>('all_wards');
   const [formCustomUnits, setFormCustomUnits] = useState<string[]>([]);
+  const [formCustomUsers, setFormCustomUsers] = useState<string[]>([]);
+  const [recipientSearch, setRecipientSearch] = useState('');
   const [formBranch, setFormBranch] = useState('सामान्य प्रशासन शाखा');
   const [formIssuedBs, setFormIssuedBs] = useState('२०८३/०८/१६');
   const [formReplyRequired, setFormReplyRequired] = useState(false);
@@ -197,6 +261,23 @@ export const CircularCorrespondencePage: React.FC = () => {
   const { data: units = [] } = useQuery<SubordinateUnit[]>({
     queryKey: ['circular-units'],
     queryFn: () => api.get('/circulars/units').then((r: any) => (Array.isArray(r) ? r : r?.data || [])),
+  });
+
+  // Fetch Individual Staff / Officer Recipients
+  const { data: recipients = [] } = useQuery<RecipientOption[]>({
+    queryKey: ['circular-recipients'],
+    queryFn: () => api.get('/circulars/recipients').then((r: any) => (Array.isArray(r) ? r : r?.data || [])),
+  });
+
+  // Fetch Logged-in User's Individual Circular Inbox
+  const { data: myInboxData, isLoading: isMyInboxLoading } = useQuery<MyInboxResponse>({
+    queryKey: ['circular-my-inbox', activeFiscalYear, myInboxFilter],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      params.set('filterMode', myInboxFilter);
+      if (activeFiscalYear) params.set('fiscalYear', activeFiscalYear);
+      return api.get(`/circulars/my-inbox?${params.toString()}`).then((r: any) => r?.data || r);
+    },
   });
 
   // Auto-select unit when Ward User logs in
@@ -264,39 +345,63 @@ export const CircularCorrespondencePage: React.FC = () => {
     mutationFn: (payload: any) => api.post('/circulars', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['circulars'] });
+      queryClient.invalidateQueries({ queryKey: ['circular-my-inbox'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-navbar-alerts'] });
       setShowComposeModal(false);
       setFormSubject('');
       setFormBody('');
       setFormAttachment('');
       setFormCustomUnits([]);
+      setFormCustomUsers([]);
+      setRecipientSearch('');
     },
   });
 
   const markReadMut = useMutation({
-    mutationFn: ({ id, acknowledge }: { id: string; acknowledge: boolean }) =>
+    mutationFn: ({ id, acknowledge, receiptId }: { id: string; acknowledge: boolean; receiptId?: string }) =>
       api.post(`/circulars/${id}/mark-read`, {
-        unitId: selectedUnitId !== 'all' ? selectedUnitId : undefined,
-        wardNumber: assignedWard ?? undefined,
+        receiptId,
+        unitId: !receiptId && selectedUnitId !== 'all' ? selectedUnitId : undefined,
+        wardNumber: !receiptId ? assignedWard ?? undefined : undefined,
         acknowledge,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['circulars'] });
+      queryClient.invalidateQueries({ queryKey: ['circular-my-inbox'] });
       queryClient.invalidateQueries({ queryKey: ['circular-compliance'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-navbar-alerts'] });
+    },
+  });
+
+  const receiptFlagMut = useMutation({
+    mutationFn: (payload: { id: string; receiptId: string; isStarred?: boolean; isArchived?: boolean }) =>
+      api.post(`/circulars/${payload.id}/receipt-flags`, {
+        receiptId: payload.receiptId,
+        isStarred: payload.isStarred,
+        isArchived: payload.isArchived,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['circular-my-inbox'] });
     },
   });
 
   const replyMut = useMutation({
-    mutationFn: (payload: { id: string; replyText: string; replyChalaniNo: string; replyAttachmentUrl: string }) =>
-      api.post(`/circulars/${payload.id}/reply`, {
-        unitId: selectedUnitId !== 'all' ? selectedUnitId : replyTarget?.myReceipt?.unitId,
-        wardNumber: assignedWard ?? undefined,
+    mutationFn: (payload: { id: string; replyText: string; replyChalaniNo: string; replyAttachmentUrl: string }) => {
+      const recId = replyTarget?.myReceipt?.id || (replyTarget as MyInboxItem | null)?.receipt?.id;
+      return api.post(`/circulars/${payload.id}/reply`, {
+        receiptId: recId,
+        unitId: !recId && selectedUnitId !== 'all' ? selectedUnitId : replyTarget?.myReceipt?.unitId,
+        wardNumber: !recId ? assignedWard ?? undefined : undefined,
         replyText: payload.replyText,
         replyChalaniNo: payload.replyChalaniNo,
         replyAttachmentUrl: payload.replyAttachmentUrl,
-      }),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['circulars'] });
+      queryClient.invalidateQueries({ queryKey: ['circular-my-inbox'] });
       queryClient.invalidateQueries({ queryKey: ['circular-compliance'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-navbar-alerts'] });
       setReplyTarget(null);
       setReplyText('');
       setReplyChalaniNo('');
@@ -355,10 +460,39 @@ export const CircularCorrespondencePage: React.FC = () => {
     return { total, avgCompliance, pendingReplies, wardCount, healthCount, totalUnits: units.length };
   }, [circulars, units]);
 
-  const handleOpenCircular = (circ: CircularItem) => {
+  const filteredMyInboxItems = useMemo(() => {
+    const items = myInboxData?.items || [];
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (typeFilter !== 'all' && item.circularType !== typeFilter) return false;
+      if (!q) return true;
+      return (
+        item.subject.toLowerCase().includes(q) ||
+        item.circularNo.toLowerCase().includes(q) ||
+        item.senderBranch.toLowerCase().includes(q)
+      );
+    });
+  }, [myInboxData, searchQuery, typeFilter]);
+
+  const filteredRecipients = useMemo(() => {
+    const q = recipientSearch.trim().toLowerCase();
+    if (!q) return recipients;
+    return recipients.filter((r) =>
+      `${r.fullName} ${r.email} ${r.designation} ${r.department}`.toLowerCase().includes(q)
+    );
+  }, [recipients, recipientSearch]);
+
+  const handleOpenCircular = (circ: CircularItem | MyInboxItem) => {
     setPreviewCircular(circ);
+    if (activeTab === 'my-inbox') {
+      const rec = (circ as MyInboxItem).receipt;
+      if (rec && rec.deliveryStatus === 'sent') {
+        markReadMut.mutate({ id: circ.id, acknowledge: false, receiptId: rec.id });
+      }
+      return;
+    }
     if (activeTab === 'inbox' && (!circ.myReceipt || circ.myReceipt.deliveryStatus === 'sent')) {
-      markReadMut.mutate({ id: circ.id, acknowledge: false });
+      markReadMut.mutate({ id: circ.id, acknowledge: false, receiptId: circ.myReceipt?.id });
     }
   };
 
@@ -464,22 +598,23 @@ export const CircularCorrespondencePage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
           gap: '0.6rem',
         }}
       >
         {[
-          { id: 'dispatch', label: 'पालिका परिपत्र र अनुगमन (Center)', icon: <Send size={16} /> },
-          { id: 'inbox', label: 'वडा / स्वास्थ्य चौकी इनबक्स (Inbox)', icon: <Inbox size={16} /> },
+          { id: 'my-inbox', label: 'मेरो व्यक्तिगत इनबक्स', badge: myInboxData?.summary?.unreadCount || 0, icon: <UserCheck size={16} /> },
+          { id: 'dispatch', label: 'पालिका परिपत्र र अनुगमन', icon: <Send size={16} /> },
+          { id: 'inbox', label: 'वडा / स्वास्थ्य चौकी इनबक्स', icon: <Inbox size={16} /> },
           { id: 'upward', label: `मातहतबाट प्राप्त पत्र (${toNepaliDigits(upwardLetters.length)})`, icon: <ArrowUpRight size={16} /> },
-          { id: 'units', label: `अधीनस्थ निकाय सूची (${toNepaliDigits(units.length)})`, icon: <Users size={16} /> },
+          { id: 'units', label: `अधीनस्थ निकाय (${toNepaliDigits(units.length)})`, icon: <Users size={16} /> },
         ].map((t) => {
           const active = activeTab === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              onClick={() => setActiveTab(t.id as any)}
+              onClick={() => setActiveTab(t.id as CircularTab)}
               style={{
                 padding: '0.72rem 0.9rem',
                 borderRadius: '10px',
@@ -491,19 +626,36 @@ export const CircularCorrespondencePage: React.FC = () => {
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem',
+                justifyContent: 'space-between',
+                gap: '0.45rem',
                 boxShadow: active ? '0 4px 12px rgba(0, 56, 147, 0.22)' : 'none',
               }}
             >
-              {t.icon}
-              <span>{t.label}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                {t.icon}
+                <span>{t.label}</span>
+              </span>
+              {typeof (t as any).badge === 'number' && (t as any).badge > 0 && (
+                <span
+                  style={{
+                    backgroundColor: active ? '#fde047' : '#dc2626',
+                    color: active ? '#0f172a' : '#ffffff',
+                    borderRadius: '999px',
+                    padding: '1px 7px',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                  }}
+                >
+                  {toNepaliDigits((t as any).badge)}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {/* Filter Bar */}
-      {(activeTab === 'dispatch' || activeTab === 'inbox') && (
+      {(activeTab === 'dispatch' || activeTab === 'inbox' || activeTab === 'my-inbox') && (
         <div className="dt-card" style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: '1 1 240px' }}>
             <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
@@ -547,6 +699,225 @@ export const CircularCorrespondencePage: React.FC = () => {
                 नपढिएका मात्र
               </label>
             </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 0: PERSONAL / INDIVIDUAL INBOX */}
+      {activeTab === 'my-inbox' && (
+        <div className="dt-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', paddingBottom: '0.65rem', borderBottom: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: '#e0f2fe', color: '#003893', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Mail size={18} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#0f172a' }}>
+                  {myInboxData?.user?.fullName || user?.fullName || 'मेरो व्यक्तिगत परिपत्र इनबक्स'}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                  {myInboxData?.user?.email || user?.email || ''} • प्रत्यक्ष मलाई तोकिएका र मेरो कार्यक्षेत्र ({wardLabel || 'पालिका केन्द्र'}) का परिपत्रहरू
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              {[
+                { id: 'all', label: `सबै (${toNepaliDigits(myInboxData?.summary?.total || 0)})` },
+                { id: 'unread', label: `नपढिएका (${toNepaliDigits(myInboxData?.summary?.unreadCount || 0)})` },
+                { id: 'direct', label: `प्रत्यक्ष मलाई (${toNepaliDigits(myInboxData?.summary?.directCount || 0)})` },
+                { id: 'starred', label: `ताराङ्कित (${toNepaliDigits(myInboxData?.summary?.starredCount || 0)})` },
+                { id: 'archived', label: `अभिलेख (${toNepaliDigits(myInboxData?.summary?.archivedCount || 0)})` },
+              ].map((pill) => {
+                const isSel = myInboxFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setMyInboxFilter(pill.id as any)}
+                    style={{
+                      padding: '0.35rem 0.72rem',
+                      borderRadius: '999px',
+                      border: isSel ? '1.5px solid #003893' : '1px solid #cbd5e1',
+                      backgroundColor: isSel ? '#003893' : '#f8fafc',
+                      color: isSel ? '#ffffff' : '#334155',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {isMyInboxLoading ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>व्यक्तिगत इनबक्स लोड हुँदैछ...</div>
+          ) : filteredMyInboxItems.length === 0 ? (
+            <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: '#64748b' }}>
+              <Mail size={36} style={{ margin: '0 auto 0.5rem', opacity: 0.4 }} />
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0f172a' }}>तपाईंको व्यक्तिगत इनबक्स खाली छ।</div>
+              <div style={{ fontSize: '0.82rem', marginTop: '0.25rem' }}>
+                "नयाँ परिपत्र जारी गर्नुहोस्" मा गएर व्यक्तिगत कर्मचारी वा तपाईंको वडा/एकाइमा परिपत्र पठाएपछि यहाँ देखिनेछ।
+              </div>
+            </div>
+          ) : (
+            filteredMyInboxItems.map((c) => {
+              const rec = c.receipt;
+              const isUnread = rec.deliveryStatus === 'sent';
+              const statusMeta = DELIVERY_STATUS_META[rec.deliveryStatus] || DELIVERY_STATUS_META.sent;
+
+              return (
+                <div
+                  key={`${c.id}-${rec.id}`}
+                  style={{
+                    border: isUnread ? '1.5px solid #f59e0b' : '1px solid #e2e8f0',
+                    backgroundColor: isUnread ? '#fffbeb' : '#ffffff',
+                    borderRadius: '10px',
+                    padding: '0.9rem 1rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.85rem',
+                  }}
+                >
+                  <div style={{ flex: '1 1 380px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+                      <span style={{ backgroundColor: '#003893', color: '#ffffff', fontSize: '0.72rem', fontWeight: 800, padding: '2px 7px', borderRadius: '4px' }}>
+                        च.नं. {c.chalaniNo || c.circularNo}
+                      </span>
+                      <span
+                        style={{
+                          backgroundColor: c.isDirectPersonal ? '#ccfbf1' : '#e0f2fe',
+                          color: c.isDirectPersonal ? '#0f766e' : '#0369a1',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          padding: '2px 7px',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        {c.isDirectPersonal ? 'प्रत्यक्ष मलाई तोकिएको' : rec.unitName}
+                      </span>
+                      <span style={{ backgroundColor: statusMeta.bg, color: statusMeta.color, fontSize: '0.72rem', fontWeight: 700, padding: '2px 7px', borderRadius: '4px' }}>
+                        {statusMeta.label}
+                      </span>
+                      {isUnread && (
+                        <span style={{ backgroundColor: '#dc2626', color: '#ffffff', fontSize: '0.7rem', fontWeight: 800, padding: '2px 7px', borderRadius: '999px' }}>
+                          नयाँ (Unread)
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>{c.subject}</div>
+                    <div style={{ fontSize: '0.77rem', color: '#64748b', marginTop: '0.2rem' }}>
+                      प्रेषक: <strong>{c.senderBranch}</strong> ({c.issuedByName}) • मिति: {c.issuedDateBs}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      title={rec.isStarred ? 'तारा हटाउनुहोस्' : 'महत्त्वपूर्ण (Star) चिन्ह लगाउनुहोस्'}
+                      onClick={() => receiptFlagMut.mutate({ id: c.id, receiptId: rec.id, isStarred: !rec.isStarred })}
+                      style={{
+                        backgroundColor: rec.isStarred ? '#fef3c7' : '#f8fafc',
+                        border: '1px solid #cbd5e1',
+                        color: rec.isStarred ? '#d97706' : '#64748b',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.55rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Star size={14} fill={rec.isStarred ? '#f59e0b' : 'none'} />
+                    </button>
+
+                    <button
+                      type="button"
+                      title={rec.isArchived ? 'इनबक्समा फर्काउनुहोस्' : 'अभिलेख (Archive) मा राख्नुहोस्'}
+                      onClick={() => receiptFlagMut.mutate({ id: c.id, receiptId: rec.id, isArchived: !rec.isArchived })}
+                      style={{
+                        backgroundColor: rec.isArchived ? '#e0e7ff' : '#f8fafc',
+                        border: '1px solid #cbd5e1',
+                        color: rec.isArchived ? '#4f46e5' : '#64748b',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.55rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Archive size={14} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCircular(c)}
+                      style={{
+                        backgroundColor: '#eff6ff',
+                        border: '1px solid #93c5fd',
+                        color: '#1d4ed8',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.75rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <Eye size={14} /> पत्र हेर्नुहोस् / प्रिन्ट
+                    </button>
+
+                    {(rec.deliveryStatus === 'sent' || rec.deliveryStatus === 'read') && (
+                      <button
+                        type="button"
+                        onClick={() => markReadMut.mutate({ id: c.id, acknowledge: true, receiptId: rec.id })}
+                        style={{
+                          backgroundColor: '#0284c7',
+                          border: 'none',
+                          color: '#ffffff',
+                          borderRadius: '7px',
+                          padding: '0.4rem 0.75rem',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                        }}
+                      >
+                        <CheckCircle2 size={14} /> प्राप्त / पढेँ
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setReplyTarget(c)}
+                      style={{
+                        backgroundColor: '#059669',
+                        border: 'none',
+                        color: '#ffffff',
+                        borderRadius: '7px',
+                        padding: '0.4rem 0.75rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <MessageSquareReply size={14} /> जवाफ / प्रतिवेदन
+                    </button>
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
       )}
@@ -838,14 +1209,15 @@ export const CircularCorrespondencePage: React.FC = () => {
             </div>
 
             <div style={{ marginTop: '0.75rem' }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, display: 'block', marginBottom: '4px' }}>लक्षित प्राप्तकर्ता एकाइ छान्नुहोस्</label>
+              <label style={{ fontSize: '0.78rem', fontWeight: 700, display: 'block', marginBottom: '4px' }}>लक्षित प्राप्तकर्ता एकाइ वा व्यक्तिगत कर्मचारी छान्नुहोस्</label>
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                 {[
                   { id: 'all_wards', label: 'सबै वडा कार्यालय' },
                   { id: 'all_health_posts', label: 'सबै स्वास्थ्य चौकी' },
                   { id: 'all_schools', label: 'सबै विद्यालय' },
                   { id: 'all_units', label: 'सबै एकाइ (एकमुष्ट)' },
-                  { id: 'custom', label: 'छनोट गरिएका मात्र' },
+                  { id: 'custom', label: 'छनोट गरिएका एकाइ' },
+                  { id: 'individual', label: 'व्यक्तिगत कर्मचारी / पदाधिकारी' },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -882,6 +1254,42 @@ export const CircularCorrespondencePage: React.FC = () => {
                       <span>{u.nameNp}</span>
                     </label>
                   ))}
+                </div>
+              )}
+
+              {(formAudience === 'individual' || formCustomUsers.length > 0) && (
+                <div style={{ marginTop: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.6rem', backgroundColor: '#f8fafc' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.45rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.77rem', fontWeight: 800, color: '#003893' }}>
+                      व्यक्तिगत कर्मचारी / पदाधिकारी छनोट ({toNepaliDigits(formCustomUsers.length)} छानिएका)
+                    </span>
+                    <input
+                      type="text"
+                      value={recipientSearch}
+                      onChange={(e) => setRecipientSearch(e.target.value)}
+                      placeholder="नाम, पद वा इमेल खोज्नुहोस्..."
+                      style={{ padding: '0.28rem 0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.76rem', width: '210px' }}
+                    />
+                  </div>
+                  <div style={{ maxHeight: '145px', overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.35rem' }}>
+                    {filteredRecipients.map((r) => (
+                      <label key={r.id} style={{ fontSize: '0.76rem', display: 'flex', alignItems: 'flex-start', gap: '0.35rem', padding: '0.25rem 0.35rem', borderRadius: '6px', backgroundColor: formCustomUsers.includes(r.userId) ? '#e0f2fe' : '#ffffff', border: '1px solid #e2e8f0', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={formCustomUsers.includes(r.userId)}
+                          onChange={(e) =>
+                            setFormCustomUsers((prev) =>
+                              e.target.checked ? [...prev, r.userId] : prev.filter((x) => x !== r.userId)
+                            )
+                          }
+                        />
+                        <span>
+                          <strong>{r.fullName}</strong>
+                          <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{r.designation} • {r.department}</div>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -934,7 +1342,7 @@ export const CircularCorrespondencePage: React.FC = () => {
               <button type="button" onClick={() => setShowComposeModal(false)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 700 }}>रद्द गर्नुहोस्</button>
               <button
                 type="button"
-                disabled={!formSubject.trim() || createCircularMut.isPending}
+                disabled={!formSubject.trim() || (formAudience === 'individual' && formCustomUsers.length === 0) || createCircularMut.isPending}
                 onClick={() =>
                   createCircularMut.mutate({
                     fiscalYear: activeFiscalYear,
@@ -944,6 +1352,7 @@ export const CircularCorrespondencePage: React.FC = () => {
                     bodyHtml: formBody,
                     targetAudience: formAudience,
                     targetUnitIds: formCustomUnits,
+                    targetUserIds: formCustomUsers,
                     senderBranch: formBranch,
                     issuedDateBs: formIssuedBs,
                     replyRequired: formReplyRequired,
@@ -996,6 +1405,8 @@ export const CircularCorrespondencePage: React.FC = () => {
                     ? 'सबै स्वास्थ्य चौकी / आधारभूत स्वास्थ्य केन्द्र प्रमुखज्यूहरू,'
                     : previewCircular.targetAudience === 'all_schools'
                     ? 'सबै सामुदायिक विद्यालय प्रधानाध्यापकज्यूहरू,'
+                    : previewCircular.targetAudience === 'individual'
+                    ? 'सम्बद्ध कर्मचारी / पदाधिकारीज्यूहरू,'
                     : 'सबै मातहतका वडा कार्यालय, स्वास्थ्य चौकी तथा शाखाहरू,'}
                 </div>
                 <div style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.05rem', textDecoration: 'underline', marginBottom: '0.85rem' }}>
