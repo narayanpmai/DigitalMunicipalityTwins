@@ -135,6 +135,97 @@ def is_valid_uuid(val: str) -> bool:
     except (ValueError, TypeError, AttributeError):
         return False
 
+
+_BS_MONTH_DAYS: Dict[int, List[int]] = {
+    2075: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2076: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30],
+    2077: [31, 32, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
+    2078: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
+    2079: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2080: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
+    2081: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2082: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+    2083: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2084: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2085: [31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30],
+    2086: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+    2087: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2088: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
+    2089: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+    2090: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+}
+_DEFAULT_BS_MONTHS = [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30]
+_NEP_DIGIT_TRANS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def get_today_bs_tuple() -> tuple:
+    """Computes today's Bikram Sambat (Y, M, D) in Nepal Standard Time (UTC+5:45)."""
+    nst_date = (datetime.datetime.utcnow() + datetime.timedelta(hours=5, minutes=45)).date()
+    ref_ad = datetime.date(2024, 4, 13)  # 2081-01-01 BS
+    diff_days = (nst_date - ref_ad).days
+    y, m, d = 2081, 1, 1
+
+    if diff_days >= 0:
+        while diff_days > 0:
+            month_days = _BS_MONTH_DAYS.get(y, _DEFAULT_BS_MONTHS)
+            year_days = sum(month_days)
+            if diff_days >= year_days and (y + 1) in _BS_MONTH_DAYS:
+                diff_days -= year_days
+                y += 1
+            else:
+                days_in_month = month_days[m - 1]
+                if diff_days >= days_in_month:
+                    diff_days -= days_in_month
+                    m += 1
+                    if m > 12:
+                        m = 1
+                        y += 1
+                else:
+                    d += diff_days
+                    diff_days = 0
+    return (y, m, d)
+
+
+def parse_bs_date_tuple(bs_str: Optional[str]) -> Optional[tuple]:
+    """Parses BS date strings like '२०८३-०८-१६' or '2083/08/16' into (Y, M, D)."""
+    if not bs_str:
+        return None
+    import re
+    eng = str(bs_str).strip().translate(_NEP_DIGIT_TRANS)
+    m = re.search(r'(20\d{2})[-/](\d{1,2})[-/](\d{1,2})', eng)
+    if not m:
+        return None
+    yr, mo, dy = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if not (1 <= mo <= 12 and 1 <= dy <= 32):
+        return None
+    return (yr, mo, dy)
+
+
+def is_vacancy_deadline_expired(vac: Optional[VacancyAnnouncement]) -> bool:
+    """Returns True when the vacancy's BS deadline date is strictly before today (NST)."""
+    if not vac or not vac.deadline_date_bs:
+        return False
+    dl = parse_bs_date_tuple(vac.deadline_date_bs)
+    if not dl:
+        return False
+    return dl < get_today_bs_tuple()
+
+
+def sync_expired_vacancies(db: Session, ctx: Optional[TenantContext] = None) -> int:
+    """Auto-closes active vacancies whose BS deadline has passed."""
+    q = db.query(VacancyAnnouncement).filter(VacancyAnnouncement.status.like("%खुला%"))
+    if ctx is not None:
+        q = ctx.filter_query(q, VacancyAnnouncement)
+    changed = 0
+    for vac in q.all():
+        if is_vacancy_deadline_expired(vac):
+            vac.status = "म्याद सकिएको (Closed)"
+            db.add(vac)
+            changed += 1
+    if changed:
+        db.commit()
+    return changed
+
 def record_audit(
     db: Session,
     entity_type: str,
@@ -172,6 +263,7 @@ def get_recruitment_summary(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
+    sync_expired_vacancies(db, ctx)
     vac_query = ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
     app_query = ctx.filter_query(db.query(JobApplication), JobApplication)
     pay_query = ctx.filter_query(db.query(RecruitmentPayment), RecruitmentPayment)
@@ -529,6 +621,7 @@ def list_vacancies(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
+    sync_expired_vacancies(db, ctx)
     query = ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
     if status and status != "all":
         query = query.filter(VacancyAnnouncement.status == status)
@@ -601,6 +694,7 @@ def get_vacancy(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
+    sync_expired_vacancies(db, ctx)
     cond = [VacancyAnnouncement.vacancy_no == vacancy_id]
     if is_valid_uuid(vacancy_id) or len(vacancy_id) > 10:
         cond.append(VacancyAnnouncement.id == vacancy_id)
@@ -636,6 +730,12 @@ def update_vacancy(
                 setattr(vac, key, clean_str if clean_str else None)
             elif value is not None:
                 setattr(vac, key, value)
+
+    if "खुला" in (vac.status or "") and is_vacancy_deadline_expired(vac):
+        raise HTTPException(
+            status_code=400,
+            detail=f"अन्तिम मिति ({vac.deadline_date_bs}) बितिसकेको विज्ञापनलाई 'खुला (Active)' राख्न म्याद (अन्तिम मिति) थप गर्नुहोस्।"
+        )
 
     # Sync post_title, vacancy_no, exam_date_bs, and exam_center to any existing applications linked to this vacancy
     app_sync = {}
@@ -751,6 +851,24 @@ def submit_or_draft_application(
     if data.vacancy_id:
         cond = [VacancyAnnouncement.id == data.vacancy_id, VacancyAnnouncement.vacancy_no == data.vacancy_id]
         vac = db.query(VacancyAnnouncement).filter(or_(*cond)).first()
+    elif data.vacancy_no:
+        vac = db.query(VacancyAnnouncement).filter(VacancyAnnouncement.vacancy_no == data.vacancy_no).first()
+
+    if vac:
+        if is_vacancy_deadline_expired(vac):
+            if "खुला" in (vac.status or ""):
+                vac.status = "म्याद सकिएको (Closed)"
+                db.add(vac)
+                db.commit()
+            raise HTTPException(
+                status_code=400,
+                detail=f"माफ गर्नुहोस्, '{vac.title}' (विज्ञापन नं: {vac.vacancy_no}) को दरखास्त दिने अन्तिम मिति ({vac.deadline_date_bs}) समाप्त भइसकेकोले अनलाइन आवेदन बन्द गरिएको छ।"
+            )
+        if "खुला" not in (vac.status or ""):
+            raise HTTPException(
+                status_code=400,
+                detail=f"माफ गर्नुहोस्, '{vac.title}' विज्ञापन हाल '{vac.status}' अवस्थामा रहेकोले अनलाइन दरखास्त दिन मिल्दैन।"
+            )
 
     vacancy_no = data.vacancy_no or (vac.vacancy_no if vac else "२०८३/०८४")
     post_title = data.post_title or (vac.title if vac else "पद")

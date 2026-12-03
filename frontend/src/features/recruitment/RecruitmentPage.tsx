@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
+import { isVacancyOpen, isBsDateExpired } from '../../utils/nepaliCalendar';
 import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
 import JSZip from 'jszip';
@@ -1287,6 +1288,10 @@ const handleSearchAdmitCard = async (e?: React.FormEvent) => {
 
 // Switch to Apply tab with vacancy pre-selected
 const handleApplyToVacancy = (vac: Vacancy) => {
+  if (!isVacancyOpen(vac)) {
+    alert(`माफ गर्नुहोस्, '${vac.title}' को दरखास्त दिने अन्तिम मिति (${vac.deadlineDateBs || vac.deadline_date_bs || ''}) समाप्त भइसकेकोले अनलाइन आवेदन बन्द गरिएको छ।`);
+    return;
+  }
   setApplyForm(prev => ({
     ...prev,
     vacancyId: vac.id,
@@ -1447,7 +1452,7 @@ return (
               {summary?.total_vacancies ?? vacancies.length}
             </div>
             <div className="rec-stat-sub rec-stat-emerald">
-              खुला: {summary?.active_vacancies ?? vacancies.filter(v => v.status.includes('खुला')).length} पद
+              खुला: {vacancies.filter(isVacancyOpen).length} पद
             </div>
           </div>
 
@@ -1521,7 +1526,7 @@ return (
             <div className="rec-tab-text-group">
               <div className="rec-tab-title">खुला विज्ञापन तथा पदहरू</div>
               <div className="rec-tab-subtitle">
-                {vacancies.filter(v => v.status.includes('खुला')).length} पदहरूमा दरखास्त खुला
+                {vacancies.filter(isVacancyOpen).length} पदहरूमा दरखास्त खुला
               </div>
             </div>
           </div>
@@ -1641,7 +1646,7 @@ return (
             <div className="rec-tab-text-group">
               <div className="rec-tab-title">खुला विज्ञापन तथा पदहरू</div>
               <div className="rec-tab-subtitle">
-                {vacancies.filter(v => v.status.includes('खुला')).length} पदहरूमा दरखास्त आह्वान
+                {vacancies.filter(isVacancyOpen).length} पदहरूमा दरखास्त आह्वान
               </div>
             </div>
           </div>
@@ -1725,9 +1730,18 @@ return (
 
         <div className="rec-vacancies-grid">
           {vacancies
-            .filter(v => statusFilter === 'all' || v.status === statusFilter)
+            .filter((v) => {
+              const open = isVacancyOpen(v);
+              if (statusFilter === 'all') return true;
+              if (statusFilter.includes('खुला')) return open;
+              return !open;
+            })
             .map((vac) => {
-              const isActive = vac.status.includes('खुला');
+              const isDeadlinePassed = isBsDateExpired(vac.deadlineDateBs || vac.deadline_date_bs);
+              const isActive = isVacancyOpen(vac);
+              const displayStatus = isDeadlinePassed && (vac.status || '').includes('खुला')
+                ? 'म्याद सकिएको (Closed)'
+                : vac.status;
               const openings = vac.openingsCount || vac.openings_count || 1;
               const fee = vac.applicationFee || vac.application_fee || 500;
               const incFee = vac.inclusiveGroupFee || (vac as any).inclusive_group_fee || 200;
@@ -1742,7 +1756,7 @@ return (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                         <span className={isActive ? 'rec-badge-active' : 'rec-badge-closed'}>
                           <span className="rec-pulse-dot" />
-                          {vac.status}
+                          {displayStatus}
                         </span>
                       </div>
                     </div>
@@ -2682,7 +2696,7 @@ return (
                   style={{ fontWeight: 700 }}
                 >
                   <option value="">-- विज्ञापन तथा पद चयन गर्नुहोस् --</option>
-                  {vacancies.filter(v => v.status.includes('खुला')).map(v => (
+                  {vacancies.filter(isVacancyOpen).map(v => (
                     <option key={v.id} value={v.id}>
                       {v.title} — वि.नं. {v.vacancyNo || v.vacancy_no} ({v.level}) — शुल्क: रु. {v.applicationFee || 500}
                     </option>

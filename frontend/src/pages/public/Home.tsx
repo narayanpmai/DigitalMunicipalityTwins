@@ -30,6 +30,7 @@ import { useTenant } from '../../context/TenantContext';
 import { api } from '../../api/client';
 import { GisMapPage } from '../../features/gis/GisMapPage';
 import { DashboardOverview, toNepaliDigits } from '../../features/dashboard/DashboardOverview';
+import { isVacancyOpen } from '../../utils/nepaliCalendar';
 import { PublicModulesDirectory } from '../../components/home/PublicModulesDirectory';
 
 const GOV = {
@@ -112,7 +113,14 @@ export const Home: React.FC = () => {
 
   const { data: vacancies = [] } = useQuery<any[]>({
     queryKey: ['home-vacancies', tenantId],
-    queryFn: () => api.get('/recruitment/vacancies').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    queryFn: () =>
+      api
+        .get('/recruitment/vacancies')
+        .then((r: any) => {
+          const list = Array.isArray(r) ? r : r?.data || r?.items || [];
+          return list.filter(isVacancyOpen);
+        })
+        .catch(() => []),
     staleTime: 3 * 60 * 1000,
   });
 

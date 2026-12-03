@@ -5,7 +5,7 @@ import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { api } from '../../api/client';
-import { adToBs } from '../../utils/nepaliCalendar';
+import { adToBs, isVacancyOpen } from '../../utils/nepaliCalendar';
 import {
   Search,
   ChevronDown,
@@ -147,7 +147,10 @@ export const GovPublicHeader: React.FC = () => {
     queryFn: () =>
       api
         .get('/recruitment/vacancies')
-        .then((r: any) => (Array.isArray(r) ? r : r?.data || r?.items || []))
+        .then((r: any) => {
+          const list = Array.isArray(r) ? r : r?.data || r?.items || [];
+          return list.filter(isVacancyOpen);
+        })
         .catch(() => []),
     staleTime: 5 * 60 * 1000,
   });

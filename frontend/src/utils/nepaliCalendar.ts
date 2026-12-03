@@ -169,3 +169,45 @@ export function calculateFiscalYearDates(fyName: string): CalculatedFiscalDates 
 
   return { startBs, startAd, endBs, endAd };
 }
+
+/** Returns today's Nepal Standard Time (UTC+5:45) BS date string formatted YYYY-MM-DD (English digits). */
+export function getNepalTodayBs(): string {
+  const nstNow = new Date(Date.now() + (5 * 60 + 45) * 60 * 1000);
+  const adStr = nstNow.toISOString().split('T')[0];
+  return adToBs(adStr);
+}
+
+/** Parses BS date strings like '२०८३-०८-१६' or '2083/08/16' into a comparable YYYYMMDD integer. */
+export function parseBsDateKey(bsDateStr?: string | null): number | null {
+  if (!bsDateStr) return null;
+  const eng = toEnglishDigits(bsDateStr.trim());
+  const match = eng.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!match) return null;
+  const y = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  const d = parseInt(match[3], 10);
+  if (m < 1 || m > 12 || d < 1 || d > 32) return null;
+  return y * 10000 + m * 100 + d;
+}
+
+/** True when the given BS deadline date is strictly earlier than today (Nepal time). */
+export function isBsDateExpired(bsDateStr?: string | null): boolean {
+  const targetKey = parseBsDateKey(bsDateStr);
+  if (!targetKey) return false;
+  const todayKey = parseBsDateKey(getNepalTodayBs());
+  if (!todayKey) return false;
+  return targetKey < todayKey;
+}
+
+/** True only if vacancy status is active ('खुला') AND its BS deadline has not passed. */
+export function isVacancyOpen(vac: {
+  status?: string | null;
+  deadlineDateBs?: string | null;
+  deadline_date_bs?: string | null;
+} | null | undefined): boolean {
+  if (!vac) return false;
+  const statusStr = vac.status || '';
+  if (!statusStr.includes('खुला')) return false;
+  const deadline = vac.deadlineDateBs ?? vac.deadline_date_bs;
+  return !isBsDateExpired(deadline);
+}
