@@ -56,6 +56,7 @@ export interface Employee {
   joinDateBs: string;
   status: string;
   photoUrl?: string;
+  displayOrder?: number;
   isDepartmentHead?: boolean;
   isInformationOfficer?: boolean;
   isGrievanceOfficer?: boolean;
@@ -158,6 +159,7 @@ const INITIAL_FORM_STATE = {
   levelGrade: 'अधिकृत छैटौं',
   serviceGroup: 'नेपाल प्रशासन सेवा / सामान्य प्रशासन',
   employmentType: 'स्थायी (Permanent)',
+  displayOrder: 100,
   contactPhone: '',
   email: '',
   photoUrl: '',
@@ -350,6 +352,7 @@ export const EmployeeManagementPage: React.FC = () => {
       levelGrade: emp.levelGrade || 'अधिकृत छैटौं',
       serviceGroup: emp.serviceGroup || 'नेपाल प्रशासन सेवा / सामान्य प्रशासन',
       employmentType: emp.employmentType || 'स्थायी (Permanent)',
+      displayOrder: emp.displayOrder ?? 100,
       contactPhone: emp.contactPhone || '',
       email: emp.email || '',
       photoUrl: emp.photoUrl || '',
@@ -447,6 +450,7 @@ export const EmployeeManagementPage: React.FC = () => {
       ...formData,
       fullName: formData.fullName.trim(),
       designation: formData.designation.trim(),
+      displayOrder: Math.max(1, Number(formData.displayOrder) || 100),
       email: formData.email?.trim() || null,
       documents: Array.isArray(formData.documents) ? formData.documents : [],
     });
@@ -570,6 +574,17 @@ export const EmployeeManagementPage: React.FC = () => {
       (statusFilter === 'transferred' && (emp.serviceStatus || '').includes('सरुवा')) ||
       (statusFilter === 'active' && !(emp.serviceStatus || '').includes('सरुवा'));
     return matchesSearch && matchesDept && matchesStatus;
+  }).sort((a, b) => (a.displayOrder ?? 100) - (b.displayOrder ?? 100));
+
+  const priorityMutation = useMutation({
+    mutationFn: ({ id, displayOrder }: { id: string; displayOrder: number }) =>
+      apiClient.patch(`/employees/${id}/priority`, { displayOrder }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.detail || 'पदक्रम अद्यावधिक गर्न सकिएन।');
+    },
   });
 
   const allDepts = Array.from(new Set([
@@ -859,6 +874,7 @@ export const EmployeeManagementPage: React.FC = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
               <tr>
+                <th style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#334155', width: '92px', textAlign: 'center' }}>पदक्रम</th>
                 <th style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#334155', width: '70px', textAlign: 'center' }}>फोटो</th>
                 <th style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#334155' }}>संकेत नं.</th>
                 <th style={{ padding: '0.9rem 1rem', fontWeight: 700, color: '#334155' }}>नाम थर</th>
@@ -876,6 +892,32 @@ export const EmployeeManagementPage: React.FC = () => {
 
                 return (
                   <tr key={emp.id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background-color 0.15s' }}>
+                    <td style={{ padding: '0.75rem 0.65rem', textAlign: 'center' }}>
+                      <input
+                        type="number"
+                        min={1}
+                        defaultValue={emp.displayOrder ?? 100}
+                        key={`${emp.id}-${emp.displayOrder ?? 100}`}
+                        title="पदक्रम / प्राथमिकता (१ = प्रमुख प्रशासकीय अधिकृत)"
+                        onBlur={(e) => {
+                          const v = Math.max(1, parseInt(e.target.value, 10) || 100);
+                          if (v !== (emp.displayOrder ?? 100)) {
+                            priorityMutation.mutate({ id: emp.id, displayOrder: v });
+                          }
+                        }}
+                        style={{
+                          width: '62px',
+                          textAlign: 'center',
+                          padding: '0.3rem 0.35rem',
+                          borderRadius: '7px',
+                          border: (emp.displayOrder ?? 100) === 1 ? '1.5px solid #2460B9' : '1px solid #cbd5e1',
+                          backgroundColor: (emp.displayOrder ?? 100) === 1 ? '#EFF6FF' : '#ffffff',
+                          color: (emp.displayOrder ?? 100) === 1 ? '#1E40AF' : '#0f172a',
+                          fontWeight: 800,
+                          fontSize: '0.84rem',
+                        }}
+                      />
+                    </td>
                     <td style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>
                       {photoSrc && (
                         <img
@@ -1025,9 +1067,25 @@ export const EmployeeManagementPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 8px', borderRadius: '8px', background: '#f1f5f9', color: '#475569' }}>
-                    {emp.employeeId}
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        background: (emp.displayOrder ?? 100) === 1 ? '#2460B9' : '#EFF6FF',
+                        color: (emp.displayOrder ?? 100) === 1 ? '#ffffff' : '#1E40AF',
+                        border: '1px solid #BFDBFE',
+                      }}
+                      title="पदक्रम प्राथमिकता"
+                    >
+                      पदक्रम #{emp.displayOrder ?? 100}
+                    </span>
+                    <span style={{ fontSize: '0.73rem', fontWeight: 700, padding: '2px 8px', borderRadius: '8px', background: '#f1f5f9', color: '#475569' }}>
+                      {emp.employeeId}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Status & Badges */}
@@ -1555,7 +1613,15 @@ export const EmployeeManagementPage: React.FC = () => {
                       type="text"
                       placeholder="उदाहरण: शाखा अधिकृत / इन्जिनियर / अहेव"
                       value={formData.designation}
-                      onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const isCao = val.includes('प्रमुख प्रशासकीय') || val.includes('प्रमुख प्रशाासकिय');
+                        setFormData({
+                          ...formData,
+                          designation: val,
+                          displayOrder: isCao && formData.displayOrder === 100 ? 1 : formData.displayOrder,
+                        });
+                      }}
                       style={{ width: '100%', padding: '0.75rem 0.9rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
                     />
                     <datalist id="designationList">
@@ -1622,6 +1688,22 @@ export const EmployeeManagementPage: React.FC = () => {
                       <option value="करार (Contract)">करार (Contract)</option>
                       <option value="ज्यालादारी (Wage/Daily)">ज्यालादारी (Wage/Daily)</option>
                     </select>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+                      पदक्रम / प्राथमिकता (Priority Order) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={formData.displayOrder}
+                      onChange={(e) => setFormData({ ...formData, displayOrder: Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                      style={{ width: '100%', padding: '0.75rem 0.9rem', borderRadius: '8px', border: '1.5px solid #93C5FD', backgroundColor: '#EFF6FF', color: '#1E3A8A', fontWeight: 700, fontSize: '0.95rem', boxSizing: 'border-box' }}
+                    />
+                    <div style={{ fontSize: '0.73rem', color: '#475569', marginTop: '0.25rem' }}>
+                      १ = सबैभन्दा माथि (प्रमुख प्रशासकीय अधिकृत), २, ३... क्रमशः तल
+                    </div>
                   </div>
 
                   {/* Special Designations Checkboxes */}

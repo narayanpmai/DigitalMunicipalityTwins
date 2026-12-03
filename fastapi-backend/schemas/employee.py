@@ -44,6 +44,7 @@ class EmployeeBase(BaseModel):
     documents: Optional[List[Any]] = Field(default_factory=list)
     join_date_bs: Optional[str] = Field(None, alias="joinDateBs")
     photo_url: Optional[str] = Field(None, alias="photoUrl")
+    display_order: Optional[int] = Field(100, alias="displayOrder")
     status: str = 'Active'
 
     class Config:
@@ -94,6 +95,7 @@ class EmployeeUpdate(BaseModel):
     documents: Optional[List[Any]] = None
     join_date_bs: Optional[str] = Field(None, alias="joinDateBs")
     photo_url: Optional[str] = Field(None, alias="photoUrl")
+    display_order: Optional[int] = Field(None, alias="displayOrder")
     status: Optional[str] = None
 
     class Config:
@@ -137,6 +139,7 @@ class EmployeeSchema(EmployeeBase):
     ramanaLetterName: Optional[str] = None
     joinDateBs: Optional[str] = None
     photoUrl: Optional[str] = None
+    displayOrder: Optional[int] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

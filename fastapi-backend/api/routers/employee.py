@@ -17,6 +17,10 @@ HRMS_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, Use
 class EmployeeRoleUpdate(BaseModel):
     role: str
 
+
+class EmployeePriorityUpdate(BaseModel):
+    displayOrder: int
+
 router = APIRouter(
     prefix="/api/v1/employees",
     tags=["Employees"],
@@ -45,7 +49,7 @@ def get_employees(
         query = query.filter(Employee.department == department)
     if status:
         query = query.filter(Employee.status == status)
-    return query.order_by(Employee.employee_id.asc()).all()
+    return query.order_by(Employee.display_order.asc().nullslast(), Employee.employee_id.asc()).all()
 
 
 class _HtmlTableParser(HTMLParser):
@@ -169,6 +173,7 @@ def _map_employee_headers(rows: List[List[str]]) -> Tuple[int, Dict[str, int]]:
         "citizenship_no": ["नागरिकता", "citizenship", "citizenship no"],
         "join_date_bs": ["नियुक्ति मिति", "हाजिर मिति", "join date", "appointment date", "joining date"],
         "service_group": ["सेवा समूह", "समूह", "service group", "service"],
+        "display_order": ["पदक्रम", "प्राथमिकता", "priority", "display order", "order", "rank"],
     }
 
     best_idx = -1
@@ -213,6 +218,7 @@ def download_employee_import_template(
         "इमेल (Email)",
         "लिङ्ग (Gender)",
         "नियुक्ति मिति (BS)",
+        "पदक्रम / प्राथमिकता (Priority)",
     ]
     ws.append(headers)
     fill = PatternFill(start_color="2460B9", end_color="2460B9", fill_type="solid")
@@ -223,8 +229,8 @@ def download_employee_import_template(
         c.font = font
         ws.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = 24
 
-    ws.append(["EMP-0101", "रामबहादुर तामाङ", "नायब सुब्बा / वडा सचिव", "वडा नं. १ कार्यालय", "पाँचौँ तह", "स्थायी (Permanent)", "9841000000", "ram@panchpokhari.gov.np", "पुरुष", "२०८०/०१/१५"])
-    ws.append(["EMP-0102", "सीता शर्मा", "अहेव (हेल्थ असिस्टेन्ट)", "स्वास्थ्य शाखा", "पाँचौँ तह", "करार (Contract)", "9841000001", "sita@panchpokhari.gov.np", "महिला", "२०८१/०४/०१"])
+    ws.append(["EMP-0101", "रामबहादुर तामाङ", "प्रमुख प्रशासकीय अधिकृत", "कार्यपालिका तथा प्रमुख प्रशासकीय अधिकृत", "नवौँ तह", "स्थायी (Permanent)", "9841000000", "ram@panchpokhari.gov.np", "पुरुष", "२०८०/०१/१५", "1"])
+    ws.append(["EMP-0102", "सीता शर्मा", "नायब सुब्बा / वडा सचिव", "वडा नं. १ कार्यालय", "पाँचौँ तह", "स्थायी (Permanent)", "9841000001", "sita@panchpokhari.gov.np", "महिला", "२०८१/०४/०१", "20"])
 
     out = io.BytesIO()
     wb.save(out)
@@ -300,6 +306,13 @@ async def import_employees_excel(
         citizenship = val("citizenship_no") or None
         join_date = val("join_date_bs") or None
         service_group = val("service_group") or None
+        raw_priority = val("display_order")
+        parsed_priority: Optional[int] = None
+        if raw_priority:
+            try:
+                parsed_priority = max(1, int(float(raw_priority)))
+            except Exception:
+                parsed_priority = None
 
         existing_emp = None
         if raw_emp_id and raw_emp_id.lower() in by_emp_id:
@@ -329,6 +342,8 @@ async def import_employees_excel(
                 existing_emp.appointment_date_bs = join_date
             if service_group:
                 existing_emp.service_group = service_group
+            if parsed_priority is not None:
+                existing_emp.display_order = parsed_priority
             db.add(existing_emp)
             updated_cnt += 1
         else:
@@ -356,6 +371,7 @@ async def import_employees_excel(
                 citizenship_no=citizenship,
                 join_date_bs=join_date,
                 appointment_date_bs=join_date,
+                display_order=parsed_priority if parsed_priority is not None else (1 if "प्रमुख प्रशासकीय अधिकृत" in designation else 100),
                 service_status="कार्यरत (Active)",
                 status="Active",
             )
@@ -525,6 +541,23 @@ def assign_employee_role(
     db.commit()
 
     return {"success": True, "message": "भूमिका सफलतापूर्वक प्रदान गरियो"}
+
+
+@router.patch("/{id}/priority")
+def update_employee_priority(
+    id: str,
+    priority_update: EmployeePriorityUpdate,
+    current_user: User = Depends(require_roles(*HRMS_ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+):
+    """Updates an employee's display/protocol priority rank (1 = highest, e.g. CAO)."""
+    emp = db.query(Employee).filter(Employee.id == id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    emp.display_order = max(1, int(priority_update.displayOrder))
+    db.commit()
+    db.refresh(emp)
+    return {"success": True, "id": emp.id, "displayOrder": emp.display_order}
 
 @router.post("/sync-from-old-portal")
 def sync_from_old_portal(db: Session = Depends(get_db)):

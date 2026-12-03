@@ -47,6 +47,7 @@ class Employee(Base):
     documents = Column(JSON, default=list, nullable=True)
     join_date_bs = Column(String, nullable=True, name='joinDateBs')
     photo_url = Column(String, nullable=True, name='photoUrl')
+    display_order = Column(Integer, default=100, nullable=True, name='displayOrder')
     status = Column(String, default='Active')
     created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
@@ -120,3 +121,5 @@ class Employee(Base):
     def joinDateBs(self): return self.join_date_bs
     @property
     def photoUrl(self): return self.photo_url
+    @property
+    def displayOrder(self): return self.display_order
