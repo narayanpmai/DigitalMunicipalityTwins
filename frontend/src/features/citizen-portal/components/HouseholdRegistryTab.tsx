@@ -22,6 +22,9 @@ import {
   parseHouseholdExcelFile,
   type ParsedHouseholdSummary,
 } from '../utils/householdExcelUtils';
+import { HouseholdMembersDrawer } from './HouseholdMembersDrawer';
+import { DigitalHousePlateModal } from './DigitalHousePlateModal';
+import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 import { useTenant } from '../../../context/TenantContext';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -65,6 +68,8 @@ import {
   Sprout,
   Leaf,
   Banknote,
+  SlidersHorizontal,
+  UserCheck,
 } from 'lucide-react';
 
 
@@ -612,6 +617,20 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
   // Modal states
   const [viewingHouse, setViewingHouse] = useState<HouseholdRecord | null>(null);
+  const [drawerHouse, setDrawerHouse] = useState<HouseholdRecord | null>(null);
+  const [plateHouse, setPlateHouse] = useState<HouseholdRecord | null>(null);
+  const [isStandardizing, setIsStandardizing] = useState(false);
+  const [colMenuOpen, setColMenuOpen] = useState(false);
+  const [visibleCols, setVisibleCols] = useState({
+    matrix: true,
+    plusCode: true,
+    ward: true,
+    head: true,
+    gps: true,
+    risk: true,
+    members: true,
+    plate: true,
+  });
   const [activeModalTab, setActiveModalTab] = useState<'basic' | 'family' | 'agriculture' | 'waste'>('basic');
   const [activeAgriSubTab, setActiveAgriSubTab] = useState<'land' | 'crops' | 'livestock' | 'subsidies'>('land');
   const [customCropInput, setCustomCropInput] = useState('');
@@ -1170,6 +1189,12 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     ),
   });
 
+  // 1b. Fetch live LGProfile KPI summary stats
+  const { data: lgStats } = useQuery({
+    queryKey: ['demographics-lg-stats', tenantId],
+    queryFn: () => demographicsApi.getLgStats(),
+  });
+
   // Agriculture Profile Query & Mutations
   const activeHouseId = editingHouse?.id || viewingHouse?.id;
   const { data: agriProfile, isLoading: isAgriProfileLoading } = useQuery<AgricultureProfile>({
@@ -1648,10 +1673,18 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     setImportError('');
     setImportSuccess('');
     try {
-      const res = await demographicsApi.uploadSurvey(uploadFile);
-      setImportSuccess(`सफलतापूर्वक ${res.count || 'डाटा'} घरधुरी फाइलबाट आयात गरियो!`);
+      let resMsg = '';
+      if (uploadFile && (uploadFile.name.toLowerCase().endsWith('.xlsx') || uploadFile.name.toLowerCase().endsWith('.xlsm'))) {
+        const res = await demographicsApi.importExcelWorkbook(uploadFile);
+        resMsg = `सफलतापूर्वक ${res.matchedHouseholds + res.createdHouseholds} घरधुरी र ${res.membersAttached} परिवार सदस्य विवरण सिङ्क गरियो!`;
+      } else {
+        const res = await demographicsApi.uploadSurvey(uploadFile);
+        resMsg = `सफलतापूर्वक ${res.count || 'डाटा'} घरधुरी फाइलबाट आयात गरियो!`;
+      }
+      setImportSuccess(resMsg);
       queryClient.invalidateQueries({ queryKey: ['demographics-households'] });
       queryClient.invalidateQueries({ queryKey: ['demographics-households-map-points'] });
+      queryClient.invalidateQueries({ queryKey: ['demographics-lg-stats'] });
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'फाइल अपलोड असफल भयो।';
       setImportError(msg);
@@ -1810,8 +1843,50 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     ];
   }, [households, wardCounts, wardBoundariesGeoJson, settings?.total_wards, settings?.palika_name, palikaName, tenantId, totalWardsCount]);
 
+  const handleStandardizeCodes = async () => {
+    setIsStandardizing(true);
+    try {
+      const res = await demographicsApi.standardizeCodes(false);
+      alert(`सफलतापूर्वक ${res.updated} वटा घरधुरीको सरकारी म्याट्रिक्स नं. तथा Google Plus Code अद्यावधिक गरियो!`);
+      queryClient.invalidateQueries({ queryKey: ['demographics-households'] });
+      queryClient.invalidateQueries({ queryKey: ['demographics-lg-stats'] });
+    } catch (err: any) {
+      alert(err?.response?.data?.detail || 'म्याट्रिक्स कोड सिङ्क गर्न सकिएन।');
+    } finally {
+      setIsStandardizing(false);
+    }
+  };
+
   // Summary counts
   const totalCount = households.length;
+  const totalPopCount = useMemo(
+    () =>
+      households.reduce(
+        (sum, h) =>
+          sum +
+          (Array.isArray(h.familyMembers) && h.familyMembers.length > 1
+            ? h.familyMembers.length
+            : Number(h.familySize || h.meta?.familySize || (h.familyMembers?.length || 1))),
+        0
+      ),
+    [households]
+  );
+  const seniorTotalCount = useMemo(
+    () => households.reduce((s, h) => s + Number(h.seniorCitizenCount || h.meta?.seniorCitizenCount || 0), 0),
+    [households]
+  );
+  const disabilityTotalCount = useMemo(
+    () => households.reduce((s, h) => s + Number(h.disabilityCount || 0), 0),
+    [households]
+  );
+  const socialSecurityTotalCount = useMemo(
+    () => households.reduce((s, h) => s + Number(h.socialSecurityCount || 0), 0),
+    [households]
+  );
+  const tmpCodesRemaining = useMemo(
+    () => households.filter((h) => !h.matrixHouseNo || h.matrixHouseNo.startsWith('TMP-')).length,
+    [households]
+  );
   const highRiskCount = useMemo(() => households.filter((h) => h.riskLevel === 'high').length, [households]);
   const medRiskCount = useMemo(() => households.filter((h) => h.riskLevel === 'medium').length, [households]);
   const lowRiskCount = Math.max(0, totalCount - highRiskCount - medRiskCount);
@@ -2695,97 +2770,96 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* KPI Cards (LGProfile Style - 5 Clean Cards) */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+          gap: '0.85rem',
         }}
       >
-        <div
-          style={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
-            borderLeft: '4px solid #3b82f6',
-            borderRadius: '10px',
-            padding: '1rem',
-            color: '#ffffff',
-          }}
-        >
-          <div style={{ color: '#94a3b8', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-            <Home size={16} color="#3b82f6" /> कुल आधिकारिक घरधुरी
+        {[
+          {
+            label: 'कुल घरधुरी',
+            value: (lgStats?.totalHouseholds ?? totalCount).toLocaleString('ne-NP'),
+            sub: 'दर्ता भएका घरधुरीहरू',
+            accent: '#2563eb',
+            bgTint: '#eff6ff',
+            icon: <Home size={18} color="#2563eb" />,
+          },
+          {
+            label: 'कुल नागरिक जनसंख्या',
+            value: (lgStats?.totalPopulation ?? totalPopCount).toLocaleString('ne-NP'),
+            sub: 'परिवार सदस्य अभिलेख',
+            accent: '#4f46e5',
+            bgTint: '#eef2ff',
+            icon: <Users size={18} color="#4f46e5" />,
+          },
+          {
+            label: 'जेष्ठ नागरिक (६८+)',
+            value: (lgStats?.seniorCitizensCount ?? seniorTotalCount).toLocaleString('ne-NP'),
+            sub: 'भत्ताका लागि योग्य',
+            accent: '#059669',
+            bgTint: '#ecfdf5',
+            icon: <UserCheck size={18} color="#059669" />,
+          },
+          {
+            label: 'अपाङ्गता भएका',
+            value: (lgStats?.disabilityCount ?? disabilityTotalCount).toLocaleString('ne-NP'),
+            sub: 'क, ख, ग, घ वर्ग',
+            accent: '#7c3aed',
+            bgTint: '#f5f3ff',
+            icon: <ShieldCheck size={18} color="#7c3aed" />,
+          },
+          {
+            label: 'सामाजिक सुरक्षा',
+            value: (lgStats?.socialSecurityCount ?? socialSecurityTotalCount).toLocaleString('ne-NP'),
+            sub: 'कुल लाभग्राही',
+            accent: '#d97706',
+            bgTint: '#fffbeb',
+            icon: <Banknote size={18} color="#d97706" />,
+          },
+        ].map((card) => (
+          <div
+            key={card.label}
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '12px',
+              padding: '0.95rem 1.05rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+            }}
+          >
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.3rem' }}>
+                {card.label}
+              </div>
+              <div style={{ fontSize: '1.55rem', fontWeight: 800, color: card.accent, lineHeight: 1.1 }}>
+                {card.value}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.3rem' }}>
+                {card.sub}
+              </div>
+            </div>
+            <div
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '8px',
+                backgroundColor: card.bgTint,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {card.icon}
+            </div>
           </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>
-            {totalCount.toLocaleString('ne-NP')} घर
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#10b981', marginTop: '0.25rem' }}>
-            डिजिटल लगत प्रमाणित
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
-            borderLeft: '4px solid #ef4444',
-            borderRadius: '10px',
-            padding: '1rem',
-            color: '#ffffff',
-          }}
-        >
-          <div style={{ color: '#94a3b8', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-            <AlertTriangle size={16} color="#ef4444" /> पहिरो उच्च जोखिम
-          </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f87171' }}>
-            {highRiskCount.toLocaleString('ne-NP')} घर
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            पहिरो संवेदनशील भेग
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
-            borderLeft: '4px solid #f97316',
-            borderRadius: '10px',
-            padding: '1rem',
-            color: '#ffffff',
-          }}
-        >
-          <div style={{ color: '#94a3b8', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-            <Droplet size={16} color="#f97316" /> मध्यम जोखिम (नदी तटीय)
-          </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#fb923c' }}>
-            {medRiskCount.toLocaleString('ne-NP')} घर
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            खोला/नदी कटान क्षेत्र
-          </div>
-        </div>
-
-        <div
-          style={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
-            borderLeft: '4px solid #10b981',
-            borderRadius: '10px',
-            padding: '1rem',
-            color: '#ffffff',
-          }}
-        >
-          <div style={{ color: '#94a3b8', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-            <MapPin size={16} color="#10b981" /> GPS ट्यागिङ दर
-          </div>
-          <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#34d399' }}>
-            {gpsPercentage}%
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            {gpsTrackedCount.toLocaleString('ne-NP')} वटै घरमा निर्देशांक
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Ward Quick Filter Pills */}
@@ -3302,279 +3376,433 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         </div>
       )}
 
-      {/* Table Section */}
+      {/* Official LGProfile Household Registry Table */}
       {viewMode !== 'map' && (
         <div
           style={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
-            borderRadius: '10px',
+            backgroundColor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
             overflow: 'hidden',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
           }}
         >
-          <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Home size={18} color="#10b981" />
-              घरधुरी म्याट्रिक्स तथा परिवार विवरण लगत तालिका
-            </span>
-            <span style={{ fontSize: '0.75rem', color: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.15)', padding: '0.2rem 0.6rem', borderRadius: '12px' }}>
-              {filteredList.length.toLocaleString('ne-NP')} घरधुरी सूचीकृत
-            </span>
+          <div style={{ padding: '0.85rem 1.15rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
+              <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.98rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Home size={18} color="#2563eb" />
+                <span>दर्ता भएका घरधुरीहरूको आधिकारिक विवरण</span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                कुल {filteredList.length.toLocaleString('ne-NP')} घरधुरीहरू
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', position: 'relative' }}>
+              {!isPublicMode && tmpCodesRemaining > 0 && (
+                <button
+                  type="button"
+                  onClick={handleStandardizeCodes}
+                  disabled={isStandardizing}
+                  style={{
+                    backgroundColor: '#eff6ff',
+                    color: '#1d4ed8',
+                    border: '1px solid #93c5fd',
+                    borderRadius: '8px',
+                    padding: '0.38rem 0.75rem',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isStandardizing ? 'सिङ्क हुँदैछ...' : `TMP → सरकारी म्याट्रिक्स (${tmpCodesRemaining})`}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setColMenuOpen((v) => !v)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  color: '#334155',
+                  padding: '0.38rem 0.75rem',
+                  borderRadius: '8px',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <SlidersHorizontal size={13} /> स्तम्भ छनोट ({Object.values(visibleCols).filter(Boolean).length}/८)
+              </button>
+
+              {colMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    width: '210px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '10px',
+                    boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                    padding: '0.5rem',
+                    zIndex: 50,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.25rem',
+                  }}
+                >
+                  {[
+                    { key: 'matrix', label: 'सरकारी म्याट्रिक्स नम्बर' },
+                    { key: 'plusCode', label: 'गुगल प्लस कोड' },
+                    { key: 'ward', label: 'वडा' },
+                    { key: 'head', label: 'घरमूली / परिवार' },
+                    { key: 'gps', label: 'जीपीएस स्थान' },
+                    { key: 'risk', label: 'विपद् जोखिम' },
+                    { key: 'members', label: 'परिवार सदस्य / नागरिक' },
+                    { key: 'plate', label: 'क्यूआर प्लेट' },
+                  ].map((c) => (
+                    <label key={c.key} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: '#0f172a', padding: '0.2rem 0.35rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={(visibleCols as any)[c.key]}
+                        onChange={(e) => setVisibleCols((prev) => ({ ...prev, [c.key]: e.target.checked }))}
+                      />
+                      <span>{c.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div style={{ overflowX: 'auto' }}>
             <div className="dt-responsive-table-wrapper">
-<table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', color: '#e2e8f0' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#0f172a', borderBottom: '1px solid #334155', textAlign: 'left', color: '#94a3b8' }}>
-                  <th style={{ padding: '0.75rem 1rem', width: '50px' }}>क्र.सं.</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>म्याट्रिक्स घर नं.</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>घरमूलीको नाम (Household Head)</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>वडा / टोल</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>परिवार संख्या</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>संरचना प्रकार</th>
-                  <th style={{ padding: '0.75rem 1rem' }}>जोखिम स्तर</th>
-                  {!isPublicMode && (
-                    <th style={{ padding: '0.75rem 1rem' }}>प्रमाणीकरण अवस्था</th>
-                  )}
-                  <th style={{ padding: '0.75rem 1rem' }}>GPS लोकेसन</th>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>{isPublicMode ? 'अवलोकन' : 'कार्य'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={isPublicMode ? 9 : 10} style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                      ५,८०५ घरधुरी लगत लोड हुँदैछ...
-                    </td>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', color: '#0f172a' }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                    {visibleCols.matrix && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>सरकारी म्याट्रिक्स नम्बर</th>}
+                    {visibleCols.plusCode && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>गुगल प्लस कोड</th>}
+                    {visibleCols.ward && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>वडा</th>}
+                    {visibleCols.head && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>घरमूली / परिवार</th>}
+                    {visibleCols.gps && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>जीपीएस स्थान</th>}
+                    {visibleCols.risk && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>विपद् जोखिम</th>}
+                    {visibleCols.members && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>परिवार सदस्य / नागरिक</th>}
+                    {visibleCols.plate && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>क्यूआर प्लेट</th>}
+                    <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700, textAlign: 'right' }}>कार्यहरू</th>
                   </tr>
-                ) : paginatedList.length === 0 ? (
-                  <tr>
-                    <td colSpan={isPublicMode ? 9 : 10} style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                      कुनै घरधुरी फेला परेन। खोज वा फिल्टर सच्याउनुहोस्।
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedList.map((h, idx) => {
-                    let riskColor = '#4ade80';
-                    let riskBg = 'rgba(34, 197, 94, 0.15)';
-                    let riskText = 'न्यून जोखिम (Low)';
-                    if (h.riskLevel === 'high') {
-                      riskColor = '#f87171';
-                      riskBg = 'rgba(239, 68, 68, 0.2)';
-                      riskText = 'उच्च पहिरो';
-                    } else if (h.riskLevel === 'medium') {
-                      riskColor = '#fbbf24';
-                      riskBg = 'rgba(245, 158, 11, 0.2)';
-                      riskText = 'मध्यम (नदी)';
-                    }
+                </thead>
+                <tbody>
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                        घरधुरी लगत लोड हुँदैछ...
+                      </td>
+                    </tr>
+                  ) : paginatedList.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                        कुनै घरधुरी फेला परेन। खोज वा फिल्टर सच्याउनुहोस्।
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedList.map((h, idx) => {
+                      const isRisky = Boolean(h.isAtRisk || h.riskLevel === 'high' || h.riskLevel === 'medium');
+                      const lat = h.gpsLat || h.latitude;
+                      const lon = h.gpsLon || h.longitude;
+                      const familyCount =
+                        Array.isArray(h.familyMembers) && h.familyMembers.length > 1
+                          ? h.familyMembers.length
+                          : h.familySize || h.meta?.familySize || (Array.isArray(h.familyMembers) ? h.familyMembers.length : 1) || 1;
+                      const plusCode = h.googlePlusCode || h.meta?.googlePlusCode || '';
 
-                    const lat = h.gpsLat || h.latitude;
-                    const lon = h.gpsLon || h.longitude;
-                    const globalIdx = (currentPage - 1) * pageSize + idx + 1;
-                    const familyCount = Array.isArray(h.familyMembers) && h.familyMembers.length > 0 ? h.familyMembers.length : (h.familySize || 4);
-
-                    const vsColor = !h.verificationStatus || h.verificationStatus === 'approved'
-                      ? '#10b981' : h.verificationStatus === 'pending'
-                      ? '#f59e0b' : '#ef4444';
-                    const vsLabel = !h.verificationStatus || h.verificationStatus === 'approved'
-                      ? '✅ प्रमाणित' : h.verificationStatus === 'pending'
-                      ? '⏳ मन्जुरी बाँकी' : '❌ अस्वीकृत';
-
-                    return (
-                      <tr
-                        key={h.id || idx}
-                        style={{ borderBottom: '1px solid #334155' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.03)')}
-                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                      >
-                        <td style={{ padding: '0.75rem 1rem', color: '#64748b' }}>{globalIdx.toLocaleString('ne-NP')}</td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <div style={{ fontWeight: 700, color: '#38bdf8', fontFamily: 'monospace' }}>{h.matrixHouseNo}</div>
-                          {h.legacyHouseNo && (
-                            <div style={{ fontSize: '0.72rem', color: '#fbbf24', marginTop: '2px', fontWeight: 600 }}>
-                              साविक: {h.legacyHouseNo}
-                            </div>
+                      return (
+                        <tr
+                          key={h.id || idx}
+                          style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff' }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+                        >
+                          {visibleCols.matrix && (
+                            <td style={{ padding: '0.68rem 0.85rem', whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => setDrawerHouse(h)}
+                                style={{
+                                  backgroundColor: '#eff6ff',
+                                  color: '#1d4ed8',
+                                  border: '1px solid #bfdbfe',
+                                  borderRadius: '6px',
+                                  padding: '0.25rem 0.55rem',
+                                  fontFamily: 'monospace',
+                                  fontWeight: 800,
+                                  fontSize: '0.76rem',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {h.matrixHouseNo}
+                              </button>
+                            </td>
                           )}
-                          {h.qrToken ? <div style={{ fontSize: '0.7rem', color: '#64748b', fontFamily: 'monospace' }}>{h.qrToken}</div> : null}
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <div style={{ fontWeight: 700, color: '#ffffff' }}>{h.householdName || 'निजी घरधुरी'}</div>
-                          {h.contactPhone ? <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{h.contactPhone}</div> : null}
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <span style={{ backgroundColor: '#0f172a', border: '1px solid #334155', color: '#38bdf8', padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem' }}>
-                            वडा नं. {h.wardNumber}
-                          </span>
-                          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>{h.tole || '—'}</div>
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
-                            {familyCount} जना
-                          </span>
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem', fontSize: '0.8rem', color: '#cbd5e1' }}>{h.houseType || h.buildingType || 'अर्ध-पक्की (जस्ता छाना)'}</td>
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          <span style={{ backgroundColor: riskBg, color: riskColor, padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
-                            {riskText}
-                          </span>
-                        </td>
-                        {/* Admin-only: Verification Status Column */}
-                        {!isPublicMode && (
-                          <td style={{ padding: '0.75rem 1rem' }}>
-                            <span
-                              style={{
-                                backgroundColor: `${vsColor}20`,
-                                color: vsColor,
-                                border: `1px solid ${vsColor}`,
-                                padding: '0.15rem 0.5rem',
-                                borderRadius: '4px',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {vsLabel}
-                            </span>
-                            {h.submittedByPublic && (
-                              <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: '0.2rem' }}>
-                                📱 नागरिक पोर्टलबाट
-                              </div>
-                            )}
-                          </td>
-                        )}
-                        <td style={{ padding: '0.75rem 1rem' }}>
-                          {lat && lon ? (
-                            <a
-                              href={`https://maps.google.com/?q=${lat},${lon}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: '#38bdf8', textDecoration: 'none', fontSize: '0.75rem', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
-                              title="गुगल नक्सामा हेर्नुहोस्"
-                            >
-                              <MapPin size={12} /> {Number(lat).toFixed(4)}, {Number(lon).toFixed(4)}
-                            </a>
-                          ) : (
-                            '—'
+
+                          {visibleCols.plusCode && (
+                            <td style={{ padding: '0.68rem 0.85rem', whiteSpace: 'nowrap' }}>
+                              {plusCode ? (
+                                <a
+                                  href={lat && lon ? `https://maps.google.com/?q=${lat},${lon}` : `https://plus.codes/${encodeURIComponent(plusCode)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '3px',
+                                    backgroundColor: '#ecfdf5',
+                                    color: '#059669',
+                                    border: '1px solid #a7f3d0',
+                                    borderRadius: '6px',
+                                    padding: '0.2rem 0.5rem',
+                                    fontFamily: 'monospace',
+                                    fontWeight: 700,
+                                    fontSize: '0.74rem',
+                                    textDecoration: 'none',
+                                  }}
+                                >
+                                  <span>{plusCode}</span>
+                                  <ExternalLink size={11} />
+                                </a>
+                              ) : (
+                                <span style={{ color: '#94a3b8' }}>—</span>
+                              )}
+                            </td>
                           )}
-                        </td>
-                        <td style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                            <button
-                              onClick={() => setViewingHouse(h)}
-                              title="पूर्ण विवरण हेर्नुहोस्"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.25rem',
-                                backgroundColor: 'rgba(6, 182, 212, 0.15)',
-                                color: '#06b6d4',
-                                border: '1px solid #06b6d4',
-                                padding: '0.3rem 0.5rem',
-                                borderRadius: '4px',
-                                cursor: 'pointer',
-                                fontSize: '0.74rem',
-                                fontWeight: 600,
-                              }}
-                            >
-                              <Eye size={12} /> विवरण
-                            </button>
-                            {!isPublicMode && (
-                              <>
-                                {/* Admin: Approve button for pending items */}
-                                {h.verificationStatus === 'pending' && (
+
+                          {visibleCols.ward && (
+                            <td style={{ padding: '0.68rem 0.85rem', whiteSpace: 'nowrap' }}>
+                              <div style={{ fontWeight: 700, color: '#0f172a' }}>वडा नं {toNepaliDigits(h.wardNumber)}</div>
+                              {h.tole && <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{h.tole}</div>}
+                            </td>
+                          )}
+
+                          {visibleCols.head && (
+                            <td style={{ padding: '0.68rem 0.85rem' }}>
+                              <div style={{ fontWeight: 700, color: '#0f172a' }}>{h.householdName || 'निजी घरधुरी'}</div>
+                              {h.contactPhone && (
+                                <div style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>{h.contactPhone}</div>
+                              )}
+                            </td>
+                          )}
+
+                          {visibleCols.gps && (
+                            <td style={{ padding: '0.68rem 0.85rem', whiteSpace: 'nowrap' }}>
+                              {lat && lon ? (
+                                <a
+                                  href={`https://maps.google.com/?q=${lat},${lon}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{ color: '#0284c7', textDecoration: 'none', fontSize: '0.74rem', fontFamily: 'monospace', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                                >
+                                  <MapPin size={12} /> {Number(lat).toFixed(4)}, {Number(lon).toFixed(4)}
+                                </a>
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                          )}
+
+                          {visibleCols.risk && (
+                            <td style={{ padding: '0.68rem 0.85rem' }}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  backgroundColor: isRisky ? '#fef2f2' : '#f0fdf4',
+                                  color: isRisky ? '#dc2626' : '#16a34a',
+                                  border: `1px solid ${isRisky ? '#fecaca' : '#bbf7d0'}`,
+                                  padding: '0.18rem 0.55rem',
+                                  borderRadius: '999px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {isRisky ? <AlertTriangle size={11} /> : <CheckCircle size={11} />}
+                                {isRisky ? 'जोखिममा' : 'सुरक्षित'}
+                              </span>
+                              {isRisky && h.riskDetails && (
+                                <div style={{ fontSize: '0.68rem', color: '#dc2626', marginTop: '2px', maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={h.riskDetails}>
+                                  {h.riskDetails}
+                                </div>
+                              )}
+                            </td>
+                          )}
+
+                          {visibleCols.members && (
+                            <td style={{ padding: '0.68rem 0.85rem', whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => setDrawerHouse(h)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  backgroundColor: '#eef2ff',
+                                  color: '#4338ca',
+                                  border: '1px solid #c7d2fe',
+                                  padding: '0.28rem 0.65rem',
+                                  borderRadius: '8px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <Users size={13} /> सदस्यहरू ({toNepaliDigits(familyCount)})
+                              </button>
+                            </td>
+                          )}
+
+                          {visibleCols.plate && (
+                            <td style={{ padding: '0.68rem 0.85rem', whiteSpace: 'nowrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => setPlateHouse(h)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.3rem',
+                                  backgroundColor: '#ffffff',
+                                  color: '#1d4ed8',
+                                  border: '1px solid #cbd5e1',
+                                  padding: '0.26rem 0.6rem',
+                                  borderRadius: '7px',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <QrCode size={13} /> प्लेट हेर्नुहोस्
+                              </button>
+                            </td>
+                          )}
+
+                          <td style={{ padding: '0.68rem 0.85rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                              {!isPublicMode && h.verificationStatus === 'pending' && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setVerifyingHouse(h);
+                                    setVerifyRemarks('');
+                                  }}
+                                  style={{
+                                    backgroundColor: '#fef3c7',
+                                    color: '#b45309',
+                                    border: '1px solid #fde68a',
+                                    padding: '0.25rem 0.5rem',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  समीक्षा
+                                </button>
+                              )}
+                              {!isPublicMode && (
+                                <>
                                   <button
-                                    onClick={() => {
-                                      setVerifyingHouse(h);
-                                      setVerifyRemarks('');
-                                    }}
-                                    title="घरधुरी दर्ता स्वीकृत / अस्वीकृत गर्नुहोस्"
+                                    type="button"
+                                    onClick={() => openEditModal(h)}
                                     style={{
                                       display: 'inline-flex',
                                       alignItems: 'center',
-                                      gap: '0.25rem',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                                      color: '#f59e0b',
-                                      border: '1px solid #f59e0b',
-                                      padding: '0.3rem 0.55rem',
-                                      borderRadius: '4px',
+                                      gap: '3px',
+                                      backgroundColor: '#fffbeb',
+                                      color: '#d97706',
+                                      border: '1px solid #fde68a',
+                                      padding: '0.25rem 0.5rem',
+                                      borderRadius: '6px',
                                       cursor: 'pointer',
-                                      fontSize: '0.74rem',
+                                      fontSize: '0.72rem',
                                       fontWeight: 700,
-                                      animation: 'pulse 2s infinite',
                                     }}
                                   >
-                                    ⏳ समीक्षा
+                                    <Edit3 size={12} /> सम्पादन
                                   </button>
-                                )}
-                                <button
-                                  onClick={() => {
-                                    setViewMode('map');
-                                    setTimeout(() => {
-                                      (window as any).__handleStartRelocateGps?.(h.id);
-                                    }, 250);
-                                  }}
-                                  title="नक्सामा GPS बिन्दु सार्नुहोस्"
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.25rem',
-                                    backgroundColor: 'rgba(2, 132, 199, 0.15)',
-                                    color: '#38bdf8',
-                                    border: '1px solid #0284c7',
-                                    padding: '0.3rem 0.5rem',
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  <Move size={12} /> सार्नुहोस्
-                                </button>
-                                <button
-                                  onClick={() => openEditModal(h)}
-                                  title="विवरण तथा GPS सम्पादन गर्नुहोस्"
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.25rem',
-                                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                    color: '#34d399',
-                                    border: '1px solid #10b981',
-                                    padding: '0.3rem 0.5rem',
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  <Edit3 size={12} /> सम्पादन
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-</div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setViewMode('map');
+                                      setTimeout(() => {
+                                        (window as any).__handleStartRelocateGps?.(h.id);
+                                      }, 250);
+                                    }}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '3px',
+                                      backgroundColor: '#eff6ff',
+                                      color: '#2563eb',
+                                      border: '1px solid #bfdbfe',
+                                      padding: '0.25rem 0.5rem',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    <MapPin size={12} /> GPS
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setPlateHouse(h)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '3px',
+                                  backgroundColor: '#ecfdf5',
+                                  color: '#059669',
+                                  border: '1px solid #a7f3d0',
+                                  padding: '0.25rem 0.5rem',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                <QrCode size={12} /> प्लेट
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Pagination Bar */}
           <div
             style={{
               padding: '0.75rem 1rem',
-              borderTop: '1px solid #334155',
+              borderTop: '1px solid #e2e8f0',
+              backgroundColor: '#f8fafc',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '0.75rem',
               fontSize: '0.8rem',
-              color: '#94a3b8',
+              color: '#475569',
             }}
           >
             <span>
@@ -3591,9 +3819,9 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   gap: '0.2rem',
                   padding: '0.35rem 0.75rem',
                   borderRadius: '6px',
-                  border: '1px solid #475569',
-                  backgroundColor: currentPage <= 1 ? '#0f172a' : '#1e293b',
-                  color: currentPage <= 1 ? '#64748b' : '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  backgroundColor: currentPage <= 1 ? '#f1f5f9' : '#ffffff',
+                  color: currentPage <= 1 ? '#94a3b8' : '#0f172a',
                   cursor: currentPage <= 1 ? 'not-allowed' : 'pointer',
                   fontSize: '0.8rem',
                 }}
@@ -3601,7 +3829,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 <ChevronLeft size={14} /> अघिल्लो
               </button>
 
-              <span style={{ fontWeight: 700, color: '#ffffff', padding: '0 0.5rem' }}>
+              <span style={{ fontWeight: 700, color: '#0f172a', padding: '0 0.5rem' }}>
                 पृष्ठ {currentPage.toLocaleString('ne-NP')} / {totalPages.toLocaleString('ne-NP')}
               </span>
 
@@ -3614,9 +3842,9 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   gap: '0.2rem',
                   padding: '0.35rem 0.75rem',
                   borderRadius: '6px',
-                  border: '1px solid #475569',
-                  backgroundColor: currentPage >= totalPages ? '#0f172a' : '#1e293b',
-                  color: currentPage >= totalPages ? '#64748b' : '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  backgroundColor: currentPage >= totalPages ? '#f1f5f9' : '#ffffff',
+                  color: currentPage >= totalPages ? '#94a3b8' : '#0f172a',
                   cursor: currentPage >= totalPages ? 'not-allowed' : 'pointer',
                   fontSize: '0.8rem',
                 }}
@@ -3897,7 +4125,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   <div style={{ borderTop: '1px dashed #334155', marginTop: '0.75rem', paddingTop: '0.65rem' }}>
                     <h5 style={{ margin: '0 0 0.4rem 0', fontSize: '0.82rem', color: '#a78bfa' }}>👥 सामाजिक सुरक्षा र लक्षित समूह</h5>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', fontSize: '0.8rem' }}>
-                      <div><span style={{ color: '#94a3b8' }}>कुल सदस्य:</span> {viewingHouse.familySize || 4} जना</div>
+                      <div><span style={{ color: '#94a3b8' }}>कुल सदस्य:</span> {viewingHouse.familySize || viewingHouse.familyMembers?.length || 1} जना</div>
                       <div><span style={{ color: '#94a3b8' }}>अपाङ्गता:</span> {viewingHouse.disabilityCount ? `${viewingHouse.disabilityCount} जना (${viewingHouse.disabilityCardType || 'कार्ड प्राप्त'})` : 'छैन'}</div>
                       <div><span style={{ color: '#94a3b8' }}>भत्ता लिने:</span> {viewingHouse.socialSecurityCount || 0} जना</div>
                       <div><span style={{ color: '#94a3b8' }}>वैदेशिक रोजगार:</span> {viewingHouse.foreignMigrantsCount || 0} जना</div>
@@ -3968,7 +4196,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {/* Family Members */}
               <div style={{ border: '1px solid #334155', borderRadius: '8px', overflow: 'hidden' }}>
                 <div style={{ padding: '0.6rem 1rem', backgroundColor: '#0f172a', borderBottom: '1px solid #334155', fontWeight: 700, fontSize: '0.85rem', color: '#fbbf24' }}>
-                  परिवारका सदस्यहरूको नामावली ({Array.isArray(viewingHouse.familyMembers) && viewingHouse.familyMembers.length > 0 ? viewingHouse.familyMembers.length : (viewingHouse.familySize || 4)} जना)
+                  परिवारका सदस्यहरूको नामावली ({Array.isArray(viewingHouse.familyMembers) && viewingHouse.familyMembers.length > 0 ? viewingHouse.familyMembers.length : (viewingHouse.familySize || 1)} जना)
                 </div>
                 <div className="dt-responsive-table-wrapper">
 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', color: '#e2e8f0' }}>
@@ -3992,10 +4220,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600 }}>{m.name}</td>
                           <td style={{ padding: '0.5rem 0.75rem' }}>{m.relation}</td>
                           <td style={{ padding: '0.5rem 0.75rem' }}>{m.gender === 'male' ? 'पुरुष' : m.gender === 'female' ? 'महिला' : m.gender}</td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>{m.age} वर्ष</td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>{m.education || 'साक्षर'}</td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>{m.occupation || 'कृषि'}</td>
-                          <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', color: '#94a3b8' }}>{m.nid || m.nidOrCitizenship || 'NID-८९२३-२२१३'}</td>
+                          <td style={{ padding: '0.5rem 0.75rem' }}>{m.age != null ? `${m.age} वर्ष` : '—'}</td>
+                          <td style={{ padding: '0.5rem 0.75rem' }}>{m.education || '—'}</td>
+                          <td style={{ padding: '0.5rem 0.75rem' }}>{m.occupation || '—'}</td>
+                          <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', color: '#94a3b8' }}>{m.citizenshipNo || m.nid || m.nidOrCitizenship || '—'}</td>
                         </tr>
                       ))
                     ) : (
@@ -9541,6 +9769,26 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
           </div>
         </div>
       )}
+
+      {/* Slide-Over Family Members Drawer */}
+      <HouseholdMembersDrawer
+        household={drawerHouse}
+        isPublicMode={isPublicMode}
+        onClose={() => setDrawerHouse(null)}
+        onOpenPlate={(h) => setPlateHouse(h)}
+        onHouseholdUpdated={(updated) => {
+          setDrawerHouse(updated);
+          queryClient.invalidateQueries({ queryKey: ['demographics-households'] });
+          queryClient.invalidateQueries({ queryKey: ['demographics-lg-stats'] });
+        }}
+      />
+
+      {/* Official Digital House Plate Modal */}
+      <DigitalHousePlateModal
+        household={plateHouse}
+        palikaName={palikaName}
+        onClose={() => setPlateHouse(null)}
+      />
 
     </div>
   );

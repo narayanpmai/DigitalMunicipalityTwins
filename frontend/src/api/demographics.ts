@@ -38,13 +38,23 @@ export interface DemographicValue {
 }
 
 export interface HouseholdMember {
+  id?: string;
   name: string;
   relation: string;
+  isHead?: boolean;
   gender: 'male' | 'female' | 'other' | string;
-  age?: number;
+  age?: number | null;
   education?: string;
   occupation?: string;
+  nid?: string;
   nidOrCitizenship?: string;
+  citizenshipNo?: string;
+  citizenshipDistrict?: string;
+  disabilityStatus?: string;
+  disabilityCard?: string;
+  isSeniorCitizen?: boolean;
+  socialSecurityAllowance?: string;
+  maritalStatus?: string;
 }
 
 export interface HouseholdRecord {
@@ -98,6 +108,8 @@ export interface HouseholdRecord {
   disabilityCount?: number;
   disabilityCardType?: string;
   socialSecurityCount?: number;
+  seniorCitizenCount?: number;
+  googlePlusCode?: string;
   foreignMigrantsCount?: number;
   qrToken?: string;
   isVerified?: boolean;
@@ -236,6 +248,55 @@ export const demographicsApi = {
   async syncGpsHouseholds(): Promise<{ message: string; count: number }> {
     const client = createApiClient();
     const res = await client.post<{ message: string; count: number }>('/demographics/households/sync-gps');
+    return res.data;
+  },
+
+  async getLgStats(): Promise<{
+    totalHouseholds: number;
+    totalPopulation: number;
+    seniorCitizensCount: number;
+    disabilityCount: number;
+    socialSecurityCount: number;
+    atRiskHouseholds: number;
+    standardizedCount: number;
+    membersPopulatedCount: number;
+  }> {
+    const client = createApiClient();
+    const res = await client.get('/demographics/households/lg-stats');
+    return res.data;
+  },
+
+  async standardizeCodes(forceAll: boolean = false): Promise<{ status: string; updated: number; total: number }> {
+    const client = createApiClient();
+    const res = await client.post('/demographics/households/standardize-codes', { forceAll });
+    return res.data;
+  },
+
+  async importExcelWorkbook(file: File): Promise<{ status: string; matchedHouseholds: number; createdHouseholds: number; membersAttached: number; standardized: number }> {
+    const client = createApiClient();
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await client.post('/demographics/households/import-excel', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  async addHouseholdMember(houseId: string, member: Partial<HouseholdMember>): Promise<HouseholdRecord> {
+    const client = createApiClient();
+    const res = await client.post<HouseholdRecord>(`/demographics/households/${houseId}/members`, member);
+    return res.data;
+  },
+
+  async updateHouseholdMember(houseId: string, memberId: string, member: Partial<HouseholdMember>): Promise<HouseholdRecord> {
+    const client = createApiClient();
+    const res = await client.put<HouseholdRecord>(`/demographics/households/${houseId}/members/${memberId}`, member);
+    return res.data;
+  },
+
+  async deleteHouseholdMember(houseId: string, memberId: string): Promise<HouseholdRecord> {
+    const client = createApiClient();
+    const res = await client.delete<HouseholdRecord>(`/demographics/households/${houseId}/members/${memberId}`);
     return res.data;
   },
 

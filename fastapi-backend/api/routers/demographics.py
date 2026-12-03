@@ -1,13 +1,22 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Body, Header
+from fastapi import APIRouter, Depends, HTTPException, Query, Body, Header, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text
+from sqlalchemy import func, text, or_
 from typing import List, Optional, Any, Dict
+import uuid
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.demographics import Household, DemographicCategory, DemographicIndicator, DemographicValue
 from schemas.demographics import HouseholdResponse, DashboardStats
 from models.user import User, UserRole
 from api.routers.auth import require_roles
+from utils.household_sync import (
+    serialize_household,
+    standardize_household_codes,
+    recompute_household_rollups,
+    normalize_member,
+    import_kobo_excel_source,
+    encode_plus_code,
+)
 
 ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.ADMIN)
 
@@ -166,7 +175,7 @@ def get_dashboard_stats(
 
 # ─── Household list ──────────────────────────────────────────────────────────
 
-@router.get("/households", response_model=List[HouseholdResponse])
+@router.get("/households")
 def get_households(
     skip: int = 0,
     limit: int = 50000,
@@ -181,12 +190,97 @@ def get_households(
     if ward and ward > 0:
         query = query.filter(Household.ward_number == ward)
     if search:
-        query = query.filter(Household.household_name.ilike(f"%{search}%"))
+        s = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Household.household_name.ilike(s),
+                Household.matrix_house_no.ilike(s),
+                Household.tole.ilike(s),
+                Household.contact_phone.ilike(s),
+                Household.citizenship_no.ilike(s),
+            )
+        )
     if status and status != "all":
         query = query.filter(Household.verification_status == status)
     if risk and risk != "all":
         query = query.filter(Household.risk_level == risk)
-    return query.offset(skip).limit(limit).all()
+    rows = query.order_by(Household.ward_number.asc(), Household.sequence.asc(), Household.household_name.asc()).offset(skip).limit(limit).all()
+    return [serialize_household(h) for h in rows]
+
+
+@router.get("/households/lg-stats")
+def get_households_lg_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context)
+):
+    """Returns dynamic LGProfile-style summary counters computed from Household & FamilyMembers."""
+    rows = ctx.filter_query(db.query(Household), Household).all()
+    total_households = len(rows)
+    total_pop = 0
+    senior_cnt = 0
+    disability_cnt = 0
+    social_sec_cnt = 0
+    at_risk_cnt = 0
+    standardized_cnt = 0
+    members_populated_cnt = 0
+
+    for hh in rows:
+        members = hh.family_members if isinstance(hh.family_members, list) else []
+        meta = hh.meta_data if isinstance(hh.meta_data, dict) else {}
+        meta_size = int(meta.get("familySize") or 0) if str(meta.get("familySize") or "").isdigit() else 0
+        fam_size = len(members) if (len(members) > 1 or meta_size <= 1) and len(members) > 0 else (meta_size or 1)
+        total_pop += fam_size
+        senior_cnt += int(meta.get("seniorCitizenCount") or 0) if str(meta.get("seniorCitizenCount") or "").isdigit() else sum(1 for m in members if isinstance(m, dict) and m.get("isSeniorCitizen"))
+        disability_cnt += int(hh.disability_count or 0)
+        social_sec_cnt += int(hh.social_security_count or 0)
+        if hh.is_at_risk or (hh.risk_level in ("medium", "high")):
+            at_risk_cnt += 1
+        if hh.matrix_house_no and str(hh.matrix_house_no).startswith("P"):
+            standardized_cnt += 1
+        if len(members) > 0:
+            members_populated_cnt += 1
+
+    return {
+        "totalHouseholds": total_households,
+        "totalPopulation": total_pop,
+        "seniorCitizensCount": senior_cnt,
+        "disabilityCount": disability_cnt,
+        "socialSecurityCount": social_sec_cnt,
+        "atRiskHouseholds": at_risk_cnt,
+        "standardizedCount": standardized_cnt,
+        "membersPopulatedCount": members_populated_cnt,
+    }
+
+
+@router.post("/households/standardize-codes")
+def run_standardize_codes(
+    payload: Dict[str, Any] = Body(default={}),
+    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    force_all = bool((payload or {}).get("forceAll", False))
+    rows = ctx.filter_query(db.query(Household), Household).all()
+    res = standardize_household_codes(db, rows, ctx.effective_tenant_id, force_all=force_all)
+    return {"status": "ok", **res}
+
+
+@router.post("/households/import-excel")
+async def import_households_excel(
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Imports single- or multi-sheet Kobo/Census .xlsx workbooks including family_members_details."""
+    if not (file.filename or "").lower().endswith((".xlsx", ".xlsm")):
+        raise HTTPException(status_code=400, detail="कृपया .xlsx वा .xlsm Excel फाइल अपलोड गर्नुहोस्।")
+    data = await file.read()
+    existing = ctx.filter_query(db.query(Household), Household).all()
+    summary = import_kobo_excel_source(db, data, ctx.effective_tenant_id, existing_households=existing)
+    all_rows = ctx.filter_query(db.query(Household), Household).all()
+    std_res = standardize_household_codes(db, all_rows, ctx.effective_tenant_id, force_all=False)
+    return {"status": "ok", **summary, "standardized": std_res["updated"]}
 
 # ─── Map points (MUST be before /{id}) ───────────────────────────────────────
 
@@ -579,12 +673,89 @@ def import_google_sheet(payload: Any = Body(...)):
 
 # ─── Single household by ID (MUST be last among /households/* routes) ────────
 
-@router.get("/households/{id}", response_model=HouseholdResponse)
+@router.get("/households/{id}")
 def get_household(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     household = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not household:
         raise HTTPException(status_code=404, detail="Household not found")
-    return household
+    return serialize_household(household)
+
+
+@router.post("/households/{id}/members")
+def add_household_member(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
+    if not hh:
+        raise HTTPException(status_code=404, detail="Household not found")
+    members = list(hh.family_members) if isinstance(hh.family_members, list) else []
+    new_member = normalize_member(payload, idx=len(members), house_head_name=hh.household_name or "")
+    members.append(new_member)
+    hh.family_members = members
+    recompute_household_rollups(hh, force_size_from_members=True)
+    db.add(hh)
+    db.commit()
+    db.refresh(hh)
+    return serialize_household(hh)
+
+
+@router.put("/households/{id}/members/{member_id}")
+def update_household_member(
+    id: str,
+    member_id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
+    if not hh:
+        raise HTTPException(status_code=404, detail="Household not found")
+    members = list(hh.family_members) if isinstance(hh.family_members, list) else []
+    updated_list = []
+    found = False
+    for idx, m in enumerate(members):
+        if str(m.get("id")) == str(member_id) or str(idx) == str(member_id):
+            merged = {**m, **payload, "id": m.get("id") or member_id}
+            updated_list.append(normalize_member(merged, idx=idx, house_head_name=hh.household_name or ""))
+            found = True
+        else:
+            updated_list.append(m)
+    if not found:
+        raise HTTPException(status_code=404, detail="परिवार सदस्य फेला परेन।")
+    hh.family_members = updated_list
+    recompute_household_rollups(hh, force_size_from_members=True)
+    db.add(hh)
+    db.commit()
+    db.refresh(hh)
+    return serialize_household(hh)
+
+
+@router.delete("/households/{id}/members/{member_id}")
+def delete_household_member(
+    id: str,
+    member_id: str,
+    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
+    if not hh:
+        raise HTTPException(status_code=404, detail="Household not found")
+    members = list(hh.family_members) if isinstance(hh.family_members, list) else []
+    remaining = [m for idx, m in enumerate(members) if str(m.get("id")) != str(member_id) and str(idx) != str(member_id)]
+    if len(remaining) == len(members):
+        raise HTTPException(status_code=404, detail="परिवार सदस्य फेला परेन।")
+    hh.family_members = remaining
+    recompute_household_rollups(hh, force_size_from_members=True)
+    db.add(hh)
+    db.commit()
+    db.refresh(hh)
+    return serialize_household(hh)
 
 @router.put("/households/{id}")
 def update_household(
@@ -609,9 +780,14 @@ def update_household(
             setattr(hh, snake_k, v)
         elif hasattr(hh, k):
             setattr(hh, k, v)
+    if hh.gps_lat is not None and hh.gps_lon is not None:
+        meta = dict(hh.meta_data) if isinstance(hh.meta_data, dict) else {}
+        meta["googlePlusCode"] = encode_plus_code(float(hh.gps_lat), float(hh.gps_lon))
+        hh.meta_data = meta
+    recompute_household_rollups(hh, force_size_from_members=bool(isinstance(payload, dict) and "familyMembers" in payload))
     db.commit()
     db.refresh(hh)
-    return hh
+    return serialize_household(hh)
 
 @router.put("/households/{id}/verify")
 def verify_household(
@@ -654,11 +830,16 @@ def create_household(
 ):
     data = payload if isinstance(payload, dict) else {}
     hh = Household(**{k: v for k, v in data.items() if hasattr(Household, k)})
+    if not hh.id:
+        hh.id = str(uuid.uuid4())
+    if not hh.qr_token:
+        hh.qr_token = uuid.uuid4().hex[:16]
     hh.tenant_id = ctx.effective_tenant_id
+    recompute_household_rollups(hh, force_size_from_members=True)
     db.add(hh)
     db.commit()
     db.refresh(hh)
-    return hh
+    return serialize_household(hh)
 
 
 # ─── GIS Boundary Layers (वडा तथा पालिका सिमाना) ───────────────────────────
