@@ -20,6 +20,7 @@ import {
   Briefcase,
   Coins,
   Landmark,
+  Mail,
 } from 'lucide-react';
 import { adToBs } from '../../utils/nepaliCalendar';
 
@@ -119,6 +120,16 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
       )
       .slice(0, 10);
   }, [cmdQuery, allModules]);
+
+  // Live Individual Circular Inbox Summary for Profile Dropdown
+  const { data: myInboxSummary } = useQuery<any>({
+    queryKey: ['circular-my-inbox', 'navbar-summary', tenantId, user?.id],
+    enabled: !!user,
+    staleTime: 60 * 1000,
+    queryFn: () => api.get('/circulars/my-inbox').then((r: any) => r?.data || r).catch(() => null),
+  });
+  const unreadInboxCount: number = myInboxSummary?.summary?.unreadCount || 0;
+  const recentInboxItems: any[] = Array.isArray(myInboxSummary?.items) ? myInboxSummary.items.slice(0, 3) : [];
 
   // Live Pending Work Queue notifications for Admin
   const { data: pendingAlerts = [] } = useQuery<any[]>({
@@ -839,16 +850,41 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
               title={`${user.email} (${user.role})`}
             >
               {/* Avatar */}
-              <div
-                style={{
-                  width: '28px', height: '28px', borderRadius: '8px',
-                  background: `linear-gradient(135deg, ${roleBadgeColor}, #0284c7)`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#fff', fontSize: '0.75rem', fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                {(user.fullName || user.email).charAt(0).toUpperCase()}
+              <div style={{ position: 'relative', flexShrink: 0 }}>
+                <div
+                  style={{
+                    width: '28px', height: '28px', borderRadius: '8px',
+                    background: `linear-gradient(135deg, ${roleBadgeColor}, #0284c7)`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#fff', fontSize: '0.75rem', fontWeight: 700,
+                  }}
+                >
+                  {(user.fullName || user.email).charAt(0).toUpperCase()}
+                </div>
+                {unreadInboxCount > 0 && (
+                  <span
+                    title={`${unreadInboxCount} वटा नयाँ परिपत्र`}
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      minWidth: '15px',
+                      height: '15px',
+                      padding: '0 3px',
+                      borderRadius: '999px',
+                      backgroundColor: '#dc2626',
+                      color: '#ffffff',
+                      fontSize: '0.62rem',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '1.5px solid #ffffff',
+                    }}
+                  >
+                    {unreadInboxCount > 9 ? '9+' : unreadInboxCount}
+                  </span>
+                )}
               </div>
               {/* Name + Role */}
               <div style={{ textAlign: 'left' }}>
@@ -867,7 +903,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
               <div
                 style={{
                   position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                  width: '220px',
+                  width: '290px',
                   backgroundColor: '#ffffff',
                   border: `1px solid ${N.border}`,
                   borderRadius: '12px',
@@ -895,6 +931,79 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
                   >
                     {roleBadgeLabel}
                   </div>
+                </div>
+
+                {/* Personal Circular Inbox Inside Profile Menu */}
+                <div style={{ padding: '0.5rem', borderBottom: `1px solid ${N.border}`, backgroundColor: '#f8fafc' }}>
+                  <Link
+                    to="/app/circulars?tab=my-inbox"
+                    onClick={() => setUserMenuOpen(false)}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem',
+                      padding: '0.55rem 0.75rem', borderRadius: '8px',
+                      textDecoration: 'none', fontSize: '0.825rem', fontWeight: 700,
+                      color: '#003893', backgroundColor: '#e0f2fe',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#bae6fd'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#e0f2fe'; }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem' }}>
+                      <Mail size={15} color="#003893" />
+                      <span>मेरो इनबक्स (परिपत्र)</span>
+                    </span>
+                    <span
+                      style={{
+                        backgroundColor: unreadInboxCount > 0 ? '#dc2626' : '#0284c7',
+                        color: '#ffffff',
+                        borderRadius: '999px',
+                        padding: '1px 7px',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {unreadInboxCount > 0 ? `${unreadInboxCount} नयाँ` : `${myInboxSummary?.summary?.total || 0}`}
+                    </span>
+                  </Link>
+
+                  {recentInboxItems.length > 0 ? (
+                    <div style={{ marginTop: '0.4rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                      {recentInboxItems.map((item: any) => {
+                        const isUnread = item?.receipt?.deliveryStatus === 'sent';
+                        return (
+                          <Link
+                            key={item.id}
+                            to="/app/circulars?tab=my-inbox"
+                            onClick={() => setUserMenuOpen(false)}
+                            style={{
+                              display: 'block',
+                              padding: '0.4rem 0.6rem',
+                              borderRadius: '6px',
+                              textDecoration: 'none',
+                              backgroundColor: isUnread ? '#fffbeb' : '#ffffff',
+                              border: `1px solid ${isUnread ? '#fde68a' : '#e2e8f0'}`,
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              {isUnread && (
+                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#dc2626', flexShrink: 0 }} />
+                              )}
+                              <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {item.subject}
+                              </div>
+                            </div>
+                            <div style={{ fontSize: '0.67rem', color: '#64748b', marginTop: '1px' }}>
+                              च.नं. {item.chalaniNo || item.circularNo} • {item.senderBranch}
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.71rem', color: '#64748b', padding: '0.35rem 0.6rem 0.15rem' }}>
+                      हाल कुनै नयाँ व्यक्तिगत परिपत्र छैन।
+                    </div>
+                  )}
                 </div>
 
                 {/* Menu Items */}
