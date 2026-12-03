@@ -4,10 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import {
   Shield,
-  Settings,
   Users,
   Layers,
-  Save,
   CheckCircle2,
   Plus,
   Activity,
@@ -48,18 +46,122 @@ import { BackupManagement } from './BackupManagement';
 import { DataExportCenter } from './DataExportCenter';
 import { FiscalYearManagement } from './FiscalYearManagement';
 
+type AdminTab = 'users' | 'wards' | 'branches' | 'rti' | 'audit' | 'permissions' | 'backup' | 'export' | 'fiscal-year';
+
+const VALID_ADMIN_TABS: readonly AdminTab[] = [
+  'users',
+  'branches',
+  'rti',
+  'permissions',
+  'wards',
+  'audit',
+  'backup',
+  'export',
+  'fiscal-year',
+];
+
+const normalizeAdminTab = (tab?: string | null): AdminTab | undefined =>
+  tab && (VALID_ADMIN_TABS as readonly string[]).includes(tab) ? (tab as AdminTab) : undefined;
+
+interface AdminTabItem {
+  id: AdminTab;
+  label: string;
+  subtitle: string;
+  accent: string;
+  tint: string;
+  icon: React.ReactNode;
+}
+
+const ADMIN_TAB_ROW_1: AdminTabItem[] = [
+  {
+    id: 'users',
+    label: 'प्रयोगकर्ता तथा भूमिका',
+    subtitle: 'Users & Roles',
+    accent: '#2563eb',
+    tint: '#eff6ff',
+    icon: <Users size={18} />,
+  },
+  {
+    id: 'branches',
+    label: 'शाखा तथा महाशाखा',
+    subtitle: 'Branches & Units',
+    accent: '#4f46e5',
+    tint: '#eef2ff',
+    icon: <Building2 size={18} />,
+  },
+  {
+    id: 'rti',
+    label: 'सूचना माग (RTI अधिकारी)',
+    subtitle: 'RTI Management',
+    accent: '#0284c7',
+    tint: '#e0f2fe',
+    icon: <FileText size={18} />,
+  },
+  {
+    id: 'permissions',
+    label: 'अधिकार व्यवस्थापन',
+    subtitle: 'Permissions Matrix',
+    accent: '#7c3aed',
+    tint: '#f3e8ff',
+    icon: <ShieldCheck size={18} />,
+  },
+  {
+    id: 'wards',
+    label: 'वडा प्रोफाइल कन्फिगरेसन',
+    subtitle: 'Ward Configuration',
+    accent: '#d97706',
+    tint: '#fef3c7',
+    icon: <Layers size={18} />,
+  },
+];
+
+const ADMIN_TAB_ROW_2: AdminTabItem[] = [
+  {
+    id: 'audit',
+    label: 'अडिट तथा सुरक्षा लग',
+    subtitle: 'Audit & Security Log',
+    accent: '#0f766e',
+    tint: '#ccfbf1',
+    icon: <Activity size={18} />,
+  },
+  {
+    id: 'backup',
+    label: 'डाटाबेस ब्याकअप',
+    subtitle: 'PostgreSQL Backup',
+    accent: '#334155',
+    tint: '#f1f5f9',
+    icon: <Database size={18} />,
+  },
+  {
+    id: 'export',
+    label: 'डाटा निर्यात केन्द्र',
+    subtitle: 'Data Export Center',
+    accent: '#059669',
+    tint: '#d1fae5',
+    icon: <FileSpreadsheet size={18} />,
+  },
+  {
+    id: 'fiscal-year',
+    label: 'आर्थिक वर्ष व्यवस्थापन',
+    subtitle: 'Fiscal Year Setup',
+    accent: '#1d4ed8',
+    tint: '#dbeafe',
+    icon: <CalendarRange size={18} />,
+  },
+];
+
 interface AdminConsolePageProps {
-  defaultTab?: 'settings' | 'users' | 'wards' | 'branches' | 'rti' | 'audit' | 'permissions' | 'backup' | 'export' | 'fiscal-year';
+  defaultTab?: AdminTab;
 }
 
 export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }) => {
   const queryClient = useQueryClient();
-  const { settings, tenantId } = useTenant();
+  const { tenantId } = useTenant();
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab') as any;
+  const urlTab = normalizeAdminTab(searchParams.get('tab'));
 
-  const [activeTab, setActiveTab] = useState<'settings' | 'users' | 'wards' | 'branches' | 'rti' | 'audit' | 'permissions' | 'backup' | 'export' | 'fiscal-year'>(
-    urlTab || defaultTab || 'settings'
+  const [activeTab, setActiveTab] = useState<AdminTab>(
+    urlTab || normalizeAdminTab(defaultTab) || 'users'
   );
 
   useEffect(() => {
@@ -67,13 +169,6 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
       setActiveTab(urlTab);
     }
   }, [urlTab]);
-
-  // Municipal Settings Form State
-  const [palikaName, setPalikaName] = useState(settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका');
-  const [slogan, setSlogan] = useState(settings?.slogan || 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका');
-  const [phone, setPhone] = useState(settings?.phone || '011-690***');
-  const [email, setEmail] = useState(settings?.email || 'info@panchpokhari.gov.np');
-  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const { data: realUsers = [], isLoading: isLoadingUsers } = useQuery<ApiUser[]>({
     queryKey: ['users'],
@@ -389,23 +484,149 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     { id: 'al3', action: 'डिजिटल बडापत्र दस्तुर संशोधन', user: 'admin@p5digital.local', module: 'Citizen Charter', time: '३ घण्टा अगाडि', status: 'success' },
   ]);
 
-  const handleSaveSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+  const handleSelectTab = (tabId: AdminTab) => {
+    setActiveTab(tabId);
+    setSearchParams(tabId === 'users' ? {} : { tab: tabId }, { replace: true });
+  };
+
+  const renderTabButton = (tab: AdminTabItem) => {
+    const isActive = activeTab === tab.id;
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => handleSelectTab(tab.id)}
+        className={`admin-tab-card ${isActive ? 'is-active' : ''}`}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.65rem',
+          padding: '0.68rem 0.8rem',
+          borderRadius: '11px',
+          border: isActive ? `1.5px solid ${tab.accent}` : '1.5px solid #e2e8f0',
+          background: isActive
+            ? `linear-gradient(135deg, ${tab.accent} 0%, #0f172a 145%)`
+            : '#ffffff',
+          color: isActive ? '#ffffff' : '#0f172a',
+          cursor: 'pointer',
+          textAlign: 'left',
+          position: 'relative',
+          minWidth: 0,
+          transition: 'all 0.16s ease',
+          boxShadow: isActive
+            ? `0 6px 16px -4px ${tab.accent}55`
+            : '0 1px 3px rgba(15, 23, 42, 0.04)',
+        }}
+      >
+        <span
+          style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '9px',
+            backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : tab.tint,
+            color: isActive ? '#ffffff' : tab.accent,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          {tab.icon}
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span
+            style={{
+              display: 'block',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              lineHeight: 1.25,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {tab.label}
+          </span>
+          <span
+            style={{
+              display: 'block',
+              fontSize: '0.69rem',
+              fontWeight: 500,
+              marginTop: '2px',
+              opacity: isActive ? 0.88 : 0.65,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {tab.subtitle}
+          </span>
+        </span>
+        {tab.id === 'users' && pendingUsers.length > 0 && (
+          <span
+            style={{
+              backgroundColor: isActive ? '#ffffff' : '#ef4444',
+              color: isActive ? '#dc2626' : '#ffffff',
+              fontSize: '0.68rem',
+              fontWeight: 800,
+              padding: '2px 7px',
+              borderRadius: '999px',
+              flexShrink: 0,
+              boxShadow: '0 1px 4px rgba(239, 68, 68, 0.35)',
+            }}
+          >
+            {pendingUsers.length} पेन्डिङ
+          </span>
+        )}
+      </button>
+    );
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <style>{`
+        .admin-tabs-shell {
+          background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+          border: 1px solid #e2e8f0;
+          border-radius: 16px;
+          padding: 0.75rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.6rem;
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .admin-tabs-row-5 {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 0.6rem;
+        }
+        .admin-tabs-row-4 {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 0.6rem;
+        }
+        .admin-tab-card:not(.is-active):hover {
+          border-color: #94a3b8 !important;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08) !important;
+        }
+        @media (max-width: 1180px) {
+          .admin-tabs-row-5,
+          .admin-tabs-row-4 {
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+          }
+        }
+      `}</style>
+
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Shield size={24} color="var(--primary)" />
-            <span>डिजिटल ट्विन प्रशासनिक नियन्त्रण केन्द्र (Admin Console)</span>
+            <span>भूमिका, अधिकार तथा प्रशासनिक नियन्त्रण केन्द्र</span>
           </h1>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-            पालिका ब्रान्डिङ, कर्मचारी अनुमति, वडा व्यवस्थापन र प्रणाली अडिट कन्फिगरेसन
+            कर्मचारी भूमिका, शाखा र अधिकार व्यवस्थापन, वडा कन्फिगरेसन, सुरक्षा अडिट, ब्याकअप तथा आर्थिक वर्ष नियन्त्रण
           </p>
         </div>
 
@@ -414,200 +635,15 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
         </span>
       </div>
 
-      {/* Tabs */}
-      <div className="dt-card" style={{ padding: '0.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <button
-          onClick={() => setActiveTab('settings')}
-          className={`dt-btn ${activeTab === 'settings' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <Settings size={16} />
-          <span>प्रणाली सेटिङ तथा ब्रान्डिङ</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`dt-btn ${activeTab === 'users' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-          style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-        >
-          <Users size={16} />
-          <span>प्रयोगकर्ता तथा भूमिका (Users & Roles)</span>
-          {pendingUsers.length > 0 && (
-            <span style={{
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
-              fontSize: '0.7rem',
-              fontWeight: 800,
-              padding: '1px 6px',
-              borderRadius: '999px',
-              boxShadow: '0 1px 4px rgba(239, 68, 68, 0.4)'
-            }}>
-              {pendingUsers.length} पेन्डिङ
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('branches')}
-          className={`dt-btn ${activeTab === 'branches' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <Building2 size={16} />
-          <span>शाखा तथा महाशाखा (Branches)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('rti')}
-          className={`dt-btn ${activeTab === 'rti' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <FileText size={16} />
-          <span>सूचना माग व्यवस्थापन (RTI - सूचना अधिकारी)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('permissions')}
-          className={`dt-btn ${activeTab === 'permissions' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <ShieldCheck size={16} />
-          <span>अधिकार व्यवस्थापन (Permissions)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('wards')}
-          className={`dt-btn ${activeTab === 'wards' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <Layers size={16} />
-          <span>वडा प्रोफाइल कन्फिगरेसन</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('audit')}
-          className={`dt-btn ${activeTab === 'audit' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <Activity size={16} />
-          <span>अडिट तथा सुरक्षा लग</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('backup')}
-          className={`dt-btn ${activeTab === 'backup' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-        >
-          <Database size={16} />
-          <span>डाटाबेस ब्याकअप (Backup)</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveTab('export');
-            setSearchParams({ tab: 'export' });
-          }}
-          className={`dt-btn ${activeTab === 'export' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-          style={{
-            backgroundColor: activeTab === 'export' ? '#10b981' : undefined,
-            borderColor: activeTab === 'export' ? '#059669' : undefined,
-            color: activeTab === 'export' ? '#ffffff' : undefined,
-          }}
-        >
-          <FileSpreadsheet size={16} />
-          <span>डाटा निर्यात केन्द्र (Data Export)</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveTab('fiscal-year');
-            setSearchParams({ tab: 'fiscal-year' });
-          }}
-          className={`dt-btn ${activeTab === 'fiscal-year' ? 'dt-btn-primary' : 'dt-btn-outline'}`}
-          style={{
-            backgroundColor: activeTab === 'fiscal-year' ? '#2563eb' : undefined,
-            borderColor: activeTab === 'fiscal-year' ? '#1d4ed8' : undefined,
-            color: activeTab === 'fiscal-year' ? '#ffffff' : undefined,
-          }}
-        >
-          <CalendarRange size={16} />
-          <span>आर्थिक वर्ष व्यवस्थापन (Fiscal Year)</span>
-        </button>
-      </div>
-
-      {/* Tab 1: System Settings */}
-      {activeTab === 'settings' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', width: '100%' }}>
-          <div className="dt-card" style={{ maxWidth: '750px', padding: '2rem' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1.25rem' }}>
-              पालिका ब्रान्डिङ तथा आधारभूत विवरण
-            </h2>
-
-            {saveSuccess && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'var(--success-light)', color: '#065f46', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1.25rem' }}>
-                <CheckCircle2 size={16} />
-                <span>सेटिङ सफलतापूर्वक सुरक्षित भयो!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>
-                  गाउँपालिकाको नाम (Palika Name) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  className="dt-input"
-                  value={palikaName}
-                  onChange={(e) => setPalikaName(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>
-                  पालिकाको नारा (Slogan) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  className="dt-input"
-                  value={slogan}
-                  onChange={(e) => setSlogan(e.target.value)}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>
-                    आधिकारिक फोन नम्बर
-                  </label>
-                  <input
-                    type="text"
-                    className="dt-input"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>
-                    आधिकारिक इमेल ठेगाना
-                  </label>
-                  <input
-                    type="email"
-                    className="dt-input"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <button type="submit" className="dt-btn dt-btn-primary" style={{ alignSelf: 'flex-start', marginTop: '0.5rem' }}>
-                <Save size={16} />
-                <span>परिवर्तन सुरक्षित गर्नुहोस्</span>
-              </button>
-            </form>
-          </div>
-
-          {/* Dedicated Full-Width Database Backup Section */}
-          <div style={{ width: '100%' }}>
-            <BackupManagement />
-          </div>
+      {/* 2-Line Structured Tabs */}
+      <div className="admin-tabs-shell">
+        <div className="admin-tabs-row-5">
+          {ADMIN_TAB_ROW_1.map(renderTabButton)}
         </div>
-      )}
+        <div className="admin-tabs-row-4">
+          {ADMIN_TAB_ROW_2.map(renderTabButton)}
+        </div>
+      </div>
 
       {/* Tab 2: Users Management & Approvals */}
       {activeTab === 'users' && (
