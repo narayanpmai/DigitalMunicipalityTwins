@@ -79,12 +79,12 @@ export const HouseQrVerifyPage: React.FC = () => {
         {/* Header */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #003893 0%, #0f172a 100%)',
+            background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
             color: '#ffffff',
             borderRadius: '16px',
             padding: '1.75rem',
             marginBottom: '1.5rem',
-            boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.25)',
+            boxShadow: '0 10px 25px -5px rgba(36, 96, 185, 0.3)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '0.65rem' }}>

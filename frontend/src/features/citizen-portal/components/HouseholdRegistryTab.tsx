@@ -368,8 +368,8 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
             style={{
               width: '100%',
               padding: '0.55rem 0.75rem',
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '6px',
               color: '#ffffff',
               fontSize: '0.84rem',
@@ -385,9 +385,9 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
                 style={{
                   padding: '0.15rem 0.45rem',
                   fontSize: '0.68rem',
-                  backgroundColor: riverName === r ? '#0284c7' : '#1e293b',
+                  backgroundColor: riverName === r ? '#0284c7' : '#2460B9',
                   color: riverName === r ? '#ffffff' : '#94a3b8',
-                  border: '1px solid #334155',
+                  border: '1px solid #3B76CC',
                   borderRadius: '4px',
                   cursor: 'pointer',
                 }}
@@ -408,8 +408,8 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
             style={{
               width: '100%',
               padding: '0.55rem 0.75rem',
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '6px',
               color: '#ffffff',
               fontSize: '0.84rem',
@@ -446,8 +446,8 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
             style={{
               width: '100%',
               padding: '0.55rem 0.75rem',
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '6px',
               color: '#ffffff',
               fontSize: '0.84rem',
@@ -469,8 +469,8 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
             style={{
               width: '100%',
               padding: '0.55rem 0.75rem',
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '6px',
               color: riskLevel === 'high' ? '#fca5a5' : riskLevel === 'medium' ? '#fdba74' : '#6ee7b7',
               fontWeight: 700,
@@ -494,10 +494,10 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
             gap: '0.5rem',
-            backgroundColor: '#1e293b',
+            backgroundColor: '#2460B9',
             padding: '0.75rem',
             borderRadius: '8px',
-            border: '1px solid #334155',
+            border: '1px solid #3B76CC',
           }}
         >
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: '#e2e8f0', cursor: 'pointer' }}>
@@ -557,8 +557,8 @@ const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = ({
           style={{
             width: '100%',
             padding: '0.55rem 0.75rem',
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
+            backgroundColor: '#2460B9',
+            border: '1px solid #3B76CC',
             borderRadius: '6px',
             color: '#ffffff',
             fontSize: '0.84rem',
@@ -2221,7 +2221,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               🌊 नदी/खोला: <strong>${p.meta.riverName}</strong> (${p.meta.riverDistance === 'lt30' ? '&lt; ३० मिटर' : p.meta.riverDistance === '30_100' ? '३०-१०० मिटर' : p.meta.riverDistance === '100_250' ? '१०१-२५० मिटर' : '&gt; २५० मिटर'})
             </div>` : ''}
           ${p.riskDetails ? `<div style="font-size: 11px; color: #475569; background: #f1f5f9; padding: 4px 6px; border-radius: 4px; margin-bottom: 6px; border-left: 3px solid ${fillColor}">${p.riskDetails}</div>` : ''}
-          <div style="font-size: 11px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 6px; border-radius: 4px; margin-bottom: 10px; font-family: monospace; display: flex; align-items: center; justify-content: space-between;">
+          <div style="font-size: 11px; color: #3B76CC; background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 6px; border-radius: 4px; margin-bottom: 10px; font-family: monospace; display: flex; align-items: center; justify-content: space-between;">
             <span>📍 GPS:</span> <strong>${lat.toFixed(5)}, ${lon.toFixed(5)}</strong>
           </div>
 
@@ -2254,7 +2254,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             <button
               type="button"
               onclick="window.__handleViewHouseProfile('${p.id}')"
-              style="width: 100%; background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 4px; border-radius: 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;"
+              style="width: 100%; background: #ffffff; color: #5B8EE0; border: 1px solid #cbd5e1; padding: 4px; border-radius: 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;"
             >
               👁️ पूर्ण विवरण हेर्नुहोस् (View Profile)
             </button>
@@ -2436,8 +2436,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
       {/* SmartPTRM GPS Integration Bar */}
       <div
         style={{
-          backgroundColor: '#1e293b',
-          border: '1px solid #334155',
+          backgroundColor: '#2460B9',
+          border: '1px solid #3B76CC',
           borderLeft: '4px solid #10b981',
           borderRadius: '12px',
           padding: '1.25rem',
@@ -2488,14 +2488,14 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
           <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#ffffff' }}>
             {palikaName}: आधिकारिक घरधुरी म्याट्रिक्स लगत (Master Records Hub) तथा GIS नक्साङ्कन
           </h3>
-          <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
+          <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: '#DBEAFE' }}>
             सम्पूर्ण आधिकारिक घरधुरीको घर नम्बर, GPS निर्देशांक (≤ ५ मिटर), पारिवारिक लगत र विपद् जोखिम स्तर।
           </p>
         </div>
 
         {/* View Switcher & Action Buttons */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', backgroundColor: '#0f172a', borderRadius: '8px', padding: '3px', border: '1px solid #334155' }}>
+          <div style={{ display: 'flex', backgroundColor: '#19478C', borderRadius: '8px', padding: '3px', border: '1px solid #3B76CC' }}>
             <button
               onClick={() => setViewMode('split')}
               style={{
@@ -2746,7 +2746,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             display: 'flex',
             gap: '0.5rem',
             flexWrap: 'wrap',
-            borderBottom: '1px solid #334155',
+            borderBottom: '1px solid #3B76CC',
             paddingBottom: '0.75rem',
           }}
         >
@@ -2765,8 +2765,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 gap: '0.4rem',
                 padding: '0.4rem 0.85rem',
                 borderRadius: '8px',
-                border: adminStatusFilter === tab.key ? `2px solid ${tab.color}` : '1px solid #334155',
-                backgroundColor: adminStatusFilter === tab.key ? `${tab.color}20` : '#1e293b',
+                border: adminStatusFilter === tab.key ? `2px solid ${tab.color}` : '1px solid #3B76CC',
+                backgroundColor: adminStatusFilter === tab.key ? `${tab.color}20` : '#2460B9',
                 color: adminStatusFilter === tab.key ? tab.color : '#94a3b8',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -2777,7 +2777,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {tab.label}
               <span
                 style={{
-                  backgroundColor: adminStatusFilter === tab.key ? tab.color : '#334155',
+                  backgroundColor: adminStatusFilter === tab.key ? tab.color : '#3B76CC',
                   color: adminStatusFilter === tab.key ? '#ffffff' : '#94a3b8',
                   padding: '0.1rem 0.45rem',
                   borderRadius: '10px',
@@ -2887,8 +2887,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
       {/* Ward Quick Filter Pills */}
       <div
         style={{
-          backgroundColor: '#1e293b',
-          border: '1px solid #334155',
+          backgroundColor: '#2460B9',
+          border: '1px solid #3B76CC',
           borderRadius: '10px',
           padding: '0.75rem 1rem',
           display: 'flex',
@@ -2897,8 +2897,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
           gap: '0.5rem',
         }}
       >
-        <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-          <MapPin size={14} color="#38bdf8" /> {isWardScopedUser ? 'तोकिएको वडा कार्यक्षेत्र:' : 'वडा छनोट:'}
+        <span style={{ fontSize: '0.8rem', color: '#DBEAFE', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <MapPin size={14} color="#93c5fd" /> {isWardScopedUser ? 'तोकिएको वडा कार्यक्षेत्र:' : 'वडा छनोट:'}
         </span>
         {isWardScopedUser && assignedWard ? (
           <span
@@ -2924,8 +2924,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 style={{
                   padding: '0.3rem 0.65rem',
                   borderRadius: '6px',
-                  border: isActive ? '1px solid #10b981' : '1px solid #475569',
-                  backgroundColor: isActive ? '#065f46' : '#0f172a',
+                  border: isActive ? '1px solid #10b981' : '1px solid #5B8EE0',
+                  backgroundColor: isActive ? '#065f46' : '#19478C',
                   color: isActive ? '#ffffff' : '#cbd5e1',
                   fontSize: '0.75rem',
                   fontWeight: isActive ? 700 : 500,
@@ -2942,8 +2942,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
       {/* Filter Bar */}
       <div
         style={{
-          backgroundColor: '#1e293b',
-          border: '1px solid #334155',
+          backgroundColor: '#2460B9',
+          border: '1px solid #3B76CC',
           borderRadius: '10px',
           padding: '0.85rem 1rem',
           display: 'flex',
@@ -2964,8 +2964,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               style={{
                 width: '100%',
                 padding: '0.45rem 0.75rem 0.45rem 2rem',
-                backgroundColor: '#0f172a',
-                border: '1px solid #475569',
+                backgroundColor: '#19478C',
+                border: '1px solid #5B8EE0',
                 borderRadius: '6px',
                 color: '#ffffff',
                 fontSize: '0.85rem',
@@ -2981,8 +2981,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             }}
             style={{
               padding: '0.45rem 0.75rem',
-              backgroundColor: '#0f172a',
-              border: '1px solid #475569',
+              backgroundColor: '#19478C',
+              border: '1px solid #5B8EE0',
               borderRadius: '6px',
               color: '#ffffff',
               fontSize: '0.85rem',
@@ -3002,8 +3002,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             onChange={(e) => setSelectedRisk(e.target.value)}
             style={{
               padding: '0.45rem 0.75rem',
-              backgroundColor: '#0f172a',
-              border: '1px solid #475569',
+              backgroundColor: '#19478C',
+              border: '1px solid #5B8EE0',
               borderRadius: '6px',
               color: '#ffffff',
               fontSize: '0.85rem',
@@ -3026,8 +3026,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             style={{
               padding: '0.45rem 0.75rem',
               borderRadius: '6px',
-              border: '1px solid #475569',
-              backgroundColor: '#0f172a',
+              border: '1px solid #5B8EE0',
+              backgroundColor: '#19478C',
               color: '#94a3b8',
               fontSize: '0.8rem',
               cursor: 'pointer',
@@ -3042,8 +3042,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
       {viewMode !== 'table' && (
         <div
           style={{
-            backgroundColor: '#1e293b',
-            border: '1px solid #334155',
+            backgroundColor: '#2460B9',
+            border: '1px solid #3B76CC',
             borderRadius: '12px',
             overflow: 'hidden',
             display: 'flex',
@@ -3054,7 +3054,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
           <div
             style={{
               padding: '0.75rem 1rem',
-              borderBottom: '1px solid #334155',
+              borderBottom: '1px solid #3B76CC',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
@@ -3088,7 +3088,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   backgroundColor: 'rgba(15, 23, 42, 0.85)',
                   padding: '0.25rem 0.35rem',
                   borderRadius: '8px',
-                  border: '1px solid #334155',
+                  border: '1px solid #3B76CC',
                   boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.4)',
                 }}
               >
@@ -3194,7 +3194,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   backgroundColor: 'rgba(15, 23, 42, 0.85)',
                   padding: '0.25rem 0.35rem',
                   borderRadius: '8px',
-                  border: '1px solid #334155',
+                  border: '1px solid #3B76CC',
                   boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.4)',
                 }}
               >
@@ -3204,7 +3204,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   style={{
                     padding: '0.28rem 0.6rem',
                     borderRadius: '6px',
-                    border: showPalikaBoundary ? '1px solid #f59e0b' : '1px solid #334155',
+                    border: showPalikaBoundary ? '1px solid #f59e0b' : '1px solid #3B76CC',
                     fontSize: '0.75rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -3227,7 +3227,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   style={{
                     padding: '0.28rem 0.6rem',
                     borderRadius: '6px',
-                    border: showWardBoundaries ? '1px solid #38bdf8' : '1px solid #334155',
+                    border: showWardBoundaries ? '1px solid #38bdf8' : '1px solid #3B76CC',
                     fontSize: '0.75rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -3250,7 +3250,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   style={{
                     padding: '0.28rem 0.6rem',
                     borderRadius: '6px',
-                    border: showHouseholdMarkers ? '1px solid #10b981' : '1px solid #334155',
+                    border: showHouseholdMarkers ? '1px solid #10b981' : '1px solid #3B76CC',
                     fontSize: '0.75rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -3362,7 +3362,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   disabled={isSavingRelocation}
                   style={{
                     padding: '0.55rem 0.95rem',
-                    backgroundColor: '#334155',
+                    backgroundColor: '#3B76CC',
                     color: '#e2e8f0',
                     border: 'none',
                     borderRadius: '8px',
@@ -3404,11 +3404,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             style={{
               width: '100%',
               height: viewMode === 'map' ? '620px' : '480px',
-              backgroundColor: '#0f172a',
+              backgroundColor: '#19478C',
             }}
           />
 
-          <div style={{ padding: '0.5rem 1rem', backgroundColor: '#0f172a', borderTop: '1px solid #334155', fontSize: '0.75rem', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ padding: '0.5rem 1rem', backgroundColor: '#19478C', borderTop: '1px solid #3B76CC', fontSize: '0.75rem', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
             <span>
               💡 {isPublicMode
                 ? 'नक्सामा रहेको कुनै पनि बिन्दुमा क्लिक गरेर घरधुरीको आधिकारिक प्रोफाइल तथा जोखिम विवरण हेर्न सकिन्छ।'
@@ -3528,7 +3528,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             <div className="dt-responsive-table-wrapper">
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', color: '#0f172a' }}>
                 <thead>
-                  <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                  <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#5B8EE0' }}>
                     {visibleCols.matrix && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>सरकारी म्याट्रिक्स नम्बर</th>}
                     {visibleCols.plusCode && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>गुगल प्लस कोड</th>}
                     {visibleCols.ward && <th style={{ padding: '0.72rem 0.85rem', fontWeight: 700 }}>वडा</th>}
@@ -3914,7 +3914,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
+              backgroundColor: '#2460B9',
               border: '2px solid #10b981',
               borderRadius: '12px',
               maxWidth: '500px',
@@ -3974,8 +3974,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '12px',
               maxWidth: '600px',
               width: '100%',
@@ -3983,7 +3983,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
             }}
           >
-            <div style={{ padding: '1.25rem', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '1.25rem', borderBottom: '1px solid #3B76CC', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <AlertTriangle size={24} /> घरधुरी प्रमाणीकरण समीक्षा
               </h3>
@@ -3997,7 +3997,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             </div>
             
             <div style={{ padding: '1.25rem' }}>
-              <div style={{ marginBottom: '1.5rem', backgroundColor: '#0f172a', padding: '1rem', borderRadius: '8px' }}>
+              <div style={{ marginBottom: '1.5rem', backgroundColor: '#19478C', padding: '1rem', borderRadius: '8px' }}>
                 <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.25rem' }}>म्याट्रिक्स घर नं: <strong style={{ color: '#fff' }}>{verifyingHouse.matrixHouseNo}</strong></div>
                 <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.25rem' }}>घरमूली: <strong style={{ color: '#fff' }}>{verifyingHouse.householdName}</strong></div>
                 <div style={{ fontSize: '0.9rem', color: '#94a3b8' }}>वडा नं: <strong style={{ color: '#fff' }}>{verifyingHouse.wardNumber}</strong></div>
@@ -4015,8 +4015,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   disabled={verifyMutation.isPending}
                   style={{
                     width: '100%',
-                    backgroundColor: '#0f172a',
-                    border: '1px solid #475569',
+                    backgroundColor: '#19478C',
+                    border: '1px solid #5B8EE0',
                     color: '#ffffff',
                     padding: '0.75rem',
                     borderRadius: '6px',
@@ -4084,8 +4084,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '12px',
               maxWidth: '800px',
               width: '100%',
@@ -4096,7 +4096,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #3B76CC', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#ffffff' }}>
                   घरधुरी पाश्र्वचित्र: {viewingHouse.householdName || 'निजी घरधुरी'}
@@ -4114,23 +4114,23 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             </div>
 
             {/* Modal Body with Tabs */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #334155' }}>
+            <div style={{ display: 'flex', borderBottom: '1px solid #3B76CC' }}>
               <button
                 onClick={() => setActiveModalTab('basic')}
-                style={{ flex: 1, padding: '0.75rem', background: activeModalTab === 'basic' ? '#334155' : 'transparent', color: activeModalTab === 'basic' ? '#ffffff' : '#94a3b8', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                style={{ flex: 1, padding: '0.75rem', background: activeModalTab === 'basic' ? '#3B76CC' : 'transparent', color: activeModalTab === 'basic' ? '#ffffff' : '#94a3b8', border: 'none', cursor: 'pointer', fontWeight: 600 }}
               >
                 घरधुरी तथा परिवार विवरण
               </button>
               <button
                 onClick={() => setActiveModalTab('agriculture')}
-                style={{ flex: 1, padding: '0.75rem', background: activeModalTab === 'agriculture' ? '#334155' : 'transparent', color: activeModalTab === 'agriculture' ? '#4ade80' : '#94a3b8', border: 'none', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                style={{ flex: 1, padding: '0.75rem', background: activeModalTab === 'agriculture' ? '#3B76CC' : 'transparent', color: activeModalTab === 'agriculture' ? '#4ade80' : '#94a3b8', border: 'none', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
               >
                 <Sprout size={16} />
                 कृषि तथा किसान प्रोफाइल
               </button>
               <button
                 onClick={() => setActiveModalTab('waste')}
-                style={{ flex: 1, padding: '0.75rem', background: activeModalTab === 'waste' ? '#334155' : 'transparent', color: activeModalTab === 'waste' ? '#22c55e' : '#94a3b8', border: 'none', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                style={{ flex: 1, padding: '0.75rem', background: activeModalTab === 'waste' ? '#3B76CC' : 'transparent', color: activeModalTab === 'waste' ? '#22c55e' : '#94a3b8', border: 'none', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
               >
                 <Leaf size={16} />
                 फोहोर र वालेट
@@ -4141,7 +4141,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {activeModalTab === 'basic' && (
                 <>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div style={{ backgroundColor: '#0f172a', padding: '1rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                <div style={{ backgroundColor: '#19478C', padding: '1rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                   <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.9rem', color: '#38bdf8' }}>🏛️ १. प्रशासनिक, साविक ठेगाना र जग्गा कित्ता</h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem' }}>
                     <div><span style={{ color: '#94a3b8' }}>घरमूलीको नाम:</span> <strong>{viewingHouse.householdName || 'निजी घरधुरी'}</strong> ({viewingHouse.headGender === 'female' ? 'महिला' : 'पुरुष'})</div>
@@ -4165,7 +4165,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                     <div><span style={{ color: '#94a3b8' }}>QR टोकन:</span> <span style={{ fontFamily: 'monospace', color: '#94a3b8' }}>{viewingHouse.qrToken || 'QR-P5-' + viewingHouse.matrixHouseNo}</span></div>
                   </div>
 
-                  <div style={{ borderTop: '1px dashed #334155', marginTop: '0.75rem', paddingTop: '0.65rem' }}>
+                  <div style={{ borderTop: '1px dashed #3B76CC', marginTop: '0.75rem', paddingTop: '0.65rem' }}>
                     <h5 style={{ margin: '0 0 0.4rem 0', fontSize: '0.82rem', color: '#a78bfa' }}>👥 सामाजिक सुरक्षा र लक्षित समूह</h5>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', fontSize: '0.8rem' }}>
                       <div><span style={{ color: '#94a3b8' }}>कुल सदस्य:</span> {viewingHouse.familySize || viewingHouse.familyMembers?.length || 1} जना</div>
@@ -4176,7 +4176,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
                 </div>
 
-                <div style={{ backgroundColor: '#0f172a', padding: '1rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                <div style={{ backgroundColor: '#19478C', padding: '1rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                   <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.9rem', color: '#4ade80' }}>🏠 आवास, WASH र विपद् संवेदनशीलता</h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem' }}>
                     <div>
@@ -4227,7 +4227,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         {viewingHouse.gpsLat || viewingHouse.latitude}, {viewingHouse.gpsLon || viewingHouse.longitude}
                       </a>
                     </div>
-                    <div style={{ borderTop: '1px dashed #334155', marginTop: '0.4rem', paddingTop: '0.4rem' }}>
+                    <div style={{ borderTop: '1px dashed #3B76CC', marginTop: '0.4rem', paddingTop: '0.4rem' }}>
                       <div><span style={{ color: '#94a3b8' }}>खानेपानी:</span> {viewingHouse.drinkingWaterSource || 'धारा / पाइप प्रणाली'} {viewingHouse.waterPurification ? `(${viewingHouse.waterPurification})` : ''}</div>
                       {viewingHouse.toiletType && <div><span style={{ color: '#94a3b8' }}>शौचालय:</span> {viewingHouse.toiletType}</div>}
                       {viewingHouse.cookingFuel && <div><span style={{ color: '#94a3b8' }}>इन्धन:</span> {viewingHouse.cookingFuel}</div>}
@@ -4237,14 +4237,14 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               </div>
 
               {/* Family Members */}
-              <div style={{ border: '1px solid #334155', borderRadius: '8px', overflow: 'hidden' }}>
-                <div style={{ padding: '0.6rem 1rem', backgroundColor: '#0f172a', borderBottom: '1px solid #334155', fontWeight: 700, fontSize: '0.85rem', color: '#fbbf24' }}>
+              <div style={{ border: '1px solid #3B76CC', borderRadius: '8px', overflow: 'hidden' }}>
+                <div style={{ padding: '0.6rem 1rem', backgroundColor: '#19478C', borderBottom: '1px solid #3B76CC', fontWeight: 700, fontSize: '0.85rem', color: '#fbbf24' }}>
                   परिवारका सदस्यहरूको नामावली ({Array.isArray(viewingHouse.familyMembers) && viewingHouse.familyMembers.length > 0 ? viewingHouse.familyMembers.length : (viewingHouse.familySize || 1)} जना)
                 </div>
                 <div className="dt-responsive-table-wrapper">
 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', color: '#e2e8f0' }}>
                   <thead>
-                    <tr style={{ backgroundColor: '#1e293b', borderBottom: '1px solid #334155', color: '#94a3b8', textAlign: 'left' }}>
+                    <tr style={{ backgroundColor: '#2460B9', borderBottom: '1px solid #3B76CC', color: '#94a3b8', textAlign: 'left' }}>
                       <th style={{ padding: '0.5rem 0.75rem', width: '40px' }}>क्र.सं.</th>
                       <th style={{ padding: '0.5rem 0.75rem' }}>नाम थर</th>
                       <th style={{ padding: '0.5rem 0.75rem' }}>नाता</th>
@@ -4258,7 +4258,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   <tbody>
                     {viewingHouse.familyMembers && viewingHouse.familyMembers.length > 0 ? (
                       viewingHouse.familyMembers.map((m: any, idx: number) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid #334155' }}>
+                        <tr key={idx} style={{ borderBottom: '1px solid #3B76CC' }}>
                           <td style={{ padding: '0.5rem 0.75rem', color: '#64748b' }}>{idx + 1}</td>
                           <td style={{ padding: '0.5rem 0.75rem', fontWeight: 600 }}>{m.name}</td>
                           <td style={{ padding: '0.5rem 0.75rem' }}>{m.relation}</td>
@@ -4288,10 +4288,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   
                   {/* Top Header Card */}
                   <div style={{
-                    backgroundColor: '#0f172a',
+                    backgroundColor: '#19478C',
                     padding: '1.25rem 1.5rem',
                     borderRadius: '12px',
-                    border: '1px solid #334155',
+                    border: '1px solid #3B76CC',
                     boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
                     display: 'flex',
                     flexWrap: 'wrap',
@@ -4361,10 +4361,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   <div style={{
                     display: 'flex',
                     gap: '0.5rem',
-                    backgroundColor: '#1e293b',
+                    backgroundColor: '#2460B9',
                     padding: '0.4rem',
                     borderRadius: '10px',
-                    border: '1px solid #334155',
+                    border: '1px solid #3B76CC',
                     overflowX: 'auto'
                   }}>
                     <button
@@ -4379,7 +4379,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.84rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'land' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'land' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'land' ? '#4ade80' : '#94a3b8',
                         boxShadow: activeAgriSubTab === 'land' ? '0 2px 8px rgba(0,0,0,0.3)' : 'none',
                         borderBottom: activeAgriSubTab === 'land' ? '2px solid #4ade80' : 'none',
@@ -4401,7 +4401,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.84rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'crops' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'crops' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'crops' ? '#38bdf8' : '#94a3b8',
                         boxShadow: activeAgriSubTab === 'crops' ? '0 2px 8px rgba(0,0,0,0.3)' : 'none',
                         borderBottom: activeAgriSubTab === 'crops' ? '2px solid #38bdf8' : 'none',
@@ -4423,7 +4423,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.84rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'livestock' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'livestock' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'livestock' ? '#fbbf24' : '#94a3b8',
                         boxShadow: activeAgriSubTab === 'livestock' ? '0 2px 8px rgba(0,0,0,0.3)' : 'none',
                         borderBottom: activeAgriSubTab === 'livestock' ? '2px solid #fbbf24' : 'none',
@@ -4445,7 +4445,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.84rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'subsidies' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'subsidies' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'subsidies' ? '#a78bfa' : '#94a3b8',
                         boxShadow: activeAgriSubTab === 'subsidies' ? '0 2px 8px rgba(0,0,0,0.3)' : 'none',
                         borderBottom: activeAgriSubTab === 'subsidies' ? '2px solid #a78bfa' : 'none',
@@ -4463,7 +4463,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       
                       {/* Land area box */}
-                      <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                      <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                         <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#4ade80', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <span>📐 कुल कृषि जग्गाको क्षेत्रफल (Land Measurement)</span>
                         </div>
@@ -4471,7 +4471,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
                           
                           {/* Traditional Nepali Units */}
-                          <div style={{ backgroundColor: '#1e293b', padding: '1rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                          <div style={{ backgroundColor: '#2460B9', padding: '1rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.6rem' }}>
                               नेपाली परम्परागत एकाइ (रोपनी - आना - पैसा - दाम):
                             </div>
@@ -4488,7 +4488,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     agriProfileData.additionalDetails?.paisa || 0,
                                     agriProfileData.additionalDetails?.daam || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                               <div>
@@ -4504,7 +4504,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     agriProfileData.additionalDetails?.paisa || 0,
                                     agriProfileData.additionalDetails?.daam || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                               <div>
@@ -4520,7 +4520,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     parseInt(e.target.value) || 0,
                                     agriProfileData.additionalDetails?.daam || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                               <div>
@@ -4536,7 +4536,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     agriProfileData.additionalDetails?.paisa || 0,
                                     parseInt(e.target.value) || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                             </div>
@@ -4546,7 +4546,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           </div>
 
                           {/* Standard Metric Units */}
-                          <div style={{ backgroundColor: '#1e293b', padding: '1rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                          <div style={{ backgroundColor: '#2460B9', padding: '1rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.6rem' }}>
                               मानक मेट्रिक क्षेत्रफल (हेक्टर):
                             </div>
@@ -4557,7 +4557,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 min="0"
                                 value={agriProfileData.landAreaHectares || 0}
                                 onChange={(e) => handleLandHectaresChange(parseFloat(e.target.value) || 0)}
-                                style={{ flex: 1, padding: '0.55rem', borderRadius: '6px', border: '1px solid #0284c7', backgroundColor: '#0f172a', color: '#38bdf8', fontWeight: 800, fontSize: '1rem' }}
+                                style={{ flex: 1, padding: '0.55rem', borderRadius: '6px', border: '1px solid #0284c7', backgroundColor: '#19478C', color: '#38bdf8', fontWeight: 800, fontSize: '1rem' }}
                               />
                               <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: 600 }}>हेक्टर (Hectares)</span>
                             </div>
@@ -4589,8 +4589,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     style={{
                                       padding: '0.45rem 0.8rem',
                                       borderRadius: '6px',
-                                      border: `1px solid ${selected ? '#10b981' : '#334155'}`,
-                                      backgroundColor: selected ? 'rgba(16, 185, 129, 0.2)' : '#1e293b',
+                                      border: `1px solid ${selected ? '#10b981' : '#3B76CC'}`,
+                                      backgroundColor: selected ? 'rgba(16, 185, 129, 0.2)' : '#2460B9',
                                       color: selected ? '#4ade80' : '#cbd5e1',
                                       fontSize: '0.8rem',
                                       cursor: 'pointer',
@@ -4620,8 +4620,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     style={{
                                       padding: '0.45rem 0.8rem',
                                       borderRadius: '6px',
-                                      border: `1px solid ${selected ? '#38bdf8' : '#334155'}`,
-                                      backgroundColor: selected ? 'rgba(56, 189, 248, 0.2)' : '#1e293b',
+                                      border: `1px solid ${selected ? '#38bdf8' : '#3B76CC'}`,
+                                      backgroundColor: selected ? 'rgba(56, 189, 248, 0.2)' : '#2460B9',
                                       color: selected ? '#38bdf8' : '#cbd5e1',
                                       fontSize: '0.8rem',
                                       cursor: 'pointer',
@@ -4638,7 +4638,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       </div>
 
                       {/* Irrigation & Farming approach */}
-                      <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                      <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                           
                           {/* Irrigation Source */}
@@ -4663,8 +4663,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       gap: '0.5rem',
                                       padding: '0.45rem 0.75rem',
                                       borderRadius: '6px',
-                                      backgroundColor: selected ? 'rgba(56, 189, 248, 0.15)' : '#1e293b',
-                                      border: `1px solid ${selected ? '#0284c7' : '#334155'}`,
+                                      backgroundColor: selected ? 'rgba(56, 189, 248, 0.15)' : '#2460B9',
+                                      border: `1px solid ${selected ? '#0284c7' : '#3B76CC'}`,
                                       cursor: 'pointer',
                                       fontSize: '0.82rem',
                                       color: selected ? '#38bdf8' : '#cbd5e1'
@@ -4708,8 +4708,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       gap: '0.5rem',
                                       padding: '0.45rem 0.75rem',
                                       borderRadius: '6px',
-                                      backgroundColor: selected ? 'rgba(74, 222, 128, 0.15)' : '#1e293b',
-                                      border: `1px solid ${selected ? '#16a34a' : '#334155'}`,
+                                      backgroundColor: selected ? 'rgba(74, 222, 128, 0.15)' : '#2460B9',
+                                      border: `1px solid ${selected ? '#16a34a' : '#3B76CC'}`,
                                       cursor: 'pointer',
                                       fontSize: '0.82rem',
                                       color: selected ? '#4ade80' : '#cbd5e1'
@@ -4740,7 +4740,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   {/* ========================================================================= */}
                   {activeAgriSubTab === 'crops' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                      <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                      <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                         <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.5rem' }}>
                           पाँचपोखरी थाङपालका स्थानीय तथा प्रमुख बालीहरू (क्लिक गरी छनोट गर्नुहोस्):
                         </div>
@@ -4760,8 +4760,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 style={{
                                   padding: '0.5rem 0.9rem',
                                   borderRadius: '20px',
-                                  border: `1px solid ${isSelected ? '#22c55e' : '#334155'}`,
-                                  backgroundColor: isSelected ? 'rgba(34, 197, 94, 0.2)' : '#1e293b',
+                                  border: `1px solid ${isSelected ? '#22c55e' : '#3B76CC'}`,
+                                  backgroundColor: isSelected ? 'rgba(34, 197, 94, 0.2)' : '#2460B9',
                                   color: isSelected ? '#4ade80' : '#cbd5e1',
                                   fontSize: '0.84rem',
                                   fontWeight: isSelected ? 700 : 500,
@@ -4787,7 +4787,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                             value={customCropInput}
                             onChange={(e) => setCustomCropInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddCustomCrop())}
-                            style={{ flex: 1, padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#fff', fontSize: '0.85rem' }}
+                            style={{ flex: 1, padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #3B76CC', backgroundColor: '#2460B9', color: '#fff', fontSize: '0.85rem' }}
                           />
                           <button
                             type="button"
@@ -4799,7 +4799,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </div>
 
                         {/* Currently Selected Crops List */}
-                        <div style={{ borderTop: '1px solid #334155', paddingTop: '1rem' }}>
+                        <div style={{ borderTop: '1px solid #3B76CC', paddingTop: '1rem' }}>
                           <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.6rem' }}>
                             हाल छनोट गरिएका मुख्य बालीहरू ({(agriProfileData.mainCrops || []).length}):
                           </div>
@@ -4845,7 +4845,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   {/* ========================================================================= */}
                   {activeAgriSubTab === 'livestock' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                      <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                      <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                           <div>
                             <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#fbbf24' }}>
@@ -4877,8 +4877,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                               <div
                                 key={item.key}
                                 style={{
-                                  backgroundColor: isActive ? 'rgba(16, 185, 129, 0.08)' : '#1e293b',
-                                  border: `1.5px solid ${isActive ? '#10b981' : '#334155'}`,
+                                  backgroundColor: isActive ? 'rgba(16, 185, 129, 0.08)' : '#2460B9',
+                                  border: `1.5px solid ${isActive ? '#10b981' : '#3B76CC'}`,
                                   borderRadius: '10px',
                                   padding: '0.85rem',
                                   display: 'flex',
@@ -4907,8 +4907,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       width: '32px',
                                       height: '32px',
                                       borderRadius: '6px',
-                                      border: '1px solid #475569',
-                                      backgroundColor: '#0f172a',
+                                      border: '1px solid #5B8EE0',
+                                      backgroundColor: '#19478C',
                                       color: '#fff',
                                       fontWeight: 800,
                                       fontSize: '1rem',
@@ -4930,8 +4930,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       textAlign: 'center',
                                       padding: '0.35rem',
                                       borderRadius: '6px',
-                                      border: '1px solid #475569',
-                                      backgroundColor: '#0f172a',
+                                      border: '1px solid #5B8EE0',
+                                      backgroundColor: '#19478C',
                                       color: isActive ? '#4ade80' : '#cbd5e1',
                                       fontWeight: 800,
                                       fontSize: '0.95rem'
@@ -4974,7 +4974,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                         
                         {/* Insurance & Loan Card */}
-                        <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                        <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                           <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#a78bfa', marginBottom: '0.85rem' }}>
                             🛡️ बिमा तथा वित्तीय पहुँच:
                           </div>
@@ -4996,8 +4996,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       flex: 1,
                                       padding: '0.45rem',
                                       borderRadius: '6px',
-                                      border: `1px solid ${isSelected ? (val ? '#10b981' : '#f43f5e') : '#334155'}`,
-                                      backgroundColor: isSelected ? (val ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)') : '#1e293b',
+                                      border: `1px solid ${isSelected ? (val ? '#10b981' : '#f43f5e') : '#3B76CC'}`,
+                                      backgroundColor: isSelected ? (val ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)') : '#2460B9',
                                       color: isSelected ? (val ? '#4ade80' : '#fb7185') : '#94a3b8',
                                       fontWeight: 700,
                                       fontSize: '0.8rem',
@@ -5028,8 +5028,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       flex: 1,
                                       padding: '0.45rem',
                                       borderRadius: '6px',
-                                      border: `1px solid ${isSelected ? (val ? '#38bdf8' : '#64748b') : '#334155'}`,
-                                      backgroundColor: isSelected ? (val ? 'rgba(56, 189, 248, 0.2)' : 'rgba(100, 116, 139, 0.2)') : '#1e293b',
+                                      border: `1px solid ${isSelected ? (val ? '#38bdf8' : '#64748b') : '#3B76CC'}`,
+                                      backgroundColor: isSelected ? (val ? 'rgba(56, 189, 248, 0.2)' : 'rgba(100, 116, 139, 0.2)') : '#2460B9',
                                       color: isSelected ? (val ? '#38bdf8' : '#cbd5e1') : '#94a3b8',
                                       fontWeight: 700,
                                       fontSize: '0.8rem',
@@ -5045,7 +5045,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </div>
 
                         {/* Machinery Card */}
-                        <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                        <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                           <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#fbbf24', marginBottom: '0.85rem' }}>
                             🚜 प्रयोग गरिएका कृषि औजार / यन्त्रहरू:
                           </div>
@@ -5060,8 +5060,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     padding: '0.45rem 0.75rem',
                                     borderRadius: '6px',
-                                    border: `1px solid ${isSelected ? '#fbbf24' : '#334155'}`,
-                                    backgroundColor: isSelected ? 'rgba(251, 191, 36, 0.2)' : '#1e293b',
+                                    border: `1px solid ${isSelected ? '#fbbf24' : '#3B76CC'}`,
+                                    backgroundColor: isSelected ? 'rgba(251, 191, 36, 0.2)' : '#2460B9',
                                     color: isSelected ? '#fbbf24' : '#cbd5e1',
                                     fontSize: '0.78rem',
                                     fontWeight: isSelected ? 700 : 500,
@@ -5077,7 +5077,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       </div>
 
                       {/* Subsidies Ledger & Addition Form */}
-                      <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                      <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <Banknote size={20} color="#fbbf24" />
@@ -5095,33 +5095,33 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </div>
 
                         {showSubsidyModal && (
-                          <div style={{ padding: '1.2rem', backgroundColor: '#1e293b', borderRadius: '8px', marginBottom: '1.2rem', border: '1px solid #059669' }}>
+                          <div style={{ padding: '1.2rem', backgroundColor: '#2460B9', borderRadius: '8px', marginBottom: '1.2rem', border: '1px solid #059669' }}>
                             <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#4ade80', marginBottom: '0.75rem' }}>
                               + नयाँ अनुदान लगत फारम:
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.8rem', marginBottom: '0.8rem' }}>
                               <div>
                                 <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.3rem' }}>प्राप्त मिति (वि.सं.)</label>
-                                <input type="text" placeholder="२०८१/०२/१५" value={newSubsidy.date} onChange={e => setNewSubsidy({...newSubsidy, date: e.target.value})} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#0f172a', color: '#fff', border: '1px solid #334155', fontSize: '0.85rem' }} />
+                                <input type="text" placeholder="२०८१/०२/१५" value={newSubsidy.date} onChange={e => setNewSubsidy({...newSubsidy, date: e.target.value})} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#19478C', color: '#fff', border: '1px solid #3B76CC', fontSize: '0.85rem' }} />
                               </div>
                               <div>
                                 <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.3rem' }}>आर्थिक वर्ष</label>
-                                <input type="text" value={newSubsidy.fiscalYear} onChange={e => setNewSubsidy({...newSubsidy, fiscalYear: e.target.value})} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#0f172a', color: '#fff', border: '1px solid #334155', fontSize: '0.85rem' }} />
+                                <input type="text" value={newSubsidy.fiscalYear} onChange={e => setNewSubsidy({...newSubsidy, fiscalYear: e.target.value})} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#19478C', color: '#fff', border: '1px solid #3B76CC', fontSize: '0.85rem' }} />
                               </div>
                               <div>
                                 <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.3rem' }}>अनुदान रकम (रू.)</label>
-                                <input type="number" value={newSubsidy.amount || ''} placeholder="उदा. २५०००" onChange={e => setNewSubsidy({...newSubsidy, amount: Number(e.target.value)})} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#0f172a', color: '#fff', border: '1px solid #334155', fontSize: '0.85rem' }} />
+                                <input type="number" value={newSubsidy.amount || ''} placeholder="उदा. २५०००" onChange={e => setNewSubsidy({...newSubsidy, amount: Number(e.target.value)})} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#19478C', color: '#fff', border: '1px solid #3B76CC', fontSize: '0.85rem' }} />
                               </div>
                             </div>
                             <div style={{ marginBottom: '0.8rem' }}>
                               <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.3rem' }}>प्रयोजन / कार्यक्रमको शीर्षक</label>
-                              <input type="text" value={newSubsidy.purpose} onChange={e => setNewSubsidy({...newSubsidy, purpose: e.target.value})} placeholder="उदा. हाते ट्याक्टर ५०% पालिका साझेदारी अनुदान" style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#0f172a', color: '#fff', border: '1px solid #334155', fontSize: '0.85rem' }} />
+                              <input type="text" value={newSubsidy.purpose} onChange={e => setNewSubsidy({...newSubsidy, purpose: e.target.value})} placeholder="उदा. हाते ट्याक्टर ५०% पालिका साझेदारी अनुदान" style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', backgroundColor: '#19478C', color: '#fff', border: '1px solid #3B76CC', fontSize: '0.85rem' }} />
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                               <button
                                 type="button"
                                 onClick={() => setShowSubsidyModal(false)}
-                                style={{ background: '#475569', color: '#fff', padding: '0.5rem 1rem', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '0.82rem' }}
+                                style={{ background: '#5B8EE0', color: '#fff', padding: '0.5rem 1rem', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '0.82rem' }}
                               >
                                 रद्द गर्नुहोस्
                               </button>
@@ -5140,7 +5140,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         <div className="dt-responsive-table-wrapper">
                           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem', color: '#e2e8f0' }}>
                             <thead>
-                              <tr style={{ backgroundColor: '#1e293b', borderBottom: '1px solid #334155', color: '#94a3b8', textAlign: 'left' }}>
+                              <tr style={{ backgroundColor: '#2460B9', borderBottom: '1px solid #3B76CC', color: '#94a3b8', textAlign: 'left' }}>
                                 <th style={{ padding: '0.6rem' }}>मिति</th>
                                 <th style={{ padding: '0.6rem' }}>आर्थिक वर्ष</th>
                                 <th style={{ padding: '0.6rem' }}>प्रयोजन / कार्यक्रम</th>
@@ -5150,7 +5150,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                             <tbody>
                               {agriProfile?.subsidiesReceived && agriProfile.subsidiesReceived.length > 0 ? (
                                 agriProfile.subsidiesReceived.map((s, idx) => (
-                                  <tr key={idx} style={{ borderBottom: '1px solid #334155' }}>
+                                  <tr key={idx} style={{ borderBottom: '1px solid #3B76CC' }}>
                                     <td style={{ padding: '0.6rem' }}>{s.date}</td>
                                     <td style={{ padding: '0.6rem' }}>{s.fiscalYear}</td>
                                     <td style={{ padding: '0.6rem', fontWeight: 600 }}>{s.purpose}</td>
@@ -5175,10 +5175,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
                   {/* Bottom Global Save Footer inside Agri Tab */}
                   <div style={{
-                    backgroundColor: '#0f172a',
+                    backgroundColor: '#19478C',
                     padding: '1rem 1.5rem',
                     borderRadius: '10px',
-                    border: '1px solid #334155',
+                    border: '1px solid #3B76CC',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -5222,7 +5222,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {activeModalTab === 'waste' && (
                 <div style={{ animation: 'fadeIn 0.3s ease' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-                    <div style={{ backgroundColor: '#0f172a', padding: '1.5rem', borderRadius: '12px', border: '1px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ backgroundColor: '#19478C', padding: '1.5rem', borderRadius: '12px', border: '1px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div>
                         <div style={{ fontSize: '0.85rem', color: '#4ade80', fontWeight: 600, marginBottom: '0.25rem' }}>Clean for Cash वालेट ब्यालेन्स</div>
                         <div style={{ fontSize: '2rem', fontWeight: 900, color: '#22c55e' }}>रु. १,२५०</div>
@@ -5233,7 +5233,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       </div>
                     </div>
 
-                    <div style={{ backgroundColor: '#0f172a', padding: '1.5rem', borderRadius: '12px', border: '1px solid #334155' }}>
+                    <div style={{ backgroundColor: '#19478C', padding: '1.5rem', borderRadius: '12px', border: '1px solid #3B76CC' }}>
                       <div style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.75rem' }}>फोहोर वर्गीकरण रेकर्ड (Top Categories)</div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -5253,10 +5253,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   <h4 style={{ margin: '0 0 1rem 0', color: '#e2e8f0' }}>पछिल्ला ट्रान्जेक्सनहरू (Recent Pickups)</h4>
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '8px', overflow: 'hidden' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '8px', overflow: 'hidden' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                       <thead>
-                        <tr style={{ backgroundColor: '#1e293b', borderBottom: '1px solid #334155' }}>
+                        <tr style={{ backgroundColor: '#2460B9', borderBottom: '1px solid #3B76CC' }}>
                           <th style={{ padding: '0.75rem 1rem', textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>मिति</th>
                           <th style={{ padding: '0.75rem 1rem', textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>संकलक गाडी नं.</th>
                           <th style={{ padding: '0.75rem 1rem', textAlign: 'left', color: '#94a3b8', fontWeight: 600 }}>फोहोर प्रकार / तौल</th>
@@ -5264,7 +5264,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </tr>
                       </thead>
                       <tbody>
-                        <tr style={{ borderBottom: '1px solid #334155' }}>
+                        <tr style={{ borderBottom: '1px solid #3B76CC' }}>
                           <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1' }}>२०८१/०६/०१</td>
                           <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1' }}>बा १ ग २५४३ (रुट ३)</td>
                           <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1' }}>प्लास्टिक (५ केजी)</td>
@@ -5290,7 +5290,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             </div>
 
             {/* Modal Footer */}
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #3B76CC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
               {!isPublicMode ? (
                 <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                   <button
@@ -5359,7 +5359,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 onClick={() => setViewingHouse(null)}
                 style={{
                   padding: '0.5rem 1.1rem',
-                  backgroundColor: '#334155',
+                  backgroundColor: '#3B76CC',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '6px',
@@ -5392,8 +5392,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '16px',
               maxWidth: '880px',
               width: '100%',
@@ -5410,11 +5410,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             <div
               style={{
                 padding: '1.1rem 1.5rem',
-                borderBottom: '1px solid #334155',
+                borderBottom: '1px solid #3B76CC',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: 'linear-gradient(90deg, #1e293b, #0f172a)',
+                background: 'linear-gradient(90deg, #2460B9, #19478C)',
                 flexShrink: 0,
               }}
             >
@@ -5445,7 +5445,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 type="button"
                 onClick={() => setEditingHouse(null)}
                 style={{
-                  background: '#334155',
+                  background: '#3B76CC',
                   border: 'none',
                   color: '#e2e8f0',
                   width: '32px',
@@ -5465,8 +5465,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             <div
               style={{
                 display: 'flex',
-                borderBottom: '1px solid #334155',
-                backgroundColor: '#0f172a',
+                borderBottom: '1px solid #3B76CC',
+                backgroundColor: '#19478C',
                 overflowX: 'auto',
                 flexShrink: 0,
               }}
@@ -5478,7 +5478,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   flex: 1,
                   minWidth: '150px',
                   padding: '0.75rem 0.85rem',
-                  background: editModalTab === 'basic' ? '#1e293b' : 'transparent',
+                  background: editModalTab === 'basic' ? '#2460B9' : 'transparent',
                   color: editModalTab === 'basic' ? '#38bdf8' : '#94a3b8',
                   border: 'none',
                   borderBottom: editModalTab === 'basic' ? '3px solid #38bdf8' : '3px solid transparent',
@@ -5504,7 +5504,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   flex: 1,
                   minWidth: '150px',
                   padding: '0.75rem 0.85rem',
-                  background: editModalTab === 'family' ? '#1e293b' : 'transparent',
+                  background: editModalTab === 'family' ? '#2460B9' : 'transparent',
                   color: editModalTab === 'family' ? '#fbbf24' : '#94a3b8',
                   border: 'none',
                   borderBottom: editModalTab === 'family' ? '3px solid #fbbf24' : '3px solid transparent',
@@ -5530,7 +5530,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   flex: 1,
                   minWidth: '180px',
                   padding: '0.75rem 0.85rem',
-                  background: editModalTab === 'agriculture' ? '#1e293b' : 'transparent',
+                  background: editModalTab === 'agriculture' ? '#2460B9' : 'transparent',
                   color: editModalTab === 'agriculture' ? '#4ade80' : '#94a3b8',
                   border: 'none',
                   borderBottom: editModalTab === 'agriculture' ? '3px solid #4ade80' : '3px solid transparent',
@@ -5556,7 +5556,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   flex: 1,
                   minWidth: '160px',
                   padding: '0.75rem 0.85rem',
-                  background: editModalTab === 'waste' ? '#1e293b' : 'transparent',
+                  background: editModalTab === 'waste' ? '#2460B9' : 'transparent',
                   color: editModalTab === 'waste' ? '#22c55e' : '#94a3b8',
                   border: 'none',
                   borderBottom: editModalTab === 'waste' ? '3px solid #22c55e' : '3px solid transparent',
@@ -5585,7 +5585,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {editModalTab === 'basic' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', animation: 'fadeIn 0.2s ease' }}>
                   {/* SECTION 1: प्रशासनिक तथा घरमूली विवरण */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#38bdf8', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Home size={16} /> १. प्रशासनिक तथा घरमूली पहिचान
                     </div>
@@ -5602,8 +5602,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5624,7 +5624,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
+                            backgroundColor: '#2460B9',
                             border: '1.5px solid #d97706',
                             borderRadius: '6px',
                             color: '#fbbf24',
@@ -5646,8 +5646,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5665,8 +5665,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5692,8 +5692,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5712,8 +5712,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5730,8 +5730,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5754,8 +5754,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5774,8 +5774,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5792,8 +5792,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5822,8 +5822,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5840,8 +5840,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5858,7 +5858,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* SECTION 2: भौगोलिक अवस्थिति (GPS Coordinates) */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #0284c7', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #0284c7', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                         <Crosshair size={16} /> २. भौगोलिक अवस्थिति (GPS Latitude & Longitude)
@@ -5905,8 +5905,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5928,8 +5928,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5945,7 +5945,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* SECTION 3: आवास संरचना, नक्सा पास र NBC भवन सुरक्षा */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#38bdf8', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Building2 size={16} /> ३. आवास संरचना, नक्सा पास र NBC भवन सुरक्षा
                     </div>
@@ -5960,8 +5960,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -5987,8 +5987,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6005,8 +6005,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6028,8 +6028,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6045,7 +6045,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* SECTION 4: खानेपानी, सरसफाइ र स्वच्छ ऊर्जा (WASH & Clean Energy) */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#38bdf8', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Droplet size={16} /> ४. खानेपानी, सरसफाइ र स्वच्छ ऊर्जा (WASH & Clean Energy)
                     </div>
@@ -6060,8 +6060,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6084,8 +6084,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6107,8 +6107,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6130,8 +6130,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6154,8 +6154,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6171,7 +6171,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* SECTION 5: विपद् संवेदनशीलता तथा जोखिम मूल्यांकन */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#fbbf24', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <ShieldCheck size={16} /> ५. विपद् संवेदनशीलता तथा जोखिम मूल्यांकन
                     </div>
@@ -6191,7 +6191,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       onRiskLevelChange={(level) => setEditingHouse({ ...editingHouse, riskLevel: level })}
                       onRiskDetailsChange={(details) => setEditingHouse({ ...editingHouse, riskDetails: details })}
                     />
-                    <div style={{ marginTop: '0.85rem', borderTop: '1px dashed #334155', paddingTop: '0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                    <div style={{ marginTop: '0.85rem', borderTop: '1px dashed #3B76CC', paddingTop: '0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
                       <div>
                         <label style={{ display: 'block', fontSize: '0.78rem', color: '#fbbf24', marginBottom: '0.25rem' }}>
                           🏃 सुरक्षित आश्रयस्थल (Evacuation Shelter) सम्म पुग्ने समय (मिनेट)
@@ -6205,8 +6205,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6251,7 +6251,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {/* ══════════════════════════════════════════════════════════ */}
               {editModalTab === 'family' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', animation: 'fadeIn 0.2s ease' }}>
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#a78bfa', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Users size={16} /> सामाजिक सुरक्षा तथा लक्षित वर्ग सूचकहरू
                     </div>
@@ -6268,8 +6268,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6289,8 +6289,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6307,8 +6307,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6334,8 +6334,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6355,8 +6355,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -6368,7 +6368,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                     {/* Edit Form Dynamic Family Members Table */}
                     <div
                       style={{
-                        borderTop: '1px dashed #334155',
+                        borderTop: '1px dashed #3B76CC',
                         paddingTop: '1rem',
                         display: 'flex',
                         flexDirection: 'column',
@@ -6405,7 +6405,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         <div className="dt-responsive-table-wrapper">
                           <table style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse', color: '#cbd5e1' }}>
                             <thead>
-                              <tr style={{ borderBottom: '1px solid #334155', textAlign: 'left', color: '#94a3b8' }}>
+                              <tr style={{ borderBottom: '1px solid #3B76CC', textAlign: 'left', color: '#94a3b8' }}>
                                 <th style={{ padding: '0.4rem' }}>#</th>
                                 <th style={{ padding: '0.4rem' }}>सदस्यको नाम</th>
                                 <th style={{ padding: '0.4rem' }}>नाता (Relation)</th>
@@ -6428,8 +6428,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       style={{
                                         width: '100%',
                                         padding: '0.35rem 0.5rem',
-                                        backgroundColor: '#1e293b',
-                                        border: '1px solid #475569',
+                                        backgroundColor: '#2460B9',
+                                        border: '1px solid #5B8EE0',
                                         borderRadius: '4px',
                                         color: '#ffffff',
                                         fontSize: '0.78rem',
@@ -6443,8 +6443,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       style={{
                                         width: '100%',
                                         padding: '0.35rem 0.5rem',
-                                        backgroundColor: '#1e293b',
-                                        border: '1px solid #475569',
+                                        backgroundColor: '#2460B9',
+                                        border: '1px solid #5B8EE0',
                                         borderRadius: '4px',
                                         color: '#ffffff',
                                         fontSize: '0.78rem',
@@ -6469,8 +6469,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       style={{
                                         width: '100%',
                                         padding: '0.35rem 0.5rem',
-                                        backgroundColor: '#1e293b',
-                                        border: '1px solid #475569',
+                                        backgroundColor: '#2460B9',
+                                        border: '1px solid #5B8EE0',
                                         borderRadius: '4px',
                                         color: '#ffffff',
                                         fontSize: '0.78rem',
@@ -6490,8 +6490,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       style={{
                                         width: '70px',
                                         padding: '0.35rem 0.5rem',
-                                        backgroundColor: '#1e293b',
-                                        border: '1px solid #475569',
+                                        backgroundColor: '#2460B9',
+                                        border: '1px solid #5B8EE0',
                                         borderRadius: '4px',
                                         color: '#ffffff',
                                         fontSize: '0.78rem',
@@ -6507,8 +6507,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                       style={{
                                         width: '100%',
                                         padding: '0.35rem 0.5rem',
-                                        backgroundColor: '#1e293b',
-                                        border: '1px solid #475569',
+                                        backgroundColor: '#2460B9',
+                                        border: '1px solid #5B8EE0',
                                         borderRadius: '4px',
                                         color: '#ffffff',
                                         fontSize: '0.78rem',
@@ -6551,7 +6551,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        backgroundColor: '#334155',
+                        backgroundColor: '#3B76CC',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '6px',
@@ -6597,10 +6597,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   {/* Top Header Card */}
                   <div
                     style={{
-                      backgroundColor: '#0f172a',
+                      backgroundColor: '#19478C',
                       padding: '1.25rem',
                       borderRadius: '12px',
-                      border: '1px solid #334155',
+                      border: '1px solid #3B76CC',
                       boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
                       display: 'flex',
                       flexWrap: 'wrap',
@@ -6672,10 +6672,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                     style={{
                       display: 'flex',
                       gap: '0.5rem',
-                      backgroundColor: '#1e293b',
+                      backgroundColor: '#2460B9',
                       padding: '0.4rem',
                       borderRadius: '10px',
-                      border: '1px solid #334155',
+                      border: '1px solid #3B76CC',
                       overflowX: 'auto',
                     }}
                   >
@@ -6691,7 +6691,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'land' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'land' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'land' ? '#4ade80' : '#94a3b8',
                         borderBottom: activeAgriSubTab === 'land' ? '2px solid #4ade80' : 'none',
                       }}
@@ -6711,7 +6711,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'crops' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'crops' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'crops' ? '#38bdf8' : '#94a3b8',
                         borderBottom: activeAgriSubTab === 'crops' ? '2px solid #38bdf8' : 'none',
                       }}
@@ -6731,7 +6731,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'livestock' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'livestock' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'livestock' ? '#fbbf24' : '#94a3b8',
                         borderBottom: activeAgriSubTab === 'livestock' ? '2px solid #fbbf24' : 'none',
                       }}
@@ -6751,7 +6751,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        backgroundColor: activeAgriSubTab === 'subsidies' ? '#0f172a' : 'transparent',
+                        backgroundColor: activeAgriSubTab === 'subsidies' ? '#19478C' : 'transparent',
                         color: activeAgriSubTab === 'subsidies' ? '#a78bfa' : '#94a3b8',
                         borderBottom: activeAgriSubTab === 'subsidies' ? '2px solid #a78bfa' : 'none',
                       }}
@@ -6763,12 +6763,12 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   {/* SUB-TAB 1: LAND & IRRIGATION */}
                   {activeAgriSubTab === 'land' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                      <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                      <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                         <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#4ade80', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <span>📐 कुल कृषि जग्गाको क्षेत्रफल (Land Measurement)</span>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
-                          <div style={{ backgroundColor: '#1e293b', padding: '1rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                          <div style={{ backgroundColor: '#2460B9', padding: '1rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.6rem' }}>
                               नेपाली परम्परागत एकाइ (रोपनी - आना - पैसा - दाम):
                             </div>
@@ -6785,7 +6785,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     agriProfileData.additionalDetails?.paisa || 0,
                                     agriProfileData.additionalDetails?.daam || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                               <div>
@@ -6801,7 +6801,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     agriProfileData.additionalDetails?.paisa || 0,
                                     agriProfileData.additionalDetails?.daam || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                               <div>
@@ -6817,7 +6817,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     parseInt(e.target.value) || 0,
                                     agriProfileData.additionalDetails?.daam || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                               <div>
@@ -6833,13 +6833,13 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     agriProfileData.additionalDetails?.paisa || 0,
                                     parseInt(e.target.value) || 0
                                   )}
-                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#fff', textAlign: 'center', fontWeight: 700 }}
+                                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#fff', textAlign: 'center', fontWeight: 700 }}
                                 />
                               </div>
                             </div>
                           </div>
 
-                          <div style={{ backgroundColor: '#1e293b', padding: '1rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                          <div style={{ backgroundColor: '#2460B9', padding: '1rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.6rem' }}>
                               मेट्रिक एकाइ (हेक्टर / Hectares):
                             </div>
@@ -6850,7 +6850,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 min="0"
                                 value={agriProfileData.landAreaHectares || 0}
                                 onChange={(e) => handleLandHectaresChange(parseFloat(e.target.value) || 0)}
-                                style={{ flex: 1, padding: '0.5rem', borderRadius: '6px', border: '1px solid #475569', backgroundColor: '#0f172a', color: '#38bdf8', fontSize: '1rem', fontWeight: 700 }}
+                                style={{ flex: 1, padding: '0.5rem', borderRadius: '6px', border: '1px solid #5B8EE0', backgroundColor: '#19478C', color: '#38bdf8', fontSize: '1rem', fontWeight: 700 }}
                               />
                               <span style={{ fontSize: '0.84rem', color: '#94a3b8' }}>हेक्टर</span>
                             </div>
@@ -6861,7 +6861,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </div>
 
                         {/* Land Ownership */}
-                        <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px dashed #334155' }}>
+                        <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px dashed #3B76CC' }}>
                           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.5rem' }}>
                             जग्गाको भोगचलन / स्वामित्व प्रकार:
                           </label>
@@ -6879,8 +6879,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     padding: '0.4rem 0.8rem',
                                     borderRadius: '6px',
-                                    border: selected ? '1px solid #10b981' : '1px solid #334155',
-                                    backgroundColor: selected ? 'rgba(16, 185, 129, 0.15)' : '#1e293b',
+                                    border: selected ? '1px solid #10b981' : '1px solid #3B76CC',
+                                    backgroundColor: selected ? 'rgba(16, 185, 129, 0.15)' : '#2460B9',
                                     color: selected ? '#34d399' : '#cbd5e1',
                                     cursor: 'pointer',
                                     fontSize: '0.78rem',
@@ -6895,7 +6895,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </div>
 
                         {/* Land Types & Irrigation */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px dashed #334155' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px dashed #3B76CC' }}>
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                               जग्गाको किसिम (बहु-चयन):
@@ -6911,8 +6911,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                     style={{
                                       padding: '0.3rem 0.6rem',
                                       borderRadius: '6px',
-                                      border: selected ? '1px solid #38bdf8' : '1px solid #334155',
-                                      backgroundColor: selected ? 'rgba(56, 189, 248, 0.15)' : '#1e293b',
+                                      border: selected ? '1px solid #38bdf8' : '1px solid #3B76CC',
+                                      backgroundColor: selected ? 'rgba(56, 189, 248, 0.15)' : '#2460B9',
                                       color: selected ? '#38bdf8' : '#cbd5e1',
                                       cursor: 'pointer',
                                       fontSize: '0.75rem',
@@ -6936,7 +6936,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 ...p,
                                 additionalDetails: { ...(p.additionalDetails || {}), irrigationType: e.target.value }
                               }))}
-                              style={{ width: '100%', padding: '0.5rem', backgroundColor: '#1e293b', border: '1px solid #475569', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
+                              style={{ width: '100%', padding: '0.5rem', backgroundColor: '#2460B9', border: '1px solid #5B8EE0', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
                             >
                               {['१२ महिना कुलो / नहर', 'मौसमी (आकासे पानी)', 'लिफ्ट सिँचाइ', 'बोरिङ / भूमिगत पानी', 'थोपा / स्प्रिंकलर'].map(irr => (
                                 <option key={irr} value={irr}>{irr}</option>
@@ -6950,7 +6950,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
                   {/* SUB-TAB 2: MAIN CROPS */}
                   {activeAgriSubTab === 'crops' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                       <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#38bdf8' }}>
                         🌾 यस घरधुरीमा उब्जाउ हुने मुख्य कृषि बालीहरू छनोट गर्नुहोस्
                       </div>
@@ -6970,8 +6970,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                               style={{
                                 padding: '0.45rem 0.85rem',
                                 borderRadius: '8px',
-                                border: isSelected ? '1px solid #38bdf8' : '1px solid #334155',
-                                backgroundColor: isSelected ? 'rgba(56, 189, 248, 0.2)' : '#1e293b',
+                                border: isSelected ? '1px solid #38bdf8' : '1px solid #3B76CC',
+                                backgroundColor: isSelected ? 'rgba(56, 189, 248, 0.2)' : '#2460B9',
                                 color: isSelected ? '#38bdf8' : '#cbd5e1',
                                 cursor: 'pointer',
                                 fontSize: '0.8rem',
@@ -6992,7 +6992,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           value={customCropInput}
                           onChange={(e) => setCustomCropInput(e.target.value)}
                           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomCrop(); } }}
-                          style={{ flex: 1, padding: '0.45rem 0.75rem', backgroundColor: '#1e293b', border: '1px solid #475569', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
+                          style={{ flex: 1, padding: '0.45rem 0.75rem', backgroundColor: '#2460B9', border: '1px solid #5B8EE0', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
                         />
                         <button
                           type="button"
@@ -7003,7 +7003,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </button>
                       </div>
 
-                      <div style={{ borderTop: '1px dashed #334155', paddingTop: '0.75rem', fontSize: '0.8rem', color: '#94a3b8' }}>
+                      <div style={{ borderTop: '1px dashed #3B76CC', paddingTop: '0.75rem', fontSize: '0.8rem', color: '#94a3b8' }}>
                         छनोट गरिएका बालीहरू ({(agriProfileData.mainCrops || []).length}): <strong style={{ color: '#38bdf8' }}>{(agriProfileData.mainCrops || []).join(', ') || 'कुनै चयन गरिएको छैन'}</strong>
                       </div>
                     </div>
@@ -7011,7 +7011,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
                   {/* SUB-TAB 3: LIVESTOCK */}
                   {activeAgriSubTab === 'livestock' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#fbbf24' }}>
                           🐄 चौपाया तथा पशुपन्छी लगत (Livestock & Poultry Count)
@@ -7034,7 +7034,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         ].map(item => {
                           const count = Number(agriProfileData.livestockDetails?.[item.key] || 0);
                           return (
-                            <div key={item.key} style={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                            <div key={item.key} style={{ backgroundColor: '#2460B9', border: '1px solid #3B76CC', borderRadius: '8px', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1' }}>
                                 {item.icon} {item.label}
                               </span>
@@ -7042,7 +7042,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateLivestock(item.key, -1)}
-                                  style={{ width: '28px', height: '28px', borderRadius: '4px', backgroundColor: '#334155', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                                  style={{ width: '28px', height: '28px', borderRadius: '4px', backgroundColor: '#3B76CC', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 700 }}
                                 >
                                   -
                                 </button>
@@ -7051,7 +7051,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   min="0"
                                   value={count}
                                   onChange={(e) => handleSetLivestock(item.key, parseInt(e.target.value) || 0)}
-                                  style={{ flex: 1, padding: '0.3rem', textAlign: 'center', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '4px', color: '#fff', fontWeight: 700, fontSize: '0.88rem' }}
+                                  style={{ flex: 1, padding: '0.3rem', textAlign: 'center', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '4px', color: '#fff', fontWeight: 700, fontSize: '0.88rem' }}
                                 />
                                 <button
                                   type="button"
@@ -7070,12 +7070,12 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
                   {/* SUB-TAB 4: SUBSIDIES, INSURANCE & MARKETS */}
                   {activeAgriSubTab === 'subsidies' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '10px', border: '1px solid #334155' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '10px', border: '1px solid #3B76CC' }}>
                       <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#a78bfa' }}>
                         💰 अनुदान, बिमा, कर्जा र बजार व्यवस्थापन
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                        <div style={{ backgroundColor: '#1e293b', padding: '0.85rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                        <div style={{ backgroundColor: '#2460B9', padding: '0.85rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                           <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
                             कृषि तथा पशु बिमा स्थिति
                           </label>
@@ -7085,14 +7085,14 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                               ...p,
                               additionalDetails: { ...(p.additionalDetails || {}), hasInsurance: e.target.value === 'yes' }
                             }))}
-                            style={{ width: '100%', padding: '0.45rem', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
+                            style={{ width: '100%', padding: '0.45rem', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
                           >
                             <option value="yes">✓ बिमा गरिएको छ</option>
                             <option value="no">✗ बिमा गरिएको छैन</option>
                           </select>
                         </div>
 
-                        <div style={{ backgroundColor: '#1e293b', padding: '0.85rem', borderRadius: '8px', border: '1px solid #334155' }}>
+                        <div style={{ backgroundColor: '#2460B9', padding: '0.85rem', borderRadius: '8px', border: '1px solid #3B76CC' }}>
                           <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
                             कृषि सहुलियत कर्जा / ऋण
                           </label>
@@ -7102,7 +7102,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                               ...p,
                               additionalDetails: { ...(p.additionalDetails || {}), hasLoan: e.target.value === 'yes' }
                             }))}
-                            style={{ width: '100%', padding: '0.45rem', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
+                            style={{ width: '100%', padding: '0.45rem', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '6px', color: '#fff', fontSize: '0.82rem' }}
                           >
                             <option value="yes">✓ सहुलियत कर्जा लिएको</option>
                             <option value="no">✗ कर्जा नलिएको</option>
@@ -7111,7 +7111,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       </div>
 
                       {/* Subsidies List */}
-                      <div style={{ borderTop: '1px dashed #334155', paddingTop: '0.75rem' }}>
+                      <div style={{ borderTop: '1px dashed #3B76CC', paddingTop: '0.75rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
                           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1' }}>
                             प्राप्त पालिका अनुदान तथा राहत रेकर्ड
@@ -7126,7 +7126,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </div>
 
                         {showSubsidyModal && (
-                          <div style={{ backgroundColor: '#1e293b', border: '1px solid #10b981', borderRadius: '8px', padding: '0.85rem', marginBottom: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          <div style={{ backgroundColor: '#2460B9', border: '1px solid #10b981', borderRadius: '8px', padding: '0.85rem', marginBottom: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                             <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#34d399' }}>नयाँ अनुदान विवरण प्रविष्टि</div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem' }}>
                               <input
@@ -7134,35 +7134,35 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 placeholder="मिति (उदा. २०८०/११/१२)"
                                 value={newSubsidy.date}
                                 onChange={(e) => setNewSubsidy({ ...newSubsidy, date: e.target.value })}
-                                style={{ padding: '0.4rem', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
+                                style={{ padding: '0.4rem', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
                               />
                               <input
                                 type="text"
                                 placeholder="आ.व. (उदा. २०८०/८१)"
                                 value={newSubsidy.fiscalYear}
                                 onChange={(e) => setNewSubsidy({ ...newSubsidy, fiscalYear: e.target.value })}
-                                style={{ padding: '0.4rem', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
+                                style={{ padding: '0.4rem', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
                               />
                               <input
                                 type="text"
                                 placeholder="प्रयोजन (उदा. मिनिटिलर अनुदान)"
                                 value={newSubsidy.purpose}
                                 onChange={(e) => setNewSubsidy({ ...newSubsidy, purpose: e.target.value })}
-                                style={{ padding: '0.4rem', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
+                                style={{ padding: '0.4rem', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
                               />
                               <input
                                 type="number"
                                 placeholder="रकम (रु.)"
                                 value={newSubsidy.amount || ''}
                                 onChange={(e) => setNewSubsidy({ ...newSubsidy, amount: Number(e.target.value) || 0 })}
-                                style={{ padding: '0.4rem', backgroundColor: '#0f172a', border: '1px solid #475569', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
+                                style={{ padding: '0.4rem', backgroundColor: '#19478C', border: '1px solid #5B8EE0', borderRadius: '4px', color: '#fff', fontSize: '0.78rem' }}
                               />
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.3rem' }}>
                               <button
                                 type="button"
                                 onClick={() => setShowSubsidyModal(false)}
-                                style={{ background: '#475569', color: '#fff', padding: '0.35rem 0.75rem', borderRadius: '4px', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
+                                style={{ background: '#5B8EE0', color: '#fff', padding: '0.35rem 0.75rem', borderRadius: '4px', border: 'none', cursor: 'pointer', fontSize: '0.75rem' }}
                               >
                                 रद्द
                               </button>
@@ -7181,7 +7181,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         <div className="dt-responsive-table-wrapper">
                           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', color: '#e2e8f0' }}>
                             <thead>
-                              <tr style={{ backgroundColor: '#1e293b', borderBottom: '1px solid #334155', color: '#94a3b8', textAlign: 'left' }}>
+                              <tr style={{ backgroundColor: '#2460B9', borderBottom: '1px solid #3B76CC', color: '#94a3b8', textAlign: 'left' }}>
                                 <th style={{ padding: '0.45rem' }}>मिति</th>
                                 <th style={{ padding: '0.45rem' }}>आ.व.</th>
                                 <th style={{ padding: '0.45rem' }}>प्रयोजन / कार्यक्रम</th>
@@ -7191,7 +7191,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                             <tbody>
                               {agriProfile?.subsidiesReceived && agriProfile.subsidiesReceived.length > 0 ? (
                                 agriProfile.subsidiesReceived.map((s, idx) => (
-                                  <tr key={idx} style={{ borderBottom: '1px solid #334155' }}>
+                                  <tr key={idx} style={{ borderBottom: '1px solid #3B76CC' }}>
                                     <td style={{ padding: '0.45rem' }}>{s.date}</td>
                                     <td style={{ padding: '0.45rem' }}>{s.fiscalYear}</td>
                                     <td style={{ padding: '0.45rem', fontWeight: 600 }}>{s.purpose}</td>
@@ -7223,7 +7223,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        backgroundColor: '#334155',
+                        backgroundColor: '#3B76CC',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '6px',
@@ -7268,7 +7268,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', animation: 'fadeIn 0.2s ease' }}>
                   {/* Clean for Cash Green Wallet KPI Cards */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                    <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '12px', border: '1px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '12px', border: '1px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div>
                         <div style={{ fontSize: '0.82rem', color: '#4ade80', fontWeight: 600, marginBottom: '0.35rem' }}>Clean for Cash वालेट ब्यालेन्स</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -7284,7 +7284,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                             style={{
                               width: '100px',
                               padding: '0.35rem 0.5rem',
-                              backgroundColor: '#1e293b',
+                              backgroundColor: '#2460B9',
                               border: '1px solid #16a34a',
                               borderRadius: '6px',
                               color: '#22c55e',
@@ -7300,7 +7300,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       </div>
                     </div>
 
-                    <div style={{ backgroundColor: '#0f172a', padding: '1.25rem', borderRadius: '12px', border: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ backgroundColor: '#19478C', padding: '1.25rem', borderRadius: '12px', border: '1px solid #3B76CC', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div>
                         <div style={{ fontSize: '0.82rem', color: '#38bdf8', fontWeight: 600, marginBottom: '0.35rem' }}>रिसाइकल फोहोर (यो वर्ष)</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -7315,7 +7315,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                             style={{
                               width: '80px',
                               padding: '0.35rem 0.5rem',
-                              backgroundColor: '#1e293b',
+                              backgroundColor: '#2460B9',
                               border: '1px solid #0284c7',
                               borderRadius: '6px',
                               color: '#38bdf8',
@@ -7334,7 +7334,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* 1. स्रोतमा फोहोर वर्गीकरण (Source Segregation) */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#4ade80', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Leaf size={16} /> १. स्रोतमा फोहोर वर्गीकरण (Source Waste Segregation)
                     </div>
@@ -7352,8 +7352,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -7394,8 +7394,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                 style={{
                                   padding: '0.3rem 0.6rem',
                                   borderRadius: '6px',
-                                  border: isChecked ? '1px solid #22c55e' : '1px solid #334155',
-                                  backgroundColor: isChecked ? 'rgba(34, 197, 94, 0.15)' : '#1e293b',
+                                  border: isChecked ? '1px solid #22c55e' : '1px solid #3B76CC',
+                                  backgroundColor: isChecked ? 'rgba(34, 197, 94, 0.15)' : '#2460B9',
                                   color: isChecked ? '#4ade80' : '#cbd5e1',
                                   cursor: 'pointer',
                                   fontSize: '0.74rem',
@@ -7412,7 +7412,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* 2. फोहोर संकलन सेवा र रुट */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#38bdf8', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <RefreshCw size={16} /> २. फोहोर संकलन सेवा, रुट र जैविक मल व्यवस्थापन
                     </div>
@@ -7430,8 +7430,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -7457,8 +7457,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -7485,8 +7485,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -7511,8 +7511,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           style={{
                             width: '100%',
                             padding: '0.5rem',
-                            backgroundColor: '#1e293b',
-                            border: '1px solid #475569',
+                            backgroundColor: '#2460B9',
+                            border: '1px solid #5B8EE0',
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
@@ -7529,7 +7529,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   </div>
 
                   {/* 3. Recent Pickups History Table */}
-                  <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '1.25rem' }}>
+                  <div style={{ backgroundColor: '#19478C', border: '1px solid #3B76CC', borderRadius: '10px', padding: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#e2e8f0', marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span>Clean for Cash पछिल्ला संकलन तथा ट्रान्जेक्सन विवरण</span>
                       <span style={{ fontSize: '0.75rem', color: '#4ade80' }}>स्मार्ट डिजिटल संकलन प्रणाली</span>
@@ -7537,7 +7537,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                     <div className="dt-responsive-table-wrapper">
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                         <thead>
-                          <tr style={{ backgroundColor: '#1e293b', borderBottom: '1px solid #334155', color: '#94a3b8', textAlign: 'left' }}>
+                          <tr style={{ backgroundColor: '#2460B9', borderBottom: '1px solid #3B76CC', color: '#94a3b8', textAlign: 'left' }}>
                             <th style={{ padding: '0.5rem 0.75rem' }}>मिति</th>
                             <th style={{ padding: '0.5rem 0.75rem' }}>संकलक गाडी नं.</th>
                             <th style={{ padding: '0.5rem 0.75rem' }}>फोहोर प्रकार / तौल</th>
@@ -7545,13 +7545,13 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           </tr>
                         </thead>
                         <tbody>
-                          <tr style={{ borderBottom: '1px solid #334155' }}>
+                          <tr style={{ borderBottom: '1px solid #3B76CC' }}>
                             <td style={{ padding: '0.5rem 0.75rem', color: '#cbd5e1' }}>२०८१/०६/०१</td>
                             <td style={{ padding: '0.5rem 0.75rem', color: '#cbd5e1' }}>बा १ ग २५४३ (रुट ३)</td>
                             <td style={{ padding: '0.5rem 0.75rem', color: '#cbd5e1' }}>प्लास्टिक (५ केजी)</td>
                             <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: '#4ade80', fontWeight: 700 }}>+ रु. ७५</td>
                           </tr>
-                          <tr style={{ borderBottom: '1px solid #334155' }}>
+                          <tr style={{ borderBottom: '1px solid #3B76CC' }}>
                             <td style={{ padding: '0.5rem 0.75rem', color: '#cbd5e1' }}>२०८१/०५/१५</td>
                             <td style={{ padding: '0.5rem 0.75rem', color: '#cbd5e1' }}>बा १ ग २५४३ (रुट ३)</td>
                             <td style={{ padding: '0.5rem 0.75rem', color: '#cbd5e1' }}>फलाम तथा धातु (२ केजी)</td>
@@ -7571,7 +7571,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.45rem',
-                        backgroundColor: '#334155',
+                        backgroundColor: '#3B76CC',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '6px',
@@ -7596,7 +7596,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  borderTop: '1px solid #334155',
+                  borderTop: '1px solid #3B76CC',
                   paddingTop: '1rem',
                   marginTop: '0.5rem',
                   flexWrap: 'wrap',
@@ -7613,7 +7613,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                     onClick={() => setEditingHouse(null)}
                     style={{
                       padding: '0.6rem 1.25rem',
-                      backgroundColor: '#334155',
+                      backgroundColor: '#3B76CC',
                       color: '#e2e8f0',
                       border: 'none',
                       borderRadius: '8px',
@@ -7670,8 +7670,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '16px',
               maxWidth: '680px',
               width: '100%',
@@ -7686,11 +7686,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             <div
               style={{
                 padding: '1.25rem 1.5rem',
-                borderBottom: '1px solid #334155',
+                borderBottom: '1px solid #3B76CC',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: 'linear-gradient(90deg, #1e293b, #0f172a)',
+                background: 'linear-gradient(90deg, #2460B9, #19478C)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -7719,7 +7719,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               <button
                 onClick={() => setIsImportOpen(false)}
                 style={{
-                  background: '#334155',
+                  background: '#3B76CC',
                   border: 'none',
                   color: '#e2e8f0',
                   width: '32px',
@@ -7740,12 +7740,12 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               <div
                 style={{
                   display: 'flex',
-                  backgroundColor: '#0f172a',
+                  backgroundColor: '#19478C',
                   padding: '4px',
                   borderRadius: '8px',
                   marginBottom: '1.25rem',
                   gap: '4px',
-                  border: '1px solid #334155',
+                  border: '1px solid #3B76CC',
                 }}
               >
                 <button
@@ -7862,8 +7862,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.65rem 0.85rem',
-                        backgroundColor: '#0f172a',
-                        border: '1px solid #475569',
+                        backgroundColor: '#19478C',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '8px',
                         color: '#ffffff',
                         fontSize: '0.85rem',
@@ -7873,8 +7873,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
                   <div
                     style={{
-                      backgroundColor: '#0f172a',
-                      border: '1px solid #334155',
+                      backgroundColor: '#19478C',
+                      border: '1px solid #3B76CC',
                       borderRadius: '8px',
                       padding: '0.85rem',
                       fontSize: '0.78rem',
@@ -7888,7 +7888,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       <li>General access मा <strong>"Anyone with the link" (लिङ्क भएका जोकोही)</strong> र भुमिकामा <strong>"Viewer"</strong> छनोट गरी सुरक्षित गर्नुहोस्।</li>
                       <li>अनि यहाँ भएको <strong>"डाटा तान्नुहोस्"</strong> बटन थिच्नुहोस्।</li>
                     </ol>
-                    <div style={{ marginTop: '0.5rem', color: '#94a3b8', borderTop: '1px dashed #334155', paddingTop: '0.4rem' }}>
+                    <div style={{ marginTop: '0.5rem', color: '#94a3b8', borderTop: '1px dashed #3B76CC', paddingTop: '0.4rem' }}>
                       यदि गुगल ड्राइभ संस्थागत वा व्यक्तिगत सेक्युरिटीले गर्दा लक छ भने, <strong>"ट्याब २"</strong> बाट CSV डाउनलोड गरी सिधै अपलोड गर्न सकिन्छ।
                     </div>
                   </div>
@@ -7899,7 +7899,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       onClick={() => setIsImportOpen(false)}
                       style={{
                         padding: '0.55rem 1.1rem',
-                        backgroundColor: '#334155',
+                        backgroundColor: '#3B76CC',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '6px',
@@ -8000,11 +8000,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   {/* File Dropzone */}
                   <div
                     style={{
-                      border: '2px dashed #475569',
+                      border: '2px dashed #5B8EE0',
                       borderRadius: '12px',
                       padding: '1.5rem',
                       textAlign: 'center',
-                      backgroundColor: '#0f172a',
+                      backgroundColor: '#19478C',
                       position: 'relative',
                     }}
                   >
@@ -8064,8 +8064,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           <span
                             key={ward}
                             style={{
-                              backgroundColor: cnt > 0 ? 'rgba(56, 189, 248, 0.18)' : '#1e293b',
-                              border: `1px solid ${cnt > 0 ? '#38bdf8' : '#334155'}`,
+                              backgroundColor: cnt > 0 ? 'rgba(56, 189, 248, 0.18)' : '#2460B9',
+                              border: `1px solid ${cnt > 0 ? '#38bdf8' : '#3B76CC'}`,
                               color: cnt > 0 ? '#38bdf8' : '#64748b',
                               fontSize: '0.74rem',
                               padding: '2px 8px',
@@ -8082,11 +8082,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginBottom: '0.4rem' }}>
                         नमुना विवरण (पहिलो केही घरधुरीहरू):
                       </div>
-                      <div style={{ maxHeight: '110px', overflowY: 'auto', border: '1px solid #1e293b', borderRadius: '6px', backgroundColor: '#0f172a' }}>
+                      <div style={{ maxHeight: '110px', overflowY: 'auto', border: '1px solid #2460B9', borderRadius: '6px', backgroundColor: '#19478C' }}>
                         <div className="dt-responsive-table-wrapper">
 <table style={{ width: '100%', fontSize: '0.74rem', borderCollapse: 'collapse', color: '#cbd5e1' }}>
                           <thead>
-                            <tr style={{ borderBottom: '1px solid #334155', color: '#94a3b8', textAlign: 'left' }}>
+                            <tr style={{ borderBottom: '1px solid #3B76CC', color: '#94a3b8', textAlign: 'left' }}>
                               <th style={{ padding: '4px 8px' }}>वडा</th>
                               <th style={{ padding: '4px 8px' }}>घरधुरी नं</th>
                               <th style={{ padding: '4px 8px' }}>घरमूलीको नाम</th>
@@ -8116,8 +8116,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   {/* Clean and Replace Option */}
                   <div
                     style={{
-                      backgroundColor: replaceExistingData ? 'rgba(239, 68, 68, 0.1)' : '#0f172a',
-                      border: `1.5px solid ${replaceExistingData ? '#ef4444' : '#334155'}`,
+                      backgroundColor: replaceExistingData ? 'rgba(239, 68, 68, 0.1)' : '#19478C',
+                      border: `1.5px solid ${replaceExistingData ? '#ef4444' : '#3B76CC'}`,
                       borderRadius: '10px',
                       padding: '0.95rem 1.1rem',
                       transition: 'all 0.2s',
@@ -8150,7 +8150,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       onClick={() => setIsImportOpen(false)}
                       style={{
                         padding: '0.55rem 1.2rem',
-                        backgroundColor: '#334155',
+                        backgroundColor: '#3B76CC',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '6px',
@@ -8207,7 +8207,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
+              backgroundColor: '#2460B9',
               border: '1.5px solid #ef4444',
               borderRadius: '16px',
               maxWidth: '520px',
@@ -8249,8 +8249,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
             <div
               style={{
-                backgroundColor: '#0f172a',
-                border: '1px solid #334155',
+                backgroundColor: '#19478C',
+                border: '1px solid #3B76CC',
                 borderRadius: '8px',
                 padding: '0.85rem',
                 fontSize: '0.78rem',
@@ -8268,7 +8268,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 disabled={isClearing}
                 style={{
                   padding: '0.55rem 1.25rem',
-                  backgroundColor: '#334155',
+                  backgroundColor: '#3B76CC',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '6px',
@@ -8322,8 +8322,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         >
           <div
             style={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#2460B9',
+              border: '1px solid #3B76CC',
               borderRadius: '16px',
               maxWidth: '820px',
               width: '100%',
@@ -8338,11 +8338,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             <div
               style={{
                 padding: '1.25rem 1.75rem',
-                borderBottom: '1px solid #334155',
+                borderBottom: '1px solid #3B76CC',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: 'linear-gradient(90deg, #1e293b, #0f172a)',
+                background: 'linear-gradient(90deg, #2460B9, #19478C)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -8371,7 +8371,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               <button
                 onClick={() => setIsCreateOpen(false)}
                 style={{
-                  background: '#334155',
+                  background: '#3B76CC',
                   border: 'none',
                   color: '#e2e8f0',
                   width: '32px',
@@ -8392,8 +8392,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {/* ── CARD 1: प्रशासनिक ठेगाना तथा घरधुरी पहिचान ── */}
               <div
                 style={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
+                  backgroundColor: '#19478C',
+                  border: '1px solid #3B76CC',
                   borderRadius: '12px',
                   padding: '1.25rem',
                 }}
@@ -8405,7 +8405,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       १. प्रशासनिक ठेगाना तथा घरधुरी पहिचान (Administrative Location & Identification)
                     </strong>
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', backgroundColor: '#1e293b', padding: '2px 8px', borderRadius: '4px', border: '1px solid #334155' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', backgroundColor: '#2460B9', padding: '2px 8px', borderRadius: '4px', border: '1px solid #3B76CC' }}>
                     नेपालको संघीय प्रशासनिक संरचना
                   </span>
                 </div>
@@ -8413,10 +8413,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 {/* १.१ प्रशासनिक ठेगाना छनोट: प्रदेश, जिल्ला, पालिका र वडा */}
                 <div
                   style={{
-                    backgroundColor: '#1e293b',
+                    backgroundColor: '#2460B9',
                     borderRadius: '8px',
                     padding: '0.9rem',
-                    border: '1px solid #334155',
+                    border: '1px solid #3B76CC',
                     marginBottom: '1rem',
                   }}
                 >
@@ -8435,8 +8435,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         style={{
                           width: '100%',
                           padding: '0.55rem',
-                          backgroundColor: '#0f172a',
-                          border: '1px solid #475569',
+                          backgroundColor: '#19478C',
+                          border: '1px solid #5B8EE0',
                           borderRadius: '6px',
                           color: '#ffffff',
                           fontSize: '0.85rem',
@@ -8461,8 +8461,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         style={{
                           width: '100%',
                           padding: '0.55rem',
-                          backgroundColor: '#0f172a',
-                          border: '1px solid #475569',
+                          backgroundColor: '#19478C',
+                          border: '1px solid #5B8EE0',
                           borderRadius: '6px',
                           color: '#ffffff',
                           fontSize: '0.85rem',
@@ -8487,8 +8487,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         style={{
                           width: '100%',
                           padding: '0.55rem',
-                          backgroundColor: '#0f172a',
-                          border: '1px solid #475569',
+                          backgroundColor: '#19478C',
+                          border: '1px solid #5B8EE0',
                           borderRadius: '6px',
                           color: '#ffffff',
                           fontSize: '0.85rem',
@@ -8517,8 +8517,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         style={{
                           width: '100%',
                           padding: '0.55rem',
-                          backgroundColor: '#0f172a',
-                          border: '1px solid #475569',
+                          backgroundColor: '#19478C',
+                          border: '1px solid #5B8EE0',
                           borderRadius: '6px',
                           color: '#ffffff',
                           fontSize: '0.85rem',
@@ -8571,8 +8571,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                         fontWeight: 600,
@@ -8597,7 +8597,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
+                        backgroundColor: '#2460B9',
                         border: '1px solid #d97706',
                         borderRadius: '6px',
                         color: '#fef08a',
@@ -8622,8 +8622,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8644,8 +8644,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8677,8 +8677,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8704,8 +8704,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8729,8 +8729,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8750,8 +8750,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8769,8 +8769,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8798,8 +8798,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8817,8 +8817,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -8836,7 +8836,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {/* ── CARD 2: GPS CURRENT LOCATION (भौगोलिक अवस्थिति) ── */}
               <div
                 style={{
-                  backgroundColor: '#0f172a',
+                  backgroundColor: '#19478C',
                   border: '1.5px solid #0284c7',
                   borderRadius: '12px',
                   padding: '1.25rem',
@@ -9054,8 +9054,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: gpsAccepted === true ? '1px solid #10b981' : '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: gpsAccepted === true ? '1px solid #10b981' : '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                         fontFamily: 'monospace',
@@ -9086,8 +9086,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: gpsAccepted === true ? '1px solid #10b981' : '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: gpsAccepted === true ? '1px solid #10b981' : '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                         fontFamily: 'monospace',
@@ -9104,8 +9104,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {/* ── CARD 3: परिवारको संख्या तथा सदस्य विवरण ── */}
               <div
                 style={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
+                  backgroundColor: '#19478C',
+                  border: '1px solid #3B76CC',
                   borderRadius: '12px',
                   padding: '1.25rem',
                 }}
@@ -9163,8 +9163,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                         fontWeight: 700,
@@ -9187,8 +9187,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9209,8 +9209,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9231,8 +9231,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9250,8 +9250,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9278,8 +9278,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9300,8 +9300,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9313,7 +9313,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 {showMemberDetails && (
                   <div
                     style={{
-                      borderTop: '1px dashed #334155',
+                      borderTop: '1px dashed #3B76CC',
                       paddingTop: '1rem',
                       display: 'flex',
                       flexDirection: 'column',
@@ -9350,7 +9350,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       <div className="dt-responsive-table-wrapper">
 <table style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse', color: '#cbd5e1' }}>
                         <thead>
-                          <tr style={{ borderBottom: '1px solid #334155', textAlign: 'left', color: '#94a3b8' }}>
+                          <tr style={{ borderBottom: '1px solid #3B76CC', textAlign: 'left', color: '#94a3b8' }}>
                             <th style={{ padding: '0.4rem' }}>#</th>
                             <th style={{ padding: '0.4rem' }}>सदस्यको नाम</th>
                             <th style={{ padding: '0.4rem' }}>नाता (Relation)</th>
@@ -9373,8 +9373,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     width: '100%',
                                     padding: '0.35rem 0.5rem',
-                                    backgroundColor: '#1e293b',
-                                    border: '1px solid #475569',
+                                    backgroundColor: '#2460B9',
+                                    border: '1px solid #5B8EE0',
                                     borderRadius: '4px',
                                     color: '#ffffff',
                                     fontSize: '0.78rem',
@@ -9388,8 +9388,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     width: '100%',
                                     padding: '0.35rem 0.5rem',
-                                    backgroundColor: '#1e293b',
-                                    border: '1px solid #475569',
+                                    backgroundColor: '#2460B9',
+                                    border: '1px solid #5B8EE0',
                                     borderRadius: '4px',
                                     color: '#ffffff',
                                     fontSize: '0.78rem',
@@ -9414,8 +9414,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     width: '100%',
                                     padding: '0.35rem 0.5rem',
-                                    backgroundColor: '#1e293b',
-                                    border: '1px solid #475569',
+                                    backgroundColor: '#2460B9',
+                                    border: '1px solid #5B8EE0',
                                     borderRadius: '4px',
                                     color: '#ffffff',
                                     fontSize: '0.78rem',
@@ -9435,8 +9435,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     width: '70px',
                                     padding: '0.35rem 0.5rem',
-                                    backgroundColor: '#1e293b',
-                                    border: '1px solid #475569',
+                                    backgroundColor: '#2460B9',
+                                    border: '1px solid #5B8EE0',
                                     borderRadius: '4px',
                                     color: '#ffffff',
                                     fontSize: '0.78rem',
@@ -9452,8 +9452,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                                   style={{
                                     width: '100%',
                                     padding: '0.35rem 0.5rem',
-                                    backgroundColor: '#1e293b',
-                                    border: '1px solid #475569',
+                                    backgroundColor: '#2460B9',
+                                    border: '1px solid #5B8EE0',
                                     borderRadius: '4px',
                                     color: '#ffffff',
                                     fontSize: '0.78rem',
@@ -9491,8 +9491,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               {/* ── CARD 4: आवास संरचना, पूर्वाधार तथा विपद् जोखिम ── */}
               <div
                 style={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
+                  backgroundColor: '#19478C',
+                  border: '1px solid #3B76CC',
                   borderRadius: '12px',
                   padding: '1.25rem',
                 }}
@@ -9516,8 +9516,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9543,8 +9543,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9562,8 +9562,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9586,8 +9586,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9610,8 +9610,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9634,8 +9634,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9658,8 +9658,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9682,8 +9682,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9707,8 +9707,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.55rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                       }}
@@ -9739,7 +9739,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   onRiskDetailsChange={(details) => setFormData((prev) => ({ ...prev, riskDetails: details }))}
                 />
 
-                <div style={{ marginTop: '0.85rem', borderTop: '1px dashed #334155', paddingTop: '0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                <div style={{ marginTop: '0.85rem', borderTop: '1px dashed #3B76CC', paddingTop: '0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.78rem', color: '#fbbf24', marginBottom: '0.25rem' }}>
                       🏃 सुरक्षित आश्रयस्थल (Evacuation Shelter) सम्म पुग्ने समय (मिनेट)
@@ -9753,8 +9753,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       style={{
                         width: '100%',
                         padding: '0.5rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #475569',
+                        backgroundColor: '#2460B9',
+                        border: '1px solid #5B8EE0',
                         borderRadius: '6px',
                         color: '#ffffff',
                         fontSize: '0.85rem',
@@ -9771,7 +9771,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   justifyContent: 'flex-end',
                   gap: '0.85rem',
                   paddingTop: '1rem',
-                  borderTop: '1px solid #334155',
+                  borderTop: '1px solid #3B76CC',
                 }}
               >
                 <button
@@ -9779,7 +9779,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                   onClick={() => setIsCreateOpen(false)}
                   style={{
                     padding: '0.6rem 1.25rem',
-                    backgroundColor: '#334155',
+                    backgroundColor: '#3B76CC',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',

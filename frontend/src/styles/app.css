@@ -1,12 +1,12 @@
 /* Official Government of Nepal Municipal Digital Twins Design System */
 :root {
-  --primary: #0F4C81;
-  --primary-hover: #0A3660;
-  --primary-light: #EBF3FA;
-  --gov-primary: #0F4C81;
-  --gov-primary-hover: #0A3660;
-  --gov-primary-light: #EBF3FA;
-  --gov-primary-border: #BCD5EB;
+  --primary: #2460B9;
+  --primary-hover: #19478C;
+  --primary-light: #EBF3FE;
+  --gov-primary: #2460B9;
+  --gov-primary-hover: #19478C;
+  --gov-primary-light: #EBF3FE;
+  --gov-primary-border: #BFDBFE;
   --gov-secondary: #DC2626;
   --secondary: #475569;
   --success: #16a34a;

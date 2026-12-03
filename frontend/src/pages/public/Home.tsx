@@ -34,8 +34,8 @@ import { isVacancyOpen } from '../../utils/nepaliCalendar';
 import { PublicModulesDirectory } from '../../components/home/PublicModulesDirectory';
 
 const GOV = {
-  navy: '#003893',
-  navyDark: '#002664',
+  navy: '#2460B9',
+  navyDark: '#19478C',
   crimson: '#DC143C',
   bg: '#f4f7fb',
   card: '#ffffff',

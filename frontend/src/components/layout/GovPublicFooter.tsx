@@ -17,8 +17,8 @@ export const GovPublicFooter: React.FC = () => {
   return (
     <footer
       style={{
-        backgroundColor: '#002664',
-        color: '#e2e8f0',
+        backgroundColor: '#2460B9',
+        color: '#f1f5f9',
         borderTop: '4px solid #DC143C',
         marginTop: '2.5rem',
         fontSize: '0.85rem',
@@ -181,8 +181,8 @@ export const GovPublicFooter: React.FC = () => {
       </div>
 
       {/* Bottom Copyright Bar */}
-      <div style={{ backgroundColor: '#001a47', padding: '0.75rem 1.25rem', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-        <div className="gov-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.76rem', color: '#94a3b8' }}>
+      <div style={{ backgroundColor: '#19478C', padding: '0.75rem 1.25rem', borderTop: '1px solid rgba(255,255,255,0.16)' }}>
+        <div className="gov-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.76rem', color: '#DBEAFE' }}>
           <span>© सर्वाधिकार सुरक्षित {palikaName} • {officeTitle}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
             <ShieldAlert size={13} color="#fbbf24" />

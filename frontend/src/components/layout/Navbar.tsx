@@ -30,8 +30,8 @@ const N = {
   border: '#e2e8f0',
   text: '#0f172a',
   textMuted: '#475569',
-  primary: '#0F4C81',
-  primaryLight: '#ebf3fa',
+  primary: '#2460B9',
+  primaryLight: '#EBF3FE',
   height: '68px',
 };
 

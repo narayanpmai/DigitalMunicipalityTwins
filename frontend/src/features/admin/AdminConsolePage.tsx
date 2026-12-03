@@ -505,7 +505,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
           borderRadius: '11px',
           border: isActive ? `1.5px solid ${tab.accent}` : '1.5px solid #e2e8f0',
           background: isActive
-            ? `linear-gradient(135deg, ${tab.accent} 0%, #0f172a 145%)`
+            ? `linear-gradient(135deg, ${tab.accent} 0%, #19478C 145%)`
             : '#ffffff',
           color: isActive ? '#ffffff' : '#0f172a',
           cursor: 'pointer',

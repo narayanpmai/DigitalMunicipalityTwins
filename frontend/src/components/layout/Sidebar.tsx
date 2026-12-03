@@ -61,16 +61,16 @@ import {
 
 // ── Official Nepal Government Sidebar Tokens ─────────────────────────
 const S = {
-  bg: '#0f172a',
-  bgHover: '#1e293b',
-  bgActive: '#0F4C81',
-  border: 'rgba(255,255,255,0.08)',
-  sectionLabel: '#94a3b8',
-  text: '#cbd5e1',
+  bg: '#2460B9',
+  bgHover: '#19478C',
+  bgActive: '#143A73',
+  border: 'rgba(255,255,255,0.16)',
+  sectionLabel: '#BFDBFE',
+  text: '#EFF6FF',
   textActive: '#ffffff',
-  accent: '#0F4C81',
-  accentLight: 'rgba(15,76,129,0.3)',
-  shadow: '4px 0 24px rgba(0,0,0,0.2)',
+  accent: '#143A73',
+  accentLight: 'rgba(20,58,115,0.45)',
+  shadow: '4px 0 24px rgba(25,71,140,0.22)',
 };
 
 interface NavItem {
@@ -1088,8 +1088,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
               borderRadius: '10px',
               overflow: 'hidden',
               flexShrink: 0,
-              boxShadow: '0 2px 10px rgba(2,132,199,0.4)',
-              background: '#09152e',
+              boxShadow: '0 2px 10px rgba(25,71,140,0.4)',
+              background: '#19478C',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1105,7 +1105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                 const target = e.currentTarget;
                 target.style.display = 'none';
                 if (target.parentElement) {
-                  target.parentElement.style.background = 'linear-gradient(135deg, #003893, #0284c7)';
+                  target.parentElement.style.background = 'linear-gradient(135deg, #2460B9, #19478C)';
                   target.parentElement.innerHTML = `<span style="color:#fff;font-weight:800;font-size:0.85rem">${tenantBadge}</span>`;
                 }
               }}
@@ -1175,7 +1175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       {!isCollapsed && (
         <div style={{ padding: '0.6rem 0.65rem 0.35rem', flexShrink: 0 }}>
           <div style={{ position: 'relative' }}>
-            <Search size={13} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+            <Search size={13} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#DBEAFE' }} />
             <input
               type="text"
               value={sidebarQuery}
@@ -1185,9 +1185,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                 width: '100%',
                 padding: '0.38rem 1.6rem 0.38rem 1.75rem',
                 borderRadius: '7px',
-                border: '1px solid rgba(255,255,255,0.14)',
-                backgroundColor: 'rgba(255,255,255,0.07)',
-                color: '#f8fafc',
+                border: '1px solid rgba(255,255,255,0.22)',
+                backgroundColor: '#19478C',
+                color: '#ffffff',
                 fontSize: '0.75rem',
                 outline: 'none',
                 boxSizing: 'border-box',

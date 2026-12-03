@@ -38,8 +38,8 @@ import {
 } from 'lucide-react';
 
 const GOV = {
-  navy: '#003893',
-  navyDark: '#002664',
+  navy: '#2460B9',
+  navyDark: '#19478C',
   crimson: '#DC143C',
   crimsonDark: '#b01030',
   bg: '#ffffff',
@@ -52,7 +52,7 @@ const GOV = {
 const MEGA_MENU_GROUPS = [
   {
     title: 'नागरिक सेवा र दर्ता',
-    color: '#003893',
+    color: '#2460B9',
     items: [
       { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
       { label: 'नागरिक स्व-पञ्जीकरण (दर्ता)', to: '/register', icon: <User size={14} /> },

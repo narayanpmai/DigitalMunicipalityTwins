@@ -381,11 +381,11 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       <div
         className="dt-card"
         style={{
-          background: 'linear-gradient(135deg, #072e73 0%, #1e40af 60%, #0369a1 100%)',
+          background: 'linear-gradient(135deg, #2460B9 0%, #19478C 65%, #143A73 100%)',
           color: '#ffffff',
           padding: '1.75rem',
           borderRadius: '16px',
-          boxShadow: '0 10px 25px -5px rgba(7, 46, 115, 0.25)',
+          boxShadow: '0 10px 25px -5px rgba(36, 96, 185, 0.28)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
