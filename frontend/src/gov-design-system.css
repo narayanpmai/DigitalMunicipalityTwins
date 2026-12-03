@@ -18,18 +18,18 @@
 
 /* ── DESIGN TOKENS (LIGHT THEME DEFAULT) ────────────────────────────────── */
 :root {
-  /* Brand & Government Palette */
-  --gov-primary: #0F4C81;           /* Classic Deep Nepal Gov Blue */
-  --gov-primary-hover: #0A3660;     /* Darker hover state */
-  --gov-primary-light: #EBF3FA;     /* Soft blue tint background */
-  --gov-primary-border: #BCD5EB;    /* Muted blue border */
+  /* Brand & Government Palette (Nepal Gov DoIT Standard) */
+  --gov-primary: #2460B9;           /* Nepal Government Official Blue */
+  --gov-primary-hover: #19478C;     /* Darker hover state */
+  --gov-primary-light: #EFF6FF;     /* Soft blue tint background */
+  --gov-primary-border: #BFDBFE;    /* Clean blue border */
 
-  --gov-secondary: #E65100;         /* Nepal Orange / Crimson Accent */
-  --gov-secondary-hover: #C94600;
-  --gov-secondary-light: #FFF3E0;
+  --gov-secondary: #DC143C;         /* Nepal Flag Crimson Accent */
+  --gov-secondary-hover: #B91C1C;
+  --gov-secondary-light: #FEF2F2;
   
-  --gov-accent: #1565C0;            /* Bright Digital Blue */
-  --gov-accent-hover: #0D47A1;
+  --gov-accent: #1D4ED8;            /* Bright Digital Blue */
+  --gov-accent-hover: #1E40AF;
 
   /* Neutrals & Surfaces */
   --gov-bg: #F8FAFC;                /* Very light slate background */
@@ -40,11 +40,11 @@
   --gov-border: #E2E8F0;            /* Clean light border */
   --gov-border-strong: #CBD5E1;     /* Emphasized border */
 
-  /* Typography Colors */
+  /* Typography Colors (WCAG AA High Contrast) */
   --gov-text-primary: #0F172A;      /* Dark slate / charcoal text */
-  --gov-text-secondary: #475569;    /* Medium slate body text */
-  --gov-text-muted: #64748B;        /* Muted / label text */
-  --gov-text-inverse: #FFFFFF;      /* White text */
+  --gov-text-secondary: #334155;    /* Clear readable body text */
+  --gov-text-muted: #475569;        /* Accessible secondary/label text */
+  --gov-text-inverse: #FFFFFF;      /* Crisp white text */
 
   /* Semantic Feedback Tokens */
   --gov-success: #10B981;
@@ -174,15 +174,17 @@ h1, h2, h3, h4, h5, h6,
   font-family: var(--gov-font-nepali), var(--gov-font-english);
   color: inherit;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.35;
   margin-top: 0;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
-/* Dark banners, hero sections and modal headers must always have crisp white headings */
+/* Dark/blue banners, hero sections and modal headers must always have crisp white headings */
+[data-gov-hero] h1, [data-gov-hero] h2, [data-gov-hero] h3,
 [class*="hero"] h1, [class*="hero"] h2, [class*="hero"] h3,
 [style*="linear-gradient"] h1, [style*="linear-gradient"] h2, [style*="linear-gradient"] h3,
 [style*="color: #ffffff"] h1, [style*="color: #ffffff"] h2, [style*="color: #ffffff"] h3,
+[style*="color: rgb(255, 255, 255)"] h1, [style*="color: rgb(255, 255, 255)"] h2, [style*="color: rgb(255, 255, 255)"] h3,
 [style*="color: #fff"] h1, [style*="color: #fff"] h2, [style*="color: #fff"] h3,
 .rec-modal-header h1, .rec-modal-header h2, .rec-modal-header h3,
 .rec-form-header h1, .rec-form-header h2, .rec-form-header h3 {

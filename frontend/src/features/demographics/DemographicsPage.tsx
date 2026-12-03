@@ -379,12 +379,14 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {/* Header Banner */}
       <div
+        data-gov-hero="true"
         className="dt-card"
         style={{
           background: 'linear-gradient(135deg, #2460B9 0%, #19478C 65%, #143A73 100%)',
           color: '#ffffff',
           padding: '1.75rem',
           borderRadius: '16px',
+          border: 'none',
           boxShadow: '0 10px 25px -5px rgba(36, 96, 185, 0.28)',
         }}
       >
@@ -431,10 +433,10 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
                 )
               )}
             </div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem', letterSpacing: '-0.02em', color: '#ffffff' }}>
               {standaloneTab ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.title : 'एकिकृत घरधुरी सर्भे (Dynamic Survey Engine)'}
             </h1>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: '#cbd5e1', maxWidth: '750px' }}>
+            <p style={{ margin: 0, fontSize: '0.92rem', color: '#EFF6FF', maxWidth: '750px' }}>
               {standaloneTab
                 ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.subtitle
                 : "KoboToolbox सँग जोडिएको पूर्ण अटोमेटिक (Dynamic) सर्भेक्षण प्रणाली। यहाँबाट भरिएका तथ्याङ्कहरू सिधै 'घरधुरी म्याट्रिक्स लगत' मा जोडिनेछन्।"}

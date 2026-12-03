@@ -64,9 +64,9 @@ const S = {
   bg: '#2460B9',
   bgHover: '#19478C',
   bgActive: '#143A73',
-  border: 'rgba(255,255,255,0.16)',
-  sectionLabel: '#BFDBFE',
-  text: '#EFF6FF',
+  border: 'rgba(255,255,255,0.18)',
+  sectionLabel: '#DBEAFE',
+  text: '#F8FAFC',
   textActive: '#ffffff',
   accent: '#143A73',
   accentLight: 'rgba(20,58,115,0.45)',
@@ -1184,6 +1184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
             <Search size={13} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#DBEAFE' }} />
             <input
               type="text"
+              className="sidebar-search"
               value={sidebarQuery}
               onChange={(e) => setSidebarQuery(e.target.value)}
               placeholder="मोड्युल खोज्नुहोस् (जस्तै: चलानी, योजना)..."
@@ -1191,10 +1192,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                 width: '100%',
                 padding: '0.38rem 1.6rem 0.38rem 1.75rem',
                 borderRadius: '7px',
-                border: '1px solid rgba(255,255,255,0.22)',
+                border: '1px solid rgba(255,255,255,0.26)',
                 backgroundColor: '#19478C',
                 color: '#ffffff',
-                fontSize: '0.75rem',
+                fontSize: '0.76rem',
                 outline: 'none',
                 boxSizing: 'border-box',
               }}
@@ -1203,7 +1204,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
               <button
                 type="button"
                 onClick={() => setSidebarQuery('')}
-                style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}
+                style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#E2E8F0', cursor: 'pointer', padding: 0 }}
                 title="खाली गर्नुहोस्"
               >
                 <X size={13} />
@@ -1288,23 +1289,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span
                     style={{
-                      fontSize: '0.7rem',
+                      fontSize: '0.72rem',
                       fontWeight: 700,
                       textTransform: 'uppercase',
-                      letterSpacing: '0.06em',
-                      color: hasActiveItem ? '#60a5fa' : S.sectionLabel,
+                      letterSpacing: '0.04em',
+                      color: hasActiveItem ? '#ffffff' : S.sectionLabel,
                     }}
                   >
                     {section.title}
                   </span>
                   <span
                     style={{
-                      fontSize: '0.62rem',
-                      padding: '1px 5px',
+                      fontSize: '0.64rem',
+                      padding: '1px 6px',
                       borderRadius: '10px',
-                      backgroundColor: hasActiveItem ? 'rgba(59,130,246,0.25)' : 'rgba(255,255,255,0.08)',
-                      color: hasActiveItem ? '#93c5fd' : S.sectionLabel,
-                      fontWeight: 600,
+                      backgroundColor: hasActiveItem ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.12)',
+                      color: hasActiveItem ? '#ffffff' : '#EFF6FF',
+                      fontWeight: 700,
                     }}
                   >
                     {section.items.length}
@@ -1313,10 +1314,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                 <ChevronDown
                   size={14}
                   style={{
-                    color: hasActiveItem ? '#60a5fa' : S.sectionLabel,
+                    color: hasActiveItem ? '#ffffff' : S.sectionLabel,
                     transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
                     transition: 'transform 0.2s ease',
-                    opacity: 0.85,
+                    opacity: 0.95,
                   }}
                 />
               </button>
@@ -1339,13 +1340,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                             borderRadius: '8px',
                             fontSize: '0.825rem',
                             fontWeight: 400,
-                            color: 'rgba(200,218,245, 0.4)',
+                            color: 'rgba(239, 246, 255, 0.7)',
                             backgroundColor: 'transparent',
                             cursor: 'not-allowed',
                           }}
                           title="यो सुविधा निर्माण हुँदैछ"
                         >
-                          <span style={{ opacity: 0.4, flexShrink: 0 }}>{item.icon}</span>
+                          <span style={{ opacity: 0.72, flexShrink: 0 }}>{item.icon}</span>
                           <span style={{ flex: 1, lineHeight: 1.3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             {item.label}
                             <span style={{ fontSize: '0.6rem', background: 'rgba(255,255,255,0.05)', padding: '2px 5px', borderRadius: '4px', letterSpacing: '0.05em' }}>
@@ -1371,8 +1372,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                           padding: isCollapsed ? '0.52rem 0.35rem' : '0.46rem 0.58rem',
                           borderRadius: '8px',
                           textDecoration: 'none',
-                          fontSize: '0.81rem',
-                          fontWeight: isActive ? 700 : 400,
+                          fontSize: '0.82rem',
+                          fontWeight: isActive ? 700 : 500,
                           color: isActive ? S.textActive : S.text,
                           backgroundColor: isActive ? S.bgActive : 'transparent',
                           borderLeft: isActive ? '3.5px solid #dc2626' : '3.5px solid transparent',
@@ -1408,13 +1409,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                               border: 'none',
                               padding: '1px',
                               cursor: 'pointer',
-                              opacity: isPinned ? 0.95 : 0.25,
+                              opacity: isPinned ? 1 : 0.48,
                               flexShrink: 0,
                               display: 'flex',
                               alignItems: 'center',
                             }}
                           >
-                            <Star size={11} fill={isPinned ? '#fbbf24' : 'none'} color={isPinned ? '#fbbf24' : '#94a3b8'} />
+                            <Star size={11} fill={isPinned ? '#fbbf24' : 'none'} color={isPinned ? '#fbbf24' : '#E2E8F0'} />
                           </button>
                         </span>
                         )}
