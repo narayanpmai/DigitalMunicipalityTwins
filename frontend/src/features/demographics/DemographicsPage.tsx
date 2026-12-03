@@ -22,6 +22,9 @@ import {
   MapPin,
   Compass,
   ClipboardList,
+  Smartphone,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { HouseholdRegistryTab } from '../citizen-portal/components/HouseholdRegistryTab';
 import { DynamicKoboForm } from './components/DynamicKoboForm';
@@ -93,6 +96,8 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
     setActiveTab('households');
   };
   const [surveyFields, setSurveyFields] = useState<XFormField[]>([]);
+  const [showKoboGuide, setShowKoboGuide] = useState(false);
+  const [koboUrlCopied, setKoboUrlCopied] = useState(false);
   
   // Load XML for dynamic form
   React.useEffect(() => {
@@ -322,25 +327,26 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       const formData = new FormData();
       formData.append('file', file);
       
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('p5_token') || localStorage.getItem('token') || '';
+      const activeTenant = localStorage.getItem('p5_tenant') || tenantId || 'panchpokhari';
       const res = await fetch('/api/v1/odk/survey/upload', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          'X-Tenant-Id': activeTenant,
         },
         body: formData
       });
       
       const result = await res.json();
       if (result.success) {
-        alert('Survey uploaded and converted successfully! The new form will now load.');
-        // Force reload fields
+        alert(result.message || 'XLSForm सफलतापूर्वक अपलोड र रूपान्तरण भयो!');
         const xmlRes = await fetch('/api/v1/odk/survey.xml');
         const xmlText = await xmlRes.text();
         const parser = new XFormParser();
         setSurveyFields(parser.parse(xmlText));
       } else {
-        alert('Error converting XLSForm: ' + result.error);
+        alert('XLSForm रूपान्तरण त्रुटि: ' + (result.detail || result.error || 'Unknown error'));
       }
     } catch (err) {
       console.error(err);
@@ -350,12 +356,14 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
 
   const handleKoboSubmit = async (formData: Record<string, any>) => {
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('p5_token') || '';
+      const token = localStorage.getItem('p5_token') || localStorage.getItem('token') || '';
+      const activeTenant = localStorage.getItem('p5_tenant') || tenantId || 'panchpokhari';
       const res = await fetch('/api/v1/odk/survey/submit-json', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
+          'X-Tenant-Id': activeTenant,
         },
         body: JSON.stringify(formData),
       });
@@ -532,30 +540,95 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       {/* Tab Content: Survey Engine */}
       {effectiveTab === 'survey_engine' && (
         <div style={{ marginTop: '0.25rem' }}>
-          <div className="dt-card" style={{ padding: '1rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#1f2937', marginBottom: '0.25rem' }}>Smart Survey Engine (Municipal Digital Twins)</h3>
-              <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: 0 }}>
-                यो सर्भे फारम XML (XForm) बाट डाइनामिक रुपमा बनेको हो। यहाँ भरिएको डाटा सीधै घरधुरी लगतमा अपडेट हुन्छ।
-              </p>
+          <div className="dt-card" style={{ padding: '1rem 1.25rem', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.25rem' }}>Smart Survey Engine (ODK / KoboCollect Ready)</h3>
+                <p style={{ fontSize: '0.85rem', color: '#475569', margin: 0 }}>
+                  यो सर्भे फारम XML (XForm) बाट डाइनामिक रुपमा बनेको हो। वेब वा मोबाइल KoboCollect बाट भरिएको डाटा सीधै घरधुरी लगतमा जोडिनेछ।
+                </p>
+              </div>
+              {!isPublicMode && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowKoboGuide((v) => !v)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.52rem 0.9rem',
+                      borderRadius: '8px',
+                      border: '1px solid #2460B9',
+                      backgroundColor: showKoboGuide ? '#2460B9' : '#EFF6FF',
+                      color: showKoboGuide ? '#ffffff' : '#1E40AF',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Smartphone size={15} />
+                    <span>KoboCollect मोबाइल सेटिङ</span>
+                  </button>
+
+                  <input
+                    type="file"
+                    id="xls-upload"
+                    accept=".xls,.xlsx,.xml"
+                    style={{ display: 'none' }}
+                    onChange={handleXlsUpload}
+                  />
+                  <label 
+                    htmlFor="xls-upload" 
+                    className="dt-btn dt-btn-primary" 
+                    style={{ cursor: 'pointer', backgroundColor: '#10b981', borderColor: '#10b981' }}
+                  >
+                    <Plus size={16} />
+                    <span>Upload New XLSForm (Excel)</span>
+                  </label>
+                </div>
+              )}
             </div>
-            {!isPublicMode && (
-              <div>
-                <input
-                  type="file"
-                  id="xls-upload"
-                  accept=".xls,.xlsx"
-                  style={{ display: 'none' }}
-                  onChange={handleXlsUpload}
-                />
-                <label 
-                  htmlFor="xls-upload" 
-                  className="dt-btn dt-btn-primary" 
-                  style={{ cursor: 'pointer', backgroundColor: '#10b981', borderColor: '#10b981' }}
-                >
-                  <Plus size={16} />
-                  <span>Upload New XLSForm (Excel)</span>
-                </label>
+
+            {!isPublicMode && showKoboGuide && (
+              <div style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '10px', padding: '0.9rem 1rem', fontSize: '0.83rem', color: '#0F172A' }}>
+                <div style={{ fontWeight: 800, color: '#1E3A8A', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <Smartphone size={16} color="#2460B9" />
+                  एन्ड्रोइड KoboCollect / ODK Collect एपमा जडान गर्ने तरिका:
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem', marginBottom: '0.6rem' }}>
+                  <div style={{ background: '#ffffff', border: '1px solid #DBEAFE', borderRadius: '8px', padding: '0.55rem 0.75rem' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 700 }}>१. Server Type</div>
+                    <div style={{ fontWeight: 800, color: '#0f172a' }}>ODK (Settings → Server → Type)</div>
+                  </div>
+                  <div style={{ background: '#ffffff', border: '1px solid #DBEAFE', borderRadius: '8px', padding: '0.55rem 0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 700 }}>२. Server URL</div>
+                      <div style={{ fontWeight: 700, color: '#1E40AF', fontSize: '0.78rem', wordBreak: 'break-all' }}>
+                        {`${window.location.origin}/api/v1/odk`}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`${window.location.origin}/api/v1/odk`);
+                        setKoboUrlCopied(true);
+                        setTimeout(() => setKoboUrlCopied(false), 2000);
+                      }}
+                      style={{ padding: '0.3rem 0.55rem', borderRadius: '6px', border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1E40AF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}
+                    >
+                      {koboUrlCopied ? <Check size={13} /> : <Copy size={13} />}
+                      {koboUrlCopied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                  <div style={{ background: '#ffffff', border: '1px solid #DBEAFE', borderRadius: '8px', padding: '0.55rem 0.75rem' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 700 }}>३. Username र Password</div>
+                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.78rem' }}>आफ्नै पालिका/वडा इमेल र लगइन पासवर्ड</div>
+                  </div>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#1E3A8A' }}>
+                  त्यसपछि KoboCollect मा <strong>Get Blank Form</strong> बाट फाराम डाउनलोड गरी अफलाइनमा डाटा भरेर <strong>Send Finalized Form</strong> थिच्नुहोस् — डाटा स्वतः <strong>घरधुरी म्याट्रिक्स लगत (Pending)</strong> मा थपिनेछ।
+                </div>
               </div>
             )}
           </div>
