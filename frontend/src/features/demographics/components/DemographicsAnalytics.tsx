@@ -54,6 +54,13 @@ export interface WardComparisonRow {
   sectorMetricLabel: string;
 }
 
+export interface SectorGroupSpec {
+  id: string;
+  title: string;
+  subtitle?: string;
+  charts: SectorChartSpec[];
+}
+
 export interface AnalyticsApiResponse {
   sector: string;
   sectorMeta: {
@@ -77,19 +84,22 @@ export interface AnalyticsApiResponse {
     pendingCount: number;
   };
   charts: SectorChartSpec[];
+  sectorGroups?: SectorGroupSpec[];
   wardComparison: WardComparisonRow[];
   availableSectors: { id: string; title: string; subtitle: string }[];
 }
 
 const SECTOR_OPTIONS = [
+  { id: 'all', label: '०. सबै क्षेत्र एकैसाथ (All Sectors — सम्पूर्ण विषय)' },
   { id: 'overview', label: '१. समग्र घरधुरी तथा जनसांख्यिक सारांश (Overview)' },
-  { id: 'social', label: '२. जनसांख्यिक तथा सामाजिक बनोट (Age / Gender / Marital)' },
+  { id: 'social', label: '२. जनसांख्यिक, जाति, धर्म, भाषा र सामाजिक बनोट (Social & NSO)' },
   { id: 'education_occupation', label: '३. शिक्षा, पेसा तथा रोजगारी (Education & Occupation)' },
-  { id: 'housing', label: '४. आवास तथा भवन संरचना (Housing & Storeys)' },
+  { id: 'housing', label: '४. आवास, भवन तथा भू–उपयोग वर्गीकरण (Housing & Land)' },
   { id: 'wash_energy', label: '५. खानेपानी, सरसफाइ तथा ऊर्जा (WASH & Energy)' },
   { id: 'disaster_risk', label: '६. विपद् जोखिम तथा सुरक्षित बस्ती (Disaster Risk)' },
-  { id: 'social_security', label: '७. सामाजिक सुरक्षा, अपाङ्गता र स्वास्थ्य (Social Security)' },
+  { id: 'social_security', label: '७. सामाजिक सुरक्षा, अपाङ्गता, स्वास्थ्य र घटना दर्ता (SSIS)' },
   { id: 'agri_finance', label: '८. कृषि, पशुपालन, वित्तीय र प्रविधि पहुँच (Agri & Finance)' },
+  { id: 'palika_mis', label: '९. पालिका कार्यप्रगति, SDG सूचक र संस्थागत अभिलेख (Palika MIS)' },
 ];
 
 const DEFAULT_PALETTE = ['#2460B9', '#059669', '#D97706', '#7C3AED', '#DC2626', '#0891B2', '#EA580C', '#475569'];
@@ -336,7 +346,7 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
   const { tenantId } = useTenant();
   const { assignedWard, isWardScopedUser } = useWardScope();
 
-  const [selectedSector, setSelectedSector] = useState<string>('overview');
+  const [selectedSector, setSelectedSector] = useState<string>('all');
   const [selectedWard, setSelectedWard] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'auto' | 'bar' | 'pie' | 'table'>('auto');
 
@@ -382,9 +392,15 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
     pendingCount: 0,
   };
 
-  const charts = analyticsData?.charts || [];
-  const wardComparison = analyticsData?.wardComparison || [];
   const activeSectorObj = SECTOR_OPTIONS.find((s) => s.id === selectedSector) || SECTOR_OPTIONS[0];
+  const charts = analyticsData?.charts || [];
+  const sectorGroups: SectorGroupSpec[] =
+    analyticsData?.sectorGroups && analyticsData.sectorGroups.length > 0
+      ? analyticsData.sectorGroups
+      : charts.length > 0
+        ? [{ id: selectedSector, title: activeSectorObj.label, charts }]
+        : [];
+  const wardComparison = analyticsData?.wardComparison || [];
 
   const handleExportCsv = () => {
     const lines: string[] = [];
@@ -655,14 +671,62 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
       ) : (
         <>
           {viewMode !== 'table' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(430px, 1fr))', gap: '1.1rem' }}>
-              {charts.map((spec) => (
-                <DynamicSectorChart
-                  key={`${selectedSector}-${selectedWard}-${viewMode}-${spec.id}`}
-                  spec={spec}
-                  displayOverride={viewMode === 'bar' ? 'bar' : viewMode === 'pie' ? 'pie' : 'auto'}
-                  onRiskClick={onRiskClick}
-                />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+              {sectorGroups.map((grp) => (
+                <div key={grp.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {sectorGroups.length > 1 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '0.5rem',
+                        background: 'linear-gradient(90deg, #EFF6FF 0%, #F8FAFC 100%)',
+                        borderLeft: '4px solid #2460B9',
+                        borderRadius: '10px',
+                        padding: '0.65rem 1rem',
+                        borderTop: '1px solid #DBEAFE',
+                        borderRight: '1px solid #DBEAFE',
+                        borderBottom: '1px solid #DBEAFE',
+                      }}
+                    >
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#1E3A8A' }}>{grp.title}</h3>
+                        {grp.subtitle && (
+                          <p style={{ margin: '0.1rem 0 0', fontSize: '0.78rem', color: '#475569' }}>{grp.subtitle}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSector(grp.id)}
+                        style={{
+                          padding: '0.3rem 0.7rem',
+                          borderRadius: '6px',
+                          border: '1px solid #BFDBFE',
+                          backgroundColor: '#ffffff',
+                          color: '#2460B9',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        यो क्षेत्र मात्र हेर्नुहोस् →
+                      </button>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(430px, 1fr))', gap: '1.1rem' }}>
+                    {grp.charts.map((spec) => (
+                      <DynamicSectorChart
+                        key={`${grp.id}-${selectedWard}-${viewMode}-${spec.id}`}
+                        spec={spec}
+                        displayOverride={viewMode === 'bar' ? 'bar' : viewMode === 'pie' ? 'pie' : 'auto'}
+                        onRiskClick={onRiskClick}
+                      />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}

@@ -3,9 +3,24 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from typing import Optional, Dict, Any, List
 from collections import Counter
+import os
+import json
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.demographics import Household
+
+DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data"))
+
+
+def _load_data_json(filename: str) -> Optional[Dict[str, Any]]:
+    path = os.path.join(DATA_DIR, filename)
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
 
 router = APIRouter(
     prefix="/api/v1/analytics",
@@ -118,14 +133,19 @@ def get_budget_utilization(db: Session = Depends(get_db)):
 # ── Demographics analytics ────────────────────────────────────────────────────
 
 SECTOR_META: Dict[str, Dict[str, str]] = {
+    "all": {
+        "title": "०. सबै क्षेत्र एकैसाथ (All Sectors Dashboard)",
+        "subtitle": "जनसांख्यिक, शिक्षा/पेसा, आवास/भू–उपयोग, WASH, विपद् जोखिम, सामाजिक सुरक्षा, व्यक्तिगत घटना र पालिका प्रगति एकैपटक",
+        "primaryMetricLabel": "कुल घरधुरी",
+    },
     "overview": {
         "title": "१. समग्र घरधुरी तथा जनसांख्यिक सारांश",
         "subtitle": "कुल घरधुरी, जनसंख्या, घरमूली लिङ्ग, उमेर समूह र समग्र विपद् जोखिम अवस्था",
         "primaryMetricLabel": "कुल घरधुरी",
     },
     "social": {
-        "title": "२. जनसांख्यिक तथा सामाजिक बनोट",
-        "subtitle": "सदस्य उमेर वर्गीकरण, लिङ्ग अनुपात, वैवाहिक अवस्था र जाति/नागरिकता विवरण",
+        "title": "२. जनसांख्यिक, जाति, धर्म, भाषा र सामाजिक बनोट",
+        "subtitle": "उमेर वर्गीकरण, लिङ्ग अनुपात, वैवाहिक अवस्था तथा जाति/धर्म/मातृभाषा वितरण",
         "primaryMetricLabel": "कुल जनसंख्या",
     },
     "education_occupation": {
@@ -134,13 +154,13 @@ SECTOR_META: Dict[str, Dict[str, str]] = {
         "primaryMetricLabel": "सदस्य लगत",
     },
     "housing": {
-        "title": "४. आवास तथा भवन संरचना",
-        "subtitle": "घरको संरचना प्रकार, तला संख्या, र नक्सा पास / पुनर्निर्माण विवरण",
+        "title": "४. आवास, भवन तथा भू–उपयोग वर्गीकरण",
+        "subtitle": "घरको संरचना प्रकार, तला संख्या र पालिका भू–उपयोग क्षेत्रफल वर्गीकरण",
         "primaryMetricLabel": "भवन लगत",
     },
     "wash_energy": {
         "title": "५. खानेपानी, सरसफाइ तथा ऊर्जा (WASH)",
-        "subtitle": "पिउने पानीको स्रोत, सुरक्षित चर्पी अवस्था, खाना पकाउने इन्धन र विद्युत पहुँच",
+        "subtitle": "पिउने पानीको स्रोत, सुरक्षित चर्पी अवस्था र खाना पकाउने इन्धन/विद्युत विवरण",
         "primaryMetricLabel": "WASH आबद्ध घर",
     },
     "disaster_risk": {
@@ -149,16 +169,33 @@ SECTOR_META: Dict[str, Dict[str, str]] = {
         "primaryMetricLabel": "जोखिममा रहेका घर",
     },
     "social_security": {
-        "title": "७. सामाजिक सुरक्षा, अपाङ्गता र स्वास्थ्य",
-        "subtitle": "सामाजिक सुरक्षा भत्ता लाभग्राही, अपाङ्गता परिचयपत्र र दीर्घरोग स्वास्थ्य अवस्था",
+        "title": "७. सामाजिक सुरक्षा, अपाङ्गता, स्वास्थ्य र घटना दर्ता",
+        "subtitle": "सामाजिक सुरक्षा भत्ता, अपाङ्गता परिचयपत्र, दीर्घरोग तथा जन्म/मृत्यु/विवाह दर्ता (SSIS)",
         "primaryMetricLabel": "भत्ता तथा अपाङ्गता",
     },
     "agri_finance": {
         "title": "८. कृषि, पशुपालन, वित्तीय र प्रविधि पहुँच",
-        "subtitle": "कृषि/पशुपालन आबद्धता, वैदेशिक रोजगार, बैंक खाता/बीमा र डिजिटल सञ्चार पहुँच",
+        "subtitle": "कृषि/पशुपालन आबद्धता, नियमित आय पेसा र डिजिटल सञ्चार/भर्ना अभिलेख",
         "primaryMetricLabel": "कृषि/वित्तीय लगत",
     },
+    "palika_mis": {
+        "title": "९. पालिका कार्यप्रगति, SDG सूचक र संस्थागत अभिलेख",
+        "subtitle": "योजना/राजस्व/स्वास्थ्य/शिक्षा विभागीय प्रगति सूचक, पुस्तकालय र सांस्कृतिक सम्पदा अभिलेख",
+        "primaryMetricLabel": "सक्रिय घरधुरी",
+    },
 }
+
+SINGLE_SECTOR_ORDER = [
+    "overview",
+    "social",
+    "education_occupation",
+    "housing",
+    "wash_energy",
+    "disaster_risk",
+    "social_security",
+    "agri_finance",
+    "palika_mis",
+]
 
 
 def _counter_to_items(counter: Counter, limit: int = 8, palette: Optional[List[str]] = None, empty_label: str = "संकलन प्रक्रियामा") -> List[Dict[str, Any]]:
@@ -196,7 +233,7 @@ def get_demographics_analytics(
     """
     डिजिटल घरधुरी सर्भे क्षेत्रगत तथा वडागत विश्लेषण (Sectoral & Ward-wise Survey Analytics)
     """
-    norm_sector = sector if sector in SECTOR_META else "overview"
+    norm_sector = sector if sector in SECTOR_META else "all"
     effective_ward = ctx.scoped_ward if (ctx.scoped_ward and ward is None) else ward
 
     base_q = ctx.filter_query(db.query(Household), Household)
@@ -456,7 +493,7 @@ def get_demographics_analytics(
             male_pop += int(meta.get("maleCount") or round(fsize * 0.49))
             female_pop += int(meta.get("femaleCount") or (fsize - round(fsize * 0.49)))
 
-    # Build sector-specific charts
+    # Build sector-specific charts across ALL 9 collected domains
     ward_sorted = [ward_buckets[k] for k in sorted(ward_buckets.keys())]
     ward_hh_chart = {
         "id": "ward_households",
@@ -467,9 +504,231 @@ def get_demographics_analytics(
         "items": [{"name": w["wardLabel"], "value": w["households"], "color": "#2460B9"} for w in ward_sorted if w["households"] > 0],
     }
 
-    charts: List[Dict[str, Any]] = []
-    if norm_sector == "overview":
-        charts = [
+    is_panchpokhari = (
+        "f07c2bcc" in str(ctx.effective_tenant_id or "")
+        or "panchpokhari" in str(ctx.tenant_subdomain or "").lower()
+        or ctx.is_all
+    )
+
+    nso_census = _load_data_json("panchpokhari_nso_census_2021.json") if is_panchpokhari else None
+    land_summary = _load_data_json("land_classification_summary.json") if is_panchpokhari else None
+    ssis_report = _load_data_json("ssis_vital_report.json") if is_panchpokhari else None
+
+    # Social charts (include NSO verified caste, religion, mother tongue baselines for Panchpokhari)
+    caste_items = _counter_to_items(caste_ctr, limit=8)
+    if not caste_ctr and nso_census and isinstance(nso_census.get("caste_ethnicity"), list):
+        caste_items = [
+            {"name": str(c.get("name_np")), "value": int(c.get("population") or 0), "color": DEFAULT_COLOR}
+            for DEFAULT_COLOR, c in zip(
+                ["#2460B9", "#059669", "#D97706", "#7C3AED", "#0891B2", "#DC2626", "#EA580C", "#475569"],
+                nso_census["caste_ethnicity"][:8],
+            )
+        ]
+
+    religion_items = []
+    if nso_census and isinstance(nso_census.get("religion"), list):
+        religion_items = [
+            {"name": str(r.get("name_np")), "value": int(r.get("population") or 0), "color": str(r.get("color") or "#2460B9")}
+            for r in nso_census["religion"]
+        ]
+
+    mother_tongue_items = []
+    if nso_census and isinstance(nso_census.get("mother_tongue"), list):
+        mother_tongue_items = [
+            {"name": str(m.get("name_np")), "value": int(m.get("speakers") or 0), "color": clr}
+            for clr, m in zip(
+                ["#2460B9", "#059669", "#D97706", "#7C3AED", "#0891B2", "#64748B"],
+                nso_census["mother_tongue"],
+            )
+        ]
+
+    # Land classification items (hectares)
+    land_items = []
+    if land_summary and isinstance(land_summary.get("zones"), list):
+        land_items = [
+            {
+                "name": str(z.get("zone_name_np") or z.get("zone_code")),
+                "value": round(float(z.get("total_area_ha") or 0), 1),
+                "color": str(z.get("color") or "#059669"),
+            }
+            for z in land_summary["zones"]
+            if float(z.get("total_area_ha") or 0) > 0
+        ]
+
+    # Vital Events (SSIS / VERSP-MIS) filtered by ward or full palika
+    vital_items = []
+    if ssis_report and isinstance(ssis_report.get("wards"), list):
+        vital_wards = ssis_report["wards"]
+        if effective_ward is not None:
+            vital_wards = [vw for vw in vital_wards if int(vw.get("ward") or 0) == int(effective_ward)]
+        b_tot = sum(int((vw.get("birth") or {}).get("total") or 0) for vw in vital_wards)
+        d_tot = sum(int((vw.get("death") or {}).get("total") or 0) for vw in vital_wards)
+        m_tot = sum(int(vw.get("marriage") or 0) for vw in vital_wards)
+        dv_tot = sum(int(vw.get("divorce") or 0) for vw in vital_wards)
+        mo_tot = sum(int((vw.get("migration_out") or {}).get("members") or 0) for vw in vital_wards)
+        vital_items = [
+            {"name": "जन्म दर्ता", "value": b_tot, "color": "#059669"},
+            {"name": "मृत्यु दर्ता", "value": d_tot, "color": "#475569"},
+            {"name": "विवाह दर्ता", "value": m_tot, "color": "#2460B9"},
+            {"name": "सम्बन्ध विच्छेद", "value": dv_tot, "color": "#DC2626"},
+            {"name": "बसाइँसराइ (बाहिर)", "value": mo_tot, "color": "#D97706"},
+        ]
+
+    # Municipal Progress Indicators (municipal_indicators table)
+    ind_rows = _safe_query(db, "SELECT title_np, progress_percent, category FROM municipal_indicators ORDER BY progress_percent DESC")
+    ind_items = [
+        {
+            "name": str(r[0])[:34] + ("..." if len(str(r[0])) > 34 else ""),
+            "value": int(r[1] or 0),
+            "color": "#059669" if int(r[1] or 0) >= 90 else ("#2460B9" if int(r[1] or 0) >= 75 else "#D97706"),
+        }
+        for r in ind_rows
+    ]
+
+    # Other institutional datasets collected across modules
+    lib_cnt = _safe_one(db, "SELECT COUNT(*) FROM library_books")
+    mus_cnt = _safe_one(db, "SELECT COUNT(*) FROM museum_assets")
+    rep_cnt = _safe_one(db, "SELECT COUNT(*) FROM representatives")
+    rec_cnt = _safe_one(db, "SELECT COUNT(*) FROM recruitment_applications")
+    open_cnt = _safe_one(db, 'SELECT COUNT(*) FROM open_data_records WHERE "deletedAt" IS NULL')
+    vet_cnt = _safe_one(db, "SELECT COUNT(*) FROM agriculture_vet_vaccinations")
+    inst_items = [
+        {"name": "पुस्तकालय पुस्तक अभिलेख", "value": int(lib_cnt[0]) if lib_cnt and lib_cnt[0] else 0, "color": "#2460B9"},
+        {"name": "सांस्कृतिक संग्रहालय सम्पदा", "value": int(mus_cnt[0]) if mus_cnt and mus_cnt[0] else 0, "color": "#D97706"},
+        {"name": "जनप्रतिनिधि अभिलेख", "value": int(rep_cnt[0]) if rep_cnt and rep_cnt[0] else 0, "color": "#059669"},
+        {"name": "खुला तथ्याङ्क सेट", "value": int(open_cnt[0]) if open_cnt and open_cnt[0] else 0, "color": "#0891B2"},
+        {"name": "अनलाइन दरखास्त (e-Recruit)", "value": int(rec_cnt[0]) if rec_cnt and rec_cnt[0] else 0, "color": "#7C3AED"},
+        {"name": "पशु खोप / कृषि अभिलेख", "value": int(vet_cnt[0]) if vet_cnt and vet_cnt[0] else 0, "color": "#16A34A"},
+    ]
+
+    social_charts = [
+        {
+            "id": "age_bands",
+            "title": "विस्तृत उमेर समूह वितरण",
+            "subtitle": "शिशु, बालबालिका, युवा, वयस्क र ज्येष्ठ नागरिक",
+            "chartType": "bar",
+            "unit": "जना",
+            "items": [
+                {"name": k, "value": age_band_ctr.get(k, 0), "color": c}
+                for k, c in [
+                    ("०–५ शिशु", "#0EA5E9"),
+                    ("६–१४ बालबालिका", "#3B82F6"),
+                    ("१५–२९ युवा", "#10B981"),
+                    ("३०–५९ वयस्क", "#2460B9"),
+                    ("६०+ ज्येष्ठ", "#F59E0B"),
+                ]
+            ],
+        },
+        {
+            "id": "member_gender",
+            "title": "कुल सदस्य लिङ्ग अनुपात",
+            "subtitle": "परिवार सदस्यको लिङ्ग अनुसार वितरण",
+            "chartType": "pie",
+            "unit": "जना",
+            "items": _counter_to_items(member_gender_ctr, limit=4, palette=["#DB2777", "#2460B9", "#64748B"]),
+        },
+        {
+            "id": "marital_status",
+            "title": "वैवाहिक अवस्था",
+            "subtitle": "सदस्यहरूको वैवाहिक विवरण",
+            "chartType": "bar",
+            "unit": "जना",
+            "items": _counter_to_items(marital_ctr, limit=6),
+        },
+        {
+            "id": "caste_ethnicity",
+            "title": "जाति तथा समुदायगत वितरण" + (" (NSO जनगणना आधार)" if not caste_ctr and nso_census else ""),
+            "subtitle": "तामाङ, क्षेत्री, नेवाः, ह्योल्मो तथा अन्य समुदाय",
+            "chartType": "pie",
+            "unit": "जना",
+            "items": caste_items,
+        },
+    ]
+    if religion_items:
+        social_charts.append({
+            "id": "religion_nso",
+            "title": "धार्मिक बनोट (NSO जनगणना २०७८)",
+            "subtitle": "बौद्ध, हिन्दु, इसाई तथा बोन धर्मावलम्बी वितरण",
+            "chartType": "pie",
+            "unit": "जना",
+            "items": religion_items,
+        })
+    if mother_tongue_items:
+        social_charts.append({
+            "id": "mother_tongue_nso",
+            "title": "मातृभाषा वितरण (NSO जनगणना २०७८)",
+            "subtitle": "तामाङ, नेपाली, ह्योल्मो, नेवारी तथा अन्य भाषा",
+            "chartType": "horizontal_bar",
+            "unit": "जना",
+            "items": mother_tongue_items,
+        })
+
+    housing_charts = [
+        {
+            "id": "house_types",
+            "title": "आवास / घरको संरचना प्रकार",
+            "subtitle": "पक्की, अर्ध-पक्की तथा कच्ची घरधुरी वितरण",
+            "chartType": "pie",
+            "unit": "घरधुरी",
+            "items": _counter_to_items(house_type_ctr, limit=6, palette=["#2460B9", "#059669", "#D97706", "#DC2626", "#7C3AED"]),
+        },
+        {
+            "id": "storeys",
+            "title": "भवन तला संख्या (Storeys)",
+            "subtitle": "दर्ता भएका घरहरूको तला वितरण",
+            "chartType": "bar",
+            "unit": "घरधुरी",
+            "items": _counter_to_items(storeys_ctr, limit=5, palette=["#0891B2", "#2460B9", "#7C3AED"]),
+        },
+    ]
+    if land_items:
+        housing_charts.append({
+            "id": "land_classification",
+            "title": "पालिका भू–उपयोग वर्गीकरण (क्षेत्रफल: हेक्टर)",
+            "subtitle": "वन, सार्वजनिक खुला क्षेत्र, कृषि, नदी र आवासीय क्षेत्र (GIS लगत)",
+            "chartType": "horizontal_bar",
+            "unit": "हेक्टर",
+            "items": land_items,
+        })
+
+    ss_charts = [
+        {
+            "id": "ss_allowances",
+            "title": "सामाजिक सुरक्षा भत्ता वितरण",
+            "subtitle": "ज्येष्ठ नागरिक, एकल महिला र लक्षित भत्ता",
+            "chartType": "horizontal_bar",
+            "unit": "जना",
+            "items": _counter_to_items(ss_allowance_ctr, limit=7, palette=["#D97706", "#2460B9", "#059669", "#7C3AED", "#DC2626"]),
+        },
+        {
+            "id": "disability_cards",
+            "title": "अपाङ्गता परिचयपत्र तथा वर्ग विवरण",
+            "subtitle": "क, ख, ग, घ वर्ग वा पहिचान भएका सदस्य",
+            "chartType": "pie",
+            "unit": "जना",
+            "items": _counter_to_items(disability_ctr, limit=6, palette=["#7C3AED", "#2460B9", "#F59E0B", "#10B981"]),
+        },
+        {
+            "id": "chronic_illness",
+            "title": "दीर्घरोग स्वास्थ्य अवस्था (Chronic Illness)",
+            "subtitle": "सदस्यहरूको दीर्घरोग स्क्रिनिङ स्थिति",
+            "chartType": "pie",
+            "unit": "जना",
+            "items": _counter_to_items(chronic_ctr, limit=4, palette=["#10B981", "#EF4444"]),
+        },
+    ]
+    if vital_items:
+        ss_charts.append({
+            "id": "vital_events_ssis",
+            "title": "व्यक्तिगत घटना दर्ता (SSIS / पञ्जीकरण)",
+            "subtitle": f"जन्म, मृत्यु, विवाह, सम्बन्ध विच्छेद र बसाइँसराइ ({'वडा ' + str(effective_ward) if effective_ward else 'समग्र पालिका'})",
+            "chartType": "bar",
+            "unit": "घटना",
+            "items": vital_items,
+        })
+
+    sector_charts_map: Dict[str, List[Dict[str, Any]]] = {
+        "overview": [
             {
                 "id": "risk_overview",
                 "title": "विपद् जोखिम अवस्था (घरधुरी स्तर)",
@@ -499,53 +758,9 @@ def get_demographics_analytics(
                 "unit": "जना",
                 "items": _counter_to_items(age_band_overview_ctr, limit=5, palette=["#2460B9", "#10B981", "#F59E0B"]),
             },
-        ]
-    elif norm_sector == "social":
-        charts = [
-            {
-                "id": "age_bands",
-                "title": "विस्तृत उमेर समूह वितरण",
-                "subtitle": "शिशु, बालबालिका, युवा, वयस्क र ज्येष्ठ नागरिक",
-                "chartType": "bar",
-                "unit": "जना",
-                "items": [
-                    {"name": k, "value": age_band_ctr.get(k, 0), "color": c}
-                    for k, c in [
-                        ("०–५ शिशु", "#0EA5E9"),
-                        ("६–१४ बालबालिका", "#3B82F6"),
-                        ("१५–२९ युवा", "#10B981"),
-                        ("३०–५९ वयस्क", "#2460B9"),
-                        ("६०+ ज्येष्ठ", "#F59E0B"),
-                    ]
-                ],
-            },
-            {
-                "id": "member_gender",
-                "title": "कुल सदस्य लिङ्ग अनुपात",
-                "subtitle": "परिवार सदस्यको लिङ्ग अनुसार वितरण",
-                "chartType": "pie",
-                "unit": "जना",
-                "items": _counter_to_items(member_gender_ctr, limit=4, palette=["#DB2777", "#2460B9", "#64748B"]),
-            },
-            {
-                "id": "marital_status",
-                "title": "वैवाहिक अवस्था",
-                "subtitle": "सदस्यहरूको वैवाहिक विवरण",
-                "chartType": "bar",
-                "unit": "जना",
-                "items": _counter_to_items(marital_ctr, limit=6),
-            },
-            {
-                "id": "citizenship_or_caste",
-                "title": "जाति/समुदाय वा नागरिकता जारी जिल्ला",
-                "subtitle": "सर्भेमा उपलब्ध जाति वा नागरिकता जिल्ला विवरण",
-                "chartType": "pie",
-                "unit": "अभिलेख",
-                "items": _counter_to_items(caste_ctr if caste_ctr else citizenship_dist_ctr, limit=7),
-            },
-        ]
-    elif norm_sector == "education_occupation":
-        charts = [
+        ],
+        "social": social_charts,
+        "education_occupation": [
             {
                 "id": "education_levels",
                 "title": "शैक्षिक योग्यता स्तर (Education)",
@@ -570,36 +785,9 @@ def get_demographics_analytics(
                 "unit": "जना",
                 "items": _counter_to_items(citizenship_status_ctr, limit=4, palette=["#059669", "#94A3B8"]),
             },
-        ]
-    elif norm_sector == "housing":
-        charts = [
-            {
-                "id": "house_types",
-                "title": "आवास / घरको संरचना प्रकार",
-                "subtitle": "पक्की, अर्ध-पक्की तथा कच्ची घरधुरी वितरण",
-                "chartType": "pie",
-                "unit": "घरधुरी",
-                "items": _counter_to_items(house_type_ctr, limit=6, palette=["#2460B9", "#059669", "#D97706", "#DC2626", "#7C3AED"]),
-            },
-            {
-                "id": "storeys",
-                "title": "भवन तला संख्या (Storeys)",
-                "subtitle": "दर्ता भएका घरहरूको तला वितरण",
-                "chartType": "bar",
-                "unit": "घरधुरी",
-                "items": _counter_to_items(storeys_ctr, limit=5, palette=["#0891B2", "#2460B9", "#7C3AED"]),
-            },
-            {
-                "id": "permit_land",
-                "title": "भवन नक्सा पास / जग्गा स्वामित्व",
-                "subtitle": "सर्भे वा e-BPS बाट प्रविष्ट विवरण",
-                "chartType": "pie",
-                "unit": "घरधुरी",
-                "items": _counter_to_items(permit_ctr, limit=6, empty_label="नक्सा/स्वामित्व सर्भे संकलन बाँकी"),
-            },
-        ]
-    elif norm_sector == "wash_energy":
-        charts = [
+        ],
+        "housing": housing_charts,
+        "wash_energy": [
             {
                 "id": "water_sources",
                 "title": "पिउने पानीको मुख्य स्रोत (Drinking Water)",
@@ -624,9 +812,8 @@ def get_demographics_analytics(
                 "unit": "घरधुरी",
                 "items": _counter_to_items(fuel_energy_ctr, limit=6, empty_label="इन्धन/ऊर्जा Kobo संकलन बाँकी"),
             },
-        ]
-    elif norm_sector == "disaster_risk":
-        charts = [
+        ],
+        "disaster_risk": [
             {
                 "id": "risk_levels",
                 "title": "विपद् जोखिम स्तर वर्गीकरण",
@@ -652,36 +839,9 @@ def get_demographics_analytics(
                 "unit": "घरधुरी",
                 "items": _counter_to_items(risk_cause_ctr, limit=5, palette=["#10B981", "#EF4444", "#F59E0B", "#7C3AED"]),
             },
-        ]
-    elif norm_sector == "social_security":
-        charts = [
-            {
-                "id": "ss_allowances",
-                "title": "सामाजिक सुरक्षा भत्ता वितरण",
-                "subtitle": "ज्येष्ठ नागरिक, एकल महिला र लक्षित भत्ता",
-                "chartType": "horizontal_bar",
-                "unit": "जना",
-                "items": _counter_to_items(ss_allowance_ctr, limit=7, palette=["#D97706", "#2460B9", "#059669", "#7C3AED", "#DC2626"]),
-            },
-            {
-                "id": "disability_cards",
-                "title": "अपाङ्गता परिचयपत्र तथा वर्ग विवरण",
-                "subtitle": "क, ख, ग, घ वर्ग वा पहिचान भएका सदस्य",
-                "chartType": "pie",
-                "unit": "जना",
-                "items": _counter_to_items(disability_ctr, limit=6, palette=["#7C3AED", "#2460B9", "#F59E0B", "#10B981"]),
-            },
-            {
-                "id": "chronic_illness",
-                "title": "दीर्घरोग स्वास्थ्य अवस्था (Chronic Illness)",
-                "subtitle": "सदस्यहरूको दीर्घरोग स्क्रिनिङ स्थिति",
-                "chartType": "pie",
-                "unit": "जना",
-                "items": _counter_to_items(chronic_ctr, limit=4, palette=["#10B981", "#EF4444"]),
-            },
-        ]
-    else:  # agri_finance
-        charts = [
+        ],
+        "social_security": ss_charts,
+        "agri_finance": [
             {
                 "id": "agri_livestock",
                 "title": "कृषि पेसा तथा पशुपालन आबद्धता",
@@ -706,7 +866,48 @@ def get_demographics_analytics(
                 "unit": "अभिलेख",
                 "items": _counter_to_items(tech_migration_ctr, limit=6, empty_label="सञ्चार/प्रविधि Kobo संकलन बाँकी"),
             },
+        ],
+        "palika_mis": [
+            {
+                "id": "municipal_indicators_prog",
+                "title": "पालिका विभागीय तथा SDG प्रगति सूचक (%)",
+                "subtitle": "जनसांख्यिक, शिक्षा, स्वास्थ्य, राजस्व, खानेपानी र सुशासन लक्ष्य प्रगति",
+                "chartType": "horizontal_bar",
+                "unit": "% प्रगति",
+                "items": ind_items or [{"name": "सूचक संकलन बाँकी", "value": 0, "color": "#94a3b8"}],
+            },
+            {
+                "id": "institutional_records",
+                "title": "पालिकामा संकलित अन्य क्षेत्रगत डिजिटल अभिलेख",
+                "subtitle": "पुस्तकालय, संग्रहालय, जनप्रतिनिधि, खुला तथ्याङ्क, भर्ना र कृषि",
+                "chartType": "bar",
+                "unit": "अभिलेख",
+                "items": inst_items,
+            },
+        ],
+    }
+
+    if norm_sector == "all":
+        sector_groups = [
+            {
+                "id": sid,
+                "title": SECTOR_META[sid]["title"],
+                "subtitle": SECTOR_META[sid]["subtitle"],
+                "charts": sector_charts_map[sid],
+            }
+            for sid in SINGLE_SECTOR_ORDER
         ]
+        charts = [c for g in sector_groups for c in g["charts"]]
+    else:
+        sector_groups = [
+            {
+                "id": norm_sector,
+                "title": SECTOR_META[norm_sector]["title"],
+                "subtitle": SECTOR_META[norm_sector]["subtitle"],
+                "charts": sector_charts_map.get(norm_sector, []),
+            }
+        ]
+        charts = sector_charts_map.get(norm_sector, [])
 
     # Highlight metric per ward based on selected sector
     sector_metric_map = {
@@ -760,6 +961,7 @@ def get_demographics_analytics(
             "pendingCount": pending_cnt,
         },
         "charts": charts,
+        "sectorGroups": sector_groups,
         "wardComparison": ward_comparison,
         "availableSectors": [
             {"id": k, "title": v["title"], "subtitle": v["subtitle"]}
