@@ -16,6 +16,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (user: AuthUser, token: string) => void;
   logout: () => void;
+  updateUser: (patch: Partial<AuthUser>) => void;
   hasRole: (roles: string[]) => boolean;
 }
 
@@ -71,6 +72,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((patch: Partial<AuthUser>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const merged = { ...prev, ...patch };
+      try {
+        localStorage.setItem('p5_user', JSON.stringify(merged));
+        if (merged.fullName) localStorage.setItem('p5_name', merged.fullName);
+      } catch {}
+      return merged;
+    });
+  }, []);
+
   const hasRole = useCallback(
     (roles: string[]) => {
       if (!user) return false;
@@ -87,6 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         login,
         logout,
+        updateUser,
         hasRole,
       }}
     >

@@ -261,10 +261,43 @@ def get_profile(current_user: User = Depends(get_current_user)):
         "id": current_user.id,
         "email": current_user.email,
         "fullName": current_user.full_name,
+        "phone": current_user.phone or "",
         "role": current_user.role,
         "wardNumber": current_user.ward_number,
         "tenantId": current_user.tenant_id,
         "profilePhoto": current_user.profile_photo,
+    }
+
+
+@router.put("/profile")
+def update_own_profile(
+    body: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """हालको लगइन भएको प्रयोगकर्ताले आफ्नै नाम/फोन/फोटो मात्र परिमार्जन गर्ने"""
+    new_name = (body.get("fullName") or body.get("full_name") or "").strip()
+    if new_name:
+        current_user.full_name = new_name
+    if "phone" in body:
+        current_user.phone = (body.get("phone") or "").strip() or None
+    if "profilePhoto" in body or "profile_photo" in body:
+        current_user.profile_photo = body.get("profilePhoto") or body.get("profile_photo")
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "message": "तपाईंको खाता विवरण सफलतापूर्वक अद्यावधिक भयो।",
+        "user": {
+            "id": current_user.id,
+            "email": current_user.email,
+            "fullName": current_user.full_name,
+            "phone": current_user.phone or "",
+            "role": current_user.role,
+            "wardNumber": current_user.ward_number,
+            "tenantId": current_user.tenant_id,
+            "profilePhoto": current_user.profile_photo,
+        },
     }
 
 

@@ -525,6 +525,12 @@ export const adminNavSections: NavSection[] = [
         roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
+        label: 'मेरो प्रोफाइल र पासवर्ड',
+        path: '/app/my-profile',
+        icon: <UserCircle size={16} />,
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'ward_user', 'staff'],
+      },
+      {
         label: 'पालिका सेटिङ',
         path: '/app/palika-settings',
         icon: <Settings size={16} />,

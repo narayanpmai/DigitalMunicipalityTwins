@@ -1019,7 +1019,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
                 {/* Menu Items */}
                 <div style={{ padding: '0.5rem' }}>
                   <Link
-                    to="/palika-settings"
+                    to="/app/my-profile"
                     onClick={() => setUserMenuOpen(false)}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '0.625rem',

@@ -128,6 +128,7 @@ import { CflgSportsPage } from './features/cflg-sports/CflgSportsPage';
 import { SocialAuditPage } from './features/social-audit/SocialAuditPage';
 import { CircularCorrespondencePage } from './features/circulars/CircularCorrespondencePage';
 import { LgoaCompliancePage } from './features/lgoa/LgoaCompliancePage';
+import { WardProfileSettingsPage } from './features/profile/WardProfileSettingsPage';
 
 const ADMIN_ROLES = [
   'super_admin',
@@ -549,6 +550,7 @@ export const App: React.FC = () => {
           <Route path="/app/vital-events" element={<ErrorBoundary><VitalRegistrationPage /></ErrorBoundary>} />
           <Route path="/app/employees" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><EmployeeManagementPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/tasks" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><TaskBoardPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/my-profile" element={<ErrorBoundary><WardProfileSettingsPage /></ErrorBoundary>} />
           <Route path="/app/palika-settings" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><PalikaSettingsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/settings" element={<Navigate to="/app/palika-settings" replace />} />
           <Route path="/app/faq-help" element={<ErrorBoundary><FaqHelpPage /></ErrorBoundary>} />

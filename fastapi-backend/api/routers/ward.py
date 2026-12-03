@@ -6,8 +6,20 @@ import uuid
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import require_roles
+from models.user import User, UserRole
 from models.ward import Ward
 from models.representative import Representative
+
+WARD_EDIT_ROLES = (
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.CAO,
+    UserRole.IT_ADMIN,
+    UserRole.PLANNING_OFFICER,
+    UserRole.WARD_USER,
+)
+WARD_CREATE_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/wards",
@@ -241,13 +253,19 @@ def get_ward(
 def update_ward(
     ward_number: int,
     payload: Dict[str, Any],
+    current_user: User = Depends(require_roles(*WARD_EDIT_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
+    if ctx.scoped_ward and int(ward_number) != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="तपाईंलाई अन्य वडाको प्रोफाइल सम्पादन गर्न अनुमति छैन।")
+
     ward = ctx.filter_query(db.query(Ward), Ward).filter(Ward.ward_number == ward_number).first()
     if not ward:
         raise HTTPException(status_code=404, detail="Ward not found")
 
+    if "name" in payload and payload["name"]:
+        ward.name = str(payload["name"]).strip()
     if "wardChairName" in payload or "chairperson" in payload:
         name = payload.get("wardChairName") or payload.get("chairperson")
         ward.ward_chair_name = name
@@ -265,11 +283,19 @@ def update_ward(
     if "secretary" in payload: ward.secretary = payload["secretary"]
     if "phone" in payload: ward.phone = payload["phone"]
     if "officeLocation" in payload: ward.office_location = payload["officeLocation"]
-    if "population" in payload:
+    if "population" in payload and payload["population"] not in (None, ""):
         ward.population = int(payload["population"])
         ward.total_population = int(payload["population"])
-    if "households" in payload: ward.households = int(payload["households"])
-    if "literacyRate" in payload: ward.literacy_rate = float(payload["literacyRate"])
+    if "households" in payload and payload["households"] not in (None, ""):
+        ward.households = int(payload["households"])
+    if "literacyRate" in payload and payload["literacyRate"] not in (None, ""):
+        ward.literacy_rate = float(payload["literacyRate"])
+    if "areaSqKm" in payload and payload["areaSqKm"] not in (None, ""):
+        ward.area_sq_km = float(payload["areaSqKm"])
+    if "schools" in payload and payload["schools"] not in (None, ""):
+        ward.schools = int(payload["schools"])
+    if "healthPosts" in payload and payload["healthPosts"] not in (None, ""):
+        ward.health_posts = int(payload["healthPosts"])
     if "description" in payload: ward.description = payload["description"]
     if "mainSettlement" in payload: ward.main_settlement = payload["mainSettlement"]
 
@@ -283,6 +309,7 @@ def update_ward(
 @router.post("/")
 def create_ward(
     payload: Dict[str, Any],
+    current_user: User = Depends(require_roles(*WARD_CREATE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
