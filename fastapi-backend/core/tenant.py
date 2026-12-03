@@ -63,6 +63,15 @@ class TenantContext:
             return query.filter((col.in_(self.allowed_tenant_ids)) | (col.is_(None)))
         return query.filter(col.in_(self.allowed_tenant_ids))
 
+    @property
+    def scoped_ward(self) -> Optional[int]:
+        """Returns assigned ward_number when authenticated user is a ward-scoped role."""
+        if self.current_user and getattr(self.current_user, "role", None) in ("ward_user", "ward_secretary"):
+            wn = getattr(self.current_user, "ward_number", None)
+            if wn is not None and int(wn) > 0:
+                return int(wn)
+        return None
+
 
 def get_tenant_context(
     request: Request,

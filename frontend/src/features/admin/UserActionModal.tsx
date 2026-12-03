@@ -12,6 +12,16 @@ interface UserActionModalProps {
   onClose: () => void;
 }
 
+const extractWardFromBranch = (branch?: Branch): number | '' => {
+  if (!branch) return '';
+  if ((branch as any).wardNumber) return Number((branch as any).wardNumber);
+  if ((branch as any).ward_number) return Number((branch as any).ward_number);
+  const deMap: Record<string, string> = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
+  const norm = (branch.name || '').replace(/[०-९]/g, (c) => deMap[c] || c);
+  const m = norm.match(/(?:ward\s*[-#:]?\s*|वडा\s*(?:नं\.?\s*)?)(\d{1,2})/i);
+  return m ? Number(m[1]) : '';
+};
+
 export const UserActionModal: React.FC<UserActionModalProps> = ({
   isOpen,
   user,
@@ -28,12 +38,14 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
         setEditingUser({
           ...user,
           fullName: user.fullName || user.full_name || '',
+          wardNumber: user.wardNumber ?? user.ward_number ?? '',
+          branchId: user.branchId || '',
           isActive: active,
           is_active: active,
           password: ''
         });
       } else {
-        setEditingUser({ fullName: '', email: '', role: 'admin', branchId: '', isActive: true, is_active: true, password: '' });
+        setEditingUser({ fullName: '', email: '', role: 'ward_user', branchId: '', wardNumber: '', isActive: true, is_active: true, password: '' });
       }
     }
   }, [isOpen, user]);
@@ -41,12 +53,17 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
   const saveUserMutation = useMutation({
     mutationFn: async (data: any) => {
       const active = data.isActive !== undefined ? Boolean(data.isActive) : (data.is_active !== undefined ? Boolean(data.is_active) : true);
+      const parsedWard = data.wardNumber !== '' && data.wardNumber !== null && data.wardNumber !== undefined
+        ? Number(data.wardNumber)
+        : undefined;
       const payload = {
         fullName: data.fullName,
         full_name: data.fullName,
         email: data.email,
         role: data.role,
-        branchId: data.branchId,
+        branchId: data.branchId || undefined,
+        wardNumber: parsedWard,
+        ward_number: parsedWard,
         isActive: active,
         is_active: active,
         ...(data.password && { password: data.password }),
@@ -158,7 +175,16 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
               <select
                 required={!editingUser.role?.startsWith('public_')}
                 value={editingUser.branchId || ''}
-                onChange={(e) => setEditingUser({ ...editingUser, branchId: e.target.value })}
+                onChange={(e) => {
+                  const bid = e.target.value;
+                  const selBranch = branches.find((b) => b.id === bid);
+                  const detectedWard = extractWardFromBranch(selBranch);
+                  setEditingUser({
+                    ...editingUser,
+                    branchId: bid,
+                    ...(detectedWard !== '' ? { wardNumber: detectedWard } : {}),
+                  });
+                }}
                 className="dt-input"
               >
                 <option value="">
@@ -169,6 +195,24 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
                 ))}
               </select>
             </div>
+            {!editingUser.role?.startsWith('public_') && (
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                  तोकिएको वडा नं. (Ward Auto-Scope)
+                </label>
+                <select
+                  value={editingUser.wardNumber ?? ''}
+                  onChange={(e) => setEditingUser({ ...editingUser, wardNumber: e.target.value ? Number(e.target.value) : '' })}
+                  className="dt-input"
+                >
+                  <option value="">सबै वडा / पालिकास्तरीय (No Ward Restriction)</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    <option key={w} value={w}>वडा नं. {w}</option>
+                  ))}
+                </select>
+                <small style={{ color: '#64748b' }}>वडा सचिव (`ward_user`) को लागि आफ्नो वडाको मात्र सिफारिस, घरधुरी र गुनासो देखाउन मद्दत गर्दछ।</small>
+              </div>
+            )}
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>स्थिति</label>
               <select

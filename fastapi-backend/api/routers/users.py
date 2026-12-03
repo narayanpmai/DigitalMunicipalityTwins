@@ -4,12 +4,14 @@ from typing import List, Optional
 from core.database import get_db
 from core.security import hash_password
 from models.user import User, Role, UserRole
+from models.branch import Branch
 from schemas.user import (
     UserCreate, UserUpdate, UserPublicSchema, RolePermissionsUpdate
 )
 from api.routers.auth import get_current_user, require_roles
 from core.tenant import TenantContext, get_tenant_context
 import uuid
+import re
 
 router = APIRouter(
     prefix="/api/v1/users",
@@ -30,7 +32,7 @@ ROLE_PERMISSIONS = {
     UserRole.AGRICULTURE_OFFICER: ['f_dashboard', 'f_agriculture'],
     UserRole.TOURISM_OFFICER: ['f_dashboard', 'f_tourism'],
     UserRole.DISASTER_OFFICER: ['f_dashboard', 'f_disaster'],
-    UserRole.WARD_USER: ['f_dashboard', 'f_master', 'f_sifarish', 'f_vital', 'f_business', 'f_grievance', 'f_charter', 'f_darta', 'f_education', 'f_health', 'f_agriculture'],
+    UserRole.WARD_USER: ['f_dashboard', 'f_digital_sifaris', 'f_vital', 'f_darta', 'f_master', 'f_charter', 'f_portal', 'f_business', 'f_grievance', 'f_ai'],
     UserRole.DATA_ENTRY: ['f_dashboard', 'f_master'],
 }
 
@@ -136,6 +138,24 @@ def find_one(
     return user
 
 
+_DE_TO_EN = str.maketrans('०१२३४५६७८९', '0123456789')
+
+
+def _resolve_ward_from_branch(db: Session, branch_id: Optional[str], explicit_ward: Optional[int]) -> Optional[int]:
+    if explicit_ward is not None:
+        return explicit_ward
+    if not branch_id:
+        return None
+    branch = db.query(Branch).filter(Branch.id == branch_id).first()
+    if not branch:
+        return None
+    if getattr(branch, "ward_number", None) is not None:
+        return int(branch.ward_number)
+    name_norm = (branch.name or "").translate(_DE_TO_EN)
+    m = re.search(r'(?:ward\s*[-#:]?\s*|वडा\s*(?:नं\.?\s*)?)(\d{1,2})', name_norm, re.IGNORECASE)
+    return int(m.group(1)) if m else None
+
+
 @router.post("", response_model=UserPublicSchema, status_code=201)
 def create_user(
     body: UserCreate,
@@ -154,18 +174,21 @@ def create_user(
 
     is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
     eff_tenant = body.tenant_id if (is_super and body.tenant_id) else ctx.effective_tenant_id
+    eff_ward = _resolve_ward_from_branch(db, body.branch_id, body.ward_number)
+    prefs = {"branchId": body.branch_id} if body.branch_id else None
 
     user = User(
         id=str(uuid.uuid4()),
-        email=body.email,
+        email=body.email.strip().lower(),
         password=hash_password(body.password),
         full_name=body.full_name,
         phone=body.phone,
         role=body.role.value if hasattr(body.role, 'value') else (body.role if body.role else UserRole.PUBLIC.value),
-        ward_number=body.ward_number,
+        ward_number=eff_ward,
         tenant_id=eff_tenant,
         is_active=is_active if is_active is not None else True,
         email_verified=body.email_verified or False,
+        preferences=prefs,
     )
     db.add(user)
     db.commit()
@@ -222,6 +245,18 @@ def update_user(
         user.full_name = update_data.pop("full_name")
     if "is_active" in update_data:
         user.is_active = update_data.pop("is_active")
+    branch_id_val = update_data.pop("branch_id", None)
+    if branch_id_val is not None:
+        cur_prefs = dict(user.preferences) if isinstance(user.preferences, dict) else {}
+        if branch_id_val:
+            cur_prefs["branchId"] = branch_id_val
+        else:
+            cur_prefs.pop("branchId", None)
+        user.preferences = cur_prefs
+        if "ward_number" not in update_data or update_data.get("ward_number") is None:
+            resolved_ward = _resolve_ward_from_branch(db, branch_id_val, None)
+            if resolved_ward is not None:
+                user.ward_number = resolved_ward
     if "ward_number" in update_data:
         user.ward_number = update_data.pop("ward_number")
     if "tenant_id" in update_data:

@@ -161,7 +161,9 @@ def get_services(
         query = query.filter(CitizenService.service_type == normalize_service_type(stype))
 
     w_val = wardNumber or ward
-    if w_val and w_val != "all":
+    if ctx.scoped_ward:
+        query = query.filter(CitizenService.ward_number == ctx.scoped_ward)
+    elif w_val and w_val != "all":
         try:
             w_int = int(w_val)
             query = query.filter(CitizenService.ward_number == w_int)
@@ -297,6 +299,8 @@ def get_service_application(
     service = find_service(id, db, ctx)
     if not service:
         raise HTTPException(status_code=404, detail="Application not found")
+    if ctx.scoped_ward and service.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको आवेदन हेर्न अनुमति छैन।")
     return service.to_dict()
 
 
@@ -311,6 +315,8 @@ def update_service_application(
     service = find_service(id, db, ctx)
     if not service:
         raise HTTPException(status_code=404, detail="Application not found")
+    if ctx.scoped_ward and service.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको आवेदन अद्यावधिक गर्न अनुमति छैन।")
 
     if "status" in payload:
         new_stat = normalize_status(payload["status"])
@@ -344,6 +350,8 @@ def delete_service_application(
     service = find_service(id, db, ctx)
     if not service:
         raise HTTPException(status_code=404, detail="Application not found")
+    if ctx.scoped_ward and service.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको आवेदन हटाउन अनुमति छैन।")
 
     db.delete(service)
     db.commit()

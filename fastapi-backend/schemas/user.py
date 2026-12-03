@@ -52,6 +52,7 @@ class UserBase(BaseModel):
     phone: Optional[str] = None
     role: Optional[UserRole] = UserRole.PUBLIC
     ward_number: Optional[int] = Field(default=None, validation_alias=AliasChoices('ward_number', 'wardNumber'))
+    branch_id: Optional[str] = Field(default=None, validation_alias=AliasChoices('branch_id', 'branchId'))
     tenant_id: Optional[str] = Field(default=None, validation_alias=AliasChoices('tenant_id', 'tenantId'))
     is_active: Optional[bool] = Field(default=True, validation_alias=AliasChoices('is_active', 'isActive'))
     email_verified: Optional[bool] = Field(default=False, validation_alias=AliasChoices('email_verified', 'emailVerified'))
@@ -69,6 +70,7 @@ class UserUpdate(BaseModel):
     phone: Optional[str] = None
     role: Optional[UserRole] = None
     ward_number: Optional[int] = Field(default=None, validation_alias=AliasChoices('ward_number', 'wardNumber'))
+    branch_id: Optional[str] = Field(default=None, validation_alias=AliasChoices('branch_id', 'branchId'))
     tenant_id: Optional[str] = Field(default=None, validation_alias=AliasChoices('tenant_id', 'tenantId'))
     is_active: Optional[bool] = Field(default=None, validation_alias=AliasChoices('is_active', 'isActive'))
     email_verified: Optional[bool] = Field(default=None, validation_alias=AliasChoices('email_verified', 'emailVerified'))
@@ -82,6 +84,7 @@ class UserUpdate(BaseModel):
 class UserSchema(UserBase):
     id: Union[str, UUID]
     profile_photo: Optional[str] = None
+    preferences: Optional[Any] = Field(default=None, exclude=True)
     last_login_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
@@ -103,6 +106,13 @@ class UserSchema(UserBase):
 
     @computed_field
     @property
+    def branchId(self) -> Optional[str]:
+        if isinstance(self.preferences, dict):
+            return self.preferences.get("branchId")
+        return None
+
+    @computed_field
+    @property
     def tenantId(self) -> Optional[str]:
         return self.tenant_id
 
@@ -117,6 +127,7 @@ class UserPublicSchema(BaseModel):
     ward_number: Optional[int] = None
     tenant_id: Optional[str] = None
     is_active: Optional[bool] = None
+    preferences: Optional[Any] = Field(default=None, exclude=True)
     created_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None
 
@@ -134,6 +145,13 @@ class UserPublicSchema(BaseModel):
     @property
     def wardNumber(self) -> Optional[int]:
         return self.ward_number
+
+    @computed_field
+    @property
+    def branchId(self) -> Optional[str]:
+        if isinstance(self.preferences, dict):
+            return self.preferences.get("branchId")
+        return None
 
     @computed_field
     @property

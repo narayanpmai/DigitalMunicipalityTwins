@@ -37,7 +37,9 @@ def get_complaints(
         query = query.filter(Complaint.category == category)
         
     ward_val = wardNumber or ward
-    if ward_val and ward_val != "all":
+    if ctx.scoped_ward:
+        query = query.filter(Complaint.ward_number == ctx.scoped_ward)
+    elif ward_val and ward_val != "all":
         try:
             w_int = int(ward_val)
             if w_int > 0:
@@ -201,6 +203,8 @@ def notify_citizen_whatsapp(
     comp = find_complaint(id, db, ctx)
     if not comp:
         raise HTTPException(status_code=404, detail="Complaint not found")
+    if ctx.scoped_ward and comp.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको गुनासो सम्पादन गर्न अनुमति छैन।")
 
     custom_msg = payload.get("customMessage") or f"नमस्ते {comp.complainant_name or 'सेवाग्राही ज्यू'}, तपाईंको गुनासो नं. {comp.complaint_no} को अवस्था हाल '{comp.status}' मा अद्यावधिक गरिएको छ।"
     phone = comp.whatsapp_sender_phone or comp.complainant_phone or "98XXXXXXXX"
@@ -293,6 +297,8 @@ def update_complaint(
     comp = find_complaint(id, db, ctx)
     if not comp:
         raise HTTPException(status_code=404, detail="Complaint not found")
+    if ctx.scoped_ward and comp.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको गुनासो सम्पादन गर्न अनुमति छैन।")
 
     if "status" in payload:
         new_status = payload["status"]
@@ -323,6 +329,8 @@ def delete_complaint(
     comp = find_complaint(id, db, ctx)
     if not comp:
         raise HTTPException(status_code=404, detail="Complaint not found")
+    if ctx.scoped_ward and comp.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको गुनासो सम्पादन गर्न अनुमति छैन।")
 
     db.delete(comp)
     db.commit()

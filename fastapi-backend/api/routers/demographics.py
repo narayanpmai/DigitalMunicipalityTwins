@@ -192,8 +192,9 @@ def get_households(
             detail="घरधुरी तथा परिवार सदस्यको व्यक्तिगत विवरण हेर्न कर्मचारी लगइन आवश्यक छ।"
         )
     query = ctx.filter_query(db.query(Household), Household)
-    if ward and ward > 0:
-        query = query.filter(Household.ward_number == ward)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward and eff_ward > 0:
+        query = query.filter(Household.ward_number == eff_ward)
     if search:
         s = f"%{search.strip()}%"
         query = query.filter(
@@ -719,6 +720,8 @@ def get_household(id: str, db: Session = Depends(get_db), ctx: TenantContext = D
     household = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not household:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and household.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी विवरण हेर्न अनुमति छैन।")
     return serialize_household(household)
 
 

@@ -174,6 +174,14 @@ export const adminNavSections: NavSection[] = [
         roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
+        label: 'डिजिटल ई-सिफारिस (४०+)',
+        path: '/app/citizen-services',
+        icon: <FileCheck size={16} style={{ color: '#10b981' }} />,
+        badge: 'ई-सेवा',
+        badgeColor: '#10b981',
+        featureId: 'f_digital_sifaris',
+      },
+      {
         label: 'नागरिक पोर्टल',
         path: '/app/citizen-portal',
         icon: <Users size={16} />,
@@ -273,6 +281,7 @@ export const adminNavSections: NavSection[] = [
         icon: <Compass size={16} style={{ color: '#10b981' }} />,
         badge: 'Land Use',
         badgeColor: '#10b981',
+        featureId: 'f_gis',
       },
       {
         label: 'सडक सञ्जाल (MTMP)',

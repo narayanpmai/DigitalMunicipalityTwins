@@ -419,7 +419,10 @@ def get_vital_events(
     ctx: TenantContext = Depends(get_tenant_context),
     current_user: User = Depends(get_current_user),
 ):
-    events = ctx.filter_query(db.query(VitalEvent), VitalEvent).all()
+    events_q = ctx.filter_query(db.query(VitalEvent), VitalEvent)
+    if ctx.scoped_ward:
+        events_q = events_q.filter(VitalEvent.ward_number == ctx.scoped_ward)
+    events = events_q.all()
     if not events and ctx.tenant_subdomain == "panchpokhari":
         # Seed realistic DoNIDCR records from the SSIS report across wards
         sample_records = [
@@ -519,6 +522,8 @@ def get_vital_events(
                 "remarks": "थाङपालधाप वडा नं. ६"
             }
         ]
+        if ctx.scoped_ward:
+            return [r for r in sample_records if r.get("wardNumber") == ctx.scoped_ward]
         return sample_records
 
     # Map database objects to response
@@ -556,6 +561,8 @@ def create_vital_event(
     prefix = "RM-VER" if ctx.tenant_subdomain == "ramechhap" else "VER"
     payload = event.dict()
     payload["tenant_id"] = ctx.effective_tenant_id
+    if ctx.scoped_ward:
+        payload["ward_number"] = ctx.scoped_ward
     db_event = VitalEvent(
         id=str(uuid.uuid4()),
         registration_no=f"{prefix}-2081-{uuid.uuid4().hex[:4].upper()}",

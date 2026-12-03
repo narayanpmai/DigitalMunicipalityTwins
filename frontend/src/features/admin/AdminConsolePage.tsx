@@ -835,18 +835,34 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                         </td>
                         <td style={{ fontFamily: 'monospace', fontSize: '0.88rem' }}>{u.email}</td>
                         <td>
-                          <span
-                            className="dt-badge"
-                            style={{
-                              backgroundColor: roleDef?.bg || '#f1f5f9',
-                              color: roleDef?.color || '#334155',
-                              border: `1px solid ${roleDef?.border || '#cbd5e1'}`,
-                              fontWeight: 600,
-                              fontSize: '0.8rem'
-                            }}
-                          >
-                            {roleDef?.label || u.role}
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                            <span
+                              className="dt-badge"
+                              style={{
+                                backgroundColor: roleDef?.bg || '#f1f5f9',
+                                color: roleDef?.color || '#334155',
+                                border: `1px solid ${roleDef?.border || '#cbd5e1'}`,
+                                fontWeight: 600,
+                                fontSize: '0.8rem'
+                              }}
+                            >
+                              {roleDef?.label || u.role}
+                            </span>
+                            {(u.wardNumber || (u as any).ward_number) && (
+                              <span
+                                className="dt-badge"
+                                style={{
+                                  backgroundColor: '#eff6ff',
+                                  color: '#1d4ed8',
+                                  border: '1px solid #bfdbfe',
+                                  fontWeight: 700,
+                                  fontSize: '0.74rem'
+                                }}
+                              >
+                                वडा नं. {u.wardNumber || (u as any).ward_number}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td>
                           {userIsActive ? (

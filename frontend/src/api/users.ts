@@ -8,6 +8,7 @@ export interface User {
   isActive: boolean;
   tenantId?: string;
   wardNumber?: number;
+  branchId?: string;
   full_name?: string;
   is_active?: boolean;
   ward_number?: number;
@@ -32,6 +33,7 @@ export const usersApi = {
       isActive: u.isActive !== undefined ? Boolean(u.isActive) : (u.is_active !== undefined ? Boolean(u.is_active) : true),
       is_active: u.is_active !== undefined ? Boolean(u.is_active) : (u.isActive !== undefined ? Boolean(u.isActive) : true),
       wardNumber: u.wardNumber !== undefined ? u.wardNumber : u.ward_number,
+      branchId: u.branchId || u.branch_id,
       tenantId: u.tenantId || u.tenant_id,
     }));
   },
@@ -56,6 +58,7 @@ export const usersApi = {
       isActive: data.isActive !== undefined ? Boolean(data.isActive) : (data as any).is_active,
       is_active: data.isActive !== undefined ? Boolean(data.isActive) : (data as any).is_active,
       ward_number: data.wardNumber !== undefined ? data.wardNumber : (data as any).ward_number,
+      branch_id: data.branchId || (data as any).branch_id,
       tenant_id: data.tenantId || (data as any).tenant_id,
     };
     const response = await api.post('/users', payload);
@@ -77,6 +80,7 @@ export const usersApi = {
       isActive: data.isActive !== undefined ? Boolean(data.isActive) : (data as any).is_active,
       is_active: data.isActive !== undefined ? Boolean(data.isActive) : (data as any).is_active,
       ward_number: data.wardNumber !== undefined ? data.wardNumber : (data as any).ward_number,
+      branch_id: data.branchId || (data as any).branch_id,
       tenant_id: data.tenantId || (data as any).tenant_id,
     };
     const response = await api.put(`/users/${id}`, payload);

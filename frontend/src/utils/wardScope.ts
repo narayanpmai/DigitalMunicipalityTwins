@@ -20,7 +20,7 @@ export const useWardScope = (): WardScopeInfo => {
     }
     const rawWard = user.wardNumber ?? (user as any).ward_number ?? null;
     const wardNum = rawWard !== null && rawWard !== undefined && Number(rawWard) > 0 ? Number(rawWard) : null;
-    const isWardRole = user.role === 'ward_user';
+    const isWardRole = user.role === 'ward_user' || user.role === 'ward_secretary';
 
     if (wardNum && (isWardRole || user.role === 'data_entry')) {
       return {
