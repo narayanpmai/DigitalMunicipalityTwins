@@ -844,11 +844,6 @@ export const publicNavSections: NavSection[] = [
         icon: <PieChart size={16} />,
       },
       {
-        label: 'डिजिटल घरधुरी सर्भे फारम',
-        path: '/demographics/survey',
-        icon: <ClipboardList size={16} />,
-      },
-      {
         label: 'मद्दत तथा प्रयोगकर्ता पुस्तिका',
         path: '/faq-help',
         icon: <HelpCircle size={16} />,

@@ -257,7 +257,7 @@ export const App: React.FC = () => {
           <Route path="/demographics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="households" /></ErrorBoundary>} />
           <Route path="/demographics/households" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="households" /></ErrorBoundary>} />
           <Route path="/demographics/analytics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="analytics" /></ErrorBoundary>} />
-          <Route path="/demographics/survey" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="survey_engine" /></ErrorBoundary>} />
+          <Route path="/demographics/survey" element={<Navigate to="/demographics/households" replace />} />
           <Route path="/geography" element={<Geography />} />
           <Route path="/citizen-services" element={<CitizenServices />} />
           <Route path="/citizen-portal" element={<CitizenPortal />} />

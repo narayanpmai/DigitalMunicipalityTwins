@@ -74,7 +74,6 @@ const MEGA_MENU_GROUPS = [
       { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
       { label: 'घरधुरी म्याट्रिक्स लगत', to: '/demographics/households', icon: <MapPin size={14} /> },
       { label: 'जनसांख्यिकी तथा सर्भे विश्लेषण', to: '/demographics/analytics', icon: <TrendingUp size={14} /> },
-      { label: 'डिजिटल घरधुरी सर्भे फारम', to: '/demographics/survey', icon: <FileCheck2 size={14} /> },
       { label: 'सामाजिक परीक्षण र सुशासन', to: '/social-audit', icon: <BookOpen size={14} /> },
     ],
   },
@@ -681,7 +680,6 @@ export const GovPublicHeader: React.FC = () => {
                     { to: '/profile', label: 'पालिका परिचय र प्रोफाइल' },
                     { to: '/demographics/households', label: 'घरधुरी म्याट्रिक्स लगत' },
                     { to: '/demographics/analytics', label: 'जनसांख्यिकी तथा सर्भे विश्लेषण' },
-                    { to: '/demographics/survey', label: 'डिजिटल घरधुरी सर्भे फारम' },
                     { to: '/open-data', label: 'खुला तथ्याङ्क (Open Data)' },
                   ].map((item) => (
                     <Link

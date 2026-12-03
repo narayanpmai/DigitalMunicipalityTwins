@@ -80,7 +80,7 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
   }, [urlRiskFilter]);
 
   const effectiveTab = standaloneTab
-    ? (isPublicMode && standaloneTab === 'raw_data' ? 'households' : standaloneTab)
+    ? (isPublicMode && (standaloneTab === 'raw_data' || standaloneTab === 'survey_engine') ? 'households' : standaloneTab)
     : activeTab;
 
   const handleRiskClick = (riskLevel: string) => {
