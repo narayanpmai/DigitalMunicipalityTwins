@@ -306,6 +306,18 @@ export const demographicsApi = {
     return res.data;
   },
 
+  async getNextHouseholdCode(
+    ward: number,
+    mode: 'even' | 'odd' = 'even',
+    after?: string
+  ): Promise<{ matrixHouseNo: string; sequence: number; parity: string; wardNumber: number }> {
+    const client = createApiClient();
+    const params = new URLSearchParams({ ward: String(ward), mode });
+    if (after) params.set('after', after);
+    const res = await client.get(`/demographics/households/next-code?${params.toString()}`);
+    return res.data;
+  },
+
   async updateHousehold(id: string, data: Partial<HouseholdRecord>): Promise<HouseholdRecord> {
     const client = createApiClient();
     const res = await client.put<HouseholdRecord>(`/demographics/households/${id}`, data);

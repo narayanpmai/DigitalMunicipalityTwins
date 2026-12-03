@@ -284,17 +284,87 @@ def parse_matrix_prefix_for_tenant(tenant_id: Optional[str]) -> str:
     return "P03-D35-M388"
 
 
-def standardize_household_codes(db: Session, households: List[Household], tenant_id: str, force_all: bool = False) -> Dict[str, int]:
-    """Converts TMP-* / legacy house numbers into standardized Nepal Govt Matrix codes P03-D35-M388-Wxx-Hxxxx."""
+def next_available_matrix_code(
+    db: Session,
+    tenant_id: str,
+    ward_number: int,
+    mode: str = "even",
+    after_house_no: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Find next available odd or even Government Matrix code (P03-D35-M388-Wxx-Hxxxx) for a ward."""
+    prefix = parse_matrix_prefix_for_tenant(tenant_id)
+    w = max(1, int(ward_number or 1))
+    ward_prefix = f"{prefix}-W{w:02d}-H"
+    pattern = re.compile(rf"^{re.escape(ward_prefix)}(\d{{1,}})$", re.IGNORECASE)
+
+    existing_rows = (
+        db.query(Household.matrix_house_no)
+        .filter(Household.tenant_id == tenant_id, Household.ward_number == w)
+        .all()
+    )
+    used_nums = set()
+    for (code_val,) in existing_rows:
+        if not code_val:
+            continue
+        m = pattern.match(str(code_val).strip())
+        if m:
+            used_nums.add(int(m.group(1)))
+
+    norm_mode = "odd" if str(mode).lower() == "odd" else "even"
+    start_seq = 1 if norm_mode == "odd" else 2
+
+    if after_house_no:
+        m_after = re.search(r"-H(\d+)$", str(after_house_no).strip(), re.IGNORECASE)
+        if m_after:
+            base_n = int(m_after.group(1))
+            if norm_mode == "even":
+                start_seq = base_n + 1 if base_n % 2 == 1 else base_n + 2
+            else:
+                start_seq = base_n + 2 if base_n % 2 == 1 else base_n + 1
+    elif norm_mode == "odd":
+        odd_nums = [n for n in used_nums if n % 2 == 1]
+        start_seq = (max(odd_nums) + 2) if odd_nums else 1
+
+    seq = start_seq
+    while seq in used_nums:
+        seq += 2
+
+    return {
+        "matrixHouseNo": f"{ward_prefix}{seq:04d}",
+        "sequence": seq,
+        "parity": norm_mode,
+        "wardNumber": w,
+    }
+
+
+def standardize_household_codes(
+    db: Session,
+    households: List[Household],
+    tenant_id: str,
+    force_all: bool = False,
+    numbering_mode: str = "odd",
+) -> Dict[str, int]:
+    """Converts TMP-* / legacy house numbers into standardized Nepal Govt Matrix codes.
+
+    Uses odd integers (1, 3, 5, ...) by default so future infill houses can receive adjacent even codes (2, 4, 6, ...).
+    """
     prefix = parse_matrix_prefix_for_tenant(tenant_id)
     ward_seqs: Dict[int, int] = {}
+    use_odd = str(numbering_mode or "odd").lower() != "sequential"
+    step = 2 if use_odd else 1
 
     pattern = re.compile(rf"^{re.escape(prefix)}-W(\d{{2}})-H(\d{{4,}})$")
     used_codes = set()
+    pre_seq_map: Dict[str, int] = {}
     if force_all:
-        # Stage temporary unique keys so re-indexing never collides on unique constraint
+        # Preserve existing ward order before staging temporary SWAP keys
         for hh in households:
             m_no = hh.matrix_house_no or ""
+            m = pattern.match(m_no)
+            if m:
+                pre_seq_map[str(hh.id)] = int(m.group(2))
+            elif hh.sequence is not None:
+                pre_seq_map[str(hh.id)] = int(hh.sequence)
             if m_no and not m_no.startswith("TMP-") and not pattern.match(m_no) and not hh.legacy_house_no:
                 hh.legacy_house_no = m_no
             hh.matrix_house_no = f"SWAP-{uuid.uuid4().hex[:12]}"
@@ -306,15 +376,17 @@ def standardize_household_codes(db: Session, households: List[Household], tenant
             if m:
                 w = int(m.group(1))
                 seq = int(m.group(2))
-                ward_seqs[w] = max(ward_seqs.get(w, 0), seq)
+                if not use_odd or seq % 2 == 1:
+                    ward_seqs[w] = max(ward_seqs.get(w, 0), seq)
                 used_codes.add(m_no)
 
-    # Sort deterministically per ward (put any Ward 1 'इरमान ब्लोन' first, then createdAt / name)
+    # Sort deterministically per ward (put any Ward 1 'इरमान ब्लोन' first, preserve existing sequence, then createdAt / id)
     ordered = sorted(
         households,
         key=lambda h: (
             int(h.ward_number or 1),
             0 if "इरमान" in (h.household_name or "") else 1,
+            pre_seq_map.get(str(h.id), int(h.sequence) if h.sequence is not None else 999999),
             h.created_at or datetime.min,
             str(h.id),
         ),
@@ -327,11 +399,15 @@ def standardize_household_codes(db: Session, households: List[Household], tenant
         needs_code = force_all or not pattern.match(m_no)
 
         if needs_code:
-            if m_no and not m_no.startswith("TMP-") and not hh.legacy_house_no:
+            if m_no and not m_no.startswith("TMP-") and not m_no.startswith("SWAP-") and not hh.legacy_house_no:
                 hh.legacy_house_no = m_no
-            seq = ward_seqs.get(w, 0) + 1
+            if use_odd:
+                prev = ward_seqs.get(w)
+                seq = 1 if prev is None else (prev + 2 if prev % 2 == 1 else prev + 1)
+            else:
+                seq = ward_seqs.get(w, 0) + 1
             while f"{prefix}-W{w:02d}-H{seq:04d}" in used_codes:
-                seq += 1
+                seq += step
             ward_seqs[w] = seq
             new_code = f"{prefix}-W{w:02d}-H{seq:04d}"
             used_codes.add(new_code)

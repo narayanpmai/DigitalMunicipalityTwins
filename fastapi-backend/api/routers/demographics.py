@@ -12,6 +12,7 @@ from api.routers.auth import require_roles, get_current_user
 from utils.household_sync import (
     serialize_household,
     standardize_household_codes,
+    next_available_matrix_code,
     recompute_household_rollups,
     normalize_member,
     import_kobo_excel_source,
@@ -272,9 +273,24 @@ def run_standardize_codes(
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     force_all = bool((payload or {}).get("forceAll", False))
+    numbering_mode = str((payload or {}).get("numberingMode") or "odd")
     rows = ctx.filter_query(db.query(Household), Household).all()
-    res = standardize_household_codes(db, rows, ctx.effective_tenant_id, force_all=force_all)
+    res = standardize_household_codes(db, rows, ctx.effective_tenant_id, force_all=force_all, numbering_mode=numbering_mode)
     return {"status": "ok", **res}
+
+
+@router.get("/households/next-code")
+def get_next_household_code(
+    ward: int = Query(1, ge=1, le=35),
+    mode: str = Query("even"),
+    after: Optional[str] = Query(None),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Returns next available odd or even Government Matrix code for a ward."""
+    target_ward = ctx.scoped_ward if ctx.scoped_ward else ward
+    return next_available_matrix_code(db, ctx.effective_tenant_id, target_ward, mode=mode, after_house_no=after)
 
 
 @router.post("/households/import-excel")
@@ -893,8 +909,22 @@ def create_household(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
+    import re
     data = payload if isinstance(payload, dict) else {}
-    hh = Household(**{k: v for k, v in data.items() if hasattr(Household, k)})
+
+    def to_snake(name: str) -> str:
+        name = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
+        return re.sub('([a-z0-9])([A-Z])', r'\1_\2', name).lower()
+
+    mapped: Dict[str, Any] = {}
+    for k, v in data.items():
+        snake_k = to_snake(k)
+        if hasattr(Household, snake_k):
+            mapped[snake_k] = v
+        elif hasattr(Household, k):
+            mapped[k] = v
+
+    hh = Household(**mapped)
     if not hh.id:
         hh.id = str(uuid.uuid4())
     if not hh.qr_token:
@@ -902,6 +932,34 @@ def create_household(
     hh.tenant_id = ctx.effective_tenant_id
     if ctx.scoped_ward:
         hh.ward_number = ctx.scoped_ward
+    elif not hh.ward_number:
+        hh.ward_number = 1
+
+    raw_matrix = str(hh.matrix_house_no or "").strip()
+    if not raw_matrix or raw_matrix.startswith("TMP-"):
+        mode = str(data.get("numberingMode") or "even")
+        after_no = data.get("afterHouseNo")
+        gen = next_available_matrix_code(db, ctx.effective_tenant_id, int(hh.ward_number), mode=mode, after_house_no=after_no)
+        hh.matrix_house_no = gen["matrixHouseNo"]
+        hh.sequence = gen["sequence"]
+    else:
+        existing_dup = db.query(Household).filter(Household.matrix_house_no == raw_matrix).first()
+        if existing_dup:
+            raise HTTPException(
+                status_code=400,
+                detail=f"सरकारी म्याट्रिक्स नम्बर '{raw_matrix}' पहिले नै दर्ता छ। कृपया अर्को खाली नम्बर रोज्नुहोस्।",
+            )
+        hh.matrix_house_no = raw_matrix
+        m_seq = re.search(r"-H(\d+)$", raw_matrix, re.IGNORECASE)
+        if m_seq:
+            hh.sequence = int(m_seq.group(1))
+
+    if hh.gps_lat is not None and hh.gps_lon is not None:
+        meta = dict(hh.meta_data) if isinstance(hh.meta_data, dict) else {}
+        if not meta.get("googlePlusCode"):
+            meta["googlePlusCode"] = encode_plus_code(float(hh.gps_lat), float(hh.gps_lon))
+        hh.meta_data = meta
+
     recompute_household_rollups(hh, force_size_from_members=True)
     db.add(hh)
     db.commit()

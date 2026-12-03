@@ -1051,12 +1051,33 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     };
   }, []);
 
-  // Auto-generate Household Number
-  const generateHouseNumber = () => {
-    const ward = String(formData.wardNumber).padStart(2, '0');
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const prefix = formData.municipality.includes('पाँचपोखरी') ? 'P5' : 'HH';
-    const newCode = `${prefix}-W${ward}-H${randomSuffix}`;
+  // Auto-generate Household Number (Even for new infill houses, Odd for primary sequence)
+  const generateHouseNumber = async (mode: 'even' | 'odd' = 'even') => {
+    const targetWard = Number(formData.wardNumber) || 1;
+    try {
+      const res = await demographicsApi.getNextHouseholdCode(targetWard, mode);
+      if (res?.matrixHouseNo) {
+        setFormData((prev) => ({ ...prev, matrixHouseNo: res.matrixHouseNo }));
+        return;
+      }
+    } catch {
+      // Fallback to local calculation if offline or unauthenticated public mode
+    }
+    const ward = String(targetWard).padStart(2, '0');
+    const prefix = formData.municipality.includes('पाँचपोखरी') ? 'P03-D35-M388' : 'HH';
+    const re = new RegExp(`^${prefix}-W${ward}-H(\\d+)$`, 'i');
+    const used = new Set<number>();
+    households.forEach((h) => {
+      const m = (h.matrixHouseNo || '').match(re);
+      if (m) used.add(Number(m[1]));
+    });
+    let seq = mode === 'even' ? 2 : 1;
+    if (mode === 'odd') {
+      const odds = Array.from(used).filter((n) => n % 2 === 1);
+      if (odds.length > 0) seq = Math.max(...odds) + 2;
+    }
+    while (used.has(seq)) seq += 2;
+    const newCode = `${prefix}-W${ward}-H${String(seq).padStart(4, '0')}`;
     setFormData((prev) => ({ ...prev, matrixHouseNo: newCode }));
   };
 
@@ -8550,32 +8571,56 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
                   {/* घरधुरी नम्बर */}
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                      <label style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+                      <label style={{ fontSize: '0.8rem', color: '#EFF6FF', fontWeight: 600 }}>
                         घरधुरी नम्बर (Matrix House No) *
                       </label>
-                      <button
-                        type="button"
-                        onClick={generateHouseNumber}
-                        style={{
-                          fontSize: '0.72rem',
-                          color: '#38bdf8',
-                          background: 'rgba(56, 189, 248, 0.1)',
-                          border: '1px solid #0284c7',
-                          borderRadius: '4px',
-                          padding: '2px 8px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                        }}
-                      >
-                        <Sparkles size={12} /> स्वतः कोड
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => generateHouseNumber('even')}
+                          title="थपिएको नयाँ घरका लागि अर्को खाली जोडी नम्बर (H0002, H0004...)"
+                          style={{
+                            fontSize: '0.72rem',
+                            color: '#A7F3D0',
+                            background: 'rgba(16, 185, 129, 0.2)',
+                            border: '1px solid #10b981',
+                            borderRadius: '4px',
+                            padding: '2px 8px',
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                          }}
+                        >
+                          <Sparkles size={12} /> जोडी (Even)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => generateHouseNumber('odd')}
+                          title="नयाँ क्रमका लागि अर्को खाली विजोडी नम्बर"
+                          style={{
+                            fontSize: '0.72rem',
+                            color: '#BAE6FD',
+                            background: 'rgba(56, 189, 248, 0.18)',
+                            border: '1px solid #38bdf8',
+                            borderRadius: '4px',
+                            padding: '2px 8px',
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                          }}
+                        >
+                          विजोडी (Odd)
+                        </button>
+                      </div>
                     </div>
                     <input
                       type="text"
-                      placeholder="उदा. P5-W03-H0124"
+                      placeholder="उदा. P03-D35-M388-W01-H0002"
                       value={formData.matrixHouseNo}
                       onChange={(e) => setFormData({ ...formData, matrixHouseNo: e.target.value })}
                       style={{
@@ -8589,8 +8634,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         letterSpacing: '0.04em',
                       }}
                     />
-                    <small style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                      खाली छाडेमा प्रणालीले स्वतः कोड सिर्जना गर्नेछ
+                    <small style={{ fontSize: '0.72rem', color: '#DBEAFE' }}>
+                      नयाँ घरलाई खाली जोडी नम्बर (H0002, H0004...) दिनुहोस्; खाली छाडेमा प्रणालीले स्वतः जोडी कोड सिर्जना गर्नेछ
                     </small>
                   </div>
 
