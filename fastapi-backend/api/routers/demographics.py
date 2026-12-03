@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Body, Header, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, Body, Header, UploadFile, File, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import func, text, or_
 from typing import List, Optional, Any, Dict
@@ -703,32 +703,63 @@ def import_google_sheet(payload: Any = Body(...)):
 
 # ─── Single household by ID (MUST be last among /households/* routes) ────────
 
+_VERIFY_RATE_BUCKET: Dict[str, List[float]] = {}
+
 @router.get("/households/verify/{token}")
 def verify_house_plate_public(
     token: str,
+    request: Request,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
-    """Public QR door-plate verification endpoint returning non-PII status and masked owner."""
+    """Public QR door-plate verification endpoint with rate limiting and anti-enumeration privacy protection."""
+    import time
+
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown")).split(",")[0].strip()
+    now = time.time()
+    recent = [t for t in _VERIFY_RATE_BUCKET.get(client_ip, []) if now - t < 60.0]
+    if len(recent) >= 30:
+        raise HTTPException(status_code=429, detail="धेरै पटक प्रयास गरियो। कृपया १ मिनेट पछि पुनः प्रयास गर्नुहोस्।")
+    recent.append(now)
+    _VERIFY_RATE_BUCKET[client_ip] = recent
+
     clean = token.strip()
-    hh = ctx.filter_query(db.query(Household), Household).filter(
-        or_(Household.qr_token == clean, Household.matrix_house_no == clean)
-    ).first()
+    hh_by_qr = ctx.filter_query(db.query(Household), Household).filter(Household.qr_token == clean).first()
+    if hh_by_qr:
+        hh = hh_by_qr
+        lookup_mode = "qr_token"
+    else:
+        hh = ctx.filter_query(db.query(Household), Household).filter(Household.matrix_house_no == clean).first()
+        lookup_mode = "matrix_no"
+
     if not hh:
         raise HTTPException(status_code=404, detail="उल्लेखित QR कोड वा घर नम्बर फेला परेन।")
-    raw_name = (hh.household_name or "").strip()
-    masked_name = (raw_name[:2] + "***") if len(raw_name) > 2 else "प्रमाणित घरमूली"
-    meta = hh.meta_data if isinstance(hh.meta_data, dict) else {}
-    return {
-        "verified": True,
-        "matrixHouseNo": hh.matrix_house_no,
-        "wardNumber": hh.ward_number,
-        "tole": hh.tole or "",
-        "address": hh.address or "पाँचपोखरी थाङपाल गाउँपालिका",
-        "googlePlusCode": str(meta.get("googlePlusCode") or "") or encode_plus_code(
+
+    if lookup_mode == "qr_token":
+        raw_name = (hh.household_name or "").strip()
+        masked_name = (raw_name[:1] + "***") if len(raw_name) >= 1 else "प्रमाणित घरमूली"
+        meta = hh.meta_data if isinstance(hh.meta_data, dict) else {}
+        plus_code = str(meta.get("googlePlusCode") or "") or encode_plus_code(
             float(hh.gps_lat) if hh.gps_lat is not None else None,
             float(hh.gps_lon) if hh.gps_lon is not None else None,
-        ),
+        )
+        tole_val = hh.tole or ""
+        addr_val = hh.address or "पाँचपोखरी थाङपाल गाउँपालिका"
+    else:
+        # Anti-enumeration: sequential matrixHouseNo lookups do not expose GPS Plus Code, tole, or owner name
+        masked_name = "गोपनीयताका लागि लुकाइएको (QR स्क्यान गर्नुहोस्)"
+        plus_code = ""
+        tole_val = ""
+        addr_val = "पाँचपोखरी थाङपाल गाउँपालिका"
+
+    return {
+        "verified": True,
+        "lookupMode": lookup_mode,
+        "matrixHouseNo": hh.matrix_house_no,
+        "wardNumber": hh.ward_number,
+        "tole": tole_val,
+        "address": addr_val,
+        "googlePlusCode": plus_code,
         "verificationStatus": hh.verification_status or "approved",
         "maskedHead": masked_name,
         "isAtRisk": bool(hh.is_at_risk),

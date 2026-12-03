@@ -17,6 +17,7 @@ import { toNepaliDigits } from '../../utils/nepaliCalendar';
 
 interface HouseVerifyResult {
   verified: boolean;
+  lookupMode?: 'qr_token' | 'matrix_no';
   matrixHouseNo: string;
   wardNumber: number;
   tole: string;
@@ -295,9 +296,29 @@ export const HouseQrVerifyPage: React.FC = () => {
 
               <div style={{ background: '#f8fafc', padding: '0.85rem', borderRadius: '10px' }}>
                 <div style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 700 }}>Google Plus Code</div>
-                <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0369a1', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <MapPin size={15} />
-                  {result.googlePlusCode || 'उपलब्ध छैन'}
+                <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0369a1', marginTop: '3px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <MapPin size={15} />
+                    {result.googlePlusCode || (result.lookupMode === 'matrix_no' ? 'गोपनीयताका लागि लुकाइएको' : 'उपलब्ध छैन')}
+                  </span>
+                  {result.googlePlusCode && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(result.googlePlusCode)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        color: '#ffffff',
+                        background: '#0284c7',
+                        padding: '0.25rem 0.55rem',
+                        borderRadius: '6px',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Google Maps →
+                    </a>
+                  )}
                 </div>
               </div>
             </div>

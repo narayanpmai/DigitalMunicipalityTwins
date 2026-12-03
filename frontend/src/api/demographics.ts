@@ -378,6 +378,7 @@ export const demographicsApi = {
 
   async verifyHouseholdQr(token: string): Promise<{
     verified: boolean;
+    lookupMode?: 'qr_token' | 'matrix_no';
     matrixHouseNo: string;
     wardNumber: number;
     tole: string;
