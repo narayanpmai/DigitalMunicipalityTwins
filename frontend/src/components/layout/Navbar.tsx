@@ -131,18 +131,28 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
   const unreadInboxCount: number = myInboxSummary?.summary?.unreadCount || 0;
   const recentInboxItems: any[] = Array.isArray(myInboxSummary?.items) ? myInboxSummary.items.slice(0, 3) : [];
 
-  // Live Pending Work Queue notifications for Admin
+  // Live Pending Work Queue notifications for Staff (role-aware so background polling avoids false 403s)
   const { data: pendingAlerts = [] } = useQuery<any[]>({
-    queryKey: ['admin-navbar-alerts', tenantId],
+    queryKey: ['admin-navbar-alerts', tenantId, user?.id, user?.role],
     enabled: !isPublic && !!user,
     staleTime: 60 * 1000,
     queryFn: async () => {
-      const safe = (p: string) => api.get(p).then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []);
+      const role = user?.role || '';
+      const canAccessEoffice = ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'accountant', 'engineer', 'revenue_officer'].includes(role);
+      const canAccessPermits = ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'engineer'].includes(role);
+      const safe = (p: string) =>
+        api
+          .get(p, { headers: { 'X-Suppress-Forbidden-Toast': '1' } })
+          .then((r: any) => (Array.isArray(r) ? r : r?.data || r?.items || []))
+          .catch(() => []);
       const [complaints, permits, tippani, myInbox] = await Promise.all([
         safe('/complaints'),
-        safe('/building-permits'),
-        safe('/e-office/tippani/'),
-        api.get('/circulars/my-inbox').then((r: any) => r?.data || r).catch(() => null),
+        canAccessPermits ? safe('/building-permits') : Promise.resolve([]),
+        canAccessEoffice ? safe('/e-office/tippani/') : Promise.resolve([]),
+        api
+          .get('/circulars/my-inbox', { headers: { 'X-Suppress-Forbidden-Toast': '1' } })
+          .then((r: any) => r?.data || r)
+          .catch(() => null),
       ]);
       const alerts: { label: string; sub: string; path: string; color: string }[] = [];
       const unreadCirc = myInbox?.summary?.unreadCount || 0;

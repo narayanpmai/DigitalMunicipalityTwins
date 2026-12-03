@@ -220,7 +220,10 @@ const fixMojibake = (data: any): any => {
           }, 1500);
         }
       } else if (error.response?.status === 403) {
-        toast.error('तपाईंलाई यो कार्य गर्न अनुमति छैन।', { id: 'forbidden' });
+        const suppress = Boolean((error.config as any)?.headers?.['X-Suppress-Forbidden-Toast']);
+        if (!suppress) {
+          toast.error('तपाईंलाई यो कार्य गर्न अनुमति छैन।', { id: 'forbidden' });
+        }
       } else if (error.response?.status >= 500) {
         toast.error('सर्भरमा समस्या आयो। कृपया केही समयपछि प्रयास गर्नुहोस्।', { id: 'server-error' });
       } else if (!error.response) {
