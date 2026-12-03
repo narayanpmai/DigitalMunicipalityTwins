@@ -270,7 +270,7 @@ export const Home: React.FC = () => {
     else if (q.includes('कर') || q.includes('राजस्व')) navigate('/revenue');
     else if (q.includes('गुनासो')) navigate('/complaints');
     else if (q.includes('पर्यटन')) navigate('/tourism');
-    else navigate('/citizen-portal');
+    else navigate('/citizen-services');
   };
 
   const quickServices = [
@@ -292,7 +292,7 @@ export const Home: React.FC = () => {
     { title: 'डिजिटल नागरिक बडापत्र', desc: 'सेवा शुल्क, समय र कागजात विवरण', icon: <BookOpen size={24} color={GOV.crimson} />, to: '/badapatra', tag: 'बडापत्र' },
     { title: 'घर-नक्सा पास (e-BPS)', desc: 'अनलाइन नक्सा पेश र ट्र्याकिङ', icon: <Building2 size={24} color="#0284c7" />, to: '/ebps', tag: 'भवन' },
     { title: 'स्थानीय कर / राजस्व (e-Tax)', desc: 'सम्पत्ति, भूमि तथा व्यवसाय कर', icon: <CreditCard size={24} color="#d97706" />, to: '/revenue', tag: 'ई-भुक्तानी' },
-    { title: 'व्यक्तिगत घटना दर्ता', desc: 'जन्म, मृत्यु, विवाह र बसाइँसराइ', icon: <Users size={24} color="#059669" />, to: '/vital-events', tag: 'पञ्जीकरण' },
+    { title: 'डिजिटल घर नम्बर जाँच (QR)', desc: 'आधिकारिक घर नम्बर र Plus Code सत्यता जाँच', icon: <Users size={24} color="#059669" />, to: '/verify-house', tag: 'QR जाँच' },
     { title: '३D / GIS डिजिटल नक्सा', desc: 'वडा सिमाना, घरधुरी र पूर्वाधार', icon: <MapPin size={24} color="#7c3aed" />, to: '/gis-map', tag: 'GIS ट्विन' },
     { title: 'गुनासो / हेल्लो प्रमुख', desc: 'प्रत्यक्ष उजुरी तथा सुझाव दर्ता', icon: <AlertTriangle size={24} color="#dc2626" />, to: '/complaints', tag: 'सुनुवाई' },
     { title: 'खुला तथ्याङ्क पोर्टल', desc: 'बजेट, योजना र जनगणना तथ्याङ्क', icon: <Database size={24} color="#0f766e" />, to: '/open-data', tag: 'Open Data' },
@@ -576,8 +576,8 @@ export const Home: React.FC = () => {
                 द्रुत अनलाइन नागरिक सेवाहरू (Citizen E-Services)
               </h2>
             </div>
-            <Link to="/citizen-portal" style={{ fontSize: '0.82rem', fontWeight: 700, color: GOV.crimson, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              नागरिक पोर्टल ३६० मा जानुहोस् <ArrowRight size={14} />
+            <Link to="/citizen-services" style={{ fontSize: '0.82rem', fontWeight: 700, color: GOV.crimson, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              अनलाइन ई-सिफारिस पोर्टलमा जानुहोस् <ArrowRight size={14} />
             </Link>
           </div>
 

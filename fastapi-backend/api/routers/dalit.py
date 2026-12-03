@@ -2,13 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from api.routers.auth import get_current_user
 from models.dalit import DalitRecord
 from schemas.dalit import DalitRecordSchema, DalitRecordCreate
 import uuid
 
 router = APIRouter(
     prefix="/api/v1/dalit",
-    tags=["Dalit (दलित वर्ग)"]
+    tags=["Dalit (दलित वर्ग)"],
+    dependencies=[Depends(get_current_user)],
 )
 
 @router.get("/data/", response_model=List[DalitRecordSchema])

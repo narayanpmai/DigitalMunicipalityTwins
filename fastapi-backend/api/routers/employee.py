@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
 from models.employee import Employee
 from schemas.employee import EmployeeSchema, EmployeeCreate, EmployeeUpdate
 import uuid, os, shutil
@@ -13,7 +14,8 @@ class EmployeeRoleUpdate(BaseModel):
 
 router = APIRouter(
     prefix="/api/v1/employees",
-    tags=["Employees"]
+    tags=["Employees"],
+    dependencies=[Depends(get_current_user)],
 )
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

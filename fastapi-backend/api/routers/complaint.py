@@ -7,7 +7,9 @@ import uuid
 
 from core.database import get_db
 from models.complaint import Complaint
+from models.user import User
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
 
 router = APIRouter(
     prefix="/api/v1/complaints",
@@ -23,6 +25,7 @@ def get_complaints(
     ward: Optional[str] = None,
     wardNumber: Optional[str] = None,
     search: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -191,6 +194,7 @@ def simulate_whatsapp(
 def notify_citizen_whatsapp(
     id: str, 
     payload: Dict[str, Any], 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -267,13 +271,22 @@ def get_complaint(
     comp = find_complaint(id_or_no, db, ctx)
     if not comp:
         raise HTTPException(status_code=404, detail="Complaint not found")
-    return comp.to_dict()
+    data = comp.to_dict()
+    if not ctx.current_user:
+        # Mask personal reporter phone/address during unauthenticated token tracking
+        data["complainantPhone"] = ""
+        data["complainantAddress"] = ""
+        data["whatsappSenderPhone"] = ""
+        if data.get("isAnonymous"):
+            data["complainantName"] = "गोप्य (Anonymous)"
+    return data
 
 
 @router.put("/{id}")
 def update_complaint(
     id: str, 
     payload: Dict[str, Any], 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -303,6 +316,7 @@ def update_complaint(
 @router.delete("/{id}")
 def delete_complaint(
     id: str, 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

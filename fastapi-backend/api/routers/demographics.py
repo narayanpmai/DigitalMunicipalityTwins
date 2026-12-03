@@ -8,7 +8,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.demographics import Household, DemographicCategory, DemographicIndicator, DemographicValue
 from schemas.demographics import HouseholdResponse, DashboardStats
 from models.user import User, UserRole
-from api.routers.auth import require_roles
+from api.routers.auth import require_roles, get_current_user
 from utils.household_sync import (
     serialize_household,
     standardize_household_codes,
@@ -186,6 +186,11 @@ def get_households(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
+    if not ctx.current_user:
+        raise HTTPException(
+            status_code=401,
+            detail="घरधुरी तथा परिवार सदस्यको व्यक्तिगत विवरण हेर्न कर्मचारी लगइन आवश्यक छ।"
+        )
     query = ctx.filter_query(db.query(Household), Household)
     if ward and ward > 0:
         query = query.filter(Household.ward_number == ward)
@@ -312,10 +317,11 @@ def get_map_points(
         query = query.filter(Household.verification_status == status)
 
     rows = query.filter(Household.gps_lat.isnot(None)).limit(50000).all()
+    is_auth = ctx.current_user is not None
     return [
         {
             "id":                 str(r.id),
-            "householdName":      r.household_name,
+            "householdName":      r.household_name if is_auth else f"घरधुरी #W{r.ward_number or 1}",
             "wardNumber":         r.ward_number,
             "gpsLat":             r.gps_lat,
             "gpsLon":             r.gps_lon,
@@ -673,8 +679,43 @@ def import_google_sheet(payload: Any = Body(...)):
 
 # ─── Single household by ID (MUST be last among /households/* routes) ────────
 
+@router.get("/households/verify/{token}")
+def verify_house_plate_public(
+    token: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Public QR door-plate verification endpoint returning non-PII status and masked owner."""
+    clean = token.strip()
+    hh = ctx.filter_query(db.query(Household), Household).filter(
+        or_(Household.qr_token == clean, Household.matrix_house_no == clean)
+    ).first()
+    if not hh:
+        raise HTTPException(status_code=404, detail="उल्लेखित QR कोड वा घर नम्बर फेला परेन।")
+    raw_name = (hh.household_name or "").strip()
+    masked_name = (raw_name[:2] + "***") if len(raw_name) > 2 else "प्रमाणित घरमूली"
+    meta = hh.meta_data if isinstance(hh.meta_data, dict) else {}
+    return {
+        "verified": True,
+        "matrixHouseNo": hh.matrix_house_no,
+        "wardNumber": hh.ward_number,
+        "tole": hh.tole or "",
+        "address": hh.address or "पाँचपोखरी थाङपाल गाउँपालिका",
+        "googlePlusCode": str(meta.get("googlePlusCode") or "") or encode_plus_code(
+            float(hh.gps_lat) if hh.gps_lat is not None else None,
+            float(hh.gps_lon) if hh.gps_lon is not None else None,
+        ),
+        "verificationStatus": hh.verification_status or "approved",
+        "maskedHead": masked_name,
+        "isAtRisk": bool(hh.is_at_risk),
+        "riskLevel": hh.risk_level or "low",
+    }
+
+
 @router.get("/households/{id}")
 def get_household(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    if not ctx.current_user:
+        raise HTTPException(status_code=401, detail="घरधुरी विवरण हेर्न लगइन आवश्यक छ।")
     household = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not household:
         raise HTTPException(status_code=404, detail="Household not found")

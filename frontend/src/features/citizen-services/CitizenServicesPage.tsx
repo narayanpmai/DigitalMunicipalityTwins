@@ -82,8 +82,9 @@ export const CitizenServicesPage: React.FC = () => {
   const [selectedAppForDetail, setSelectedAppForDetail] = useState<any | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Fetch applications for admin management
+  // Fetch applications for admin management (authenticated staff only)
   const fetchApplications = async () => {
+    if (!isAuthenticated) return;
     setIsLoadingApplications(true);
     try {
       const data = await citizenServicesApi.getAll();
@@ -96,8 +97,10 @@ export const CitizenServicesPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchApplications();
-  }, []);
+    if (isAuthenticated) {
+      fetchApplications();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (isWardScopedUser && assignedWard) {
@@ -921,7 +924,8 @@ export const CitizenServicesPage: React.FC = () => {
           </div>
         </button>
 
-        {/* Tab 3: Applications Queue */}
+        {/* Tab 3: Applications Queue (Authenticated Staff Only) */}
+        {isAuthenticated && (
         <button
           type="button"
           onClick={() => {
@@ -986,6 +990,7 @@ export const CitizenServicesPage: React.FC = () => {
             </div>
           </div>
         </button>
+        )}
       </div>
 
       {/* ───────────────────────────────────────────────────────────────────────────

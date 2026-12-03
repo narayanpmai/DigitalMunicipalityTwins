@@ -2,13 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from api.routers.auth import get_current_user
 from models.disability import DisabilityRecord
 from schemas.disability import DisabilityRecordSchema, DisabilityRecordCreate
 import uuid
 
 router = APIRouter(
     prefix="/api/v1/disability",
-    tags=["Disability (अपाङ्गता)"]
+    tags=["Disability (अपाङ्गता)"],
+    dependencies=[Depends(get_current_user)],
 )
 
 @router.get("/data/", response_model=List[DisabilityRecordSchema])

@@ -13,6 +13,8 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
+from models.user import User
 from models.vital_registration import VitalEvent
 from schemas.vital_registration import VitalEventSchema, VitalEventCreate
 
@@ -191,7 +193,10 @@ def get_ssis_report(
 
 @router.post("/vital-events/import-ssis-report")
 @router.post("/vital-registration/import-ssis-report")
-async def import_ssis_report(file: UploadFile = File(...)):
+async def import_ssis_report(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
     try:
         content_bytes = await file.read()
         try:
@@ -254,6 +259,7 @@ async def import_ssis_report(file: UploadFile = File(...)):
 def export_ssis_excel(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     data = _build_ramechhap_ssis_report(db, ctx) if ctx.tenant_subdomain == "ramechhap" else load_ssis_report()
     wards = data.get("wards", [])
@@ -411,6 +417,7 @@ def get_vital_stats(
 def get_vital_events(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     events = ctx.filter_query(db.query(VitalEvent), VitalEvent).all()
     if not events and ctx.tenant_subdomain == "panchpokhari":
@@ -544,6 +551,7 @@ def create_vital_event(
     event: VitalEventCreate,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     prefix = "RM-VER" if ctx.tenant_subdomain == "ramechhap" else "VER"
     payload = event.dict()

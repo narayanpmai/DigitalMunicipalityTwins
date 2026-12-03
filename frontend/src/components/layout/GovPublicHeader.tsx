@@ -55,12 +55,12 @@ const MEGA_MENU_GROUPS = [
     color: '#003893',
     items: [
       { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
-      { label: 'नागरिक सेवा पोर्टल ३६०', to: '/citizen-portal', icon: <User size={14} /> },
+      { label: 'नागरिक स्व-पञ्जीकरण (दर्ता)', to: '/register', icon: <User size={14} /> },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
       { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
-      { label: 'घटना दर्ता (जन्म/मृत्यु/विवाह)', to: '/vital-events', icon: <FileCheck2 size={14} /> },
+      { label: 'डिजिटल घर नम्बर जाँच (QR)', to: '/verify-house', icon: <Shield size={14} /> },
       { label: 'व्यवसाय दर्ता र इजाजत', to: '/business-registration', icon: <Briefcase size={14} /> },
-      { label: 'प्रमाणपत्र प्रमाणीकरण (QR)', to: '/app/verify-certificate', icon: <Shield size={14} /> },
+      { label: 'प्रमाणपत्र प्रमाणीकरण (QR)', to: '/verify-certificate', icon: <FileCheck2 size={14} /> },
     ],
   },
   {
@@ -72,7 +72,7 @@ const MEGA_MENU_GROUPS = [
       { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
       { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
       { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
-      { label: 'घरधुरी म्याट्रिक्स लगत', to: '/demographics/households', icon: <MapPin size={14} /> },
+      { label: 'डिजिटल घर नम्बर जाँच (QR)', to: '/verify-house', icon: <MapPin size={14} /> },
       { label: 'जनसांख्यिकी तथा सर्भे विश्लेषण', to: '/demographics/analytics', icon: <TrendingUp size={14} /> },
       { label: 'सामाजिक परीक्षण र सुशासन', to: '/social-audit', icon: <BookOpen size={14} /> },
     ],
@@ -230,7 +230,7 @@ export const GovPublicHeader: React.FC = () => {
     else if (q.includes('कर') || q.includes('राजस्व')) navigate('/revenue');
     else if (q.includes('गुनासो')) navigate('/complaints');
     else if (q.includes('विपद्') || q.includes('बाढी')) navigate('/disaster');
-    else navigate('/citizen-portal');
+    else navigate('/demographics/analytics');
     setSearchTerm('');
   };
 
@@ -678,7 +678,7 @@ export const GovPublicHeader: React.FC = () => {
                 <div style={{ position: 'absolute', top: '100%', left: 0, width: '260px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
                   {[
                     { to: '/profile', label: 'पालिका परिचय र प्रोफाइल' },
-                    { to: '/demographics/households', label: 'घरधुरी म्याट्रिक्स लगत' },
+                    { to: '/verify-house', label: 'डिजिटल घर नम्बर जाँच (QR)' },
                     { to: '/demographics/analytics', label: 'जनसांख्यिकी तथा सर्भे विश्लेषण' },
                     { to: '/open-data', label: 'खुला तथ्याङ्क (Open Data)' },
                   ].map((item) => (
@@ -760,9 +760,9 @@ export const GovPublicHeader: React.FC = () => {
                   {[
                     { to: '/recruitment', label: 'अनलाइन दरखास्त (e-Recruit)', highlight: true },
                     { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस (e-Sifarish)' },
-                    { to: '/citizen-portal', label: 'नागरिक सेवा पोर्टल ३६०' },
+                    { to: '/register', label: 'नागरिक स्व-पञ्जीकरण (दर्ता)' },
                     { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
-                    { to: '/vital-events', label: 'घटना दर्ता (जन्म/मृत्यु/विवाह)' },
+                    { to: '/verify-house', label: 'डिजिटल घर नम्बर जाँच (QR)' },
                     { to: '/business-registration', label: 'व्यवसाय दर्ता तथा इजाजत' },
                     { to: '/ebps', label: 'घर-नक्सा पास प्रणाली (e-BPS)' },
                     { to: '/revenue', label: 'स्थानीय कर तथा राजस्व (e-Tax)' },

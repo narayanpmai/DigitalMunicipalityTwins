@@ -610,8 +610,8 @@ export const publicNavSections: NavSection[] = [
         badgeColor: '#22c55e',
       },
       {
-        label: 'नागरिक सेवा पोर्टल ३६०',
-        path: '/citizen-portal',
+        label: 'नागरिक स्व-पञ्जीकरण (दर्ता)',
+        path: '/register',
         icon: <Users size={16} />,
       },
       {
@@ -731,13 +731,6 @@ export const publicNavSections: NavSection[] = [
     title: 'सामाजिक विकास तथा सेवा क्षेत्र (Social & Sectoral)',
     items: [
       {
-        label: 'सामाजिक सुरक्षा तथा घटना दर्ता (SSIS)',
-        path: '/vital-events',
-        icon: <HeartHandshake size={16} style={{ color: '#ec4899' }} />,
-        badge: 'SSIS',
-        badgeColor: '#ec4899',
-      },
-      {
         label: 'रोजगार सेवा केन्द्र (ESC)',
         path: '/employment',
         icon: <Briefcase size={16} />,
@@ -751,11 +744,6 @@ export const publicNavSections: NavSection[] = [
         label: 'शिक्षा तथा विद्यालय व्यवस्थापन (IEMIS)',
         path: '/education',
         icon: <GraduationCap size={16} />,
-      },
-      {
-        label: 'कृषक प्रोफाइल तथा अनुदान',
-        path: '/farmer-profile',
-        icon: <UserCircle size={16} />,
       },
       {
         label: 'कृषि तथा पशुपन्छी व्यवस्थापन',
@@ -791,11 +779,6 @@ export const publicNavSections: NavSection[] = [
         label: 'कानुन तथा ऐन संगालो',
         path: '/legal-repository',
         icon: <BookMarked size={16} />,
-      },
-      {
-        label: 'सामाजिक समावेशीकरण',
-        path: '/social-inclusion',
-        icon: <HeartHandshake size={16} />,
       },
       {
         label: 'वातावरण तथा नदीजन्य खानी नियमन',
@@ -834,9 +817,9 @@ export const publicNavSections: NavSection[] = [
         icon: <Database size={16} />,
       },
       {
-        label: 'घरधुरी म्याट्रिक्स लगत',
-        path: '/demographics/households',
-        icon: <Home size={16} />,
+        label: 'डिजिटल घर नम्बर जाँच (QR)',
+        path: '/verify-house',
+        icon: <QrCode size={16} />,
       },
       {
         label: 'जनसांख्यिकी तथा सर्भे विश्लेषण',

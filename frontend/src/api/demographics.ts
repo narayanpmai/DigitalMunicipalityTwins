@@ -363,5 +363,22 @@ export const demographicsApi = {
     const res = await client.get('/demographics/municipality-boundary');
     return res.data;
   },
+
+  async verifyHouseholdQr(token: string): Promise<{
+    verified: boolean;
+    matrixHouseNo: string;
+    wardNumber: number;
+    tole: string;
+    address: string;
+    googlePlusCode: string;
+    verificationStatus: string;
+    maskedHead: string;
+    isAtRisk: boolean;
+    riskLevel: string;
+  }> {
+    const client = createApiClient();
+    const res = await client.get(`/demographics/households/verify/${encodeURIComponent(token.trim())}`);
+    return res.data;
+  },
 };
 

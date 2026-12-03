@@ -9,6 +9,7 @@ import shutil
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
 from models.circular import (
     SubordinateUnit,
     OfficialCircular,
@@ -27,7 +28,8 @@ from api.routers.darta_chalani import to_ne_digit, from_ne_digit
 
 router = APIRouter(
     prefix="/api/v1/circulars",
-    tags=["Circulars & Inter-Office Correspondence (परिपत्र तथा चिठ्ठीपत्र)"]
+    tags=["Circulars & Inter-Office Correspondence (परिपत्र तथा चिठ्ठीपत्र)"],
+    dependencies=[Depends(get_current_user)],
 )
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

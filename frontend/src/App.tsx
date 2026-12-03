@@ -26,6 +26,7 @@ import { Disaster } from './pages/public/Disaster';
 import { Projects } from './pages/public/Projects';
 import { OpenData } from './pages/public/OpenData';
 import { CitizenPwa } from './pages/public/CitizenPwa';
+import { HouseQrVerifyPage } from './pages/public/HouseQrVerifyPage';
 import { AnnualReport } from './pages/public/AnnualReport';
 import { BusinessRegistration } from './pages/public/BusinessRegistration';
 import { ChallengesAchievements } from './pages/public/ChallengesAchievements';
@@ -254,13 +255,15 @@ export const App: React.FC = () => {
           <Route path="/health" element={<Health />} />
           <Route path="/engineers-directory" element={<EngineersDirectoryPage />} />
           <Route path="/profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
-          <Route path="/demographics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="households" /></ErrorBoundary>} />
-          <Route path="/demographics/households" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="households" /></ErrorBoundary>} />
+          <Route path="/demographics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="analytics" /></ErrorBoundary>} />
+          <Route path="/demographics/households" element={<Navigate to="/demographics/analytics" replace />} />
           <Route path="/demographics/analytics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="analytics" /></ErrorBoundary>} />
-          <Route path="/demographics/survey" element={<Navigate to="/demographics/households" replace />} />
+          <Route path="/demographics/survey" element={<Navigate to="/demographics/analytics" replace />} />
+          <Route path="/verify-house" element={<ErrorBoundary><HouseQrVerifyPage /></ErrorBoundary>} />
+          <Route path="/verify-house/:token" element={<ErrorBoundary><HouseQrVerifyPage /></ErrorBoundary>} />
           <Route path="/geography" element={<Geography />} />
           <Route path="/citizen-services" element={<CitizenServices />} />
-          <Route path="/citizen-portal" element={<CitizenPortal />} />
+          <Route path="/citizen-portal" element={<Navigate to="/app/citizen-portal" replace />} />
           <Route path="/complaints" element={<Complaints />} />
           <Route path="/tourism" element={<Tourism />} />
           <Route path="/disaster" element={<Disaster />} />
@@ -349,7 +352,7 @@ export const App: React.FC = () => {
           <Route path="/culture-info" element={<CultureInfo />} />
           <Route path="/digital-governance" element={<DigitalGovernance />} />
           <Route path="/digital-report" element={<DigitalReport />} />
-          <Route path="/disability" element={<Disability />} />
+          <Route path="/disability" element={<Navigate to="/app/social-inclusion" replace />} />
           <Route path="/economic-dev" element={<EconomicDev />} />
           <Route path="/enterprise" element={<Enterprise />} />
           <Route path="/good-practices" element={<GoodPractices />} />
@@ -365,18 +368,18 @@ export const App: React.FC = () => {
           <Route path="/organizations" element={<Organizations />} />
           <Route path="/social-dev" element={<SocialDev />} />
           <Route path="/strategic-priorities" element={<StrategicPriorities />} />
-          <Route path="/women-children-senior" element={<WomenChildrenSenior />} />
+          <Route path="/women-children-senior" element={<Navigate to="/app/social-inclusion" replace />} />
           <Route path="/project-agreement" element={<ProjectAgreement />} />
           <Route path="/waste-management" element={<ErrorBoundary><WasteManagementDashboard /></ErrorBoundary>} />
           <Route path="/project-lifecycle" element={<ErrorBoundary><ProjectLifecycle /></ErrorBoundary>} />
           <Route path="/project-lifecycle.html" element={<Navigate to="/project-lifecycle" replace />} />
           <Route path="/asset-twin" element={<ErrorBoundary><AssetGisTwin /></ErrorBoundary>} />
           <Route path="/asset-twin.html" element={<Navigate to="/asset-twin" replace />} />
-          <Route path="/vital-events" element={<ErrorBoundary><VitalRegistrationPage /></ErrorBoundary>} />
-          <Route path="/vital-events.html" element={<Navigate to="/vital-events" replace />} />
+          <Route path="/vital-events" element={<Navigate to="/app/vital-events" replace />} />
+          <Route path="/vital-events.html" element={<Navigate to="/app/vital-events" replace />} />
           <Route path="/employment" element={<ErrorBoundary><EmploymentPage /></ErrorBoundary>} />
           <Route path="/employment.html" element={<Navigate to="/employment" replace />} />
-          <Route path="/social-inclusion" element={<ErrorBoundary><SocialInclusionPage /></ErrorBoundary>} />
+          <Route path="/social-inclusion" element={<Navigate to="/app/social-inclusion" replace />} />
           <Route path="/gis-map" element={<ErrorBoundary><GisMapPage isPublic={true} /></ErrorBoundary>} />
           <Route path="/land-classification" element={<ErrorBoundary><LandClassificationPage /></ErrorBoundary>} />
           <Route path="/land-classification.html" element={<Navigate to="/land-classification" replace />} />

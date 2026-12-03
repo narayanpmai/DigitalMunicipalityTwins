@@ -10,6 +10,8 @@ from sqlalchemy import func, or_
 from typing import List, Optional, Any, Dict
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
+from models.user import User
 from models.master_data import (
     WardMaster, ToleMaster, AddressMaster, HouseholdMaster, CitizenMaster
 )
@@ -92,6 +94,7 @@ def get_households(
     search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     query = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None))
 
@@ -171,6 +174,7 @@ def get_household_detail(
     household_id: str,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     hh = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
     if not hh:
@@ -229,6 +233,7 @@ def update_household_socio_economic(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     hh = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
     if not hh:
@@ -271,6 +276,7 @@ def get_c360_citizens(
     search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     query = ctx.filter_query(db.query(CitizenMaster), CitizenMaster).filter(CitizenMaster.deleted_at.is_(None))
     if search:
@@ -306,6 +312,7 @@ def get_citizen_360_profile(
     citizen_id: str,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     cit = ctx.filter_query(db.query(CitizenMaster), CitizenMaster).filter(CitizenMaster.id == citizen_id).first()
     if not cit:
@@ -348,6 +355,7 @@ def get_c360_applications(
     search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     query = ctx.filter_query(db.query(CitizenApplicationLog), CitizenApplicationLog)
     if citizen_id and citizen_id != "all":
@@ -382,6 +390,7 @@ def create_c360_application(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     citizen_id = data.get("citizenId") or data.get("citizen_id")
     service_module = data.get("serviceModule") or data.get("service_module")

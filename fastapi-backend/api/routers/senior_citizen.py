@@ -2,13 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from api.routers.auth import get_current_user
 from models.senior_citizen import SeniorCitizen
 from schemas.senior_citizen import SeniorCitizenSchema, SeniorCitizenCreate
 import uuid
 
 router = APIRouter(
     prefix="/api/v1/senior-citizen",
-    tags=["Senior Citizens (जेष्ठ नागरिक)"]
+    tags=["Senior Citizens (जेष्ठ नागरिक)"],
+    dependencies=[Depends(get_current_user)],
 )
 
 @router.get("/data/", response_model=List[SeniorCitizenSchema])

@@ -5,6 +5,8 @@ from typing import List, Optional, Dict, Any
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.citizen import Citizen
+from models.user import User
+from api.routers.auth import get_current_user
 from schemas.citizen import (
     CitizenSchema,
     CitizenCreate,
@@ -35,6 +37,7 @@ def mask_id(doc_id: Optional[str]) -> Optional[str]:
 def get_public_citizens(
     search: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -164,6 +167,7 @@ def get_citizens(
     search: Optional[str] = Query(None),
     ward: Optional[int] = Query(None),
     status: Optional[str] = Query(None, description="all | pending | verified | rejected"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -190,6 +194,7 @@ def get_citizens(
 @router.get("/{id}", response_model=CitizenSchema)
 def get_citizen(
     id: str,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -201,6 +206,7 @@ def get_citizen(
 @router.post("", response_model=CitizenSchema)
 def create_citizen(
     data: CitizenCreate,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -241,6 +247,7 @@ def create_citizen(
 def verify_citizen(
     id: str,
     verify_data: CitizenVerify,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):

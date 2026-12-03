@@ -9,13 +9,15 @@ from sqlalchemy import func, or_
 from typing import List, Optional, Any, Dict
 from core.database import get_db
 from core.tenant import get_tenant_context, TenantContext
+from api.routers.auth import get_current_user
 from models.judicial import JudicialCase, JudicialMediator, JudicialCauseList
 import uuid
 from datetime import datetime
 
 router = APIRouter(
     prefix="/api/v1/judicial",
-    tags=["Judicial (न्यायिक समिति)"]
+    tags=["Judicial (न्यायिक समिति)"],
+    dependencies=[Depends(get_current_user)],
 )
 
 

@@ -8,6 +8,8 @@ import uuid
 from core.database import get_db
 from models.citizen_services import CitizenService
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
+from models.user import User
 
 router = APIRouter(
     prefix="/api/v1/citizen-services",
@@ -146,7 +148,8 @@ def get_services(
     wardNumber: Optional[str] = None,
     search: Optional[str] = None,
     db: Session = Depends(get_db),
-    ctx: TenantContext = Depends(get_tenant_context)
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     query = ctx.filter_query(db.query(CitizenService), CitizenService)
     
@@ -224,7 +227,17 @@ def track_service_application(
         service = find_service(application_no, db, None)
     if not service:
         raise HTTPException(status_code=404, detail="Service application not found")
-    return service.to_dict()
+    data = service.to_dict()
+    if not ctx.current_user:
+        # Mask personal PII on anonymous token tracking while keeping application status & routing clear
+        name = data.get("applicantName") or ""
+        if name:
+            parts = name.split()
+            data["applicantName"] = " ".join(p[0] + "***" if len(p) > 1 else p for p in parts)
+        data["applicantPhone"] = None
+        data["formData"] = {}
+        data["documents"] = []
+    return data
 
 
 @router.post("")
@@ -278,7 +291,8 @@ def String_pad(n: int, width: int = 5) -> str:
 def get_service_application(
     id: str, 
     db: Session = Depends(get_db),
-    ctx: TenantContext = Depends(get_tenant_context)
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     service = find_service(id, db, ctx)
     if not service:
@@ -291,7 +305,8 @@ def update_service_application(
     id: str, 
     payload: Dict[str, Any], 
     db: Session = Depends(get_db),
-    ctx: TenantContext = Depends(get_tenant_context)
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     service = find_service(id, db, ctx)
     if not service:
@@ -323,7 +338,8 @@ def update_service_application(
 def delete_service_application(
     id: str, 
     db: Session = Depends(get_db),
-    ctx: TenantContext = Depends(get_tenant_context)
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
 ):
     service = find_service(id, db, ctx)
     if not service:
