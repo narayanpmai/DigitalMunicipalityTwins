@@ -32,10 +32,6 @@ class SubordinateUnit(Base):
             "unitCode": self.unit_code,
             "nameNp": self.name_np,
             "wardNumber": self.ward_number,
-            "recipientUserId": self.recipient_user_id or "",
-            "recipientEmail": self.recipient_email or "",
-            "isStarred": bool(self.is_starred),
-            "isArchived": bool(self.is_archived),
             "headName": self.head_name or "",
             "headUserId": self.head_user_id or "",
             "phone": self.phone or "",
@@ -163,14 +159,10 @@ class UnitToPalikaLetter(Base):
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     tenant_id = Column(String, nullable=False, index=True, name='tenant_id')
-    unit_id = Column(String, nullable=True, index=True, name='unitId')
+    unit_id = Column(String, nullable=False, index=True, name='unitId')
     unit_name = Column(String, nullable=False, name='unitName')
     unit_type = Column(String, nullable=False, name='unitType')
     ward_number = Column(Integer, nullable=True, name='wardNumber')
-    recipient_user_id = Column(String, nullable=True, index=True, name='recipientUserId')
-    recipient_email = Column(String, nullable=True, name='recipientEmail')
-    is_starred = Column(Boolean, default=False, name='isStarred')
-    is_archived = Column(Boolean, default=False, name='isArchived')
     letter_no = Column(String, nullable=True, name='letterNo')
     darta_no = Column(String, nullable=True, name='dartaNo')
     fiscal_year = Column(String, default='२०८३/०८४', name='fiscalYear')
@@ -194,10 +186,6 @@ class UnitToPalikaLetter(Base):
             "unitName": self.unit_name,
             "unitType": self.unit_type,
             "wardNumber": self.ward_number,
-            "recipientUserId": self.recipient_user_id or "",
-            "recipientEmail": self.recipient_email or "",
-            "isStarred": bool(self.is_starred),
-            "isArchived": bool(self.is_archived),
             "letterNo": self.letter_no or "",
             "dartaNo": self.darta_no or "",
             "fiscalYear": self.fiscal_year or "२०८३/०८४",
