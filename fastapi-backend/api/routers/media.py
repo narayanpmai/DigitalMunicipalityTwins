@@ -1,9 +1,11 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, Body
+from fastapi import APIRouter, UploadFile, File, HTTPException, Body, Depends
 from typing import Optional, Dict, Any
 import os
 import re
 import time
 import base64
+from models.user import User
+from api.routers.auth import get_current_user
 from schemas.media import (
     FileUploadResponse,
     Base64UploadPayload,
@@ -46,7 +48,10 @@ def get_media_status():
     )
 
 @router.post("/upload", response_model=FileUploadResponse)
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
     raw_name = file.filename or "media.jpg"
     _, ext = os.path.splitext(raw_name)
     ext_lower = ext.lower()
@@ -76,7 +81,10 @@ async def upload_file(file: UploadFile = File(...)):
     )
 
 @router.post("/upload-base64", response_model=Base64UploadResponse)
-def upload_base64(payload: Base64UploadPayload):
+def upload_base64(
+    payload: Base64UploadPayload,
+    current_user: User = Depends(get_current_user),
+):
     if not payload.image:
         raise HTTPException(status_code=400, detail="तस्बिर डेटा प्राप्त भएन")
         
@@ -98,7 +106,11 @@ def upload_base64(payload: Base64UploadPayload):
         
     ext = ".png" if "png" in mime_type else (".webp" if "webp" in mime_type else ".jpg")
     unique_name = f"scan-{int(time.time() * 1000)}-{os.urandom(3).hex()}{ext}"
-    filename = payload.filename or unique_name
+    safe_base = os.path.basename(payload.filename or "").strip()
+    if safe_base and re.match(r"^[A-Za-z0-9_.-]+$", safe_base):
+        filename = safe_base
+    else:
+        filename = unique_name
     file_path = os.path.join(UPLOAD_DIR, filename)
     
     with open(file_path, "wb") as f:

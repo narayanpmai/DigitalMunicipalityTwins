@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -17,6 +17,7 @@ import {
   CreditCard,
   Phone,
   Megaphone,
+  ChevronLeft,
   ChevronRight,
   Database,
   BookOpen,
@@ -27,6 +28,7 @@ import {
 import { municipalityApi, type SensorItem } from '../../api/municipality';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
+import type { HeroSlide, HeroSliderConfig } from '../../types/tenant';
 import { api } from '../../api/client';
 import { GisMapPage } from '../../features/gis/GisMapPage';
 import { DashboardOverview, toNepaliDigits } from '../../features/dashboard/DashboardOverview';
@@ -57,6 +59,53 @@ export const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [noticeTab, setNoticeTab] = useState<'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
   const [showCommandDashboard, setShowCommandDashboard] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+
+  const activeSlides = useMemo<HeroSlide[]>(() => {
+    try {
+      if (!settings?.hero_slides) return [];
+      const parsed = JSON.parse(String(settings.hero_slides));
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((s: any) => s && s.isActive !== false && typeof s.imageUrl === 'string' && s.imageUrl.trim())
+        .sort((a: any, b: any) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    } catch {
+      return [];
+    }
+  }, [settings?.hero_slides]);
+
+  const sliderConfig = useMemo<HeroSliderConfig>(() => {
+    try {
+      const parsed = settings?.hero_slider_config ? JSON.parse(String(settings.hero_slider_config)) : null;
+      if (parsed && typeof parsed === 'object') {
+        return {
+          autoplaySeconds: Math.max(2, Number(parsed.autoplaySeconds) || 5),
+          overlayMode: (['dark', 'balanced', 'light'].includes(parsed.overlayMode) ? parsed.overlayMode : 'balanced') as HeroSliderConfig['overlayMode'],
+          showCaptions: parsed.showCaptions !== false,
+          showArrows: parsed.showArrows !== false,
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return { autoplaySeconds: 5, overlayMode: 'balanced', showCaptions: true, showArrows: true };
+  }, [settings?.hero_slider_config]);
+
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [activeSlides.length]);
+
+  useEffect(() => {
+    if (activeSlides.length <= 1 || sliderPaused) return;
+    const timer = window.setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % activeSlides.length);
+    }, sliderConfig.autoplaySeconds * 1000);
+    return () => window.clearInterval(timer);
+  }, [activeSlides.length, sliderPaused, sliderConfig.autoplaySeconds]);
+
+  const safeSlideIndex = activeSlides.length > 0 ? slideIndex % activeSlides.length : 0;
+  const currentSlide = activeSlides[safeSlideIndex] || null;
 
   const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
   const isRamechhap = tenantId === 'ramechhap' || palikaName.includes('रामेछाप');
@@ -349,17 +398,21 @@ export const Home: React.FC = () => {
             alignItems: 'stretch',
           }}
         >
-          {/* Left: Official Palika Visual Hero + Citizen Search */}
+          {/* Left: Official Palika Visual Hero Carousel + Citizen Search */}
           <div
+            onMouseEnter={() => setSliderPaused(true)}
+            onMouseLeave={() => setSliderPaused(false)}
             style={{
               position: 'relative',
               borderRadius: '12px',
               overflow: 'hidden',
               border: `1px solid ${GOV.border}`,
               borderTop: `4px solid ${GOV.crimson}`,
-              background: isPanchpokhari
-                ? `linear-gradient(125deg, rgba(0, 38, 100, 0.92) 0%, rgba(0, 56, 147, 0.85) 55%, rgba(15, 23, 42, 0.88) 100%), url('/hero.jpg') center/cover no-repeat`
-                : `radial-gradient(circle at 85% 20%, rgba(220, 20, 60, 0.22) 0%, transparent 45%), linear-gradient(130deg, #002057 0%, #003893 58%, #0c4a6e 100%)`,
+              background: activeSlides.length > 0
+                ? '#002057'
+                : isPanchpokhari
+                  ? `linear-gradient(125deg, rgba(0, 38, 100, 0.92) 0%, rgba(0, 56, 147, 0.85) 55%, rgba(15, 23, 42, 0.88) 100%), url('/hero.jpg') center/cover no-repeat`
+                  : `radial-gradient(circle at 85% 20%, rgba(220, 20, 60, 0.22) 0%, transparent 45%), linear-gradient(130deg, #002057 0%, #003893 58%, #0c4a6e 100%)`,
               color: '#ffffff',
               padding: '2rem 1.75rem',
               display: 'flex',
@@ -368,10 +421,89 @@ export const Home: React.FC = () => {
               boxShadow: '0 6px 20px rgba(0, 38, 100, 0.12)',
             }}
           >
-            <div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.85rem' }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
-                <span>आधिकारिक डिजिटल पोर्टल • {toNepaliDigits(totalWards)} वडा • एकीकृत ई-सुशासन</span>
+            {/* Dynamic Background Carousel Images */}
+            {activeSlides.length > 0 && (
+              <>
+                {activeSlides.map((slide, idx) => (
+                  <img
+                    key={slide.id}
+                    src={slide.imageUrl}
+                    alt={slide.caption || palikaName}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      opacity: idx === safeSlideIndex ? 1 : 0,
+                      transition: 'opacity 0.85s ease-in-out',
+                      zIndex: 0,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                ))}
+                {/* Balanced Government Gradient Overlay for Crisp Readability */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 1,
+                    pointerEvents: 'none',
+                    background:
+                      sliderConfig.overlayMode === 'dark'
+                        ? 'linear-gradient(115deg, rgba(0, 32, 87, 0.94) 0%, rgba(0, 56, 147, 0.86) 55%, rgba(15, 23, 42, 0.78) 100%)'
+                        : sliderConfig.overlayMode === 'light'
+                          ? 'linear-gradient(115deg, rgba(0, 32, 87, 0.78) 0%, rgba(0, 56, 147, 0.45) 55%, rgba(15, 23, 42, 0.35) 100%)'
+                          : 'linear-gradient(115deg, rgba(0, 32, 87, 0.88) 0%, rgba(0, 56, 147, 0.68) 55%, rgba(15, 23, 42, 0.56) 100%)',
+                  }}
+                />
+              </>
+            )}
+
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                  <span>आधिकारिक डिजिटल पोर्टल • {toNepaliDigits(totalWards)} वडा • एकीकृत ई-सुशासन</span>
+                </div>
+
+                {sliderConfig.showCaptions && currentSlide?.caption && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: 'rgba(15, 23, 42, 0.58)',
+                      border: '1px solid rgba(255,255,255,0.28)',
+                      padding: '0.24rem 0.75rem',
+                      borderRadius: '999px',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      color: '#f8fafc',
+                    }}
+                  >
+                    <span>📷 {currentSlide.caption}</span>
+                    {currentSlide.ctaLink && (
+                      currentSlide.ctaLink.startsWith('http') ? (
+                        <a
+                          href={currentSlide.ctaLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: '#fde047', fontWeight: 800, textDecoration: 'underline', marginLeft: '2px' }}
+                        >
+                          {currentSlide.ctaLabel || 'हेर्नुहोस् →'}
+                        </a>
+                      ) : (
+                        <Link
+                          to={currentSlide.ctaLink}
+                          style={{ color: '#fde047', fontWeight: 800, textDecoration: 'underline', marginLeft: '2px' }}
+                        >
+                          {currentSlide.ctaLabel || 'हेर्नुहोस् →'}
+                        </Link>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
 
               <h1 style={{ fontSize: 'clamp(1.45rem, 2.5vw, 2.05rem)', fontWeight: 900, lineHeight: 1.28, margin: '0 0 0.6rem', color: '#ffffff' }}>
@@ -449,25 +581,96 @@ export const Home: React.FC = () => {
             </div>
 
             {/* Bottom Key Census KPIs Strip inside Hero */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.65rem', paddingTop: '0.9rem', borderTop: '1px solid rgba(255,255,255,0.2)' }}>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
-                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>कुल जनसंख्या</div>
-                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>{totalPop ? toNepaliDigits(totalPop.toLocaleString()) : '—'}</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
-                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>कुल घरधुरी</div>
-                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#fde047' }}>{totalHouseholds ? toNepaliDigits(totalHouseholds.toLocaleString()) : '—'}</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
-                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>वडा संख्या</div>
-                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#7dd3fc' }}>{toNepaliDigits(totalWards)} वडा</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
-                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>क्षेत्रफल / साक्षरता</div>
-                <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#86efac' }}>
-                  {areaSqKm ? `${toNepaliDigits(areaSqKm)} कि.मि.²` : `${toNepaliDigits(literacyRate || 70)}%`}
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.65rem', paddingTop: '0.9rem', borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+                <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>कुल जनसंख्या</div>
+                  <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>{totalPop ? toNepaliDigits(totalPop.toLocaleString()) : '—'}</div>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>कुल घरधुरी</div>
+                  <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#fde047' }}>{totalHouseholds ? toNepaliDigits(totalHouseholds.toLocaleString()) : '—'}</div>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>वडा संख्या</div>
+                  <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#7dd3fc' }}>{toNepaliDigits(totalWards)} वडा</div>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.5rem 0.7rem' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>क्षेत्रफल / साक्षरता</div>
+                  <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#86efac' }}>
+                    {areaSqKm ? `${toNepaliDigits(areaSqKm)} कि.मि.²` : `${toNepaliDigits(literacyRate || 70)}%`}
+                  </div>
                 </div>
               </div>
+
+              {/* Carousel Controls: Arrows + Dots */}
+              {activeSlides.length > 1 && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.7rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    {activeSlides.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-label={`Slide ${idx + 1}`}
+                        onClick={() => setSlideIndex(idx)}
+                        style={{
+                          width: idx === safeSlideIndex ? '22px' : '8px',
+                          height: '8px',
+                          borderRadius: '999px',
+                          border: 'none',
+                          backgroundColor: idx === safeSlideIndex ? '#fde047' : 'rgba(255,255,255,0.45)',
+                          cursor: 'pointer',
+                          transition: 'all 0.25s ease',
+                          padding: 0,
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {sliderConfig.showArrows && (
+                    <div style={{ display: 'flex', gap: '0.35rem' }}>
+                      <button
+                        type="button"
+                        aria-label="Previous slide"
+                        onClick={() => setSlideIndex((prev) => (prev - 1 + activeSlides.length) % activeSlides.length)}
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '50%',
+                          border: '1px solid rgba(255,255,255,0.35)',
+                          backgroundColor: 'rgba(15, 23, 42, 0.45)',
+                          color: '#ffffff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next slide"
+                        onClick={() => setSlideIndex((prev) => (prev + 1) % activeSlides.length)}
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '50%',
+                          border: '1px solid rgba(255,255,255,0.35)',
+                          backgroundColor: 'rgba(15, 23, 42, 0.45)',
+                          color: '#ffffff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

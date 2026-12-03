@@ -28,7 +28,15 @@ import {
   Printer,
   Eye,
   Check,
+  Images,
+  Plus,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  ExternalLink,
 } from 'lucide-react';
+import { api } from '../../api/client';
+import type { HeroSlide, HeroSliderConfig } from '../../types/tenant';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import {
   CentralDocumentSheet,
@@ -39,13 +47,22 @@ import {
 export const PalikaSettingsPage: React.FC = () => {
   const { settings, updateSettings, reloadSettings } = useTenant();
   const { user, hasRole } = useAuth();
-  const [activeTab, setActiveTab] = useState<'branding' | 'contact' | 'emergency' | 'system' | 'letterhead'>('branding');
+  const [activeTab, setActiveTab] = useState<'branding' | 'contact' | 'emergency' | 'system' | 'letterhead' | 'slider'>('branding');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [showLetterheadPreviewModal, setShowLetterheadPreviewModal] = useState(false);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
+  const [sliderConfig, setSliderConfig] = useState<HeroSliderConfig>({
+    autoplaySeconds: 5,
+    overlayMode: 'balanced',
+    showCaptions: true,
+    showArrows: true,
+  });
+  const [slideUploading, setSlideUploading] = useState(false);
+  const [newSlideUrl, setNewSlideUrl] = useState('');
 
-  const canEditSettings = !user || hasRole(['super_admin', 'admin', 'mayor', 'cao']);
+  const canEditSettings = !user || hasRole(['super_admin', 'admin', 'it_admin']);
 
   // Form State initialized from TenantContext settings
   const [form, setForm] = useState({
@@ -129,8 +146,107 @@ export const PalikaSettingsPage: React.FC = () => {
         emergency_disaster: (settings.emergency_disaster as string) || '११४४',
         panoramaUrl: (settings.panoramaUrl as string) || '',
       });
+
+      try {
+        const parsedSlides = settings.hero_slides ? JSON.parse(String(settings.hero_slides)) : [];
+        if (Array.isArray(parsedSlides)) {
+          setHeroSlides(
+            parsedSlides
+              .filter((s: any) => s && typeof s.imageUrl === 'string' && s.imageUrl.trim())
+              .sort((a: any, b: any) => (Number(a.order) || 0) - (Number(b.order) || 0))
+          );
+        }
+      } catch {
+        setHeroSlides([]);
+      }
+
+      try {
+        const parsedCfg = settings.hero_slider_config ? JSON.parse(String(settings.hero_slider_config)) : null;
+        if (parsedCfg && typeof parsedCfg === 'object') {
+          setSliderConfig({
+            autoplaySeconds: Number(parsedCfg.autoplaySeconds) || 5,
+            overlayMode: (['dark', 'balanced', 'light'].includes(parsedCfg.overlayMode) ? parsedCfg.overlayMode : 'balanced') as HeroSliderConfig['overlayMode'],
+            showCaptions: parsedCfg.showCaptions !== false,
+            showArrows: parsedCfg.showArrows !== false,
+          });
+        }
+      } catch {
+        // keep defaults
+      }
     }
   }, [settings]);
+
+  // Upload Hero Carousel Slide Image(s) to Backend /media/upload
+  const handleSlideFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setSlideUploading(true);
+    setSaveError('');
+    try {
+      const uploaded: HeroSlide[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (f.size > 10 * 1024 * 1024) {
+          throw new Error(`'${f.name}' को आकार १० MB भन्दा बढी छ। कृपया सानो तस्बिर छान्नुहोस्।`);
+        }
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await api.post<{ url: string }>('/media/upload', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        if (res?.url) {
+          const cleanTitle = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+          uploaded.push({
+            id: `slide-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            imageUrl: res.url,
+            caption: cleanTitle,
+            ctaLabel: '',
+            ctaLink: '',
+            order: heroSlides.length + uploaded.length + 1,
+            isActive: true,
+          });
+        }
+      }
+      if (uploaded.length > 0) {
+        setHeroSlides((prev) => [...prev, ...uploaded].map((s, idx) => ({ ...s, order: idx + 1 })));
+      }
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || err?.message;
+      setSaveError(typeof detail === 'string' ? detail : 'स्लाइडर तस्बिर अपलोड गर्न सकिएन।');
+    } finally {
+      setSlideUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleAddSlideByUrl = () => {
+    const url = newSlideUrl.trim();
+    if (!url) return;
+    setHeroSlides((prev) => [
+      ...prev,
+      {
+        id: `slide-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        imageUrl: url,
+        caption: '',
+        ctaLabel: '',
+        ctaLink: '',
+        order: prev.length + 1,
+        isActive: true,
+      },
+    ]);
+    setNewSlideUrl('');
+  };
+
+  const moveSlide = (idx: number, dir: -1 | 1) => {
+    setHeroSlides((prev) => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      return copy.map((s, i) => ({ ...s, order: i + 1 }));
+    });
+  };
 
   // Handle Local File Upload to Base64
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>, field: 'logo_url' | 'emblem_url') => {
@@ -191,6 +307,8 @@ export const PalikaSettingsPage: React.FC = () => {
         emergency_fire: form.emergency_fire.trim(),
         emergency_disaster: form.emergency_disaster.trim(),
         panoramaUrl: form.panoramaUrl.trim(),
+        hero_slides: JSON.stringify(heroSlides.map((s, idx) => ({ ...s, order: idx + 1 }))),
+        hero_slider_config: JSON.stringify(sliderConfig),
       };
 
       const success = await updateSettings(updates);
@@ -382,6 +500,13 @@ export const PalikaSettingsPage: React.FC = () => {
               subtitle: 'आधिकारिक A4 लेटरहेड, लोगो, नारा र डिजाइन',
               icon: <FileText size={20} />,
               badge: 'Centralized Letterhead',
+            },
+            {
+              id: 'slider',
+              title: '६. होमपेज स्लाइडर',
+              subtitle: 'सार्वजनिक गृहपृष्ठ Carousel तस्बिर र क्रम',
+              icon: <Images size={20} />,
+              badge: `${heroSlides.filter((s) => s.isActive).length} Active`,
             },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
@@ -1337,6 +1462,315 @@ export const PalikaSettingsPage: React.FC = () => {
                     </div>
                   </CentralDocumentSheet>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── TAB 6: HOMEPAGE HERO CAROUSEL / SLIDER ─── */}
+        {activeTab === 'slider' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '16px',
+                padding: '1.75rem',
+                border: '1px solid #e2e8f0',
+                boxShadow: '0 4px 15px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Images size={20} color="#2460B9" />
+                    सार्वजनिक गृहपृष्ठ Hero Carousel / Slider व्यवस्थापन
+                  </h2>
+                  <p style={{ fontSize: '0.82rem', color: '#475569', margin: '0.25rem 0 0' }}>
+                    अपलोड गरिएका सक्रिय तस्बिरहरू सार्वजनिक होमपेजको मुख्य हिरो ब्यानरमा स्वतः स्लाइड हुनेछन् (सिफारिस साइज: १६००×७००px / वाइड १६:९)।
+                  </p>
+                </div>
+
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.6rem 1.15rem',
+                    borderRadius: '10px',
+                    background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: '0.86rem',
+                    cursor: slideUploading ? 'wait' : 'pointer',
+                    boxShadow: '0 4px 12px rgba(36, 96, 185, 0.25)',
+                  }}
+                >
+                  <Upload size={16} />
+                  <span>{slideUploading ? 'अपलोड हुँदैछ...' : '+ स्लाइडर तस्बिर अपलोड गर्नुहोस्'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    multiple
+                    disabled={slideUploading || !canEditSettings}
+                    onChange={handleSlideFilesUpload}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              </div>
+
+              {/* Slider Behavior Config + Add by URL */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '1rem',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '1rem',
+                  marginBottom: '1.25rem',
+                }}
+              >
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                    स्वतः स्लाइड समय (Autoplay)
+                  </label>
+                  <select
+                    className="dt-select"
+                    value={sliderConfig.autoplaySeconds}
+                    onChange={(e) => setSliderConfig({ ...sliderConfig, autoplaySeconds: Number(e.target.value) })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value={3}>३ सेकेन्ड (छिटो)</option>
+                    <option value={5}>५ सेकेन्ड (सिफारिस गरिएको)</option>
+                    <option value={7}>७ सेकेन्ड (मध्यम)</option>
+                    <option value={10}>१० सेकेन्ड (ढिलो)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                    ओभरले पारदर्शिता (Photo vs Text)
+                  </label>
+                  <select
+                    className="dt-select"
+                    value={sliderConfig.overlayMode}
+                    onChange={(e) => setSliderConfig({ ...sliderConfig, overlayMode: e.target.value as any })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="balanced">सन्तुलित (फोटो र अक्षर दुवै स्पष्ट)</option>
+                    <option value="dark">गाढा नीलो (अक्षर बढी स्पष्ट)</option>
+                    <option value="light">हल्का ओभरले (फोटो बढी चम्किलो)</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.45rem' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={sliderConfig.showCaptions}
+                      onChange={(e) => setSliderConfig({ ...sliderConfig, showCaptions: e.target.checked })}
+                    />
+                    फोटो क्याप्सन / शीर्षक देखाउनुहोस्
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={sliderConfig.showArrows}
+                      onChange={(e) => setSliderConfig({ ...sliderConfig, showArrows: e.target.checked })}
+                    />
+                    अगाडि/पछाडि तीर (‹ ›) बटन देखाउनुहोस्
+                  </label>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                    वा फोटो URL बाट थप्नुहोस्
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <input
+                      type="text"
+                      className="dt-input"
+                      value={newSlideUrl}
+                      onChange={(e) => setNewSlideUrl(e.target.value)}
+                      placeholder="/hero.jpg वा https://..."
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddSlideByUrl}
+                      style={{
+                        padding: '0 0.75rem',
+                        borderRadius: '6px',
+                        border: '1px solid #2460B9',
+                        backgroundColor: '#EFF6FF',
+                        color: '#1E40AF',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                      }}
+                    >
+                      <Plus size={14} /> थप्नुहोस्
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Slide List */}
+              {heroSlides.length === 0 ? (
+                <div style={{ padding: '2.5rem', textAlign: 'center', border: '2px dashed #cbd5e1', borderRadius: '12px', color: '#475569' }}>
+                  <Images size={36} color="#94a3b8" style={{ margin: '0 auto 0.6rem' }} />
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0f172a' }}>अहिले कुनै स्लाइडर तस्बिर थपिएको छैन</div>
+                  <div style={{ fontSize: '0.82rem', marginTop: '0.25rem' }}>
+                    माथिको <strong>"+ स्लाइडर तस्बिर अपलोड गर्नुहोस्"</strong> बटनबाट १ वा बढी तस्बिर थप्नुहोस् (खाली भएमा डिफल्ट <code>/hero.jpg</code> देखिनेछ)।
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                  {heroSlides.map((slide, idx) => (
+                    <div
+                      key={slide.id}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '180px 1fr auto',
+                        gap: '1rem',
+                        alignItems: 'center',
+                        padding: '0.9rem',
+                        borderRadius: '12px',
+                        border: slide.isActive ? '1.5px solid #BFDBFE' : '1.5px solid #e2e8f0',
+                        backgroundColor: slide.isActive ? '#ffffff' : '#f8fafc',
+                        opacity: slide.isActive ? 1 : 0.72,
+                      }}
+                    >
+                      {/* Thumbnail */}
+                      <div style={{ position: 'relative', width: '180px', height: '100px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a' }}>
+                        <img
+                          src={slide.imageUrl}
+                          alt={slide.caption || `Slide ${idx + 1}`}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: '6px',
+                            left: '6px',
+                            backgroundColor: '#2460B9',
+                            color: '#ffffff',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          #{idx + 1}
+                        </span>
+                      </div>
+
+                      {/* Metadata inputs */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.65rem' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#334155', marginBottom: '2px' }}>
+                            तस्बिर क्याप्सन / शीर्षक
+                          </label>
+                          <input
+                            type="text"
+                            className="dt-input"
+                            value={slide.caption || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setHeroSlides((prev) => prev.map((s) => (s.id === slide.id ? { ...s, caption: val } : s)));
+                            }}
+                            placeholder="जस्तै: पाँचपोखरी कुण्ड - धार्मिक तथा पर्यटकीय स्थल"
+                          />
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#334155', marginBottom: '2px' }}>
+                            लिङ्क बटन (ऐच्छिक)
+                          </label>
+                          <div style={{ display: 'flex', gap: '0.4rem' }}>
+                            <input
+                              type="text"
+                              className="dt-input"
+                              value={slide.ctaLabel || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setHeroSlides((prev) => prev.map((s) => (s.id === slide.id ? { ...s, ctaLabel: val } : s)));
+                              }}
+                              placeholder="बटन (उदा. हेर्नुहोस्)"
+                            />
+                            <input
+                              type="text"
+                              className="dt-input"
+                              value={slide.ctaLink || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setHeroSlides((prev) => prev.map((s) => (s.id === slide.id ? { ...s, ctaLink: val } : s)));
+                              }}
+                              placeholder="/tourism"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Controls */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => moveSlide(idx, -1)}
+                          disabled={idx === 0}
+                          title="माथि सार्नुहोस्"
+                          style={{ padding: '0.4rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: idx === 0 ? 'not-allowed' : 'pointer' }}
+                        >
+                          <ArrowUp size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSlide(idx, 1)}
+                          disabled={idx === heroSlides.length - 1}
+                          title="तल सार्नुहोस्"
+                          style={{ padding: '0.4rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: idx === heroSlides.length - 1 ? 'not-allowed' : 'pointer' }}
+                        >
+                          <ArrowDown size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHeroSlides((prev) => prev.map((s) => (s.id === slide.id ? { ...s, isActive: !s.isActive } : s)))}
+                          style={{
+                            padding: '0.4rem 0.7rem',
+                            borderRadius: '6px',
+                            border: 'none',
+                            backgroundColor: slide.isActive ? '#059669' : '#64748b',
+                            color: '#ffffff',
+                            fontWeight: 700,
+                            fontSize: '0.75rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {slide.isActive ? 'सक्रिय' : 'लुकेको'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHeroSlides((prev) => prev.filter((s) => s.id !== slide.id).map((s, i) => ({ ...s, order: i + 1 })))}
+                          title="हटाउनुहोस्"
+                          style={{ padding: '0.4rem', borderRadius: '6px', border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', cursor: 'pointer' }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', borderRadius: '10px', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: '0.8rem', color: '#1E3A8A', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <span>स्लाइडर थपिसकेपछि तलको <strong>"परिवर्तन सुरक्षित गर्नुहोस् (Save Settings)"</strong> बटन थिच्न नबिर्सनुहोस्।</span>
+                <a href="/" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700, color: '#2460B9', textDecoration: 'none' }}>
+                  <ExternalLink size={14} /> सार्वजनिक गृहपृष्ठ हेर्नुहोस्
+                </a>
               </div>
             </div>
           </div>

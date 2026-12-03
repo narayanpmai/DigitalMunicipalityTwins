@@ -288,16 +288,18 @@ def get_tenant_merged_settings(tenant_id: Optional[str], db: Session) -> Dict[st
                 continue
             result[item.key] = item.value
 
-    # Then override with tenant-specific settings
+    # Then override with tenant-specific settings (support both canonical subdomain & mapped UUIDs)
     eff = tenant_id or subdomain
-    if eff and eff not in ["panchpokhari", "digitaltwin", "default"]:
-        for item in db.query(SystemSetting).filter(
-            (SystemSetting.tenant_id == eff) | (SystemSetting.tenant_id == subdomain)
-        ).all():
-            if item.value is not None and item.value != "":
-                result[item.key] = item.value
-    elif subdomain == "panchpokhari":
-        for item in db.query(SystemSetting).filter(SystemSetting.tenant_id == "panchpokhari").all():
+    matching_uuids = [u for u, sd in UUID_TO_SUBDOMAIN.items() if sd == subdomain]
+    tenant_keys = [subdomain]
+    if eff and eff not in tenant_keys and eff not in ("digitaltwin", "default", "all"):
+        tenant_keys.append(eff)
+    for u in matching_uuids:
+        if u not in tenant_keys:
+            tenant_keys.append(u)
+
+    for tk in tenant_keys:
+        for item in db.query(SystemSetting).filter(SystemSetting.tenant_id == tk).all():
             if item.value is not None and item.value != "":
                 result[item.key] = item.value
     return result
@@ -375,6 +377,10 @@ def update_bulk_settings(
     db: Session = Depends(get_db)
 ):
     effective_tenant = tenant_id or x_tenant_id
+    if effective_tenant in UUID_TO_SUBDOMAIN:
+        effective_tenant = UUID_TO_SUBDOMAIN[effective_tenant]
+    elif not effective_tenant or effective_tenant in ("digitaltwin", "default", "all"):
+        effective_tenant = "panchpokhari"
     updated_keys = []
 
     for k, v in updates.items():

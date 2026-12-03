@@ -1,3 +1,20 @@
+export interface HeroSlide {
+  id: string;
+  imageUrl: string;
+  caption?: string;
+  ctaLabel?: string;
+  ctaLink?: string;
+  order: number;
+  isActive: boolean;
+}
+
+export interface HeroSliderConfig {
+  autoplaySeconds: number;
+  overlayMode: 'dark' | 'balanced' | 'light';
+  showCaptions: boolean;
+  showArrows: boolean;
+}
+
 export interface PublicSettings {
   palika_name?: string;
   palika_name_en?: string;
@@ -21,6 +38,8 @@ export interface PublicSettings {
   emergency_disaster?: string;
   panoramaUrl?: string;
   panorama_url?: string;
+  hero_slides?: string;
+  hero_slider_config?: string;
   [key: string]: any;
 }
 
