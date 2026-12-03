@@ -254,7 +254,10 @@ export const App: React.FC = () => {
           <Route path="/health" element={<Health />} />
           <Route path="/engineers-directory" element={<EngineersDirectoryPage />} />
           <Route path="/profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
-          <Route path="/demographics" element={<Navigate to="/profile?tab=demographics" replace />} />
+          <Route path="/demographics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="households" /></ErrorBoundary>} />
+          <Route path="/demographics/households" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="households" /></ErrorBoundary>} />
+          <Route path="/demographics/analytics" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="analytics" /></ErrorBoundary>} />
+          <Route path="/demographics/survey" element={<ErrorBoundary><DemographicsPage isPublicMode={true} standaloneTab="survey_engine" /></ErrorBoundary>} />
           <Route path="/geography" element={<Geography />} />
           <Route path="/citizen-services" element={<CitizenServices />} />
           <Route path="/citizen-portal" element={<CitizenPortal />} />
@@ -502,7 +505,11 @@ export const App: React.FC = () => {
           <Route path="/app/palika-profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
           <Route path="/app/representatives" element={<ErrorBoundary><RepresentativesPage /></ErrorBoundary>} />
           <Route path="/app/wards" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
-          <Route path="/app/demographics" element={<ErrorBoundary><DemographicsPage /></ErrorBoundary>} />
+          <Route path="/app/demographics" element={<Navigate to="/app/demographics/households" replace />} />
+          <Route path="/app/demographics/households" element={<ErrorBoundary><DemographicsPage standaloneTab="households" /></ErrorBoundary>} />
+          <Route path="/app/demographics/analytics" element={<ErrorBoundary><DemographicsPage standaloneTab="analytics" /></ErrorBoundary>} />
+          <Route path="/app/demographics/survey" element={<ErrorBoundary><DemographicsPage standaloneTab="survey_engine" /></ErrorBoundary>} />
+          <Route path="/app/demographics/raw-data" element={<ErrorBoundary><DemographicsPage standaloneTab="raw_data" /></ErrorBoundary>} />
           <Route path="/app/households" element={<ErrorBoundary><HouseholdMasterPage /></ErrorBoundary>} />
           <Route path="/app/organizations" element={<ErrorBoundary><OrganizationsPage /></ErrorBoundary>} />
           <Route path="/app/ai-assistant" element={<ErrorBoundary><AiAssistantPage /></ErrorBoundary>} />

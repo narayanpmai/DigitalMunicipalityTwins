@@ -72,6 +72,9 @@ const MEGA_MENU_GROUPS = [
       { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
       { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
       { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
+      { label: 'घरधुरी म्याट्रिक्स लगत', to: '/demographics/households', icon: <MapPin size={14} /> },
+      { label: 'जनसांख्यिकी तथा सर्भे विश्लेषण', to: '/demographics/analytics', icon: <TrendingUp size={14} /> },
+      { label: 'डिजिटल घरधुरी सर्भे फारम', to: '/demographics/survey', icon: <FileCheck2 size={14} /> },
       { label: 'सामाजिक परीक्षण र सुशासन', to: '/social-audit', icon: <BookOpen size={14} /> },
     ],
   },
@@ -652,19 +655,49 @@ export const GovPublicHeader: React.FC = () => {
               गृहपृष्ठ
             </NavLink>
 
-            <NavLink
-              to="/profile"
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-              })}
-            >
-              परिचय र प्रोफाइल
-            </NavLink>
+            {/* Dropdown: तथ्याङ्क र प्रोफाइल */}
+            <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('profile')} onMouseLeave={() => setActiveDropdown(null)}>
+              <button
+                type="button"
+                onClick={() => setActiveDropdown(activeDropdown === 'profile' ? null : 'profile')}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#ffffff',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                तथ्याङ्क र प्रोफाइल <ChevronDown size={13} />
+              </button>
+              {activeDropdown === 'profile' && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, width: '260px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
+                  {[
+                    { to: '/profile', label: 'पालिका परिचय र प्रोफाइल' },
+                    { to: '/demographics/households', label: 'घरधुरी म्याट्रिक्स लगत' },
+                    { to: '/demographics/analytics', label: 'जनसांख्यिकी तथा सर्भे विश्लेषण' },
+                    { to: '/demographics/survey', label: 'डिजिटल घरधुरी सर्भे फारम' },
+                    { to: '/open-data', label: 'खुला तथ्याङ्क (Open Data)' },
+                  ].map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setActiveDropdown(null)}
+                      style={{ display: 'block', padding: '0.48rem 0.9rem', fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Dropdown: वडा विवरण */}
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('wards')} onMouseLeave={() => setActiveDropdown(null)}>

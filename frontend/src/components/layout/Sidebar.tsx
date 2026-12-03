@@ -308,9 +308,27 @@ export const adminNavSections: NavSection[] = [
     title: 'तथ्याङ्क र प्रोफाइल',
     items: [
       {
-        label: 'घरधुरी सर्वेक्षण',
-        path: '/app/demographics',
+        label: 'घरधुरी म्याट्रिक्स लगत',
+        path: '/app/demographics/households',
         icon: <Home size={16} />,
+        featureId: 'f_master',
+      },
+      {
+        label: 'तथ्याङ्क तथा सर्भे विश्लेषण',
+        path: '/app/demographics/analytics',
+        icon: <PieChart size={16} />,
+        featureId: 'f_master',
+      },
+      {
+        label: 'डिजिटल घरधुरी सर्भे (Kobo)',
+        path: '/app/demographics/survey',
+        icon: <ClipboardList size={16} />,
+        featureId: 'f_master',
+      },
+      {
+        label: 'विस्तृत सर्भे डाटा (Raw)',
+        path: '/app/demographics/raw-data',
+        icon: <Layers size={16} />,
         featureId: 'f_master',
       },
       {
@@ -816,9 +834,19 @@ export const publicNavSections: NavSection[] = [
         icon: <Database size={16} />,
       },
       {
-        label: 'घरधुरी तथा जनसांख्यिकी ३६०',
-        path: '/demographics',
+        label: 'घरधुरी म्याट्रिक्स लगत',
+        path: '/demographics/households',
         icon: <Home size={16} />,
+      },
+      {
+        label: 'जनसांख्यिकी तथा सर्भे विश्लेषण',
+        path: '/demographics/analytics',
+        icon: <PieChart size={16} />,
+      },
+      {
+        label: 'डिजिटल घरधुरी सर्भे फारम',
+        path: '/demographics/survey',
+        icon: <ClipboardList size={16} />,
       },
       {
         label: 'मद्दत तथा प्रयोगकर्ता पुस्तिका',

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { municipalityApi } from '../../api/municipality';
@@ -31,12 +31,36 @@ import { XFormParser, XFormField } from '../../utils/xformParser';
 import { useWardScope } from '../../utils/wardScope';
 import './DemographicsPage.css';
 
+export type DemographicsStandaloneTab = 'households' | 'analytics' | 'survey_engine' | 'raw_data';
+
 export interface DemographicsPageProps {
   isPublicMode?: boolean;
+  standaloneTab?: DemographicsStandaloneTab;
 }
 
-export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode: propIsPublicMode }) => {
+const STANDALONE_HERO_META: Record<DemographicsStandaloneTab, { title: string; subtitle: string }> = {
+  households: {
+    title: 'घरधुरी म्याट्रिक्स लगत तथा परिवार विवरण',
+    subtitle: 'आधिकारिक ५,३८७+ घरधुरी, सरकारी म्याट्रिक्स नं., Google Plus Code, परिवार सदस्य र डिजिटल QR घर प्लेट।',
+  },
+  analytics: {
+    title: 'तथ्याङ्क प्रतिवेदन तथा जनसांख्यिकी विश्लेषण',
+    subtitle: 'लाइभ घरधुरी सर्वेक्षण BI विश्लेषण, वडागत जनसंख्या, विपद् जोखिम र सामाजिक सुरक्षा सूचकाङ्क।',
+  },
+  survey_engine: {
+    title: 'डिजिटल घरधुरी सर्भे (ODK / Kobo Engine)',
+    subtitle: 'KoboToolbox / XLSForm सँग जोडिएको अटोमेटिक सर्भेक्षण फारम — प्रविष्ट डाटा सिधै घरधुरी लगतमा जोडिन्छ।',
+  },
+  raw_data: {
+    title: 'विस्तृत सर्भे डाटा (Raw Survey Records)',
+    subtitle: 'केन्द्रीकृत कच्चा सर्वेक्षण रेकर्ड, JSON विवरण र गुणस्तर परीक्षण डेस्क।',
+  },
+};
+
+export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode: propIsPublicMode, standaloneTab }) => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   // Auto-detect public mode: any route not starting with '/app' is strictly public citizen mode
   const isPublicMode = propIsPublicMode !== undefined 
     ? propIsPublicMode 
@@ -44,11 +68,27 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
 
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'overview' | 'wards' | 'households' | 'raw_data' | 'caste' | 'age' | 'survey_engine' | 'analytics'>(
-    isPublicMode ? 'households' : 'analytics'
+    standaloneTab || (isPublicMode ? 'households' : 'analytics')
   );
-  const [passedRiskFilter, setPassedRiskFilter] = useState<string>('');
+  const urlRiskFilter = searchParams.get('risk') || '';
+  const [passedRiskFilter, setPassedRiskFilter] = useState<string>(urlRiskFilter);
+
+  React.useEffect(() => {
+    if (urlRiskFilter !== passedRiskFilter) {
+      setPassedRiskFilter(urlRiskFilter);
+    }
+  }, [urlRiskFilter]);
+
+  const effectiveTab = standaloneTab
+    ? (isPublicMode && standaloneTab === 'raw_data' ? 'households' : standaloneTab)
+    : activeTab;
 
   const handleRiskClick = (riskLevel: string) => {
+    if (standaloneTab) {
+      const targetBase = isPublicMode ? '/demographics/households' : '/app/demographics/households';
+      navigate(`${targetBase}?risk=${encodeURIComponent(riskLevel)}`);
+      return;
+    }
     setPassedRiskFilter(riskLevel);
     setActiveTab('households');
   };
@@ -56,7 +96,7 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
   
   // Load XML for dynamic form
   React.useEffect(() => {
-    if (activeTab === 'survey_engine' && surveyFields.length === 0) {
+    if (effectiveTab === 'survey_engine' && surveyFields.length === 0) {
       fetch('/api/v1/odk/survey.xml')
         .then(res => res.text())
         .then(text => {
@@ -65,7 +105,7 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
         })
         .catch(err => console.error("Error loading survey xml:", err));
     }
-  }, [activeTab, surveyFields.length]);
+  }, [activeTab, effectiveTab, surveyFields.length]);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<'wardNo' | 'totalPopulation' | 'households' | 'areaSqKm'>('wardNo');
   const [sortAsc, setSortAsc] = useState(true);
@@ -374,17 +414,20 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
               )}
             </div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem', letterSpacing: '-0.02em' }}>
-              एकिकृत घरधुरी सर्भे (Dynamic Survey Engine)
+              {standaloneTab ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.title : 'एकिकृत घरधुरी सर्भे (Dynamic Survey Engine)'}
             </h1>
             <p style={{ margin: 0, fontSize: '0.9rem', color: '#cbd5e1', maxWidth: '750px' }}>
-              KoboToolbox सँग जोडिएको पूर्ण अटोमेटिक (Dynamic) सर्भेक्षण प्रणाली। यहाँबाट भरिएका तथ्याङ्कहरू सिधै 'घरधुरी म्याट्रिक्स लगत' मा जोडिनेछन्।
+              {standaloneTab
+                ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.subtitle
+                : "KoboToolbox सँग जोडिएको पूर्ण अटोमेटिक (Dynamic) सर्भेक्षण प्रणाली। यहाँबाट भरिएका तथ्याङ्कहरू सिधै 'घरधुरी म्याट्रिक्स लगत' मा जोडिनेछन्।"}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Tabs Navigation Grid */}
-      <div className="demo-tabs-container">
+      {/* Tabs Navigation Grid (hidden when opened as a standalone Sidebar page) */}
+      {!standaloneTab && (
+        <div className="demo-tabs-container">
         {/* Tab 1: Analytics Dashboard */}
         <button
           onClick={() => setActiveTab('analytics')}
@@ -457,41 +500,44 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
           </div>
         </button>
       </div>
+      )}
 
       {/* Tab Content: Households Registry Table & Import */}
-      {activeTab === 'households' && (
+      {effectiveTab === 'households' && (
         <div style={{ marginTop: '0.25rem' }}>
           <HouseholdRegistryTab isPublicMode={isPublicMode} initialRiskFilter={passedRiskFilter} />
         </div>
       )}
 
       {/* Tab Content: Survey Engine */}
-      {activeTab === 'survey_engine' && (
+      {effectiveTab === 'survey_engine' && (
         <div style={{ marginTop: '0.25rem' }}>
-          <div className="dt-card" style={{ padding: '1rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="dt-card" style={{ padding: '1rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#1f2937', marginBottom: '0.25rem' }}>Smart Survey Engine (Municipal Digital Twins)</h3>
               <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: 0 }}>
                 यो सर्भे फारम XML (XForm) बाट डाइनामिक रुपमा बनेको हो। यहाँ भरिएको डाटा सीधै घरधुरी लगतमा अपडेट हुन्छ।
               </p>
             </div>
-            <div>
-              <input
-                type="file"
-                id="xls-upload"
-                accept=".xls,.xlsx"
-                style={{ display: 'none' }}
-                onChange={handleXlsUpload}
-              />
-              <label 
-                htmlFor="xls-upload" 
-                className="dt-btn dt-btn-primary" 
-                style={{ cursor: 'pointer', backgroundColor: '#10b981', borderColor: '#10b981' }}
-              >
-                <Plus size={16} />
-                <span>Upload New XLSForm (Excel)</span>
-              </label>
-            </div>
+            {!isPublicMode && (
+              <div>
+                <input
+                  type="file"
+                  id="xls-upload"
+                  accept=".xls,.xlsx"
+                  style={{ display: 'none' }}
+                  onChange={handleXlsUpload}
+                />
+                <label 
+                  htmlFor="xls-upload" 
+                  className="dt-btn dt-btn-primary" 
+                  style={{ cursor: 'pointer', backgroundColor: '#10b981', borderColor: '#10b981' }}
+                >
+                  <Plus size={16} />
+                  <span>Upload New XLSForm (Excel)</span>
+                </label>
+              </div>
+            )}
           </div>
           {surveyFields.length > 0 ? (
             <DynamicKoboForm fields={surveyFields} onSubmit={handleKoboSubmit} />
@@ -501,15 +547,15 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
         </div>
       )}
 
-      {/* Tab Content: Raw Survey Data */}
-      {activeTab === 'raw_data' && (
+      {/* Tab Content: Raw Survey Data (Admin-Only) */}
+      {effectiveTab === 'raw_data' && !isPublicMode && (
         <div style={{ marginTop: '0.25rem' }}>
           <RawSurveyDataTab />
         </div>
       )}
 
       {/* Tab Content: Analytics Dashboard */}
-      {activeTab === 'analytics' && (
+      {effectiveTab === 'analytics' && (
         <div style={{ marginTop: '0.25rem' }}>
           <DemographicsAnalytics onRiskClick={handleRiskClick} />
         </div>
