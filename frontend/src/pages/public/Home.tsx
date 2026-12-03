@@ -351,6 +351,34 @@ export const Home: React.FC = () => {
   return (
     <div style={{ backgroundColor: GOV.bg, minHeight: '100vh' }}>
       {/* ── 1. BREAKING NOTICE TICKER (ताजा सूचना पट्टी) ───────────────────────── */}
+      <style>{`
+        @keyframes gov-ticker-scroll {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        .gov-ticker-wrap {
+          flex: 1;
+          overflow: hidden;
+          position: relative;
+          mask-image: linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%);
+          -webkit-mask-image: linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%);
+        }
+        .gov-ticker-track {
+          display: inline-flex;
+          align-items: center;
+          gap: 1.75rem;
+          white-space: nowrap;
+          width: max-content;
+          animation: gov-ticker-scroll 34s linear infinite;
+        }
+        .gov-ticker-wrap:hover .gov-ticker-track {
+          animation-play-state: paused;
+        }
+        .gov-ticker-item:hover {
+          color: ${GOV.crimson} !important;
+          text-decoration: underline !important;
+        }
+      `}</style>
       <div style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${GOV.border}`, padding: '0.45rem 0' }}>
         <div className="gov-container" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0 1.25rem', overflow: 'hidden' }}>
           <span
@@ -359,29 +387,55 @@ export const Home: React.FC = () => {
               color: '#ffffff',
               fontSize: '0.74rem',
               fontWeight: 800,
-              padding: '0.22rem 0.65rem',
+              padding: '0.24rem 0.7rem',
               borderRadius: '4px',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
               flexShrink: 0,
+              boxShadow: '0 2px 6px rgba(220, 20, 60, 0.25)',
             }}
           >
             <Megaphone size={13} /> ताजा सूचना
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', overflowX: 'auto', whiteSpace: 'nowrap', fontSize: '0.82rem', scrollbarWidth: 'none' }}>
-            {tickerItems.map((it, i) => (
-              <Link
-                key={i}
-                to={it.to}
-                style={{ color: '#1e293b', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}
-              >
-                <span style={{ fontSize: '0.7rem', backgroundColor: '#e0f2fe', color: GOV.navy, padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
-                  {it.tag}
-                </span>
-                <span>{it.label}</span>
-              </Link>
-            ))}
+          <div className="gov-ticker-wrap" style={{ fontSize: '0.82rem' }}>
+            <div className="gov-ticker-track">
+              {[...tickerItems, ...tickerItems].map((it, i) => {
+                const isUrgent = it.tag.includes('e-Recruit') || it.tag.includes('खुला');
+                return (
+                  <Link
+                    key={i}
+                    to={it.to}
+                    className="gov-ticker-item"
+                    style={{
+                      color: '#1e293b',
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      fontWeight: 600,
+                      transition: 'color 0.15s ease',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '0.7rem',
+                        backgroundColor: isUrgent ? '#fef2f2' : '#e0f2fe',
+                        color: isUrgent ? GOV.crimson : GOV.navy,
+                        border: isUrgent ? '1px solid #fecaca' : '1px solid #bae6fd',
+                        padding: '1px 7px',
+                        borderRadius: '4px',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {it.tag}
+                    </span>
+                    <span>{it.label}</span>
+                    <span style={{ color: '#cbd5e1', marginLeft: '0.45rem' }}>•</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
