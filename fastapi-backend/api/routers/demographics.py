@@ -1024,7 +1024,37 @@ def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = No
         return "melamchi"
     if any(k in raw for k in ("ramechhap", "ramechhapmun", "c65f1379")):
         return "ramechhap"
+    if explicit_tenant:
+        return explicit_tenant.strip().lower()
+    if ctx.tenant_subdomain and ctx.tenant_subdomain not in ("all", "default", "central"):
+        return ctx.tenant_subdomain.strip().lower()
     return "panchpokhari"
+
+
+_NEPAL_753_CACHE: Optional[List[Dict[str, Any]]] = None
+
+def _lookup_753_municipality(slug: str) -> Optional[Dict[str, Any]]:
+    """Auto-match any of Nepal's 753 municipalities from nepal_753_municipalities.geojson."""
+    global _NEPAL_753_CACHE
+    if _NEPAL_753_CACHE is None:
+        master_path = os.path.join(DATA_DIR, "nepal_753_municipalities.geojson")
+        if os.path.exists(master_path):
+            try:
+                with open(master_path, "r", encoding="utf-8") as f:
+                    _NEPAL_753_CACHE = json.load(f).get("features", [])
+            except Exception:
+                _NEPAL_753_CACHE = []
+        else:
+            _NEPAL_753_CACHE = []
+
+    q = slug.strip().lower().replace("-", " ").replace("_", " ")
+    for feat in _NEPAL_753_CACHE:
+        props = feat.get("properties") or {}
+        name_en = str(props.get("locallevel_name") or "").strip().lower()
+        name_np = str(props.get("locallevel_name_nepali") or "").strip().lower()
+        if q == name_en or q == name_en.replace(" ", "") or (q and q in name_en) or (q and q in name_np):
+            return feat
+    return None
 
 @router.get("/ward-boundaries")
 def get_ward_boundaries(
@@ -1040,6 +1070,10 @@ def get_ward_boundaries(
                 return json.load(f)
         except Exception:
             pass
+
+    feat_753 = _lookup_753_municipality(slug)
+    if feat_753:
+        return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
 
     default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
     if os.path.exists(default_path):
@@ -1067,6 +1101,11 @@ def get_municipality_boundary(
                 }
         except Exception:
             pass
+
+    feat_753 = _lookup_753_municipality(slug)
+    if feat_753:
+        return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
+
     return {"type": "FeatureCollection", "tenant_id": slug, "features": []}
 
 
