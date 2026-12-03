@@ -7,6 +7,10 @@ import uuid
 
 from core.database import get_db
 from models.fiscal_year import FiscalYear
+from models.user import User, UserRole
+from api.routers.auth import require_roles
+
+FY_WRITE_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN, UserRole.ACCOUNTANT)
 
 router = APIRouter(
     prefix="/api/v1/fiscal-years",
@@ -41,7 +45,11 @@ def get_fiscal_year(id_or_year: str, db: Session = Depends(get_db)):
 
 @router.post("/activate")
 @router.put("/activate")
-def activate_fiscal_year(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def activate_fiscal_year(
+    payload: Dict[str, Any],
+    current_user: User = Depends(require_roles(*FY_WRITE_ROLES)),
+    db: Session = Depends(get_db)
+):
     year_target = str(payload.get("year") or payload.get("yearNp") or payload.get("yearEn") or payload.get("name") or "").strip()
     if not year_target:
         raise HTTPException(status_code=400, detail="Year is required in payload")
@@ -74,7 +82,11 @@ def activate_fiscal_year(payload: Dict[str, Any], db: Session = Depends(get_db))
 
 
 @router.post("/sync")
-def sync_fiscal_years(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def sync_fiscal_years(
+    payload: Dict[str, Any],
+    current_user: User = Depends(require_roles(*FY_WRITE_ROLES)),
+    db: Session = Depends(get_db)
+):
     items = payload.get("items") or payload.get("fiscalYears") or []
     active_year = str(payload.get("activeYear") or payload.get("activeFiscalYear") or "").strip()
     
@@ -111,7 +123,11 @@ def sync_fiscal_years(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
 @router.post("")
 @router.post("/")
-def create_fiscal_year(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_fiscal_year(
+    payload: Dict[str, Any],
+    current_user: User = Depends(require_roles(*FY_WRITE_ROLES)),
+    db: Session = Depends(get_db)
+):
     fid = uuid.uuid4()
     is_curr = bool(payload.get("isCurrent", False))
     if is_curr:

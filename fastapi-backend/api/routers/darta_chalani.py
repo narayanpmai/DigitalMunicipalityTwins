@@ -8,8 +8,24 @@ from sqlalchemy import text
 from core.database import get_db
 from models.darta_chalani import Darta, Chalani
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user
-from models.user import User
+from api.routers.auth import get_current_user, require_roles
+from models.user import User, UserRole
+import re
+
+DARTA_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
+_DE_DIGITS = str.maketrans('०१२३४५६७८९', '0123456789')
+
+
+def _is_ward_darta_or_chalani(rec: Any, ward_num: int) -> bool:
+    fields = [
+        getattr(rec, "department", None) or "",
+        getattr(rec, "assigned_branch", None) or "",
+        getattr(rec, "sender_name", None) or "",
+        getattr(rec, "receiver_name", None) or "",
+        getattr(rec, "source_title", None) or "",
+    ]
+    joined = " ".join(str(f) for f in fields).translate(_DE_DIGITS)
+    return bool(re.search(rf'(?:ward\s*[-#:]?\s*|वडा\s*(?:नं\.?\s*)?)0?{ward_num}(?!\d)', joined, re.IGNORECASE))
 
 router = APIRouter(
     prefix="/api/v1/darta-chalani",
@@ -155,6 +171,8 @@ def get_darta_list(
             (Darta.letter_ref_no.ilike(s))
         )
     records = query.order_by(Darta.created_at.desc()).all()
+    if ctx.scoped_ward:
+        records = [r for r in records if _is_ward_darta_or_chalani(r, ctx.scoped_ward)]
     return [serialize_darta(r) for r in records]
 
 @router.post("/darta")
@@ -195,8 +213,16 @@ def create_darta(
         sender_email=payload.get("senderEmail"),
         subject=payload.get("subject") or "बिषय उल्लेख नभएको",
         classification=payload.get("classification") or "साधारण",
-        department=payload.get("department") or payload.get("assignedBranch") or "प्रशासन तथा सामान्य सेवा शाखा",
-        assigned_branch=payload.get("assignedBranch") or payload.get("department") or "प्रशासन तथा सामान्य सेवा शाखा",
+        department=(
+            f"वडा नं. {to_ne_digit(ctx.scoped_ward)} कार्यालय"
+            if ctx.scoped_ward
+            else (payload.get("department") or payload.get("assignedBranch") or "प्रशासन तथा सामान्य सेवा शाखा")
+        ),
+        assigned_branch=(
+            f"वडा नं. {to_ne_digit(ctx.scoped_ward)} कार्यालय"
+            if ctx.scoped_ward
+            else (payload.get("assignedBranch") or payload.get("department") or "प्रशासन तथा सामान्य सेवा शाखा")
+        ),
         assigned_officer=payload.get("assignedOfficer"),
         priority=payload.get("priority") or payload.get("classification") or "साधारण",
         verification_code=v_code,
@@ -215,17 +241,32 @@ def create_darta(
 
 @router.get("/darta/{id}")
 @legacy_darta_router.get("/{id}")
-def get_darta_by_id(id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
+def get_darta_by_id(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
+):
+    d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
+    if ctx.scoped_ward and not _is_ward_darta_or_chalani(d, ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडा वा केन्द्रको दर्ता अभिलेख हेर्न अनुमति छैन।")
     return serialize_darta(d)
 
 @router.put("/darta/{id}")
-def update_darta(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
+def update_darta(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
+):
+    d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
+    if ctx.scoped_ward and not _is_ward_darta_or_chalani(d, ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडा वा केन्द्रको दर्ता सम्पादन गर्न अनुमति छैन।")
     
     field_map = {
         "registrationNo": "registration_no",
@@ -265,7 +306,7 @@ def update_darta(id: str, payload: Dict[str, Any] = Body(...), db: Session = Dep
     return serialize_darta(d)
 
 @router.delete("/darta/{id}")
-def delete_darta(id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def delete_darta(id: str, db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
     d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
@@ -274,7 +315,7 @@ def delete_darta(id: str, db: Session = Depends(get_db), current_user: User = De
     return {"message": "दर्ता सफलतापूर्वक हटाइयो", "id": id}
 
 @router.post("/darta/{id}/approval")
-def set_darta_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def set_darta_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
     d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
@@ -288,7 +329,7 @@ def set_darta_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session
     return serialize_darta(d)
 
 @router.post("/darta/{id}/tok-aadesh")
-def set_darta_tok_aadesh(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def set_darta_tok_aadesh(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
     d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
@@ -363,6 +404,8 @@ def get_chalani_list(
             (Chalani.source_title.ilike(s))
         )
     records = query.order_by(Chalani.created_at.desc()).all()
+    if ctx.scoped_ward:
+        records = [r for r in records if _is_ward_darta_or_chalani(r, ctx.scoped_ward)]
     return [serialize_chalani(r) for r in records]
 
 @router.post("/chalani")
@@ -398,7 +441,11 @@ def create_chalani(
         receiver_contact=payload.get("receiverContact") or payload.get("recipientContact"),
         receiver_email=payload.get("receiverEmail"),
         subject=payload.get("subject") or "बिषय उल्लेख नभएको",
-        department=payload.get("department") or "प्रशासन शाखा",
+        department=(
+            f"वडा नं. {to_ne_digit(ctx.scoped_ward)} कार्यालय"
+            if ctx.scoped_ward
+            else (payload.get("department") or "प्रशासन शाखा")
+        ),
         signed_by=payload.get("signedBy") or "प्रमुख प्रशासकीय अधिकृत",
         classification=payload.get("classification") or "साधारण",
         priority=payload.get("priority") or "साधारण",
@@ -517,17 +564,32 @@ def auto_dispatch_chalani(
     }
 
 @router.get("/chalani/{id}")
-def get_chalani_by_id(id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    c = db.query(Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
+def get_chalani_by_id(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
+):
+    c = ctx.filter_query(db.query(Chalani), Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
         raise HTTPException(status_code=404, detail="चलानी रेकर्ड फेला परेन")
+    if ctx.scoped_ward and not _is_ward_darta_or_chalani(c, ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडा वा केन्द्रको चलानी अभिलेख हेर्न अनुमति छैन।")
     return serialize_chalani(c)
 
 @router.put("/chalani/{id}")
-def update_chalani(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    c = db.query(Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
+def update_chalani(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(get_current_user),
+):
+    c = ctx.filter_query(db.query(Chalani), Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
         raise HTTPException(status_code=404, detail="चलानी रेकर्ड फेला परेन")
+    if ctx.scoped_ward and not _is_ward_darta_or_chalani(c, ctx.scoped_ward):
+        raise HTTPException(status_code=403, detail="अन्य वडा वा केन्द्रको चलानी सम्पादन गर्न अनुमति छैन।")
         
     field_map = {
         "dispatchNo": "dispatch_no",
@@ -570,7 +632,7 @@ def update_chalani(id: str, payload: Dict[str, Any] = Body(...), db: Session = D
     return serialize_chalani(c)
 
 @router.delete("/chalani/{id}")
-def delete_chalani(id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def delete_chalani(id: str, db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
     c = db.query(Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
         raise HTTPException(status_code=404, detail="चलानी रेकर्ड फेला परेन")
@@ -579,7 +641,7 @@ def delete_chalani(id: str, db: Session = Depends(get_db), current_user: User = 
     return {"message": "चलानी सफलतापूर्वक हटाइयो", "id": id}
 
 @router.post("/chalani/{id}/approval")
-def set_chalani_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def set_chalani_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
     c = db.query(Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
         raise HTTPException(status_code=404, detail="चलानी रेकर्ड फेला परेन")

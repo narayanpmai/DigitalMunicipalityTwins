@@ -5,7 +5,11 @@ from core.database import get_db
 from models.branch import Branch
 from schemas.branch import BranchSchema, BranchCreate, BranchUpdate
 from core.tenant import TenantContext, get_tenant_context
+from models.user import User, UserRole
+from api.routers.auth import require_roles
 import uuid
+
+BRANCH_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/branches",
@@ -632,6 +636,7 @@ def get_branch(
 @router.post("", response_model=BranchSchema)
 def create_branch(
     data: BranchCreate, 
+    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -651,6 +656,7 @@ def create_branch(
 def update_branch(
     id: str, 
     data: BranchUpdate, 
+    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -697,6 +703,7 @@ def update_branch(
 @router.delete("/{id}")
 def delete_branch(
     id: str, 
+    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

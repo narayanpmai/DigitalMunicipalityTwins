@@ -42,8 +42,9 @@ def get_public_citizens(
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     query = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.deleted_at == None)
-    if ward:
-        query = query.filter(Citizen.ward_number == ward)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward:
+        query = query.filter(Citizen.ward_number == eff_ward)
     if search and search.strip():
         term = f"%{search.strip().lower()}%"
         query = query.filter(
@@ -172,8 +173,9 @@ def get_citizens(
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     query = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.deleted_at == None)
-    if ward:
-        query = query.filter(Citizen.ward_number == ward)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward:
+        query = query.filter(Citizen.ward_number == eff_ward)
     if search and search.strip():
         term = f"%{search.strip().lower()}%"
         query = query.filter(
@@ -201,6 +203,8 @@ def get_citizen(
     citizen = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
     if not citizen:
         raise HTTPException(status_code=404, detail="Citizen not found")
+    if ctx.scoped_ward and citizen.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको नागरिक विवरण हेर्न अनुमति छैन।")
     return citizen
 
 @router.post("", response_model=CitizenSchema)
@@ -238,6 +242,8 @@ def create_citizen(
         meta=meta,
         **citizen_data
     )
+    if ctx.scoped_ward:
+        db_citizen.ward_number = ctx.scoped_ward
     db.add(db_citizen)
     db.commit()
     db.refresh(db_citizen)
@@ -254,6 +260,8 @@ def verify_citizen(
     citizen = ctx.filter_query(db.query(Citizen), Citizen).filter(Citizen.id == id, Citizen.deleted_at == None).first()
     if not citizen:
         raise HTTPException(status_code=404, detail="Citizen not found")
+    if ctx.scoped_ward and citizen.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको नागरिक प्रमाणीकरण गर्न अनुमति छैन।")
         
     status = verify_data.status or "VERIFIED"
     is_pub = verify_data.is_public if verify_data.is_public is not None else (status == "VERIFIED")

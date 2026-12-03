@@ -26,6 +26,7 @@ import { HouseholdMembersDrawer } from './HouseholdMembersDrawer';
 import { DigitalHousePlateModal } from './DigitalHousePlateModal';
 import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 import { useTenant } from '../../../context/TenantContext';
+import { useWardScope } from '../../../utils/wardScope';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -593,9 +594,19 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     return [27.915, 85.615];
   }, [settings?.palika_name, palikaName, tenantId]);
   const queryClient = useQueryClient();
+  const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedWard, setSelectedWard] = useState<string>('all');
+  const [selectedWard, setSelectedWard] = useState<string>(
+    isWardScopedUser && assignedWard ? String(assignedWard) : 'all'
+  );
   const [selectedRisk, setSelectedRisk] = useState<string>(propInitialRiskFilter || 'all');
+
+  useEffect(() => {
+    if (isWardScopedUser && assignedWard) {
+      setSelectedWard(String(assignedWard));
+      setFormData((prev) => ({ ...prev, wardNumber: assignedWard }));
+    }
+  }, [isWardScopedUser, assignedWard]);
   
   // Update risk filter if prop changes from external component click
   useEffect(() => {
@@ -1834,6 +1845,15 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
       }));
     }
 
+    if (isWardScopedUser && assignedWard) {
+      const own = baseWards.find((w) => w.id === String(assignedWard));
+      return [
+        own
+          ? { ...own, count: wardCounts[own.id] || households.length }
+          : { id: String(assignedWard), name: wardLabel || `वडा नं. ${assignedWard}`, count: households.length },
+      ];
+    }
+
     return [
       { id: 'all', name: `सबै वडा (१-${baseWards.length || totalWardsCount})`, count: households.length },
       ...baseWards.map((w) => ({
@@ -1841,7 +1861,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         count: wardCounts[w.id] || 0,
       })),
     ];
-  }, [households, wardCounts, wardBoundariesGeoJson, settings?.total_wards, settings?.palika_name, palikaName, tenantId, totalWardsCount]);
+  }, [households, wardCounts, wardBoundariesGeoJson, settings?.total_wards, settings?.palika_name, palikaName, tenantId, totalWardsCount, isWardScopedUser, assignedWard, wardLabel]);
 
   const handleStandardizeCodes = async () => {
     setIsStandardizing(true);
@@ -2576,6 +2596,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                 <FileSpreadsheet size={14} /> 📊 एक्सेल निर्यात
               </button>
 
+              {!isWardScopedUser && (
               <button
                 onClick={() => {
                   setIsImportOpen(true);
@@ -2601,6 +2622,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               >
                 <FileSpreadsheet size={15} /> 📥 एक्सेल / गुगल शिट आयात
               </button>
+              )}
             </>
           )}
 
@@ -2876,29 +2898,45 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         }}
       >
         <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-          <MapPin size={14} color="#38bdf8" /> वडा छनोट:
+          <MapPin size={14} color="#38bdf8" /> {isWardScopedUser ? 'तोकिएको वडा कार्यक्षेत्र:' : 'वडा छनोट:'}
         </span>
-        {dynamicWards.map((w) => {
-          const isActive = selectedWard === w.id;
-          return (
-            <button
-              key={w.id}
-              onClick={() => setSelectedWard(w.id)}
-              style={{
-                padding: '0.3rem 0.65rem',
-                borderRadius: '6px',
-                border: isActive ? '1px solid #10b981' : '1px solid #475569',
-                backgroundColor: isActive ? '#065f46' : '#0f172a',
-                color: isActive ? '#ffffff' : '#cbd5e1',
-                fontSize: '0.75rem',
-                fontWeight: isActive ? 700 : 500,
-                cursor: 'pointer',
-              }}
-            >
-              {w.name} ({w.count.toLocaleString('ne-NP')})
-            </button>
-          );
-        })}
+        {isWardScopedUser && assignedWard ? (
+          <span
+            style={{
+              padding: '0.35rem 0.85rem',
+              borderRadius: '6px',
+              border: '1px solid #10b981',
+              backgroundColor: '#065f46',
+              color: '#ffffff',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+            }}
+          >
+            🔒 {wardLabel} (आफ्नै वडा मात्र — {households.length.toLocaleString('ne-NP')} घरधुरी)
+          </span>
+        ) : (
+          dynamicWards.map((w) => {
+            const isActive = selectedWard === w.id;
+            return (
+              <button
+                key={w.id}
+                onClick={() => setSelectedWard(w.id)}
+                style={{
+                  padding: '0.3rem 0.65rem',
+                  borderRadius: '6px',
+                  border: isActive ? '1px solid #10b981' : '1px solid #475569',
+                  backgroundColor: isActive ? '#065f46' : '#0f172a',
+                  color: isActive ? '#ffffff' : '#cbd5e1',
+                  fontSize: '0.75rem',
+                  fontWeight: isActive ? 700 : 500,
+                  cursor: 'pointer',
+                }}
+              >
+                {w.name} ({w.count.toLocaleString('ne-NP')})
+              </button>
+            );
+          })
+        )}
       </div>
 
       {/* Filter Bar */}
@@ -2937,7 +2975,10 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
           <select
             value={selectedWard}
-            onChange={(e) => setSelectedWard(e.target.value)}
+            disabled={isWardScopedUser}
+            onChange={(e) => {
+              if (!isWardScopedUser) setSelectedWard(e.target.value);
+            }}
             style={{
               padding: '0.45rem 0.75rem',
               backgroundColor: '#0f172a',
@@ -2945,6 +2986,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               borderRadius: '6px',
               color: '#ffffff',
               fontSize: '0.85rem',
+              opacity: isWardScopedUser ? 0.85 : 1,
+              cursor: isWardScopedUser ? 'not-allowed' : 'pointer',
             }}
           >
             {dynamicWards.map((w) => (
@@ -2973,11 +3016,11 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
           </select>
         </div>
 
-        {(searchTerm || selectedWard !== 'all' || selectedRisk !== 'all') && (
+        {(searchTerm || (!isWardScopedUser && selectedWard !== 'all') || selectedRisk !== 'all') && (
           <button
             onClick={() => {
               setSearchTerm('');
-              setSelectedWard('all');
+              setSelectedWard(isWardScopedUser && assignedWard ? String(assignedWard) : 'all');
               setSelectedRisk('all');
             }}
             style={{
@@ -3399,7 +3442,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', position: 'relative' }}>
-              {!isPublicMode && tmpCodesRemaining > 0 && (
+              {!isPublicMode && !isWardScopedUser && tmpCodesRemaining > 0 && (
                 <button
                   type="button"
                   onClick={handleStandardizeCodes}
@@ -5617,6 +5660,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         </label>
                         <select
                           value={editingHouse.wardNumber || 1}
+                          disabled={isWardScopedUser}
                           onChange={(e) => setEditingHouse({ ...editingHouse, wardNumber: Number(e.target.value) })}
                           style={{
                             width: '100%',
@@ -5626,6 +5670,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                             borderRadius: '6px',
                             color: '#ffffff',
                             fontSize: '0.85rem',
+                            cursor: isWardScopedUser ? 'not-allowed' : 'pointer',
                           }}
                         >
                           {dynamicWards.filter((w) => w.id !== 'all').map((w) => (
@@ -8463,7 +8508,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                         वडा नम्बर (Ward No.) *
                       </label>
                       <select
-                        value={formData.wardNumber}
+                        value={isWardScopedUser && assignedWard ? assignedWard : formData.wardNumber}
+                        disabled={isWardScopedUser}
                         onChange={(e) => {
                           const newWard = Number(e.target.value);
                           setFormData({ ...formData, wardNumber: newWard });
@@ -8477,6 +8523,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                           color: '#ffffff',
                           fontSize: '0.85rem',
                           fontWeight: 600,
+                          cursor: isWardScopedUser ? 'not-allowed' : 'pointer',
                         }}
                       >
                         {availableWards.map((w) => (

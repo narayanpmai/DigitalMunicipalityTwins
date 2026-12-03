@@ -9,6 +9,10 @@ import os
 from core.database import get_db
 from models.document import DocumentArchive, DocumentExtraction
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import require_roles
+from models.user import User, UserRole
+
+DOC_WRITE_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN, UserRole.PLANNING_OFFICER)
 
 router = APIRouter(
     prefix="/api/v1/documents",
@@ -95,7 +99,7 @@ def get_extractions(
 
 # ─── 3. VERIFY EXTRACTION ──────────────────────────────────────────────────
 @router.put("/extractions/{id}/verify")
-def verify_extraction(id: str, db: Session = Depends(get_db)):
+def verify_extraction(id: str, current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)), db: Session = Depends(get_db)):
     """Mark an OCR extraction as verified by municipal officer."""
     try:
         eid = uuid.UUID(id)
@@ -113,7 +117,7 @@ def verify_extraction(id: str, db: Session = Depends(get_db)):
 
 # ─── 4. PUBLISH EXTRACTION TO BASELINE ─────────────────────────────────────
 @router.post("/extractions/{id}/publish")
-def publish_extraction(id: str, payload: Optional[Dict[str, Any]] = None, db: Session = Depends(get_db)):
+def publish_extraction(id: str, payload: Optional[Dict[str, Any]] = None, current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)), db: Session = Depends(get_db)):
     """Publish verified extraction to municipal baseline indicators."""
     try:
         eid = uuid.UUID(id)
@@ -140,6 +144,7 @@ def upload_document(
     fiscalYear: str = Form("२०८१/०८२"),
     category: str = Form("Gazette"),
     file: Optional[UploadFile] = File(None),
+    current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -251,6 +256,7 @@ def get_documents(
 @router.post("/")
 def create_document(
     payload: Dict[str, Any], 
+    current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -290,6 +296,7 @@ def get_document(
 @router.delete("/{id}")
 def delete_document(
     id: str, 
+    current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

@@ -2,8 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user, require_roles
+from models.user import User, UserRole
 import models.master_data as models
 import schemas.master_data as schemas
+
+MDM_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/master-data",
@@ -12,7 +17,7 @@ router = APIRouter(
 
 # --- WARDS ---
 @router.post("/wards/", response_model=schemas.WardResponse, status_code=status.HTTP_201_CREATED)
-def create_ward(ward: schemas.WardCreate, db: Session = Depends(get_db)):
+def create_ward(ward: schemas.WardCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db)):
     db_ward = models.WardMaster(**ward.model_dump())
     db.add(db_ward)
     try:
@@ -54,7 +59,7 @@ def read_wards(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
 
 # --- HOUSEHOLDS ---
 @router.post("/households/", response_model=schemas.HouseholdResponse, status_code=status.HTTP_201_CREATED)
-def create_household(household: schemas.HouseholdCreate, db: Session = Depends(get_db)):
+def create_household(household: schemas.HouseholdCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db)):
     db_household = models.HouseholdMaster(**household.model_dump())
     db.add(db_household)
     try:
@@ -71,12 +76,15 @@ def read_households(
     search: Optional[str] = None,
     skip: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db)
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     from models.demographics import Household
-    query = db.query(Household).filter(Household.deleted_at.is_(None))
-    if ward and ward > 0:
-        query = query.filter(Household.ward_number == ward)
+    query = ctx.filter_query(db.query(Household).filter(Household.deleted_at.is_(None)), Household)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward and eff_ward > 0:
+        query = query.filter(Household.ward_number == eff_ward)
     if search and search.strip():
         s = f"%{search.strip()}%"
         query = query.filter(
@@ -110,7 +118,7 @@ def read_households(
 
 # --- CITIZENS ---
 @router.post("/citizens/", response_model=schemas.CitizenResponse, status_code=status.HTTP_201_CREATED)
-def create_citizen(citizen: schemas.CitizenCreate, db: Session = Depends(get_db)):
+def create_citizen(citizen: schemas.CitizenCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db)):
     db_citizen = models.CitizenMaster(**citizen.model_dump())
     db.add(db_citizen)
     try:
@@ -122,13 +130,13 @@ def create_citizen(citizen: schemas.CitizenCreate, db: Session = Depends(get_db)
     return db_citizen
 
 @router.get("/citizens/", response_model=List[schemas.CitizenResponse])
-def read_citizens(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+def read_citizens(skip: int = 0, limit: int = 100, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db)):
     return db.query(models.CitizenMaster).offset(skip).limit(limit).all()
 
 
 # --- ORGANIZATIONS (MDM) ---
 @router.post("/organizations/", response_model=schemas.OrganizationResponse, status_code=status.HTTP_201_CREATED)
-def create_organization(org: schemas.OrganizationCreate, db: Session = Depends(get_db)):
+def create_organization(org: schemas.OrganizationCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db)):
     db_org = models.OrganizationMaster(**org.model_dump())
     db.add(db_org)
     try:
@@ -169,7 +177,7 @@ def get_organization_by_id(id: str, db: Session = Depends(get_db)):
 
 # --- INFRASTRUCTURE (MDM) ---
 @router.post("/infrastructure/", response_model=schemas.InfrastructureResponse, status_code=status.HTTP_201_CREATED)
-def create_infrastructure(infra: schemas.InfrastructureCreate, db: Session = Depends(get_db)):
+def create_infrastructure(infra: schemas.InfrastructureCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db)):
     db_infra = models.InfrastructureMaster(**infra.model_dump())
     db.add(db_infra)
     try:

@@ -12,6 +12,12 @@ from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from api.routers.auth import get_current_user
 from models.user import User
+
+def _ward_num_from_id(ward_id: Optional[str]) -> Optional[int]:
+    if not ward_id:
+        return None
+    digits = "".join(ch for ch in str(ward_id) if ch.isdigit())
+    return int(digits) if digits else None
 from models.master_data import (
     WardMaster, ToleMaster, AddressMaster, HouseholdMaster, CitizenMaster
 )
@@ -98,7 +104,13 @@ def get_households(
 ):
     query = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None))
 
-    if ward_id and ward_id != "all":
+    if ctx.scoped_ward:
+        scoped_addr_ids = [
+            a.id for a in ctx.filter_query(db.query(AddressMaster), AddressMaster).all()
+            if _ward_num_from_id(a.ward_id) == ctx.scoped_ward
+        ]
+        query = query.filter(HouseholdMaster.address_id.in_(scoped_addr_ids))
+    elif ward_id and ward_id != "all":
         # Link address -> ward_id
         addr_ids = [
             a.id for a in ctx.filter_query(db.query(AddressMaster), AddressMaster)
@@ -181,6 +193,8 @@ def get_household_detail(
         raise HTTPException(status_code=404, detail="घरधुरी फेला परेन।")
 
     addr = db.query(AddressMaster).filter(AddressMaster.id == hh.address_id).first()
+    if ctx.scoped_ward and _ward_num_from_id(addr.ward_id if addr else None) != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी विवरण हेर्न अनुमति छैन।")
     tole = db.query(ToleMaster).filter(ToleMaster.id == addr.tole_id).first() if addr else None
     head = db.query(CitizenMaster).filter(CitizenMaster.id == hh.head_of_household_id).first()
     members = db.query(CitizenMaster).filter(CitizenMaster.household_id == hh.id).all()
@@ -238,6 +252,10 @@ def update_household_socio_economic(
     hh = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.id == household_id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="घरधुरी फेला परेन।")
+    if ctx.scoped_ward:
+        addr = db.query(AddressMaster).filter(AddressMaster.id == hh.address_id).first()
+        if _ward_num_from_id(addr.ward_id if addr else None) != ctx.scoped_ward:
+            raise HTTPException(status_code=403, detail="अन्य वडाको सामाजिक-आर्थिक विवरण सम्पादन गर्न अनुमति छैन।")
 
     se = ctx.filter_query(db.query(HouseholdSocioEconomicProfile), HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == household_id).first()
     if not se:
@@ -290,6 +308,16 @@ def get_c360_citizens(
             )
         )
     citizens = query.all()
+    if ctx.scoped_ward:
+        addr_ward_map = {
+            a.id: _ward_num_from_id(a.ward_id)
+            for a in ctx.filter_query(db.query(AddressMaster), AddressMaster).all()
+        }
+        allowed_hh_ids = {
+            h.id for h in ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).all()
+            if h.address_id and addr_ward_map.get(h.address_id) == ctx.scoped_ward
+        }
+        citizens = [c for c in citizens if c.household_id in allowed_hh_ids]
 
     results = []
     for c in citizens:
@@ -320,6 +348,8 @@ def get_citizen_360_profile(
 
     hh = db.query(HouseholdMaster).filter(HouseholdMaster.id == cit.household_id).first() if cit.household_id else None
     addr = db.query(AddressMaster).filter(AddressMaster.id == hh.address_id).first() if hh else None
+    if ctx.scoped_ward and _ward_num_from_id(addr.ward_id if addr else None) != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको नागरिक ३६० विवरण हेर्न अनुमति छैन।")
     se = db.query(HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == hh.id).first() if hh else None
     applications = db.query(CitizenApplicationLog).filter(CitizenApplicationLog.citizen_id == citizen_id).all()
     default_addr = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल"
@@ -372,9 +402,21 @@ def get_c360_applications(
         )
 
     apps = query.order_by(CitizenApplicationLog.created_at.desc()).all()
+    all_cits = ctx.filter_query(db.query(CitizenMaster), CitizenMaster).all()
+    if ctx.scoped_ward:
+        addr_ward_map = {
+            a.id: _ward_num_from_id(a.ward_id)
+            for a in ctx.filter_query(db.query(AddressMaster), AddressMaster).all()
+        }
+        allowed_hh_ids = {
+            h.id for h in ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).all()
+            if h.address_id and addr_ward_map.get(h.address_id) == ctx.scoped_ward
+        }
+        allowed_cit_ids = {c.id for c in all_cits if c.household_id in allowed_hh_ids}
+        apps = [a for a in apps if a.citizen_id in allowed_cit_ids]
     citizens = {
         c.id: f"{c.first_name} {c.middle_name or ''} {c.last_name}".replace("  ", " ").strip()
-        for c in ctx.filter_query(db.query(CitizenMaster), CitizenMaster).all()
+        for c in all_cits
     }
 
     results = []

@@ -19,6 +19,7 @@ from utils.household_sync import (
 )
 
 ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.ADMIN)
+WARD_AND_ADMIN_ROLES = (*ADMIN_ROLES, UserRole.WARD_USER, UserRole.DATA_ENTRY)
 
 router = APIRouter(
     prefix="/api/v1/demographics",
@@ -216,11 +217,16 @@ def get_households(
 
 @router.get("/households/lg-stats")
 def get_households_lg_stats(
+    ward: Optional[int] = None,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     """Returns dynamic LGProfile-style summary counters computed from Household & FamilyMembers."""
-    rows = ctx.filter_query(db.query(Household), Household).all()
+    q = ctx.filter_query(db.query(Household), Household)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward and eff_ward > 0:
+        q = q.filter(Household.ward_number == eff_ward)
+    rows = q.all()
     total_households = len(rows)
     total_pop = 0
     senior_cnt = 0
@@ -310,8 +316,9 @@ def get_map_points(
         Household.tenant_id,
     )
     query = ctx.filter_query(query, Household)
-    if ward and ward > 0:
-        query = query.filter(Household.ward_number == ward)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward and eff_ward > 0:
+        query = query.filter(Household.ward_number == eff_ward)
     if risk and risk != "all":
         query = query.filter(Household.risk_level == risk)
     if status and status != "all":
@@ -729,13 +736,15 @@ def get_household(id: str, db: Session = Depends(get_db), ctx: TenantContext = D
 def add_household_member(
     id: str,
     payload: Dict[str, Any] = Body(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and hh.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरीमा सदस्य थप्न अनुमति छैन।")
     members = list(hh.family_members) if isinstance(hh.family_members, list) else []
     new_member = normalize_member(payload, idx=len(members), house_head_name=hh.household_name or "")
     members.append(new_member)
@@ -752,13 +761,15 @@ def update_household_member(
     id: str,
     member_id: str,
     payload: Dict[str, Any] = Body(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and hh.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको परिवार सदस्य सम्पादन गर्न अनुमति छैन।")
     members = list(hh.family_members) if isinstance(hh.family_members, list) else []
     updated_list = []
     found = False
@@ -783,13 +794,15 @@ def update_household_member(
 def delete_household_member(
     id: str,
     member_id: str,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and hh.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको परिवार सदस्य हटाउन अनुमति छैन।")
     members = list(hh.family_members) if isinstance(hh.family_members, list) else []
     remaining = [m for idx, m in enumerate(members) if str(m.get("id")) != str(member_id) and str(idx) != str(member_id)]
     if len(remaining) == len(members):
@@ -805,13 +818,15 @@ def delete_household_member(
 def update_household(
     id: str,
     payload: Any = Body(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and hh.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी विवरण सम्पादन गर्न अनुमति छैन।")
     
     import re
     def to_snake(name):
@@ -824,6 +839,8 @@ def update_household(
             setattr(hh, snake_k, v)
         elif hasattr(hh, k):
             setattr(hh, k, v)
+    if ctx.scoped_ward:
+        hh.ward_number = ctx.scoped_ward
     if hh.gps_lat is not None and hh.gps_lon is not None:
         meta = dict(hh.meta_data) if isinstance(hh.meta_data, dict) else {}
         meta["googlePlusCode"] = encode_plus_code(float(hh.gps_lat), float(hh.gps_lon))
@@ -837,13 +854,15 @@ def update_household(
 def verify_household(
     id: str,
     payload: Any = Body(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and hh.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी प्रमाणीकरण गर्न अनुमति छैन।")
     data = payload if isinstance(payload, dict) else {}
     hh.verification_status = data.get("status", "approved")
     hh.verification_remarks = data.get("remarks")
@@ -854,13 +873,15 @@ def verify_household(
 @router.delete("/households/{id}")
 def delete_household(
     id: str,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     hh = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not hh:
         raise HTTPException(status_code=404, detail="Household not found")
+    if ctx.scoped_ward and hh.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको घरधुरी हटाउन अनुमति छैन।")
     db.delete(hh)
     db.commit()
     return {"message": "Household deleted"}
@@ -868,7 +889,7 @@ def delete_household(
 @router.post("/households")
 def create_household(
     payload: Any = Body(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -879,6 +900,8 @@ def create_household(
     if not hh.qr_token:
         hh.qr_token = uuid.uuid4().hex[:16]
     hh.tenant_id = ctx.effective_tenant_id
+    if ctx.scoped_ward:
+        hh.ward_number = ctx.scoped_ward
     recompute_household_rollups(hh, force_size_from_members=True)
     db.add(hh)
     db.commit()

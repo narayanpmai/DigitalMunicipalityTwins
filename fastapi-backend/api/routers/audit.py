@@ -12,15 +12,21 @@ from core.database import get_db
 from models.audit import AuditLog
 from models.security_rbac import SystemAuditLog, UserRole, UserAccount
 from models.ai_assistant import AIPromptLog, AIKnowledgeBaseDocument
+from models.user import UserRole as AuthUserRole
+from api.routers.auth import require_roles
+
+AUDIT_ROLES = (AuthUserRole.SUPER_ADMIN, AuthUserRole.ADMIN, AuthUserRole.CAO, AuthUserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/audits",
-    tags=["Audit Logs (प्रणाली अडिट तथा लग)"]
+    tags=["Audit Logs (प्रणाली अडिट तथा लग)"],
+    dependencies=[Depends(require_roles(*AUDIT_ROLES))]
 )
 
 logs_router = APIRouter(
     prefix="/api/v1/audit-logs",
-    tags=["Audit Logs Alias"]
+    tags=["Audit Logs Alias"],
+    dependencies=[Depends(require_roles(*AUDIT_ROLES))]
 )
 
 ACTION_MAP = {

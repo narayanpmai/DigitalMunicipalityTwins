@@ -3,8 +3,21 @@ from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import require_roles
+from models.user import User, UserRole
 import models.e_office as models
 import schemas.e_office as schemas
+
+EOFFICE_ROLES = (
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.CAO,
+    UserRole.IT_ADMIN,
+    UserRole.PLANNING_OFFICER,
+    UserRole.ACCOUNTANT,
+    UserRole.ENGINEER,
+    UserRole.REVENUE_OFFICER,
+)
 
 router = APIRouter(
     prefix="/api/v1/e-office",
@@ -15,6 +28,7 @@ router = APIRouter(
 @router.post("/files/", response_model=schemas.EOfficeFileResponse, status_code=status.HTTP_201_CREATED)
 def create_file(
     file_data: schemas.EOfficeFileCreate,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -34,6 +48,7 @@ def create_file(
 def read_files(
     skip: int = 0,
     limit: int = 100,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -43,6 +58,7 @@ def read_files(
 @router.post("/tippani/")
 def create_tippani(
     data: dict,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -103,6 +119,7 @@ def create_tippani(
 def read_tippani(
     skip: int = 0,
     limit: int = 100,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -131,6 +148,7 @@ def read_tippani(
 def update_tippani_status(
     id: str,
     payload: dict,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -152,6 +170,7 @@ from datetime import datetime
 def read_eoffice_darta(
     skip: int = 0,
     limit: int = 100,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -177,6 +196,7 @@ def read_eoffice_darta(
 @router.post("/darta/")
 def create_eoffice_darta(
     data: dict,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -202,6 +222,7 @@ def create_eoffice_darta(
 def read_eoffice_chalani(
     skip: int = 0,
     limit: int = 100,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -226,6 +247,7 @@ def read_eoffice_chalani(
 @router.post("/chalani/")
 def create_eoffice_chalani(
     data: dict,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -250,6 +272,7 @@ def create_eoffice_chalani(
 # --- E-OFFICE STATS & OVERVIEW ---
 @router.get("/stats")
 def get_eoffice_stats(
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -284,6 +307,7 @@ def get_file_movements(
     file_id: str = None,
     skip: int = 0,
     limit: int = 100,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -297,6 +321,7 @@ def get_file_movements(
 @router.post("/movements/")
 def create_file_movement(
     payload: dict,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -336,6 +361,7 @@ def create_file_movement(
 def get_digital_signatures(
     document_id: str = None,
     document_type: str = None,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -351,6 +377,7 @@ def get_digital_signatures(
 @router.post("/signatures/")
 def add_digital_signature(
     payload: dict,
+    current_user: User = Depends(require_roles(*EOFFICE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):

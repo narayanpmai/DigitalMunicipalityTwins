@@ -9,6 +9,8 @@ from core.database import get_db
 from models.business import Business, BusinessRenewal, BusinessInspection, calculate_annual_fee
 from models.master_data import BusinessMaster
 from core.tenant import TenantContext, get_tenant_context
+from api.routers.auth import get_current_user
+from models.user import User
 
 router = APIRouter(
     prefix="/api/v1/businesses",
@@ -40,7 +42,9 @@ def get_businesses(
         query = query.filter(Business.status == status)
     if category and category != "all":
         query = query.filter(Business.category == category)
-    if ward and ward != "all":
+    if ctx.scoped_ward:
+        query = query.filter(Business.ward_number == ctx.scoped_ward)
+    elif ward and ward != "all":
         try:
             w_int = int(ward)
             query = query.filter(Business.ward_number == w_int)
@@ -184,7 +188,7 @@ def create_business(
         proprietor_email=payload.get("proprietorEmail", ""),
         citizenship_no=payload.get("proprietorCitizenshipNo") or payload.get("citizenshipNo", ""),
         pan_number=payload.get("panNumber", ""),
-        ward_number=int(payload.get("wardNumber") or payload.get("ward_number") or 1),
+        ward_number=ctx.scoped_ward if ctx.scoped_ward else int(payload.get("wardNumber") or payload.get("ward_number") or 1),
         tole_address=payload.get("tole") or payload.get("toleAddress", ""),
         initial_capital=cap,
         license_fee=fee,
@@ -225,12 +229,15 @@ def get_business(
 def update_business(
     id: str, 
     payload: Dict[str, Any], 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     biz = find_business(id, db, ctx)
     if not biz:
         raise HTTPException(status_code=404, detail="Business not found")
+    if ctx.scoped_ward and biz.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको व्यवसाय विवरण सम्पादन गर्न अनुमति छैन।")
 
     if "businessName" in payload: biz.business_name = payload["businessName"]
     if "businessNameEn" in payload: biz.business_name_en = payload["businessNameEn"]
@@ -238,7 +245,7 @@ def update_business(
     if "proprietorPhone" in payload: biz.proprietor_phone = payload["proprietorPhone"]
     if "panNumber" in payload: biz.pan_number = payload["panNumber"]
     if "category" in payload: biz.category = payload["category"]
-    if "wardNumber" in payload: biz.ward_number = int(payload["wardNumber"])
+    if "wardNumber" in payload and not ctx.scoped_ward: biz.ward_number = int(payload["wardNumber"])
     if "tole" in payload: biz.tole_address = payload["tole"]
     if "status" in payload: biz.status = payload["status"]
     if "capitaInvestmentNPR" in payload:
@@ -263,12 +270,15 @@ def update_business(
 def renew_business(
     id: str, 
     payload: Dict[str, Any], 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     biz = find_business(id, db, ctx)
     if not biz:
         raise HTTPException(status_code=404, detail="Business not found")
+    if ctx.scoped_ward and biz.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको व्यवसाय नवीकरण गर्न अनुमति छैन।")
 
     officer = payload.get("officerName", "सुरेन्द्र श्रेष्ठ (वडा सचिव)")
     gateway = payload.get("paymentGateway", "FONEPAY")
@@ -324,6 +334,7 @@ def renew_business(
 @singular_router.post("/inspections")
 def add_inspection(
     payload: Dict[str, Any], 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -335,6 +346,8 @@ def add_inspection(
         q = db.query(Business).filter(Business.registration_no == reg_no)
         q = ctx.filter_query(q, Business)
         biz = q.first()
+    if ctx.scoped_ward and biz and biz.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको व्यवसाय अनुगमन दर्ता गर्न अनुमति छैन।")
 
     eff_tenant = (biz.tenant_id if biz else None) or payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
 
@@ -374,12 +387,15 @@ def add_inspection(
 def update_business_status(
     id: str, 
     payload: Dict[str, Any], 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     biz = find_business(id, db, ctx)
     if not biz:
         raise HTTPException(status_code=404, detail="Business not found")
+    if ctx.scoped_ward and biz.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको व्यवसाय स्थिति परिवर्तन गर्न अनुमति छैन।")
 
     new_status = payload.get("status")
     if new_status:
@@ -394,12 +410,15 @@ def update_business_status(
 @singular_router.delete("/{id}")
 def delete_business(
     id: str, 
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     biz = find_business(id, db, ctx)
     if not biz:
         raise HTTPException(status_code=404, detail="Business not found")
+    if ctx.scoped_ward and biz.ward_number != ctx.scoped_ward:
+        raise HTTPException(status_code=403, detail="अन्य वडाको व्यवसाय हटाउन अनुमति छैन।")
 
     biz.deleted_at = datetime.utcnow()
     db.commit()

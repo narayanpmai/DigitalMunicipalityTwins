@@ -395,22 +395,40 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
                 <Sparkles size={14} /> राष्ट्रिय जनगणना २०७८ तथा पालिका घरधुरी सर्वेक्षण २०८१
               </div>
               {wardLabel && (
-                <button
-                  type="button"
-                  onClick={() => setOnlyAssignedWard((v) => !v)}
-                  style={{
-                    backgroundColor: onlyAssignedWard ? '#fde047' : 'rgba(255,255,255,0.18)',
-                    color: onlyAssignedWard ? '#0f172a' : '#ffffff',
-                    border: 'none',
-                    padding: '4px 12px',
-                    borderRadius: '20px',
-                    fontSize: '0.76rem',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {onlyAssignedWard ? `सक्रिय वडा: ${wardLabel} (सबै हेर्न क्लिक)` : `सबै वडा (${wardLabel} मात्र हेर्न क्लिक)`}
-                </button>
+                isWardScopedUser ? (
+                  <span
+                    style={{
+                      backgroundColor: '#fde047',
+                      color: '#0f172a',
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    🔒 तोकिएको कार्यक्षेत्र: {wardLabel} (आफ्नै वडा मात्र)
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setOnlyAssignedWard((v) => !v)}
+                    style={{
+                      backgroundColor: onlyAssignedWard ? '#fde047' : 'rgba(255,255,255,0.18)',
+                      color: onlyAssignedWard ? '#0f172a' : '#ffffff',
+                      border: 'none',
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {onlyAssignedWard ? `सक्रिय वडा: ${wardLabel} (सबै हेर्न क्लिक)` : `सबै वडा (${wardLabel} मात्र हेर्न क्लिक)`}
+                  </button>
+                )
               )}
             </div>
             <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem', letterSpacing: '-0.02em' }}>

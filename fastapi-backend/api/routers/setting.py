@@ -4,7 +4,11 @@ from typing import Dict, Any, List, Optional
 from core.database import get_db
 from models.setting import SystemSetting
 from schemas.setting import SettingSchema, SettingCreate, SettingUpdate
+from models.user import User, UserRole
+from api.routers.auth import require_roles
 import uuid
+
+SETTINGS_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/settings",
@@ -367,6 +371,7 @@ def update_bulk_settings(
     updates: Dict[str, Any],
     tenant_id: Optional[str] = Query(None),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    current_user: User = Depends(require_roles(*SETTINGS_ADMIN_ROLES)),
     db: Session = Depends(get_db)
 ):
     effective_tenant = tenant_id or x_tenant_id
@@ -399,6 +404,7 @@ def update_bulk_settings(
 def create_or_update_setting(
     data: SettingCreate,
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    current_user: User = Depends(require_roles(*SETTINGS_ADMIN_ROLES)),
     db: Session = Depends(get_db)
 ):
     effective_tenant = data.tenant_id or x_tenant_id
@@ -430,6 +436,7 @@ def delete_setting(
     key: str,
     tenant_id: Optional[str] = Query(None),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    current_user: User = Depends(require_roles(*SETTINGS_ADMIN_ROLES)),
     db: Session = Depends(get_db)
 ):
     effective_tenant = tenant_id or x_tenant_id

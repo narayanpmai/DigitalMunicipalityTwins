@@ -12,16 +12,22 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from models.audit import AuditLog
 from models.security_rbac import SystemAuditLog
+from models.user import UserRole
+from api.routers.auth import require_roles
+
+BACKUP_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/system/backup",
-    tags=["System Backup & Disaster Recovery"]
+    tags=["System Backup & Disaster Recovery"],
+    dependencies=[Depends(require_roles(*BACKUP_ROLES))]
 )
 
 # Settings alias router for easy integration in settings page
 settings_backup_router = APIRouter(
     prefix="/api/v1/settings/backup",
-    tags=["Settings Backup"]
+    tags=["Settings Backup"],
+    dependencies=[Depends(require_roles(*BACKUP_ROLES))]
 )
 
 # Project base path (root directory)

@@ -150,6 +150,17 @@ const ADMIN_ROLES = [
   'accountant',
   'engineer',
 ];
+const CENTRAL_ADMIN_ROLES = ['super_admin', 'admin', 'cao', 'it_admin'];
+const NON_WARD_STAFF_ROLES = [
+  'super_admin',
+  'admin',
+  'cao',
+  'it_admin',
+  'planning_officer',
+  'revenue_officer',
+  'accountant',
+  'engineer',
+];
 const SUPER_ADMIN_ROLES = ['super_admin', 'it_admin'];
 
 export const App: React.FC = () => {
@@ -465,17 +476,17 @@ export const App: React.FC = () => {
 
           {/* Admin Feature Routes under /app/... */}
           <Route path="/app/progress-reports" element={<ErrorBoundary><ProgressReportsPage /></ErrorBoundary>} />
-          <Route path="/app/admin" element={<ErrorBoundary><AdminConsolePage /></ErrorBoundary>} />
-          <Route path="/app/fiscal-years" element={<ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary>} />
-          <Route path="/fiscal-years" element={<ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary>} />
-          <Route path="/app/mdm" element={<ErrorBoundary><MasterDataManagement /></ErrorBoundary>} />
-          <Route path="/app/e-office" element={<ErrorBoundary><EOfficeManagement /></ErrorBoundary>} />
-          <Route path="/app/project-lifecycle" element={<ErrorBoundary><ProjectLifecycle /></ErrorBoundary>} />
+          <Route path="/app/admin" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><AdminConsolePage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/fiscal-years" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/fiscal-years" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/mdm" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><MasterDataManagement /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/e-office" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><EOfficeManagement /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/project-lifecycle" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ProjectLifecycle /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/sifaris" element={<ErrorBoundary><DigitalSifaris /></ErrorBoundary>} />
-          <Route path="/app/engineers" element={<ErrorBoundary><EngineersDirectoryPage /></ErrorBoundary>} />
-          <Route path="/app/ebps-admin" element={<ErrorBoundary><BuildingPermitPage /></ErrorBoundary>} />
-          <Route path="/app/ebps" element={<ErrorBoundary><BuildingPermitPage /></ErrorBoundary>} />
-          <Route path="/app/executive-dashboard" element={<ErrorBoundary><ExecutiveDashboard /></ErrorBoundary>} />
+          <Route path="/app/engineers" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><EngineersDirectoryPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ebps-admin" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ebps" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/executive-dashboard" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><ExecutiveDashboard /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/asset-twin" element={<ErrorBoundary><AssetGisTwin /></ErrorBoundary>} />
           <Route path="/app/ai-portal" element={<ErrorBoundary><AiAssistantPortal /></ErrorBoundary>} />
           <Route path="/app/badapatra" element={<ErrorBoundary><BadapatraPage /></ErrorBoundary>} />
@@ -502,7 +513,7 @@ export const App: React.FC = () => {
           <Route path="/app/vet-medicine" element={<ErrorBoundary><VetMedicinePage isPublic={false} /></ErrorBoundary>} />
           <Route path="/app/agri-market" element={<ErrorBoundary><AgriMarketAdminPage /></ErrorBoundary>} />
           <Route path="/app/agri-advisory" element={<ErrorBoundary><AgriAdvisoryAdminPage /></ErrorBoundary>} />
-          <Route path="/app/projects" element={<ErrorBoundary><ProjectsPage /></ErrorBoundary>} />
+          <Route path="/app/projects" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ProjectsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/disaster" element={<ErrorBoundary><DisasterPage /></ErrorBoundary>} />
           <Route path="/app/profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
           <Route path="/app/palika-profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
@@ -528,21 +539,21 @@ export const App: React.FC = () => {
           <Route path="/app/businesses" element={<ErrorBoundary><BusinessRegistrationPage /></ErrorBoundary>} />
           <Route path="/app/cooperatives" element={<ErrorBoundary><CooperativesPage isPublic={false} /></ErrorBoundary>} />
           <Route path="/app/social-security" element={<Navigate to="/app/vital-events?tab=beneficiaries" replace />} />
-          <Route path="/app/employment" element={<ErrorBoundary><EmploymentPage /></ErrorBoundary>} />
-          <Route path="/app/recruitment" element={<ErrorBoundary><RecruitmentPage /></ErrorBoundary>} />
-          <Route path="/app/building-permits" element={<ErrorBoundary><BuildingPermitPage /></ErrorBoundary>} />
-          <Route path="/app/revenue" element={<ErrorBoundary><RevenueTaxPage /></ErrorBoundary>} />
-          <Route path="/app/procurement" element={<ErrorBoundary><ProcurementPage /></ErrorBoundary>} />
-          <Route path="/app/assets" element={<ErrorBoundary><AssetsPamsPage /></ErrorBoundary>} />
-          <Route path="/app/judicial" element={<ErrorBoundary><JudicialCommitteePage /></ErrorBoundary>} />
+          <Route path="/app/employment" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><EmploymentPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/recruitment" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><RecruitmentPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/building-permits" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/revenue" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'cao', 'revenue_officer', 'accountant']}><ErrorBoundary><RevenueTaxPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/procurement" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ProcurementPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/assets" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'cao', 'accountant']}><ErrorBoundary><AssetsPamsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/judicial" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><JudicialCommitteePage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/vital-events" element={<ErrorBoundary><VitalRegistrationPage /></ErrorBoundary>} />
-          <Route path="/app/employees" element={<ErrorBoundary><EmployeeManagementPage /></ErrorBoundary>} />
-          <Route path="/app/tasks" element={<ErrorBoundary><TaskBoardPage /></ErrorBoundary>} />
-          <Route path="/app/palika-settings" element={<ErrorBoundary><PalikaSettingsPage /></ErrorBoundary>} />
+          <Route path="/app/employees" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><EmployeeManagementPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/tasks" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><TaskBoardPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/palika-settings" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><PalikaSettingsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/settings" element={<Navigate to="/app/palika-settings" replace />} />
           <Route path="/app/faq-help" element={<ErrorBoundary><FaqHelpPage /></ErrorBoundary>} />
-          <Route path="/app/it-branch" element={<ErrorBoundary><ITBranchPage /></ErrorBoundary>} />
-          <Route path="/app/audit-logs" element={<ErrorBoundary><SecurityAuditPage /></ErrorBoundary>} />
+          <Route path="/app/it-branch" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><ITBranchPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/audit-logs" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><SecurityAuditPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/audit" element={<Navigate to="/app/audit-logs" replace />} />
           <Route path="/app/document-archive" element={<ErrorBoundary><DocumentArchivePage /></ErrorBoundary>} />
           <Route path="/app/documents" element={<Navigate to="/app/document-archive" replace />} />
