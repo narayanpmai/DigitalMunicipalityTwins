@@ -187,6 +187,7 @@ export const SuperAdminPage: React.FC = () => {
   const [userTenantFilter, setUserTenantFilter] = useState<string>('all');
   const [userRoleFilter, setUserRoleFilter] = useState<string>('all');
   const [userSearchQuery, setUserSearchQuery] = useState<string>('');
+  const [showAllPalikaStaff, setShowAllPalikaStaff] = useState<boolean>(false);
 
   // ── Fiscal Years Management State ─────────────────────────────
   const [fiscalYearsList, setFiscalYearsList] = useState<FiscalYear[]>([
@@ -747,7 +748,9 @@ export const SuperAdminPage: React.FC = () => {
         (userTenantFilter === 'super_admin' && (u.tenantId === 'all' || u.role === 'super_admin')) ||
         u.tenantId === userTenantFilter;
       const matchesRole = userRoleFilter === 'all' || u.role === userRoleFilter;
-      return matchesSearch && matchesTenant && matchesRole;
+      const isAdminLevel = ['admin', 'it_admin', 'super_admin'].includes((u.role || '').toLowerCase());
+      const matchesScope = showAllPalikaStaff || userRoleFilter !== 'all' || isAdminLevel;
+      return matchesSearch && matchesTenant && matchesRole && matchesScope;
     });
   })();
 
@@ -2375,7 +2378,7 @@ export const SuperAdminPage: React.FC = () => {
                       प्रणाली प्रयोगकर्ता तथा भूमिका व्यवस्थापन
                     </h4>
                     <small style={{ color: '#64748b' }}>
-                      पालिका अनुसारका प्रयोगकर्ताहरूको भूमिका (Role) तोक्ने तथा सम्पादन गर्ने कक्ष
+                      डिफल्ट रूपमा पालिका प्रशासक (Palika Admin) मात्र देखाइन्छ। वडा/शाखा कर्मचारीहरू Palika Admin भित्रै व्यवस्थापन गरिन्छ।
                     </small>
                   </div>
                   <span style={{ fontSize: '0.8rem', color: '#2563eb', fontWeight: 700, backgroundColor: '#eff6ff', padding: '4px 10px', borderRadius: '9999px' }}>
@@ -2438,13 +2441,36 @@ export const SuperAdminPage: React.FC = () => {
                       backgroundColor: '#ffffff',
                     }}
                   >
-                    <option value="all">सबै भूमिकाहरू (All Roles)</option>
+                    <option value="all">पालिका एडमिन मात्र (Default)</option>
                     {ROLE_DEFINITIONS.map((r) => (
                       <option key={r.value} value={r.value}>
                         {r.label}
                       </option>
                     ))}
                   </select>
+
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      backgroundColor: showAllPalikaStaff ? '#eff6ff' : '#f8fafc',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      color: showAllPalikaStaff ? '#1d4ed8' : '#475569',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={showAllPalikaStaff}
+                      onChange={(e) => setShowAllPalikaStaff(e.target.checked)}
+                    />
+                    <span>सबै कर्मचारी देखाउनुहोस्</span>
+                  </label>
                 </div>
 
                 {/* Users Table */}
