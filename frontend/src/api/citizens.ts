@@ -81,6 +81,7 @@ export const citizensApi = {
     tole?: string;
     address?: string;
     citizenshipNo?: string;
+    servicePurpose?: string;
   }): Promise<any> {
     const client = createApiClient();
     const res = await client.post<any>('/citizens/quick-activate', data);

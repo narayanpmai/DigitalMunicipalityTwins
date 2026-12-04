@@ -599,6 +599,16 @@ export const publicNavSections: NavSection[] = [
         icon: <Calendar size={16} />,
       },
       {
+        label: 'नागरिक चौतारी तथा संवाद',
+        path: '/civic-feed',
+        icon: <Activity size={16} />,
+      },
+      {
+        label: 'सार्वजनिक नागरिक लगत',
+        path: '/verified-citizens',
+        icon: <Users size={16} />,
+      },
+      {
         label: 'एआई पालिका सहायक',
         path: '/ai-assistant',
         icon: <Bot size={16} style={{ color: '#ec4899' }} />,
@@ -625,8 +635,8 @@ export const publicNavSections: NavSection[] = [
         badgeColor: '#22c55e',
       },
       {
-        label: 'नागरिक स्व-पञ्जीकरण (दर्ता)',
-        path: '/register',
+        label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)',
+        path: '/citizen-portal',
         icon: <Users size={16} />,
       },
       {

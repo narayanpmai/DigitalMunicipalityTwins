@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { citizensApi, type CitizenRecord } from '../../api/citizens';
@@ -9,6 +9,7 @@ import { HouseholdRegistryTab } from '../../features/citizen-portal/components/H
 import { DemographicsAnalytics } from '../../features/demographics/components/DemographicsAnalytics';
 import { CivicSocialFeedTab } from '../../features/citizen-portal/components/CivicSocialFeedTab';
 import { CitizenActivationCard } from '../../components/citizen/CitizenActivationCard';
+import { CITIZEN_SERVICE_SECTORS } from '../../utils/citizenServiceSectors';
 import {
   Users,
   Search,
@@ -40,8 +41,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-export const CitizenPortal: React.FC = () => {
+export type CitizenPortalViewMode = 'portal' | 'social' | 'directory' | 'households' | 'indicators' | 'analytics';
+
+export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = ({ initialView = 'portal' }) => {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const { settings, tenantId } = useTenant();
   const palikaName = settings?.palika_name || 'स्थानीय तह';
   const totalWardsCount = Math.max(1, Number(settings?.total_wards) || 9);
@@ -55,7 +59,11 @@ export const CitizenPortal: React.FC = () => {
     [totalWardsCount]
   );
 
-  const [activeTab, setActiveTab] = useState<'social' | 'directory' | 'households' | 'indicators' | 'analytics'>('social');
+  const paramView = (searchParams.get('view') || searchParams.get('tab') || '') as CitizenPortalViewMode;
+  const activeTab: CitizenPortalViewMode =
+    ['portal', 'social', 'directory', 'households', 'indicators', 'analytics'].includes(paramView)
+      ? paramView
+      : initialView;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -87,6 +95,7 @@ export const CitizenPortal: React.FC = () => {
     nationalId: '',
     occupation: '',
     targetedGroup: 'सामान्य',
+    servicePurpose: CITIZEN_SERVICE_SECTORS[0],
     fatherName: '',
     motherName: '',
     spouseName: '',
@@ -146,6 +155,7 @@ export const CitizenPortal: React.FC = () => {
         nationalId: '',
         occupation: '',
         targetedGroup: 'सामान्य',
+        servicePurpose: CITIZEN_SERVICE_SECTORS[0],
         fatherName: '',
         motherName: '',
         spouseName: '',
@@ -246,10 +256,18 @@ export const CitizenPortal: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem' }}>
             <div style={{ maxWidth: '750px' }}>
               <h1 style={{ fontSize: '2.4rem', fontWeight: 800, margin: '0 0 0.75rem 0', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
-                नागरिक लगत तथा डिजिटल पार्श्वचित्र
+                {activeTab === 'social'
+                  ? 'नागरिक चौतारी तथा सामाजिक संवाद'
+                  : activeTab === 'directory'
+                  ? 'सार्वजनिक नागरिक लगत (Verified Citizens)'
+                  : 'नागरिक पोर्टल तथा सेवाग्राही लगत'}
               </h1>
               <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
-                {palikaName} का सम्पूर्ण नागरिक लगत, डिजिटल परिचय र सेवा पहुँच प्रणाली । सिधै Google Account बाट वा छोटकरी विवरण भरेर तुरुन्त नागरिक पोर्टल Activate गर्न सक्नुहुन्छ ।
+                {activeTab === 'social'
+                  ? `${palikaName} का नागरिक, वडा र पालिकाबीचको प्रत्यक्ष सामाजिक संवाद, सूचना तथा जनमत मञ्च ।`
+                  : activeTab === 'directory'
+                  ? `${palikaName} बाट प्रमाणित सार्वजनिक नागरिक लगत विवरण (गोपनीयता संरक्षण सहित) ।`
+                  : `${palikaName} का नागरिक लगत, डिजिटल परिचय र सेवा पहुँच प्रणाली । सिधै Google Account बाट वा छोटकरी विवरण भरेर तुरुन्त नागरिक पोर्टल Activate गर्न सक्नुहुन्छ ।`}
               </p>
             </div>
 
@@ -484,158 +502,76 @@ export const CitizenPortal: React.FC = () => {
         </div>
       </div>
 
-      {/* ── MAIN CONTENT TABS ───────────────────────────────────── */}
+      {/* ── MAIN CONTENT SECTION (NO TABS — ROUTED VIA MENU) ─────── */}
       <div style={{ width: '100%', maxWidth: '100%', margin: '0', padding: '0 0.5rem' }}>
-        <CitizenActivationCard
-          palikaName={palikaName}
-          wardsList={wardsList}
-          onActivated={() => {
-            queryClient.invalidateQueries({ queryKey: ['public-citizen-stats'] });
-          }}
-        />
-        {/* Navigation Tabs Bar */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.5rem',
-            borderBottom: '2px solid #e2e8f0',
-            marginBottom: '1.5rem',
-            backgroundColor: '#ffffff',
-            padding: '0.5rem 0.75rem 0 0.75rem',
-            borderRadius: '12px 12px 0 0',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-          }}
-        >
-          <button
-            onClick={() => setActiveTab('social')}
-            style={{
-              padding: '0.85rem 1.5rem',
-              border: 'none',
-              background: 'none',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              color: activeTab === 'social' ? '#7c3aed' : '#64748b',
-              borderBottom: activeTab === 'social' ? '3px solid #7c3aed' : '3px solid transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <MessageSquare size={18} />
-            नागरिक चौतारी तथा सामाजिक संवाद (Civic Social Feed)
-            <span
+        {activeTab === 'portal' && (
+          <>
+            <CitizenActivationCard
+              palikaName={palikaName}
+              wardsList={wardsList}
+              onActivated={() => {
+                queryClient.invalidateQueries({ queryKey: ['public-citizen-stats'] });
+              }}
+            />
+
+            <div
               style={{
-                backgroundColor: activeTab === 'social' ? '#ede9fe' : '#f1f5f9',
-                color: activeTab === 'social' ? '#7c3aed' : '#64748b',
-                padding: '0.15rem 0.5rem',
-                borderRadius: '12px',
-                fontSize: '0.72rem',
-                fontWeight: 800,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '1rem',
+                marginBottom: '2rem',
               }}
             >
-              नयाँ
-            </span>
-          </button>
+              <Link
+                to="/civic-feed"
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #ddd6fe',
+                  borderRadius: '14px',
+                  padding: '1.25rem',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1rem',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+                }}
+              >
+                <div style={{ backgroundColor: '#ede9fe', color: '#7c3aed', padding: '0.85rem', borderRadius: '12px' }}>
+                  <MessageSquare size={24} />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '1rem' }}>नागरिक चौतारी तथा सामाजिक संवाद</div>
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>पालिका सूचना, टोल संवाद र जनमत सर्वेक्षण हेर्नुहोस् →</div>
+                </div>
+              </Link>
 
-          <button
-            onClick={() => setActiveTab('directory')}
-            style={{
-              padding: '0.85rem 1.5rem',
-              border: 'none',
-              background: 'none',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              color: activeTab === 'directory' ? '#0284c7' : '#64748b',
-              borderBottom: activeTab === 'directory' ? '3px solid #0284c7' : '3px solid transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <Users size={18} />
-            सार्वजनिक नागरिक लगत (Verified Citizens)
-            <span
-              style={{
-                backgroundColor: activeTab === 'directory' ? '#e0f2fe' : '#f1f5f9',
-                color: activeTab === 'directory' ? '#0284c7' : '#64748b',
-                padding: '0.15rem 0.5rem',
-                borderRadius: '12px',
-                fontSize: '0.75rem',
-              }}
-            >
-              {citizens.length}
-            </span>
-          </button>
+              <Link
+                to="/verified-citizens"
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #bae6fd',
+                  borderRadius: '14px',
+                  padding: '1.25rem',
+                  textDecoration: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1rem',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+                }}
+              >
+                <div style={{ backgroundColor: '#e0f2fe', color: '#0284c7', padding: '0.85rem', borderRadius: '12px' }}>
+                  <Users size={24} />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '1rem' }}>सार्वजनिक नागरिक लगत ({citizens.length})</div>
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>वडागत प्रमाणित नागरिक लगत खोज्नुहोस् →</div>
+                </div>
+              </Link>
+            </div>
+          </>
+        )}
 
-          <button
-            onClick={() => setActiveTab('indicators')}
-            style={{
-              padding: '0.85rem 1.5rem',
-              border: 'none',
-              background: 'none',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              color: activeTab === 'indicators' ? '#f59e0b' : '#64748b',
-              borderBottom: activeTab === 'indicators' ? '3px solid #f59e0b' : '3px solid transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <FileText size={18} />
-            डिजिटल पार्श्वचित्र तथा सर्वेक्षण सूचक (Survey Indicators)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('households')}
-            style={{
-              padding: '0.85rem 1.5rem',
-              border: 'none',
-              background: 'none',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              color: activeTab === 'households' ? '#10b981' : '#64748b',
-              borderBottom: activeTab === 'households' ? '3px solid #10b981' : '3px solid transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <Home size={18} />
-            घरधुरी म्याट्रिक्स लगत (Household Registry)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('analytics')}
-            style={{
-              padding: '0.85rem 1.5rem',
-              border: 'none',
-              background: 'none',
-              fontSize: '0.95rem',
-              fontWeight: 700,
-              color: activeTab === 'analytics' ? '#8b5cf6' : '#64748b',
-              borderBottom: activeTab === 'analytics' ? '3px solid #8b5cf6' : '3px solid transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <BarChart2 size={18} />
-            तथ्याङ्क प्रतिवेदन (Analytics Dashboard)
-          </button>
-        </div>
-
-        {/* ── TAB 1: CITIZEN DIRECTORY ─────────────────────────── */}
+        {/* ── VIEW: CITIZEN DIRECTORY ─────────────────────────── */}
         {activeTab === 'directory' && (
           <div>
             {/* Filter and Search Bar */}
@@ -1258,6 +1194,22 @@ export const CitizenPortal: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })}
                       style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
                     />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
+                      सेवा लिन चाहेको क्षेत्र / प्रयोजन <span style={{ color: '#ef4444' }}>*</span>
+                    </label>
+                    <select
+                      required
+                      value={formData.servicePurpose}
+                      onChange={(e) => setFormData({ ...formData, servicePurpose: e.target.value })}
+                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem', backgroundColor: '#fff' }}
+                    >
+                      {CITIZEN_SERVICE_SECTORS.map((sec) => (
+                        <option key={sec} value={sec}>{sec}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>

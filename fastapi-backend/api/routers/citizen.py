@@ -92,6 +92,7 @@ def create_citizen_record_for_user(
     address: str = "",
     tole: Optional[str] = None,
     citizenship_no: Optional[str] = None,
+    service_purpose: Optional[str] = None,
     source: str = "PUBLIC_QUICK",
 ) -> Citizen:
     count = db.query(Citizen).filter(Citizen.tenant_id == tenant_id).count()
@@ -99,6 +100,7 @@ def create_citizen_record_for_user(
     citizen_id = str(uuid.uuid4())
     now_iso = datetime.utcnow().isoformat()
     real_email = None if (not user.email or user.email.endswith(".citizen.local")) else user.email
+    eff_purpose = (service_purpose or "").strip() or "नागरिक पोर्टल स्व-पञ्जीकरण"
     meta = {
         "citizenCode": citizen_code,
         "userId": str(user.id),
@@ -107,9 +109,9 @@ def create_citizen_record_for_user(
         "isPublic": False,
         "registeredAt": now_iso,
         "targetedGroup": "सामान्य नागरिक (General)",
-        "servicePurpose": "नागरिक पोर्टल स्व-पञ्जीकरण",
+        "servicePurpose": eff_purpose,
         "servicesHistory": [
-            {"date": now_iso.split("T")[0], "service": "नागरिक पोर्टल सक्रिय (प्रमाणीकरणको प्रतीक्षामा)"}
+            {"date": now_iso.split("T")[0], "service": f"नागरिक पोर्टल सक्रिय ({eff_purpose})"}
         ],
     }
     db_cit = Citizen(
@@ -271,6 +273,8 @@ def quick_activate_citizen(
                 matched.citizenship_no = data.citizenship_no.strip()
             meta = dict(matched.meta or {})
             meta["userId"] = str(current_user.id)
+            if data.service_purpose:
+                meta["servicePurpose"] = data.service_purpose.strip()
             matched.meta = meta
             db.commit()
             db.refresh(matched)
@@ -287,6 +291,7 @@ def quick_activate_citizen(
                 address=default_addr,
                 tole=data.tole,
                 citizenship_no=data.citizenship_no,
+                service_purpose=data.service_purpose,
                 source="PUBLIC_GOOGLE",
             )
         return {
@@ -342,6 +347,7 @@ def quick_activate_citizen(
         address=default_addr,
         tole=data.tole,
         citizenship_no=data.citizenship_no,
+        service_purpose=data.service_purpose,
         source="PUBLIC_QUICK",
     )
 

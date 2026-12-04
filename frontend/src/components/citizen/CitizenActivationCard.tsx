@@ -23,6 +23,7 @@ import { useTenant } from '../../context/TenantContext';
 import { authApi } from '../../api/auth';
 import { citizensApi, type CitizenRecord } from '../../api/citizens';
 import { fetchGoogleAuthConfig, loadGoogleIdentityScript } from '../../utils/googleAuth';
+import { CITIZEN_SERVICE_SECTORS } from '../../utils/citizenServiceSectors';
 
 interface CitizenActivationCardProps {
   palikaName: string;
@@ -66,6 +67,7 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
     pinOrPassword: '',
     tole: '',
     citizenshipNo: '',
+    servicePurpose: CITIZEN_SERVICE_SECTORS[0],
   });
 
   // Returning citizen mobile+PIN login
@@ -189,6 +191,7 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
         tole: quickForm.tole || undefined,
         address: palikaName,
         citizenshipNo: quickForm.citizenshipNo || undefined,
+        servicePurpose: quickForm.servicePurpose || undefined,
       };
       const res = await citizensApi.quickActivate(payload);
       if (res?.accessToken && res?.user) {
@@ -368,6 +371,7 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
                 <div style={{ fontSize: '0.84rem', color: '#475569', marginTop: '3px' }}>
                   नागरिक कोड: <strong style={{ fontFamily: 'monospace', color: '#0369a1' }}>{myCitizen.citizenCode}</strong> • वडा नं.{' '}
                   <strong>{myCitizen.wardNumber}</strong> • {myCitizen.phone}
+                  {myCitizen.servicePurpose ? ` • सेवा क्षेत्र: ${myCitizen.servicePurpose}` : ''}
                 </div>
               </div>
             </div>
@@ -577,6 +581,19 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
                     ))}
                   </select>
                 </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>सेवा लिन चाहेको क्षेत्र</label>
+                  <select
+                    value={kycForm.servicePurpose || ''}
+                    onChange={(e) => setKycForm({ ...kycForm, servicePurpose: e.target.value })}
+                    style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', backgroundColor: '#fff' }}
+                  >
+                    <option value="">छान्नुहोस्</option>
+                    {CITIZEN_SERVICE_SECTORS.map((sec) => (
+                      <option key={sec} value={sec}>{sec}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
                 <button
@@ -664,6 +681,18 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
               >
                 {wardsList.map((w) => (
                   <option key={w.wardNo} value={w.wardNo}>{w.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>सेवा लिन चाहेको क्षेत्र *</label>
+              <select
+                value={quickForm.servicePurpose}
+                onChange={(e) => setQuickForm({ ...quickForm, servicePurpose: e.target.value })}
+                style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem', backgroundColor: '#fff' }}
+              >
+                {CITIZEN_SERVICE_SECTORS.map((sec) => (
+                  <option key={sec} value={sec}>{sec}</option>
                 ))}
               </select>
             </div>
@@ -913,6 +942,21 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
                     placeholder="उदा: 1234 वा पासवर्ड"
                     style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #86efac', backgroundColor: '#fff', fontSize: '0.88rem' }}
                   />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '3px' }}>
+                    सेवा लिन चाहेको क्षेत्र <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <select
+                    required
+                    value={quickForm.servicePurpose}
+                    onChange={(e) => setQuickForm({ ...quickForm, servicePurpose: e.target.value })}
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #86efac', backgroundColor: '#fff', fontSize: '0.88rem' }}
+                  >
+                    {CITIZEN_SERVICE_SECTORS.map((sec) => (
+                      <option key={sec} value={sec}>{sec}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

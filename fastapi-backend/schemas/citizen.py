@@ -55,6 +55,7 @@ class CitizenQuickActivate(BaseModel):
     tole: Optional[str] = None
     address: Optional[str] = None
     citizenship_no: Optional[str] = Field(default=None, validation_alias=AliasChoices('citizenship_no', 'citizenshipNo'))
+    service_purpose: Optional[str] = Field(default=None, validation_alias=AliasChoices('service_purpose', 'servicePurpose'))
 
     model_config = ConfigDict(populate_by_name=True, extra='ignore')
 

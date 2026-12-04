@@ -1,4 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import api from '../../../api/client';
+import { citizensApi } from '../../../api/citizens';
+import { useTenant } from '../../../context/TenantContext';
+import { useAuth } from '../../../context/AuthContext';
 import {
   MessageSquare,
   Share2,
@@ -44,7 +50,7 @@ interface Comment {
 interface SocialPost {
   id: string;
   author: string;
-  authorRole: 'पालिका कार्यपालिका' | 'वडा कार्यालय' | 'प्रमाणीकृत नागरिक' | 'टोल विकास संस्था' | 'कृषि सहकारी';
+  authorRole: 'पालिका कार्यपालिका' | 'वडा कार्यालय' | 'प्रमाणीकृत नागरिक' | 'टोल विकास संस्था' | 'कृषि सहकारी' | 'समुदाय सदस्य';
   authorType: 'official' | 'citizen' | 'organization';
   wardNo?: number;
   timeAgo: string;
@@ -69,7 +75,7 @@ interface SocialPost {
   };
 }
 
-const INITIAL_POSTS: SocialPost[] = [
+const PANCHPOKHARI_DEMO_POSTS: SocialPost[] = [
   {
     id: 'post-1',
     author: 'पाँचपोखरी थाङपाल गाउँपालिका',
@@ -85,8 +91,8 @@ const INITIAL_POSTS: SocialPost[] = [
     userLiked: false,
     bookmarked: true,
     actionLink: {
-      label: 'कृषि अनुदान तथा बिमा आवेदन भर्नुहोस्',
-      url: '/app/citizen-portal',
+      label: 'नागरिक सेवा पोर्टल खोल्नुहोस्',
+      url: '/citizen-portal',
     },
     comments: [
       {
@@ -173,24 +179,126 @@ const INITIAL_POSTS: SocialPost[] = [
     userLiked: false,
     bookmarked: false,
     actionLink: {
-      label: 'दैनिक कृषि बजारभाउ सूची हेर्नुहोस्',
-      url: '/app/citizen-portal',
+      label: 'नागरिक पोर्टलमा जानुहोस्',
+      url: '/citizen-portal',
+    },
+    comments: [],
+  },
+];
+
+const buildPalikaInitialPosts = (palikaName: string, totalWards: number): SocialPost[] => [
+  {
+    id: 'palika-post-1',
+    author: palikaName,
+    authorRole: 'पालिका कार्यपालिका',
+    authorType: 'official',
+    timeAgo: 'आज',
+    title: `📢 ${palikaName} — अनलाइन नागरिक पोर्टल र डिजिटल सेवा प्रणाली सुचारु गरिएको सूचना`,
+    content: `${palikaName}भित्रका वडा नं. १ देखि ${totalWards} सम्मका सम्पूर्ण नगर/गाउँबासीहरूमा जानकारी! अब Google Account वा छोटकरी अनलाइन फारममार्फत नागरिक पोर्टल सक्रिय गरी ई-सिफारिस, गुनासो दर्ता, योजना निगरानी र स्थानीय सुझावहरू सिधै पठाउन सकिनेछ।`,
+    category: 'आधिकारिक सूचना',
+    tags: ['#नागरिक_पोर्टल', '#ई_गभर्नेन्स', '#सार्वजनिक_सूचना'],
+    likesCount: 24,
+    userLiked: false,
+    bookmarked: true,
+    actionLink: {
+      label: 'नागरिक पोर्टल सक्रिय / अद्यावधिक गर्नुहोस्',
+      url: '/citizen-portal',
+    },
+    comments: [],
+  },
+  {
+    id: 'palika-post-2',
+    author: `योजना तथा बजेट शाखा — ${palikaName}`,
+    authorRole: 'पालिका कार्यपालिका',
+    authorType: 'official',
+    timeAgo: 'भर्खरै',
+    title: '📊 [जनमत सर्वेक्षण] आगामी आर्थिक वर्षमा तपाईंको वडामा कुन पूर्वाधारलाई पहिलो प्राथमिकता दिनुपर्छ?',
+    content: `स्थानीय तहको बजेट तर्जुमा प्रक्रियामा नागरिक सहभागिता सुनिश्चित गर्न ${palikaName}ले यो जनमत संकलन सुरु गरेको छ। तपाईंको मतले वडा बजेटको प्राथमिकता निर्धारण गर्न मद्दत गर्नेछ।`,
+    category: 'जनमत सर्वेक्षण',
+    tags: ['#नागरिक_बजेट', '#जनमत_सर्वेक्षण', '#योजना_प्राथमिकता'],
+    likesCount: 18,
+    userLiked: false,
+    bookmarked: false,
+    pollData: {
+      question: 'वडा बजेटको पहिलो प्राथमिकता कुन हुनुपर्छ?',
+      totalVotes: 64,
+      userVotedOption: undefined,
+      options: [
+        { text: 'सडक स्तरोन्नति तथा पक्की नाला निर्माण', votes: 28 },
+        { text: 'कृषि सिँचाइ, बीउबिजन र स्थानीय बजार प्रवर्द्धन', votes: 18 },
+        { text: 'विद्यालय र स्वास्थ्य संस्था गुणस्तर सुधार', votes: 12 },
+        { text: 'युवा रोजगार तथा सूचना प्रविधि तालिम', votes: 6 },
+      ],
     },
     comments: [],
   },
 ];
 
 export const CivicSocialFeedTab: React.FC = () => {
-  // Current Citizen User Auth State
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [currentUser, setCurrentUser] = useState({
-    name: 'रामप्रसाद श्रेष्ठ',
-    wardNo: 3,
-    tole: 'गुन्सा बजार',
-    phone: '९८४१******',
-    code: 'PPK-CIT-03-1042',
-    isVerified: true,
+  const { tenantId, settings } = useTenant();
+  const { user, isAuthenticated } = useAuth();
+  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'f07c2bcc-81ad-4e27-aeff-1a65f04e9f06';
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const totalWards = Number(settings?.total_wards) > 0 ? Number(settings?.total_wards) : (isPanchpokhari ? 8 : 9);
+
+  const { data: myCitizenData } = useQuery({
+    queryKey: ['citizen-me-feed', tenantId, user?.id],
+    queryFn: async () => {
+      try {
+        return await citizensApi.getMyProfile();
+      } catch {
+        return null;
+      }
+    },
+    enabled: isAuthenticated,
+    staleTime: 60 * 1000,
+    retry: false,
   });
+  const myCitizen = myCitizenData?.citizen ?? null;
+
+  const { data: munProfile } = useQuery({
+    queryKey: ['municipality-profile-feed', tenantId],
+    queryFn: async () => {
+      try {
+        const res = await api.get<any>('/municipality/profile');
+        return res.data;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Current Citizen User Auth State
+  const [demoLoggedIn, setDemoLoggedIn] = useState(false);
+  const isLoggedIn = isAuthenticated || demoLoggedIn;
+
+  const currentUser = myCitizen
+    ? {
+        name: myCitizen.fullName || myCitizen.fullNameEn || user?.fullName || 'नागरिक सदस्य',
+        wardNo: myCitizen.wardNumber || 1,
+        tole: myCitizen.tole || palikaName,
+        phone: myCitizen.phone || '-',
+        code: myCitizen.citizenCode || 'नागरिक पोर्टल सदस्य',
+        isVerified: true,
+      }
+    : isAuthenticated && user
+    ? {
+        name: user.fullName || user.email || 'प्रयोगकर्ता',
+        wardNo: Number((user as any).ward_no) || 1,
+        tole: palikaName,
+        phone: '-',
+        code: 'सक्रिय खाता',
+        isVerified: true,
+      }
+    : {
+        name: demoLoggedIn ? 'प्रमाणीकृत नागरिक' : 'अतिथि नागरिक (Guest)',
+        wardNo: 1,
+        tole: palikaName,
+        phone: '-',
+        code: demoLoggedIn ? 'OTP प्रमाणित' : 'लगइन / दर्ता बाँकी',
+        isVerified: demoLoggedIn,
+      };
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginPhone, setLoginPhone] = useState('');
@@ -198,7 +306,13 @@ export const CivicSocialFeedTab: React.FC = () => {
   const [otpSent, setOtpSent] = useState(false);
 
   // Feed State
-  const [posts, setPosts] = useState<SocialPost[]>(INITIAL_POSTS);
+  const [posts, setPosts] = useState<SocialPost[]>(() =>
+    isPanchpokhari ? PANCHPOKHARI_DEMO_POSTS : buildPalikaInitialPosts(palikaName, totalWards)
+  );
+  useEffect(() => {
+    setPosts(isPanchpokhari ? PANCHPOKHARI_DEMO_POSTS : buildPalikaInitialPosts(palikaName, totalWards));
+  }, [tenantId, isPanchpokhari, palikaName, totalWards]);
+
   const [selectedChannel, setSelectedChannel] = useState<'all' | 'official' | 'community' | 'poll' | 'ward'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -207,7 +321,7 @@ export const CivicSocialFeedTab: React.FC = () => {
   const [newPostTitle, setNewPostTitle] = useState('');
   const [newPostContent, setNewPostContent] = useState('');
   const [newPostCategory, setNewPostCategory] = useState<SocialPost['category']>('टोल समस्या');
-  const [newPostWard, setNewPostWard] = useState<number>(3);
+  const [newPostWard, setNewPostWard] = useState<number>(currentUser.wardNo || 1);
 
   // Comment input per post
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
@@ -321,8 +435,8 @@ export const CivicSocialFeedTab: React.FC = () => {
 
     const created: SocialPost = {
       id: `post-${Date.now()}`,
-      author: isLoggedIn ? currentUser.name : 'प्रमाणीकृत नागरिक (वडा ३)',
-      authorRole: 'प्रमाणीकृत नागरिक',
+      author: isLoggedIn ? currentUser.name : `नागरिक प्रयोगकर्ता (वडा ${newPostWard})`,
+      authorRole: isLoggedIn ? 'प्रमाणीकृत नागरिक' : 'समुदाय सदस्य',
       authorType: 'citizen',
       wardNo: newPostWard,
       timeAgo: 'भर्खरै',
@@ -392,37 +506,59 @@ export const CivicSocialFeedTab: React.FC = () => {
                   <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
                     {currentUser.name}
                   </span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '0.68rem', backgroundColor: '#e0f2fe', color: '#0284c7', padding: '1px 6px', borderRadius: '10px', fontWeight: 800 }}>
-                    <ShieldCheck size={11} /> प्रमाणीकृत नागरिक
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '0.68rem', backgroundColor: currentUser.isVerified ? '#e0f2fe' : '#f1f5f9', color: currentUser.isVerified ? '#0284c7' : '#475569', padding: '1px 6px', borderRadius: '10px', fontWeight: 800 }}>
+                    <ShieldCheck size={11} /> {currentUser.isVerified ? 'प्रमाणीकृत नागरिक' : 'अतिथि दृश्य'}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  वडा नं. {currentUser.wardNo}, {currentUser.tole} • कोड: {currentUser.code}
+                  {currentUser.isVerified ? `वडा नं. ${currentUser.wardNo}, ${currentUser.tole} • कोड: ${currentUser.code}` : `${palikaName} • नागरिक पोर्टल`}
                 </div>
               </div>
             </div>
 
             {isLoggedIn ? (
-              <button
-                type="button"
-                onClick={() => setIsLoggedIn(false)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  backgroundColor: '#f1f5f9',
-                  border: 'none',
-                  color: '#64748b',
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <LogOut size={13} />
-                <span>बाहिरिनुहोस्</span>
-              </button>
+              demoLoggedIn && !isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => setDemoLoggedIn(false)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    backgroundColor: '#f1f5f9',
+                    border: 'none',
+                    color: '#64748b',
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={13} />
+                  <span>बाहिरिनुहोस्</span>
+                </button>
+              ) : (
+                <Link
+                  to="/citizen-portal"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    backgroundColor: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
+                    color: '#15803d',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    fontSize: '0.74rem',
+                    fontWeight: 800,
+                    textDecoration: 'none',
+                  }}
+                >
+                  <ShieldCheck size={14} />
+                  <span>मेरो पोर्टल</span>
+                </Link>
+              )
             ) : (
               <button
                 type="button"
@@ -962,7 +1098,7 @@ export const CivicSocialFeedTab: React.FC = () => {
             <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 900 }}>नागरिक चौतारी मर्यादा</h4>
           </div>
           <p style={{ fontSize: '0.74rem', opacity: 0.9, lineHeight: 1.45, margin: 0 }}>
-            यो पाँचपोखरी थाङपाल गाउँपालिकाको आधिकारिक नागरिक संवाद मञ्च हो। यहाँ भ्रामक सूचना, व्यक्तिगत गालीगलौज निषेध गरिएको छ। सबै पोस्टहरू पालिका सूचना शाखाबाट अनुगमन हुन्छ।
+            यो {palikaName}को आधिकारिक नागरिक संवाद मञ्च हो। यहाँ भ्रामक सूचना, व्यक्तिगत गालीगलौज निषेध गरिएको छ। सबै पोस्टहरू पालिका सूचना शाखाबाट अनुगमन हुन्छ।
           </p>
         </div>
 
@@ -982,12 +1118,20 @@ export const CivicSocialFeedTab: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-            {[
-              { title: 'हिउँदे बीउबिजन ५०% अनुदान वितरण सुरु', ward: 'सबै वडा', date: 'आज' },
-              { title: 'वडा नं. ३ को खानेपानी योजना अनुगमन सम्पन्न', ward: 'वडा ३', date: 'हिजो' },
-              { title: 'सम्पत्ति कर असोज मसान्तभित्र बुझाए १०% छुट', ward: 'राजस्व शाखा', date: '२ दिन अगाडि' },
-              { title: 'पाँचपोखरी पदमार्ग सरसफाइ स्वयंसेवा आह्वान', ward: 'पर्यटन विकास', date: '३ दिन अगाडि' },
-            ].map((n, i) => (
+            {(isPanchpokhari
+              ? [
+                  { title: 'हिउँदे बीउबिजन ५०% अनुदान वितरण सुरु', ward: 'सबै वडा', date: 'आज' },
+                  { title: 'वडा नं. ३ को खानेपानी योजना अनुगमन सम्पन्न', ward: 'वडा ३', date: 'हिजो' },
+                  { title: 'सम्पत्ति कर असोज मसान्तभित्र बुझाए १०% छुट', ward: 'राजस्व शाखा', date: '२ दिन अगाडि' },
+                  { title: 'पाँचपोखरी पदमार्ग सरसफाइ स्वयंसेवा आह्वान', ward: 'पर्यटन विकास', date: '३ दिन अगाडि' },
+                ]
+              : [
+                  { title: `${palikaName} — अनलाइन नागरिक पोर्टल र ई-सिफारिस खुला`, ward: 'सबै वडा', date: 'आज' },
+                  { title: 'आर्थिक वर्षको योजना तथा बजेट प्राथमिकता जनमत संकलन', ward: 'योजना शाखा', date: 'चालु' },
+                  { title: 'सम्पत्ति तथा भूमि कर अनलाइन दररेट तथा छुट जानकारी', ward: 'राजस्व शाखा', date: 'नियमित' },
+                  { title: 'डिजिटल गुनासो सुनुवाइ र वडा कार्यालय समन्वय सेवा', ward: 'प्रशासन शाखा', date: '२४x७' },
+                ]
+            ).map((n, i) => (
               <div key={i} style={{ padding: '6px 0', borderBottom: i < 3 ? '1px solid #f1f5f9' : 'none' }}>
                 <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
                   {n.title}
@@ -1016,37 +1160,68 @@ export const CivicSocialFeedTab: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {[
-              { name: 'टासी लामा ह्योल्मो', role: 'गाउँपालिका अध्यक्ष', phone: '9851122001' },
-              { name: 'सुनिता अधिकारी', role: 'गाउँपालिका उपाध्यक्ष (न्यायिक समिति)', phone: '9851122002' },
-              { name: 'दावा दोर्जे तामाङ', role: 'वडा अध्यक्ष (वडा नं. ३)', phone: '9851122003' },
-              { name: 'दिनेश लामिछाने', role: 'सूचना अधिकारी / प्रवक्ता', phone: '9841234500' },
-            ].map((p, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '4px 0' }}>
-                <div>
-                  <div style={{ fontWeight: 800, color: '#0f172a' }}>{p.name}</div>
-                  <div style={{ fontSize: '0.65rem', color: '#64748b' }}>{p.role}</div>
-                </div>
-                <a
-                  href={`tel:${p.phone}`}
-                  style={{
-                    backgroundColor: '#f0fdf4',
-                    border: '1px solid #86efac',
-                    color: '#16a34a',
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textDecoration: 'none',
-                  }}
-                  title="कल गर्नुहोस्"
-                >
-                  <Phone size={13} />
-                </a>
-              </div>
-            ))}
+            {(() => {
+              const liveLeaders = Array.isArray(munProfile?.leaders)
+                ? munProfile.leaders.filter(
+                    (l: any) =>
+                      l &&
+                      l.name &&
+                      !String(l.name).includes('प्रविष्ट गर्न बाँकी') &&
+                      !String(l.name).includes('नतोकिएको')
+                  )
+                : [];
+              const displayLeaders =
+                liveLeaders.length > 0
+                  ? liveLeaders
+                  : isPanchpokhari
+                  ? [
+                      { name: 'टासी लामा ह्योल्मो', role: 'गाउँपालिका अध्यक्ष', phone: '9851122001' },
+                      { name: 'सुनिता अधिकारी', role: 'गाउँपालिका उपाध्यक्ष (न्यायिक समिति)', phone: '9851122002' },
+                      { name: 'दावा दोर्जे तामाङ', role: 'वडा अध्यक्ष (वडा नं. ३)', phone: '9851122003' },
+                      { name: 'दिनेश लामिछाने', role: 'सूचना अधिकारी / प्रवक्ता', phone: '9841234500' },
+                    ]
+                  : [];
+
+              if (displayLeaders.length === 0) {
+                return (
+                  <div style={{ fontSize: '0.74rem', color: '#64748b', padding: '0.45rem 0' }}>
+                    {palikaName}को जनप्रतिनिधि तथा फोकल पर्सन विवरण प्रविष्ट गर्न बाँकी छ।
+                  </div>
+                );
+              }
+
+              return displayLeaders.map((p: any, i: number) => {
+                const hasPhone = p.phone && String(p.phone).trim() !== '-' && !String(p.phone).includes('प्रविष्ट गर्न बाँकी');
+                return (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '4px 0' }}>
+                    <div>
+                      <div style={{ fontWeight: 800, color: '#0f172a' }}>{p.name}</div>
+                      <div style={{ fontSize: '0.65rem', color: '#64748b' }}>{p.role}</div>
+                    </div>
+                    {hasPhone ? (
+                      <a
+                        href={`tel:${p.phone}`}
+                        style={{
+                          backgroundColor: '#f0fdf4',
+                          border: '1px solid #86efac',
+                          color: '#16a34a',
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          textDecoration: 'none',
+                        }}
+                        title={`कल गर्नुहोस् (${p.phone})`}
+                      >
+                        <Phone size={13} />
+                      </a>
+                    ) : null}
+                  </div>
+                );
+              });
+            })()}
           </div>
         </div>
       </aside>
@@ -1126,7 +1301,7 @@ export const CivicSocialFeedTab: React.FC = () => {
                     style={{ width: '100%', height: '38px', padding: '0 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.78rem' }}
                   >
                     <option value={0}>सबै वडाहरू (पालिका स्तर)</option>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {Array.from({ length: totalWards }, (_, idx) => idx + 1).map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -1210,7 +1385,7 @@ export const CivicSocialFeedTab: React.FC = () => {
                 if (!otpSent) {
                   setOtpSent(true);
                 } else {
-                  setIsLoggedIn(true);
+                  setDemoLoggedIn(true);
                   setIsLoginModalOpen(false);
                   setOtpSent(false);
                 }
