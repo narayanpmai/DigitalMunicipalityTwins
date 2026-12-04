@@ -26,12 +26,13 @@ DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "
 BOUNDARIES_DIR = os.path.join(DATA_DIR, "boundaries")
 
 def resolve_boundary_slug(val: str) -> str:
+    import re
     s = (val or "").strip().lower()
     if any(k in s for k in ("gaushala", "7c9f1805")):
         return "gaushala"
     if any(k in s for k in ("benighat", "050b8da4")):
         return "benighatrorang"
-    if any(k in s for k in ("galchhi", "0cea29fe")):
+    if any(k in s for k in ("galchhi", "galchi", "0cea29fe")):
         return "galchhi"
     if any(k in s for k in ("khadadevi", "khandadevi", "94bf02d3")):
         return "khadadevi"
@@ -41,14 +42,19 @@ def resolve_boundary_slug(val: str) -> str:
         return "melamchi"
     if any(k in s for k in ("ramechhap", "ramechhapmun", "c65f1379")):
         return "ramechhap"
-    return "panchpokhari"
+    if any(k in s for k in ("panchpokhari", "p5digital", "panchpokharimun")):
+        return "panchpokhari"
+    for suffix in ("rural municipality", "sub-metropolitan", "metropolitan", "municipality", "gaunpalika", "nagarpalika"):
+        s = s.replace(suffix, "")
+    clean = re.sub(r"[^a-z0-9]+", "", s)
+    return clean or "panchpokhari"
 
 @router.get("/boundary")
 def get_tenant_boundary(
     tenant: Tenant = Depends(get_current_tenant),
     db: Session = Depends(get_db)
 ):
-    slug = resolve_boundary_slug(tenant.subdomain or str(tenant.id))
+    slug = resolve_boundary_slug(tenant.subdomain or tenant.name_en or str(tenant.id))
     outer_path = os.path.join(BOUNDARIES_DIR, f"{slug}_outer.json")
     
     if os.path.exists(outer_path):
@@ -63,6 +69,17 @@ def get_tenant_boundary(
             }
         except Exception:
             pass
+
+    # Fallback to Nepal 753 outer boundaries dataset
+    from api.routers.demographics import _lookup_753_municipality
+    feat_753 = _lookup_753_municipality(slug)
+    if feat_753:
+        return {
+            "type": "FeatureCollection",
+            "tenant_id": slug,
+            "palika_name": tenant.name_np or tenant.name_en,
+            "features": [feat_753],
+        }
 
     # Fallback to MunicipalityProfile table if present
     profile = db.query(MunicipalityProfile).filter(MunicipalityProfile.tenant_id == tenant.id).first()
@@ -86,7 +103,7 @@ def get_ward_boundaries(
     tenant: Tenant = Depends(get_current_tenant),
     db: Session = Depends(get_db)
 ):
-    slug = resolve_boundary_slug(tenant.subdomain or str(tenant.id))
+    slug = resolve_boundary_slug(tenant.subdomain or tenant.name_en or str(tenant.id))
     ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
     
     if os.path.exists(ward_path):
@@ -96,11 +113,24 @@ def get_ward_boundaries(
         except Exception:
             pass
 
-    # Fallback default
-    default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
-    if os.path.exists(default_path):
-        with open(default_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+    nepal_ward_path = os.path.join(DATA_DIR, "nepal_wards", f"{slug}_wards.json")
+    if os.path.exists(nepal_ward_path):
+        try:
+            with open(nepal_ward_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+
+    from api.routers.demographics import _lookup_753_municipality
+    feat_753 = _lookup_753_municipality(slug)
+    if feat_753:
+        return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
+
+    if slug == "panchpokhari":
+        default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
+        if os.path.exists(default_path):
+            with open(default_path, "r", encoding="utf-8") as f:
+                return json.load(f)
 
     return {
         "type": "FeatureCollection",

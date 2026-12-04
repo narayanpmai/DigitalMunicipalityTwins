@@ -2394,7 +2394,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
               <img src="/logo.png" alt="Palika Logo" style={{ height: '32px', width: '32px', objectFit: 'contain' }} onError={(e) => (e.currentTarget.style.display = 'none')} />
               <div>
                 <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>पाँचपोखरी थाङपाल गाउँपालिका</span>
+                  <span>{settings?.palika_name || 'डिजिटल ट्विन नगरपालिका'}</span>
                   <span style={{ fontSize: '10px', background: '#0284c7', padding: '1px 7px', borderRadius: '12px', textTransform: 'uppercase', fontWeight: 700 }}>Full Page GIS</span>
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>

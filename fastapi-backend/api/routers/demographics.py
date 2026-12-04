@@ -42,7 +42,8 @@ def get_summary(
 
     eff_tenant = tenant_id or x_tenant_id or (ctx.tenant_subdomain if not ctx.is_all else None)
     profile = seed_profile_if_empty(db, eff_tenant)
-    demo = dict(DEFAULT_DEMOGRAPHICS)
+    is_default_pp = (profile.tenant_id or "").lower() in ("", "panchpokhari")
+    demo = dict(DEFAULT_DEMOGRAPHICS) if is_default_pp else {}
     if profile.demographics and isinstance(profile.demographics, dict):
         demo.update(profile.demographics)
 
@@ -51,12 +52,12 @@ def get_summary(
     at_risk_survey = hh_q.filter(Household.is_at_risk == True).count()
     disability_count = int(hh_q.with_entities(func.sum(Household.disability_count)).scalar() or 0)
 
-    total_pop = profile.total_population or demo.get("totalPopulation") or 20540
-    total_hh = profile.total_households or demo.get("households") or 5805
-    male_sum = demo.get("male") or 9950
-    female_sum = demo.get("female") or 10590
-    area = profile.area_sq_km or 187.29
-    wards_cnt = profile.ward_count or 8
+    total_pop = profile.total_population if profile.total_population is not None else (demo.get("totalPopulation") or (20540 if is_default_pp else 0))
+    total_hh = profile.total_households if profile.total_households is not None else (demo.get("households") or (5805 if is_default_pp else 0))
+    male_sum = demo.get("male") or (9950 if is_default_pp else 0)
+    female_sum = demo.get("female") or (10590 if is_default_pp else 0)
+    area = profile.area_sq_km if profile.area_sq_km is not None else (187.29 if is_default_pp else 0.0)
+    wards_cnt = profile.ward_count if profile.ward_count is not None else (8 if is_default_pp else 0)
 
     avg_fam = demo.get("averageFamilySize") or (round(total_pop / total_hh, 2) if total_hh else 3.54)
     sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 1) if female_sum else 93.5)
