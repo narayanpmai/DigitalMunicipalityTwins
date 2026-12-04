@@ -59,12 +59,12 @@ def get_summary(
     area = profile.area_sq_km if profile.area_sq_km is not None else (187.29 if is_default_pp else 0.0)
     wards_cnt = profile.ward_count if profile.ward_count is not None else (8 if is_default_pp else 0)
 
-    avg_fam = demo.get("averageFamilySize") or (round(total_pop / total_hh, 2) if total_hh else 3.54)
-    sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 1) if female_sum else 93.5)
-    density = demo.get("density") or (round(total_pop / area, 1) if area else 109.7)
+    avg_fam = demo.get("averageFamilySize") or (round(total_pop / total_hh, 2) if total_hh else (3.54 if is_default_pp else 0.0))
+    sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 1) if female_sum else (93.5 if is_default_pp else 0.0))
+    density = demo.get("density") or (round(total_pop / area, 1) if area else (109.7 if is_default_pp else 0.0))
 
     return {
-        "municipalityName": profile.name_np or "गाउँपालिका",
+        "municipalityName": profile.name_np or "स्थानीय तह",
         "population": {
             "total": total_pop,
             "male": int(male_sum),
@@ -77,38 +77,38 @@ def get_summary(
             "wards": wards_cnt,
         },
         "ageStructure": {
-            "under15": 28,
-            "workingAge": 62,
-            "elderly65Plus": 10,
-            "dependencyRatio": 61,
+            "under15": 28 if is_default_pp else 0,
+            "workingAge": 62 if is_default_pp else 0,
+            "elderly65Plus": 10 if is_default_pp else 0,
+            "dependencyRatio": 61 if is_default_pp else 0,
         },
         "literacy": {
-            "totalRate": demo.get("literacyRate") or 72.4,
-            "maleRate": demo.get("maleLiteracyRate") or 78.5,
-            "femaleRate": demo.get("femaleLiteracyRate") or 66.2,
-            "higherEdu": 8,
-            "slcPassed": 34,
-            "noEdu": 18,
+            "totalRate": demo.get("literacyRate") or (72.4 if is_default_pp else 0.0),
+            "maleRate": demo.get("maleLiteracyRate") or (78.5 if is_default_pp else 0.0),
+            "femaleRate": demo.get("femaleLiteracyRate") or (66.2 if is_default_pp else 0.0),
+            "higherEdu": 8 if is_default_pp else 0,
+            "slcPassed": 34 if is_default_pp else 0,
+            "noEdu": 18 if is_default_pp else 0,
         },
         "housing": {
             "privateHouses": total_hh,
-            "permanent": 42,
-            "semiPermanent": 38,
-            "temporary": 20,
-            "pipedWater": 74,
-            "electricity": 89,
-            "toilet": 87,
-            "internet": 61,
+            "permanent": 42 if is_default_pp else 0,
+            "semiPermanent": 38 if is_default_pp else 0,
+            "temporary": 20 if is_default_pp else 0,
+            "pipedWater": 74 if is_default_pp else 0,
+            "electricity": 89 if is_default_pp else 0,
+            "toilet": 87 if is_default_pp else 0,
+            "internet": 61 if is_default_pp else 0,
         },
         "disability": {
             "total": disability_count,
-            "rate": 1.8,
+            "rate": 1.8 if is_default_pp else (round((disability_count / total_pop * 100), 1) if total_pop else 0.0),
         },
         "economic": {
-            "active": demo.get("economicallyActive") or 8200,
-            "agriculture": 74,
-            "participationRate": demo.get("participationRate") or 68.0,
-            "abroad": demo.get("abroad") or 1840,
+            "active": demo.get("economicallyActive") or (8200 if is_default_pp else 0),
+            "agriculture": 74 if is_default_pp else 0,
+            "participationRate": demo.get("participationRate") or (68.0 if is_default_pp else 0.0),
+            "abroad": demo.get("abroad") or (1840 if is_default_pp else 0),
         },
         "householdRegistry": {
             "registeredCount": total_hh_survey,
@@ -1048,7 +1048,7 @@ def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = No
 
 _NEPAL_753_CACHE: Optional[List[Dict[str, Any]]] = None
 
-def _lookup_753_municipality(slug: str) -> Optional[Dict[str, Any]]:
+def _lookup_753_municipality(slug: str, district_hint: str = "") -> Optional[Dict[str, Any]]:
     """Auto-match any of Nepal's 753 municipalities from nepal_753_municipalities.geojson."""
     global _NEPAL_753_CACHE
     if _NEPAL_753_CACHE is None:
@@ -1062,14 +1062,71 @@ def _lookup_753_municipality(slug: str) -> Optional[Dict[str, Any]]:
         else:
             _NEPAL_753_CACHE = []
 
-    q = slug.strip().lower().replace("-", " ").replace("_", " ")
+    from core.nepal_master import canonical_district_key, clean_palika_slug
+
+    q_clean = clean_palika_slug(slug)
+    q_dist = canonical_district_key(district_hint) if district_hint else ""
+    valid_types = {"Gaunpalika", "Nagarpalika", "Upamahanagarpalika", "Mahanagarpalika"}
+
+    candidates = []
     for feat in _NEPAL_753_CACHE:
         props = feat.get("properties") or {}
-        name_en = str(props.get("locallevel_name") or "").strip().lower()
-        name_np = str(props.get("locallevel_name_nepali") or "").strip().lower()
-        if q == name_en or q == name_en.replace(" ", "") or (q and q in name_en) or (q and q in name_np):
+        if props.get("locallevel_type") not in valid_types or not props.get("locallevel_name_nepali"):
+            continue
+        if q_dist and canonical_district_key(str(props.get("district") or "")) != q_dist:
+            continue
+        candidates.append(feat)
+    if not candidates:
+        candidates = [
+            f for f in _NEPAL_753_CACHE
+            if (f.get("properties") or {}).get("locallevel_type") in valid_types
+        ]
+
+    for feat in candidates:
+        props = feat.get("properties") or {}
+        en_clean = clean_palika_slug(str(props.get("locallevel_name") or ""))
+        if q_clean and en_clean == q_clean:
             return feat
     return None
+
+
+def _get_tenant_district_hint(db: Optional[Session], ctx: TenantContext, slug: str) -> str:
+    if db is None:
+        return ""
+    try:
+        from models.municipality import MunicipalityProfile
+        from models.tenant import Tenant
+        keys = [k for k in (slug, ctx.tenant_subdomain, ctx.effective_tenant_id) if k]
+        prof = db.query(MunicipalityProfile).filter(MunicipalityProfile.tenant_id.in_(keys)).first()
+        if prof and prof.district:
+            return prof.district
+        t = db.query(Tenant).filter((Tenant.subdomain.in_(keys)) | (Tenant.id.in_(keys))).first()
+        if t and t.name_np:
+            from core.nepal_master import lookup_nepal_master
+            m = lookup_nepal_master(t.name_np)
+            if m:
+                return m.get("districtEn") or m.get("district") or ""
+    except Exception:
+        pass
+    return ""
+
+
+def _filter_ward_geojson_by_district(wdata: Dict[str, Any], district_hint: str) -> Dict[str, Any]:
+    feats = wdata.get("features") or []
+    if not feats or not district_hint:
+        return wdata
+    from core.nepal_master import canonical_district_key
+    d_key = canonical_district_key(district_hint)
+    if not d_key:
+        return wdata
+    filtered = [
+        ft for ft in feats
+        if canonical_district_key(str((ft.get("properties") or {}).get("district") or "")) == d_key
+    ]
+    if filtered:
+        return {**wdata, "features": filtered}
+    return wdata
+
 
 @router.get("/ward-boundaries")
 def get_ward_boundaries(
@@ -1079,11 +1136,12 @@ def get_ward_boundaries(
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id, db=db)
+    dist_hint = _get_tenant_district_hint(db, ctx, slug)
     ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
     if os.path.exists(ward_path):
         try:
             with open(ward_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
         except Exception:
             pass
 
@@ -1093,11 +1151,11 @@ def get_ward_boundaries(
     if os.path.exists(nepal_ward_path):
         try:
             with open(nepal_ward_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
         except Exception:
             pass
 
-    feat_753 = _lookup_753_municipality(slug)
+    feat_753 = _lookup_753_municipality(slug, dist_hint)
     if feat_753:
         return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
 
@@ -1109,6 +1167,7 @@ def get_ward_boundaries(
 
     return {"type": "FeatureCollection", "tenant_id": slug, "features": []}
 
+
 @router.get("/municipality-boundary")
 def get_municipality_boundary(
     tenant_id: Optional[str] = Query(None),
@@ -1117,6 +1176,7 @@ def get_municipality_boundary(
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id, db=db)
+    dist_hint = _get_tenant_district_hint(db, ctx, slug)
     outer_path = os.path.join(BOUNDARIES_DIR, f"{slug}_outer.json")
     if os.path.exists(outer_path):
         try:
@@ -1130,7 +1190,7 @@ def get_municipality_boundary(
         except Exception:
             pass
 
-    feat_753 = _lookup_753_municipality(slug)
+    feat_753 = _lookup_753_municipality(slug, dist_hint)
     if feat_753:
         return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
 

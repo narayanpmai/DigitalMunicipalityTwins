@@ -46,40 +46,62 @@ def seed_tenants_if_empty(db: Session):
         db.commit()
 
 def enrich_tenant_dict(t: Tenant, db: Session) -> Dict[str, Any]:
-    """Helper to ensure all tenant objects have province, district, nameNp, and nameEn populated."""
+    """Helper to ensure all tenant objects have province, district, adminEmail, nameNp, and nameEn populated."""
+    from core.nepal_master import lookup_nepal_master, official_domain_for
+
     prof = db.query(MunicipalityProfile).filter(
-        (MunicipalityProfile.tenant_id == t.subdomain) | 
+        (MunicipalityProfile.tenant_id == t.subdomain) |
         (MunicipalityProfile.tenant_id == t.id) |
         (MunicipalityProfile.name_np == t.name_np)
     ).first()
 
-    province = (prof.province if prof and prof.province else None) or "बागमती प्रदेश"
-    district = (prof.district if prof and prof.district else None)
-    if not district:
-        if t.subdomain in ["panchpokhari", "helambu", "melamchi", "indrawati"]:
-            district = "सिन्धुपाल्चोक"
-        elif "धादिङ" in (t.name_np or "") or t.subdomain in ["benighatrorang", "benighat", "benighat_rorang"]:
-            district = "धादिङ"
-        elif "रामेछाप" in (t.name_np or "") or t.subdomain in ["ramechhap", "ramechhapmun", "khadadevi", "khandadevi"]:
-            district = "रामेछाप"
-        else:
-            district = ""
+    master = lookup_nepal_master(
+        t.name_np or t.subdomain or t.name_en or "",
+        prof.district if prof and prof.district else "",
+    )
+
+    province = (prof.province if prof and prof.province else None) or (master.get("province") if master else None) or "बागमती प्रदेश"
+    district = (prof.district if prof and prof.district else None) or (master.get("district") if master else None) or ""
+
+    admin_setting = db.query(SystemSetting).filter(
+        SystemSetting.tenant_id.in_([t.subdomain, str(t.id)]),
+        SystemSetting.key == "admin_email",
+    ).first()
+    domain = (master.get("officialDomain") if master else None) or official_domain_for(t.subdomain or "")
+    admin_email = (admin_setting.value if admin_setting and admin_setting.value else None) or f"admin@{domain}"
 
     return {
         "id": str(t.id),
         "subdomain": t.subdomain,
         "nameNp": t.name_np,
         "name_np": t.name_np,
-        "nameEn": t.name_en or t.subdomain,
-        "name_en": t.name_en or t.subdomain,
+        "nameEn": t.name_en or (master.get("nameEn") if master else None) or t.subdomain,
+        "name_en": t.name_en or (master.get("nameEn") if master else None) or t.subdomain,
         "province": province,
         "district": district,
+        "adminEmail": admin_email,
+        "admin_email": admin_email,
         "logoUrl": t.logo_url or "",
         "logo_url": t.logo_url or "",
         "status": t.status or "active",
         "createdAt": t.created_at,
         "updatedAt": t.updated_at,
     }
+
+
+@router.get("/master")
+def get_nepal_753_master():
+    """Return Nepal's complete 753 Local Levels master catalog for auto-provisioning & lookup."""
+    from core.nepal_master import load_nepal_master
+    return load_nepal_master()
+
+
+@router.get("/lookup")
+def lookup_palika_master(name: str = Query(...), district: str = Query("")):
+    """Resolve a palika name + district against Nepal's 753 master dataset."""
+    from core.nepal_master import lookup_nepal_master
+    hit = lookup_nepal_master(name, district)
+    return {"found": bool(hit), "palika": hit}
 
 @router.get("", response_model=List[TenantSchema])
 def get_tenants(db: Session = Depends(get_db)):
@@ -310,14 +332,19 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     # 3. AUTOMATIC REAL WARDS SEEDING (Survey Dept मास्टर वडा संख्या र क्षेत्रफल सहित)
     # ──────────────────────────────────────────────────────────────────────────
     import json as _json, os as _os
+    from core.nepal_master import canonical_district_key
+    dist_key = canonical_district_key((master_entry.get("districtEn") if master_entry else "") or district)
+    ward_slug = (master_entry.get("slug") if master_entry else subdomain) or subdomain
     ward_areas: Dict[int, float] = {}
-    ward_geo_path = _os.path.join(_os.path.dirname(__file__), "..", "..", "data", "nepal_wards", f"{subdomain}_wards.json")
+    ward_geo_path = _os.path.join(_os.path.dirname(__file__), "..", "..", "data", "nepal_wards", f"{ward_slug}_wards.json")
     if _os.path.exists(ward_geo_path):
         try:
             with open(ward_geo_path, "r", encoding="utf-8") as wf:
                 wdata = _json.load(wf)
             for feat in wdata.get("features", []):
                 wp = feat.get("properties") or {}
+                if dist_key and canonical_district_key(str(wp.get("district") or "")) != dist_key:
+                    continue
                 wno = int(wp.get("ward_number") or wp.get("WARD") or 0)
                 if wno > 0 and wp.get("area_km2") is not None:
                     ward_areas[wno] = round(float(wp["area_km2"]), 2)

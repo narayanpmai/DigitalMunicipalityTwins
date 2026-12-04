@@ -218,6 +218,8 @@ export const SuperAdminPage: React.FC = () => {
     district: '',
     adminEmail: '',
   });
+  const [masterCatalog, setMasterCatalog] = useState<any[]>([]);
+  const [selectedMasterInfo, setSelectedMasterInfo] = useState<any | null>(null);
 
   // New User Form State
   const [newUser, setNewUser] = useState({
@@ -225,7 +227,7 @@ export const SuperAdminPage: React.FC = () => {
     email: '',
     password: '',
     role: 'admin',
-    tenantId: 'panchpokhari',
+    tenantId: '',
     wardNumber: 1,
   });
   const [showNewUserPassword, setShowNewUserPassword] = useState<boolean>(false);
@@ -292,6 +294,9 @@ export const SuperAdminPage: React.FC = () => {
         if (remoteTenants && Array.isArray(remoteTenants)) {
           setTenants(remoteTenants);
           localStorage.setItem('p5_tenants_list', JSON.stringify(remoteTenants));
+          if (remoteTenants.length > 0) {
+            setNewUser((prev) => prev.tenantId ? prev : { ...prev, tenantId: remoteTenants[0].subdomain || remoteTenants[0].id });
+          }
           return;
         }
       } catch (err) {
@@ -310,6 +315,16 @@ export const SuperAdminPage: React.FC = () => {
       }
     };
     fetchTenants();
+
+    const fetchMaster = async () => {
+      try {
+        const res = await axios.get('/api/v1/tenants/master');
+        if (Array.isArray(res.data)) {
+          setMasterCatalog(res.data);
+        }
+      } catch (err) {}
+    };
+    fetchMaster();
 
     const fetchUsers = async () => {
       try {
@@ -564,6 +579,7 @@ export const SuperAdminPage: React.FC = () => {
         setTenants(updatedTenants);
         localStorage.setItem('p5_tenants_list', JSON.stringify(updatedTenants));
         setNewTenant({ nameNp: '', nameEn: '', subdomain: '', province: 'बागमती प्रदेश', district: '', adminEmail: '' });
+        setSelectedMasterInfo(null);
         showToast(response?.message || `पालिका ${tenantPayload.nameNp} र यसको डिजिटल प्रोफाइल सफलतापूर्वक दर्ता भयो!`);
       } else {
         showToast(response?.message || 'पालिका दर्ता गर्न सकिएन');
@@ -1862,7 +1878,7 @@ export const SuperAdminPage: React.FC = () => {
                             </span>
                           </td>
                           <td style={{ padding: '14px', fontWeight: 600, color: '#334155' }}>
-                            {t.district || 'सिन्धुपाल्चोक'}
+                            {t.district || '-'}
                           </td>
                           <td style={{ padding: '14px' }}>
                             <span style={{ display: 'block', fontSize: '0.8rem', color: '#0f172a' }}>{t.adminEmail}</span>
@@ -1946,7 +1962,10 @@ export const SuperAdminPage: React.FC = () => {
                       </label>
                       <select
                         value={newTenant.province}
-                        onChange={(e) => setNewTenant({ ...newTenant, province: e.target.value, district: '', nameNp: '' })}
+                        onChange={(e) => {
+                          setSelectedMasterInfo(null);
+                          setNewTenant({ ...newTenant, province: e.target.value, district: '', nameNp: '', nameEn: '', subdomain: '', adminEmail: '' });
+                        }}
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
                       >
                         <option value="">प्रदेश छान्नुहोस्</option>
@@ -1963,7 +1982,10 @@ export const SuperAdminPage: React.FC = () => {
                       <select
                         required
                         value={newTenant.district}
-                        onChange={(e) => setNewTenant({ ...newTenant, district: e.target.value, nameNp: '' })}
+                        onChange={(e) => {
+                          setSelectedMasterInfo(null);
+                          setNewTenant({ ...newTenant, district: e.target.value, nameNp: '', nameEn: '', subdomain: '', adminEmail: '' });
+                        }}
                         disabled={!newTenant.province}
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem', backgroundColor: !newTenant.province ? '#f1f5f9' : '#ffffff' }}
                       >
@@ -1981,11 +2003,49 @@ export const SuperAdminPage: React.FC = () => {
                       <select
                         required
                         value={newTenant.nameNp}
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const palikaName = e.target.value;
-                          const cleanNpName = palikaName
-                            .replace(/उपमहानगरपालिका|महानगरपालिका|नगरपालिका|गाउँपालिका/g, '')
-                            .trim();
+                          if (!palikaName) {
+                            setSelectedMasterInfo(null);
+                            setNewTenant({ ...newTenant, nameNp: '', nameEn: '', subdomain: '', adminEmail: '' });
+                            return;
+                          }
+                          let resolved: any = null;
+                          const stripType = (s: string) =>
+                            s.replace(/उपमहानगरपालिका|महानगरपालिका|नगरपालिका|गाउँपालिका/g, '').trim();
+                          const cleanPal = stripType(palikaName);
+                          if (masterCatalog.length > 0) {
+                            resolved = masterCatalog.find(
+                              (m) =>
+                                stripType(m.nameNp || '') === cleanPal &&
+                                (!newTenant.district || (m.district || '').includes(newTenant.district) || newTenant.district.includes(m.district || ''))
+                            );
+                          }
+                          if (!resolved) {
+                            try {
+                              const lres = await axios.get('/api/v1/tenants/lookup', {
+                                params: { name: palikaName, district: newTenant.district },
+                              });
+                              if (lres.data?.found && lres.data?.palika) {
+                                resolved = lres.data.palika;
+                              }
+                            } catch {}
+                          }
+
+                          if (resolved) {
+                            const slug = resolved.officialSlug || resolved.slug;
+                            setSelectedMasterInfo(resolved);
+                            setNewTenant({
+                              ...newTenant,
+                              nameNp: resolved.nameNp || palikaName,
+                              nameEn: resolved.nameEn || slug,
+                              subdomain: slug,
+                              adminEmail: `admin@${resolved.officialDomain || `${slug}mun.gov.np`}`,
+                            });
+                            return;
+                          }
+
+                          setSelectedMasterInfo(null);
                           const devToEn: Record<string, string> = {
                             'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ng',
                             'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'yn',
@@ -1998,7 +2058,7 @@ export const SuperAdminPage: React.FC = () => {
                             'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au'
                           };
                           let autoSub = '';
-                          for (const char of cleanNpName) {
+                          for (const char of cleanPal) {
                             if (devToEn[char]) autoSub += devToEn[char];
                             else if (/[a-z0-9]/i.test(char)) autoSub += char.toLowerCase();
                           }
@@ -2015,10 +2075,19 @@ export const SuperAdminPage: React.FC = () => {
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem', backgroundColor: !newTenant.district ? '#f1f5f9' : '#ffffff' }}
                       >
                         <option value="">स्थानीय तह छान्नुहोस्</option>
+                        {newTenant.nameNp &&
+                          !(NEPAL_ADMIN_STRUCTURE.find(p => p.name === newTenant.province)?.districts.find(d => d.name === newTenant.district)?.palikas || []).some(p => p.name === newTenant.nameNp) && (
+                            <option value={newTenant.nameNp}>{newTenant.nameNp}</option>
+                          )}
                         {newTenant.province && newTenant.district && NEPAL_ADMIN_STRUCTURE.find(p => p.name === newTenant.province)?.districts.find(d => d.name === newTenant.district)?.palikas.map(palika => (
                           <option key={palika.name} value={palika.name}>{palika.name}</option>
                         ))}
                       </select>
+                      {selectedMasterInfo && (
+                        <div style={{ marginTop: '6px', padding: '8px 10px', borderRadius: '8px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: '0.75rem', color: '#065f46' }}>
+                          <strong>स्वचालित मास्टर विवरण:</strong> {selectedMasterInfo.nameNp} ({selectedMasterInfo.type}) • {toNepaliDigits(selectedMasterInfo.wardCount)} वडा • {toNepaliDigits(selectedMasterInfo.areaSqKm)} कि.मि.²
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -2028,7 +2097,7 @@ export const SuperAdminPage: React.FC = () => {
                       <input
                         type="text"
                         required
-                        placeholder="उदा. panchpokhari"
+                        placeholder="उदा. melamchi"
                         value={newTenant.subdomain}
                         onChange={(e) => setNewTenant({ ...newTenant, subdomain: e.target.value })}
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
@@ -2041,7 +2110,7 @@ export const SuperAdminPage: React.FC = () => {
                       </label>
                       <input
                         type="email"
-                        placeholder="admin@panchpokhari.gov.np"
+                        placeholder="admin@palikamun.gov.np"
                         value={newTenant.adminEmail}
                         onChange={(e) => setNewTenant({ ...newTenant, adminEmail: e.target.value })}
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
@@ -2101,7 +2170,7 @@ export const SuperAdminPage: React.FC = () => {
                             onClick={() => {
                               localStorage.setItem('tenant_id', t.subdomain);
                               window.dispatchEvent(new Event('palika-settings-updated'));
-                              window.open(`/profile`, '_blank');
+                              window.open(`/profile?tenant=${encodeURIComponent(t.subdomain)}`, '_blank');
                             }}
                             style={{
                               padding: '5px 10px',
@@ -2122,7 +2191,7 @@ export const SuperAdminPage: React.FC = () => {
                             onClick={() => {
                               localStorage.setItem('tenant_id', t.subdomain);
                               window.dispatchEvent(new Event('palika-settings-updated'));
-                              window.location.href = '/app';
+                              window.location.href = `/app?tenant=${encodeURIComponent(t.subdomain)}`;
                             }}
                             style={{
                               padding: '5px 10px',
@@ -2200,7 +2269,7 @@ export const SuperAdminPage: React.FC = () => {
                     <input
                       type="email"
                       required
-                      placeholder="user@panchpokhari.gov.np"
+                      placeholder="user@palikamun.gov.np"
                       value={newUser.email}
                       onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                       style={{

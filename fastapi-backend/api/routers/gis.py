@@ -70,9 +70,15 @@ def get_tenant_boundary(
         except Exception:
             pass
 
+    # Resolve district hint so duplicate palika names (e.g., Sunkoshi, Tribeni, Madi, Kalika) isolate accurately
+    prof = db.query(MunicipalityProfile).filter(
+        (MunicipalityProfile.tenant_id == tenant.subdomain) | (MunicipalityProfile.tenant_id == str(tenant.id))
+    ).first()
+    dist_hint = (prof.district if prof and prof.district else "") or ""
+
     # Fallback to Nepal 753 outer boundaries dataset
     from api.routers.demographics import _lookup_753_municipality
-    feat_753 = _lookup_753_municipality(slug)
+    feat_753 = _lookup_753_municipality(slug, dist_hint)
     if feat_753:
         return {
             "type": "FeatureCollection",
@@ -103,13 +109,18 @@ def get_ward_boundaries(
     tenant: Tenant = Depends(get_current_tenant),
     db: Session = Depends(get_db)
 ):
+    from api.routers.demographics import _filter_ward_geojson_by_district, _lookup_753_municipality
     slug = resolve_boundary_slug(tenant.subdomain or tenant.name_en or str(tenant.id))
+    prof = db.query(MunicipalityProfile).filter(
+        (MunicipalityProfile.tenant_id == tenant.subdomain) | (MunicipalityProfile.tenant_id == str(tenant.id))
+    ).first()
+    dist_hint = (prof.district if prof and prof.district else "") or ""
+
     ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
-    
     if os.path.exists(ward_path):
         try:
             with open(ward_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
         except Exception:
             pass
 
@@ -117,12 +128,11 @@ def get_ward_boundaries(
     if os.path.exists(nepal_ward_path):
         try:
             with open(nepal_ward_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
         except Exception:
             pass
 
-    from api.routers.demographics import _lookup_753_municipality
-    feat_753 = _lookup_753_municipality(slug)
+    feat_753 = _lookup_753_municipality(slug, dist_hint)
     if feat_753:
         return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
 

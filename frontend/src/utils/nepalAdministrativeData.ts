@@ -2462,12 +2462,12 @@ export const NEPAL_ADMIN_STRUCTURE: ProvinceOption[] = [
             "totalWards": 8
           },
           {
-            "name": "चत्रकोट",
+            "name": "छत्रकोट",
             "totalWards": 6
           },
           {
-            "name": "चत्रकोट",
-            "totalWards": 6
+            "name": "धुर्कोट",
+            "totalWards": 7
           },
           {
             "name": "सत्यवती",
