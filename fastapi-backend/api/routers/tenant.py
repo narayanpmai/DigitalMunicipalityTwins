@@ -139,9 +139,17 @@ def get_tenant(id: str, db: Session = Depends(get_db)):
 @router.post("/register")
 def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     """नयाँ पालिका दर्ता गर्नुहोस् र स्वचालित रूपमा सम्पूर्ण डिजिटल प्रोफाइल, सेटिङ तथा वडाहरू सिर्जना गर्नुहोस्"""
+    from core.nepal_master import (
+        clean_palika_slug,
+        get_executive_role_labels,
+        is_urban_municipality,
+        lookup_nepal_master,
+        official_domain_for,
+    )
+
     name_np = (data.name_np or data.nameNp or "").strip()
     name_en = (data.name_en or data.nameEn or "").strip()
-    subdomain = (data.subdomain or "").strip().lower()
+    raw_subdomain = (data.subdomain or "").strip().lower()
     province = (data.province or "बागमती प्रदेश").strip()
     district = (data.district or "").strip()
     admin_email = (data.admin_email or data.adminEmail or "").strip()
@@ -149,8 +157,16 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     if not name_np:
         raise HTTPException(status_code=400, detail="पालिकाको नाम अनिवार्य छ।")
 
-    if not subdomain and name_en:
-        subdomain = re.sub(r'[^a-z0-9]', '', name_en.lower())
+    master_entry = lookup_nepal_master(name_en or name_np or raw_subdomain, district)
+
+    if raw_subdomain:
+        subdomain = clean_palika_slug(raw_subdomain) or re.sub(r'[^a-z0-9-]', '', raw_subdomain)
+    elif master_entry:
+        subdomain = master_entry["slug"]
+    elif name_en:
+        subdomain = clean_palika_slug(name_en)
+    else:
+        subdomain = ""
     if not subdomain:
         subdomain = f"palika-{int(datetime.utcnow().timestamp())}"
 
@@ -159,25 +175,44 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     if exists:
         raise HTTPException(status_code=400, detail=f"पालिका सबडोमेन '{subdomain}' पहिले नै दर्ता भइसकेको छ।")
 
-    # Clean official name formatting
-    palika_type = "गाउँपालिका"
-    if any(k in name_np for k in ["महानगरपालिका", "उपमहानगरपालिका", "नगरपालिका"]):
-        if "महानगरपालिका" in name_np:
-            palika_type = "महानगरपालिका"
-        elif "उपमहानगरपालिका" in name_np:
-            palika_type = "उपमहानगरपालिका"
-        elif "नगरपालिका" in name_np:
-            palika_type = "नगरपालिका"
-        clean_name_np = name_np
+    if master_entry:
+        clean_name_np = master_entry["nameNp"] or name_np
+        clean_name_en = name_en or master_entry["nameEn"]
+        palika_type = master_entry["type"]
+        province = master_entry["province"] or province
+        district = master_entry["district"] or district
+        default_wards = int(master_entry.get("wardCount") or 9)
+        area_sq_km_val = float(master_entry.get("areaSqKm") or 0.0)
+        official_domain = master_entry.get("officialDomain") or official_domain_for(subdomain)
+        official_website = master_entry.get("website") or f"https://www.{official_domain}/"
     else:
-        clean_name_np = f"{name_np} गाउँपालिका"
+        # Clean official name formatting
+        palika_type = "गाउँपालिका"
+        if any(k in name_np for k in ["महानगरपालिका", "उपमहानगरपालिका", "नगरपालिका"]):
+            if "महानगरपालिका" in name_np:
+                palika_type = "महानगरपालिका"
+            elif "उपमहानगरपालिका" in name_np:
+                palika_type = "उपमहानगरपालिका"
+            elif "नगरपालिका" in name_np:
+                palika_type = "नगरपालिका"
+            clean_name_np = name_np
+        else:
+            clean_name_np = f"{name_np} गाउँपालिका"
 
-    if not name_en:
-        name_en = subdomain.replace('-', ' ').title()
-    
-    clean_name_en = name_en
-    if "Municipality" not in clean_name_en and "Rural" not in clean_name_en:
-        clean_name_en = f"{clean_name_en} Rural Municipality" if palika_type == "गाउँपालिका" else f"{clean_name_en} Municipality"
+        if not name_en:
+            name_en = subdomain.replace('-', ' ').title()
+
+        clean_name_en = name_en
+        if "Municipality" not in clean_name_en and "Rural" not in clean_name_en:
+            clean_name_en = f"{clean_name_en} Rural Municipality" if palika_type == "गाउँपालिका" else f"{clean_name_en} Municipality"
+        default_wards = 9 if palika_type != "गाउँपालिका" else 7
+        area_sq_km_val = 0.0
+        official_domain = official_domain_for(subdomain)
+        official_website = f"https://www.{official_domain}/"
+
+    is_urban = is_urban_municipality(palika_type, clean_name_np, clean_name_en)
+    role_labels = get_executive_role_labels(is_urban)
+    office_title_default = role_labels["officeTitle"]
 
     tenant_id = str(uuid.uuid4())
     db_tenant = Tenant(
@@ -185,20 +220,17 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         subdomain=subdomain,
         name_np=clean_name_np,
         name_en=clean_name_en,
-        logo_url=data.logo_url or data.logoUrl or "/images/p5-logo.png",
+        logo_url=data.logo_url or data.logoUrl or "/emblem-of-nepal.png",
         status=data.status or "active"
     )
     db.add(db_tenant)
 
     # ──────────────────────────────────────────────────────────────────────────
-    # 1. AUTOMATIC PROFILE GENERATION (स्वचालित डिजिटल प्रोफाइल सिर्जना)
+    # 1. AUTOMATIC PROFILE GENERATION (७५३ मास्टर बाट वास्तविक भूगोल/वडा, शून्य डमी)
     # ──────────────────────────────────────────────────────────────────────────
     existing_prof = db.query(MunicipalityProfile).filter(
         (MunicipalityProfile.tenant_id == subdomain) | (MunicipalityProfile.name_np == clean_name_np)
     ).first()
-
-    default_wards = 9 if palika_type != "गाउँपालिका" else 8
-    office_title_default = "नगर कार्यपालिकाको कार्यालय" if palika_type != "गाउँपालिका" else "गाउँ कार्यपालिकाको कार्यालय"
 
     if not existing_prof:
         auto_profile = MunicipalityProfile(
@@ -206,77 +238,41 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
             tenant_id=subdomain,
             name_np=clean_name_np,
             name_en=clean_name_en,
-            district=district or "सिन्धुपाल्चोक",
-            province=province or "बागमती प्रदेश",
+            district=district,
+            province=province,
             type=palika_type,
-            headquarters=f"{name_np} केन्द्र, {district}",
+            headquarters=f"{clean_name_np}, {district}" if district else clean_name_np,
             ward_count=default_wards,
-            area_sq_km=154.25,
-            elevation_meters="५५० मी. देखि २,६०० मी.",
+            area_sq_km=area_sq_km_val,
+            elevation_meters="",
             introduction=(
                 f"{clean_name_np} नेपालको {province} अन्तर्गत {district} जिल्लामा अवस्थित "
-                f"प्राकृतिक, पर्यटकीय, कृषि तथा ऐतिहासिक सम्पदाले समृद्ध स्थानीय तह हो। "
-                f"नागरिक सेवा प्रवाहलाई द्रुत, पारदर्शी तथा प्रविधिमैत्री बनाउन म्युनिसिपल डिजिटल ट्विन्स प्रणाली स्थापना गरिएको छ।"
+                f"{default_wards} वडा सहितको स्थानीय तह हो। नागरिक सेवा प्रवाहलाई द्रुत, पारदर्शी तथा प्रविधिमैत्री "
+                f"बनाउन म्युनिसिपल डिजिटल ट्विन प्रणाली स्थापना गरिएको छ।"
             ),
-            total_population=24500,
-            total_households=5600,
-            total_schools=32,
-            total_health_posts=8,
-            geography=f"{district} जिल्लाको पहाडी तथा नदी तटीय भूभाग",
-            major_rivers="स्थानीय नदी, खोलानाला तथा जलाधार",
-            major_religious_sites=f"{clean_name_np} क्षेत्रका ऐतिहासिक मन्दिर, गुम्बा तथा धार्मिक स्थल",
-            major_tourist_sites=f"{clean_name_np} पदमार्ग, भ्यु-पोइन्ट तथा पर्यटकीय गन्तव्य",
-            annual_budget="रु. ५२.३० करोड",
-            internal_revenue="रु. २.१५ करोड",
-            boundaries={
-                "east": f"{district} छिमेकी पालिका",
-                "west": f"{district} छिमेकी पालिका",
-                "north": f"{district} उत्तरी भूभाग",
-                "south": f"{district} दक्षिणी सिमाना"
-            },
-            cultural_identity=[
-                {
-                    "title": f"{clean_name_np} मौलिक कला तथा संस्कृति",
-                    "desc": f"{district} जिल्लाको परम्परागत चाडपर्व, भेषभूषा तथा सांस्कृतिक धरोहर।",
-                    "icon": "mountain",
-                    "color": "#1e40af"
-                },
-                {
-                    "title": "कृषि तथा जैविक उत्पादन",
-                    "desc": "स्थानीय कृषि बाली, फलफूल खेती, पशुपालन तथा जैविक उत्पादन।",
-                    "icon": "apple",
-                    "color": "#059669"
-                },
-                {
-                    "title": "प्राकृतिक सौन्दर्य तथा पर्यटन",
-                    "desc": "हरियाली पहाडी सौन्दर्य, नदी किनारा तथा पर्यटकीय पदमार्गहरू।",
-                    "icon": "waves",
-                    "color": "#059669"
-                }
-            ],
-            good_practices=[
-                {"title": "डिजिटल सेवा प्रवाह", "desc": "अनलाइन सिफारिस, डिजिटल नागरिक बडापत्र तथा ई-गभर्नेन्स लागू।"},
-                {"title": "नागरिक गुनासो द्रुत सम्बोधन", "desc": "नागरिकका गुनासोको तत्काल दर्ता र समाधान प्रक्रिया।"},
-                {"title": "दिगो विकास आयोजना", "desc": "सबै वडामा सन्तुलित पूर्वाधार र सहभागितामूलक योजना कार्यान्वयन।"}
-            ],
-            demographics={
-                "totalPopulation": 24500,
-                "male": 12100,
-                "female": 12400,
-                "households": 5600,
-                "totalGpsHouses": 5150,
-                "highRiskHouses": 72,
-                "literacyRate": 68.5,
-                "maleLiteracyRate": 74.2,
-                "femaleLiteracyRate": 62.8,
-                "economicallyActive": 9800,
-                "averageFamilySize": 4.37,
-                "sexRatio": 97.6,
-                "density": 158.8
+            total_population=0,
+            total_households=0,
+            total_schools=0,
+            total_health_posts=0,
+            geography="",
+            major_rivers="",
+            major_religious_sites="",
+            major_tourist_sites="",
+            annual_budget="",
+            internal_revenue="",
+            boundaries={},
+            cultural_identity=[],
+            good_practices=[],
+            demographics={},
+            leadership={
+                "website": official_website,
+                "mayor": {"name": "", "designation": role_labels["mayorRole"], "phone": "", "email": f"{role_labels['mayorEmailPrefix']}@{official_domain}"},
+                "deputyMayor": {"name": "", "designation": role_labels["deputyRole"], "phone": "", "email": f"{role_labels['deputyEmailPrefix']}@{official_domain}"},
+                "chiefOfficer": {"name": "", "designation": "प्रमुख प्रशासकीय अधिकृत", "phone": "", "email": f"cao@{official_domain}"},
+                "spokesperson": {"name": "", "designation": role_labels["spokespersonRole"], "phone": "", "email": f"spokesperson@{official_domain}"},
             },
             ai_summary=(
-                f"{clean_name_np} {province}को {district} जिल्लामा अवस्थित गतिशील स्थानीय तह हो। "
-                f"डिजिटल ट्विन प्रणालीमार्फत यस पालिकाको सम्पूर्ण कमान्ड, पूर्वाधार तथा नागरिक सेवा एकीकृत गरिएको छ।"
+                f"{clean_name_np} ({province}, {district}) डिजिटल ट्विन प्रणालीमा आबद्ध स्थानीय तह हो।"
             )
         )
         db.add(auto_profile)
@@ -289,16 +285,17 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         ("palika_name_en", clean_name_en),
         ("province", province),
         ("district", district),
-        ("headquarters", f"{name_np} केन्द्र, {district}"),
-        ("admin_email", admin_email or f"admin@{subdomain}.gov.np"),
-        ("email", admin_email or f"info@{subdomain}.gov.np"),
-        ("phone", "०१-XXXXXX"),
-        ("website", f"https://{subdomain}.digitaltwin.gov.np"),
+        ("headquarters", f"{clean_name_np}, {district}" if district else clean_name_np),
+        ("admin_email", admin_email or f"admin@{official_domain}"),
+        ("email", admin_email or f"info@{official_domain}"),
+        ("phone", ""),
+        ("website", official_website),
         ("address", f"{office_title_default}, {clean_name_np}, {district}"),
         ("office_title", office_title_default),
-        ("slogan", "आधुनिक, सुशासनयुक्त र समृद्ध पालिका"),
+        ("slogan", "आधुनिक, सुशासनयुक्त र समृद्ध स्थानीय तह"),
         ("total_wards", str(default_wards)),
-        ("active_fiscal_year", "२०८१/०८२"),
+        ("area_sq_km", str(area_sq_km_val)),
+        ("active_fiscal_year", "२०८२/०८३"),
     ]
     for key, val in settings_to_seed:
         db.add(SystemSetting(
@@ -310,25 +307,40 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         ))
 
     # ──────────────────────────────────────────────────────────────────────────
-    # 3. AUTOMATIC DEFAULT WARDS SEEDING (वडाहरू स्वतः सिर्जना)
+    # 3. AUTOMATIC REAL WARDS SEEDING (Survey Dept मास्टर वडा संख्या र क्षेत्रफल सहित)
     # ──────────────────────────────────────────────────────────────────────────
+    import json as _json, os as _os
+    ward_areas: Dict[int, float] = {}
+    ward_geo_path = _os.path.join(_os.path.dirname(__file__), "..", "..", "data", "nepal_wards", f"{subdomain}_wards.json")
+    if _os.path.exists(ward_geo_path):
+        try:
+            with open(ward_geo_path, "r", encoding="utf-8") as wf:
+                wdata = _json.load(wf)
+            for feat in wdata.get("features", []):
+                wp = feat.get("properties") or {}
+                wno = int(wp.get("ward_number") or wp.get("WARD") or 0)
+                if wno > 0 and wp.get("area_km2") is not None:
+                    ward_areas[wno] = round(float(wp["area_km2"]), 2)
+        except Exception:
+            pass
+
     for w_num in range(1, default_wards + 1):
-        w_id = uuid.uuid4()
         new_ward = Ward(
-            id=w_id,
+            id=uuid.uuid4(),
             tenant_id=subdomain,
             ward_number=w_num,
             name=f"वडा नं. {w_num}",
-            ward_chair_name=f"वडाध्यक्ष (वडा नं. {w_num})",
-            chairperson=f"वडाध्यक्ष (वडा नं. {w_num})",
-            secretary="वडा सचिव",
-            population=2800 + (w_num * 140),
-            total_population=2800 + (w_num * 140),
-            male_population=1380 + (w_num * 70),
-            female_population=1420 + (w_num * 70),
-            households=640 + (w_num * 30),
-            schools=4,
-            health_posts=1,
+            area_sq_km=ward_areas.get(w_num),
+            ward_chair_name=None,
+            chairperson=None,
+            secretary=None,
+            population=0,
+            total_population=0,
+            male_population=0,
+            female_population=0,
+            households=0,
+            schools=0,
+            health_posts=0,
             is_active=True
         )
         db.add(new_ward)

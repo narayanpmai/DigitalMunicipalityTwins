@@ -39,6 +39,7 @@ export const PalikaOverviewTab: React.FC = () => {
   const { settings, tenantId } = useTenant();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editInitialTab, setEditInitialTab] = useState<'admin' | 'boundaries' | 'heritage' | 'leadership' | 'stats'>('admin');
+  const [syncingOfficial, setSyncingOfficial] = useState(false);
 
   const openEditOnTab = (tab: 'admin' | 'boundaries' | 'heritage' | 'leadership' | 'stats') => {
     setEditInitialTab(tab);
@@ -63,11 +64,13 @@ export const PalikaOverviewTab: React.FC = () => {
   });
 
   const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
+  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'f07c2bcc-81ad-4e27-aeff-1a65f04e9f06' || palikaName.includes('पाँचपोखरी');
+  const isMun = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
   const district = profile?.district || settings?.district || '';
   const province = profile?.province || settings?.province || '';
   const headquarters = profile?.headquarters || settings?.headquarters || '';
-  const areaSqKm = profile?.totalAreaSqKm || 144.73;
-  const wardCount = profile?.totalWards || 12;
+  const areaSqKm = profile?.totalAreaSqKm ?? (isPanchpokhari ? 187.29 : 0);
+  const wardCount = profile?.totalWards ?? (isPanchpokhari ? 8 : 0);
   const elevationMeters = profile?.elevationMeters || '';
   const introduction = profile?.introduction || `${palikaName} नेपालको ${province} अन्तर्गत ${district} जिल्लामा अवस्थित स्थानीय तह हो।`;
 
@@ -98,36 +101,42 @@ export const PalikaOverviewTab: React.FC = () => {
     const apiLeaders = (profile as any)?.leaders || [];
 
     const repChair = representatives.find((r: Representative) =>
-      r.isCurrent !== false &&
-      (r.designation === 'अध्यक्ष' || r.designation === 'गाउँपालिका अध्यक्ष' || (r.designation?.includes('अध्यक्ष') && !r.designation?.includes('वडा') && !r.designation?.includes('उपाध्यक्ष')))
+      r.isCurrent !== false && !r.wardNo && (
+        r.designation === 'अध्यक्ष' ||
+        r.designation === 'गाउँपालिका अध्यक्ष' ||
+        r.designation === 'नगर प्रमुख' ||
+        r.designation?.toLowerCase().includes('mayor') ||
+        (r.designation?.includes('अध्यक्ष') && !r.designation?.includes('वडा') && !r.designation?.includes('उपाध्यक्ष')) ||
+        (r.designation?.includes('प्रमुख') && !r.designation?.includes('उपप्रमुख') && !r.designation?.includes('प्रशासकीय'))
+      )
     );
     const repVice = representatives.find((r: Representative) =>
-      r.isCurrent !== false &&
-      (r.designation === 'उपाध्यक्ष' || r.designation?.includes('उपाध्यक्ष'))
+      r.isCurrent !== false && !r.wardNo && r.designation &&
+      (r.designation === 'उपाध्यक्ष' || r.designation?.includes('उपाध्यक्ष') || r.designation?.includes('उपप्रमुख'))
     );
     const empCao = hrmsEmployees.find((e: any) =>
+      (!e.tenant_id || e.tenant_id === tenantId) &&
       (e.designation || '').includes('प्रमुख प्रशासकीय')
     );
     const repCao = representatives.find((r: Representative) =>
-      r.isCurrent !== false &&
+      r.isCurrent !== false && !r.wardNo &&
       (r.designation === 'प्रमुख प्रशासकीय अधिकृत' || r.designation?.includes('प्रशासकीय'))
     );
     const repSpokesperson = representatives.find((r: Representative) =>
       r.isCurrent !== false && r.designation?.includes('प्रवक्ता')
     );
 
-    const isMun = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
-    const mayorName = savedLd.mayor?.name || apiLeaders[0]?.name || repChair?.name || (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष');
-    const deputyName = savedLd.deputyMayor?.name || apiLeaders[1]?.name || repVice?.name || (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष');
-    const caoName = savedLd.chiefOfficer?.name || apiLeaders[2]?.name || empCao?.fullName || repCao?.name || 'प्रमुख प्रशासकीय अधिकृत';
-    const spokesName = savedLd.spokesperson?.name || apiLeaders[3]?.name || repSpokesperson?.name || 'प्रवक्ता';
+    const mayorName = apiLeaders[0]?.name || savedLd.mayor?.name || repChair?.name || 'प्रविष्ट गर्न बाँकी';
+    const deputyName = apiLeaders[1]?.name || savedLd.deputyMayor?.name || repVice?.name || 'प्रविष्ट गर्न बाँकी';
+    const caoName = apiLeaders[2]?.name || savedLd.chiefOfficer?.name || empCao?.fullName || repCao?.name || 'प्रमुख प्रशासकीय अधिकृत';
+    const spokesName = apiLeaders[3]?.name || savedLd.spokesperson?.name || repSpokesperson?.name || 'प्रविष्ट गर्न बाँकी';
 
     return [
       {
         name: mayorName,
-        role: savedLd.mayor?.designation || apiLeaders[0]?.role || repChair?.designation || (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष'),
-        phone: savedLd.mayor?.phone || apiLeaders[0]?.phone || repChair?.phone || settings?.phone || '-',
-        email: savedLd.mayor?.email || apiLeaders[0]?.email || repChair?.email || settings?.email || '-',
+        role: apiLeaders[0]?.role || savedLd.mayor?.designation || repChair?.designation || (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष'),
+        phone: apiLeaders[0]?.phone || savedLd.mayor?.phone || repChair?.phone || settings?.phone || '-',
+        email: apiLeaders[0]?.email || savedLd.mayor?.email || repChair?.email || settings?.email || '-',
         badge: 'कार्यकारी प्रमुख',
         color: '#0f4c81',
         initials: mayorName.slice(0, 2) || 'PM',
@@ -135,9 +144,9 @@ export const PalikaOverviewTab: React.FC = () => {
       },
       {
         name: deputyName,
-        role: savedLd.deputyMayor?.designation || apiLeaders[1]?.role || repVice?.designation || (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष'),
-        phone: savedLd.deputyMayor?.phone || apiLeaders[1]?.phone || repVice?.phone || settings?.phone || '-',
-        email: savedLd.deputyMayor?.email || apiLeaders[1]?.email || repVice?.email || settings?.email || '-',
+        role: apiLeaders[1]?.role || savedLd.deputyMayor?.designation || repVice?.designation || (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष'),
+        phone: apiLeaders[1]?.phone || savedLd.deputyMayor?.phone || repVice?.phone || settings?.phone || '-',
+        email: apiLeaders[1]?.email || savedLd.deputyMayor?.email || repVice?.email || settings?.email || '-',
         badge: 'न्यायिक समिति संयोजक',
         color: '#047857',
         initials: deputyName.slice(0, 2) || 'DM',
@@ -145,9 +154,9 @@ export const PalikaOverviewTab: React.FC = () => {
       },
       {
         name: caoName,
-        role: savedLd.chiefOfficer?.designation || apiLeaders[2]?.role || empCao?.designation || repCao?.designation || 'प्रमुख प्रशासकीय अधिकृत',
-        phone: savedLd.chiefOfficer?.phone || apiLeaders[2]?.phone || empCao?.contactPhone || repCao?.phone || settings?.phone || '-',
-        email: savedLd.chiefOfficer?.email || apiLeaders[2]?.email || empCao?.email || repCao?.email || settings?.email || '-',
+        role: apiLeaders[2]?.role || savedLd.chiefOfficer?.designation || empCao?.designation || repCao?.designation || 'प्रमुख प्रशासकीय अधिकृत',
+        phone: apiLeaders[2]?.phone || savedLd.chiefOfficer?.phone || empCao?.contactPhone || repCao?.phone || settings?.phone || '-',
+        email: apiLeaders[2]?.email || savedLd.chiefOfficer?.email || empCao?.email || repCao?.email || settings?.email || '-',
         badge: 'प्रशासनिक प्रमुख',
         color: '#b45309',
         initials: caoName.slice(0, 2) || 'CA',
@@ -155,9 +164,9 @@ export const PalikaOverviewTab: React.FC = () => {
       },
       {
         name: spokesName,
-        role: savedLd.spokesperson?.designation || apiLeaders[3]?.role || repSpokesperson?.designation || 'प्रवक्ता',
-        phone: savedLd.spokesperson?.phone || apiLeaders[3]?.phone || repSpokesperson?.phone || settings?.phone || '-',
-        email: savedLd.spokesperson?.email || apiLeaders[3]?.email || repSpokesperson?.email || settings?.email || '-',
+        role: apiLeaders[3]?.role || savedLd.spokesperson?.designation || repSpokesperson?.designation || (isMun ? 'नगर प्रवक्ता' : 'प्रवक्ता'),
+        phone: apiLeaders[3]?.phone || savedLd.spokesperson?.phone || repSpokesperson?.phone || settings?.phone || '-',
+        email: apiLeaders[3]?.email || savedLd.spokesperson?.email || repSpokesperson?.email || settings?.email || '-',
         badge: 'सञ्चार तथा समन्वय',
         color: '#6d28d9',
         initials: spokesName.slice(0, 2) || 'SP',
@@ -397,10 +406,10 @@ export const PalikaOverviewTab: React.FC = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
             {[
-              { dir: 'पूर्व (East)', target: boundaries.east || 'जुगल गाउँपालिका', badge: 'हिमाली सिमाना', color: '#0284c7' },
-              { dir: 'पश्चिम (West)', target: boundaries.west || 'हेलम्बु गाउँपालिका', badge: 'ह्योल्मो सांस्कृतिक क्षेत्र', color: '#059669' },
-              { dir: 'उत्तर (North)', target: boundaries.north || 'रसुवा जिल्ला तथा चीनको तिब्बत स्वायत्त क्षेत्र', badge: 'अन्तर्राष्ट्रिय/लाङटाङ सिमाना', color: '#7c3aed' },
-              { dir: 'दक्षिण (South)', target: boundaries.south || 'मेलम्ची नगरपालिका', badge: 'सडक तथा बजार पहुँच', color: '#ea580c' },
+              { dir: 'पूर्व (East)', target: boundaries.east || (isPanchpokhari ? 'जुगल गाउँपालिका' : 'प्रविष्ट गर्न बाँकी'), badge: 'पूर्वी सिमाना', color: '#0284c7' },
+              { dir: 'पश्चिम (West)', target: boundaries.west || (isPanchpokhari ? 'हेलम्बु गाउँपालिका' : 'प्रविष्ट गर्न बाँकी'), badge: 'पश्चिमी सिमाना', color: '#059669' },
+              { dir: 'उत्तर (North)', target: boundaries.north || (isPanchpokhari ? 'रसुवा जिल्ला तथा चीनको तिब्बत स्वायत्त क्षेत्र' : 'प्रविष्ट गर्न बाँकी'), badge: 'उत्तरी सिमाना', color: '#7c3aed' },
+              { dir: 'दक्षिण (South)', target: boundaries.south || (isPanchpokhari ? 'मेलम्ची नगरपालिका' : 'प्रविष्ट गर्न बाँकी'), badge: 'दक्षिणी सिमाना', color: '#ea580c' },
             ].map((b, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 0.95rem', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
@@ -427,7 +436,9 @@ export const PalikaOverviewTab: React.FC = () => {
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>प्राकृतिक तथा ऐतिहासिक पहिचान</h3>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>विश्व प्रसिद्ध पाँचपोखरी कुण्ड तथा सम्पदा</span>
+                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                  {isPanchpokhari ? 'विश्व प्रसिद्ध पाँचपोखरी कुण्ड तथा सम्पदा' : `${palikaName} का प्राकृतिक, धार्मिक तथा पर्यटकीय सम्पदा`}
+                </span>
               </div>
             </div>
 
@@ -476,7 +487,7 @@ export const PalikaOverviewTab: React.FC = () => {
           <div>
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 900, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Users size={20} className="text-blue-600" />
-              गाउँ कार्यपालिका नेतृत्व तथा सम्पर्क म्याट्रिक्स
+              {isMun ? 'नगर कार्यपालिका नेतृत्व तथा सम्पर्क म्याट्रिक्स' : 'गाउँ कार्यपालिका नेतृत्व तथा सम्पर्क म्याट्रिक्स'}
             </h3>
             <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
               पालिकाका जनप्रतिनिधि तथा प्रमुख प्रशासनिक पदाधिकारीहरू (जनप्रतिनिधि र HRMS सँग सिधै आबद्ध)
@@ -503,6 +514,35 @@ export const PalikaOverviewTab: React.FC = () => {
               <Link2 size={13} />
               <span>जनप्रतिनिधि हब खोल्नुहोस्</span>
             </Link>
+
+            <button
+              type="button"
+              disabled={syncingOfficial}
+              onClick={async () => {
+                setSyncingOfficial(true);
+                try {
+                  await api.post('/municipality/sync-official-profile', {});
+                  await refetch();
+                } catch {}
+                setSyncingOfficial(false);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                backgroundColor: '#ecfdf5',
+                color: '#047857',
+                border: '1px solid #a7f3d0',
+                borderRadius: '6px',
+                padding: '0.35rem 0.75rem',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                cursor: syncingOfficial ? 'wait' : 'pointer',
+              }}
+            >
+              <RefreshCw size={13} />
+              <span>{syncingOfficial ? 'सिङ्क हुँदै...' : 'आधिकारिक डाटा सिङ्क'}</span>
+            </button>
 
             <button
               type="button"

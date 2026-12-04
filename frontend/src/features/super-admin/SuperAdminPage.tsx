@@ -1983,6 +1983,9 @@ export const SuperAdminPage: React.FC = () => {
                         value={newTenant.nameNp}
                         onChange={(e) => {
                           const palikaName = e.target.value;
+                          const cleanNpName = palikaName
+                            .replace(/उपमहानगरपालिका|महानगरपालिका|नगरपालिका|गाउँपालिका/g, '')
+                            .trim();
                           const devToEn: Record<string, string> = {
                             'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ng',
                             'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'yn',
@@ -1995,7 +1998,7 @@ export const SuperAdminPage: React.FC = () => {
                             'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au'
                           };
                           let autoSub = '';
-                          for (const char of palikaName) {
+                          for (const char of cleanNpName) {
                             if (devToEn[char]) autoSub += devToEn[char];
                             else if (/[a-z0-9]/i.test(char)) autoSub += char.toLowerCase();
                           }
@@ -2005,7 +2008,7 @@ export const SuperAdminPage: React.FC = () => {
                             ...newTenant,
                             nameNp: palikaName,
                             subdomain: autoSub || newTenant.subdomain,
-                            adminEmail: autoSub ? `${autoSub}mun@gmail.com` : newTenant.adminEmail
+                            adminEmail: autoSub ? `admin@${autoSub}mun.gov.np` : newTenant.adminEmail
                           });
                         }}
                         disabled={!newTenant.district}

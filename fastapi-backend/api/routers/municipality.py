@@ -387,16 +387,37 @@ def seed_sectors_if_empty(db: Session):
 
 
 def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
-    """Build the enriched profile response including live leadership from representatives table and saved leadership."""
-    is_gaushala = profile.tenant_id in ["gaushala", "gaushalamun", "gaushala_municipality"] or "गौशाला" in (profile.name_np or "")
-    is_benighat = profile.tenant_id in ["benighatrorang", "benighat"] or "बेनिघाट" in (profile.name_np or "")
-    is_khadadevi = profile.tenant_id in ["khadadevi", "khandadevi"] or "खाँडादेवी" in (profile.name_np or "")
-    is_ramechhap = profile.tenant_id in ["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"] or "रामेछाप नगर" in (profile.name_np or "")
+    """Build the enriched profile response with strict tenant isolation and dynamic urban/rural titles."""
+    from core.nepal_master import (
+        clean_palika_slug,
+        get_executive_role_labels,
+        is_urban_municipality,
+        lookup_nepal_master,
+        official_domain_for,
+    )
+
+    eff_tid = (profile.tenant_id or "").strip().lower()
+    is_panchpokhari = eff_tid in ("", "panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06") or "पाँचपोखरी" in (profile.name_np or "")
+    is_gaushala = eff_tid in ["gaushala", "gaushalamun", "gaushala_municipality"] or "गौशाला" in (profile.name_np or "")
+    is_benighat = eff_tid in ["benighatrorang", "benighat"] or "बेनिघाट" in (profile.name_np or "")
+    is_khadadevi = eff_tid in ["khadadevi", "khandadevi"] or "खाँडादेवी" in (profile.name_np or "")
+    is_ramechhap = eff_tid in ["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"] or "रामेछाप नगर" in (profile.name_np or "")
+
+    master_entry = lookup_nepal_master(profile.name_en or profile.name_np or eff_tid, profile.district or "")
+    is_urban = is_urban_municipality(profile.type or "", profile.name_np or "", profile.name_en or "")
+    labels = get_executive_role_labels(is_urban)
+    domain = official_domain_for(master_entry["slug"] if master_entry else (profile.name_en or profile.tenant_id or ""))
+
+    # Query representatives scoped strictly to tenant (matching both UUID and subdomain)
+    from models.tenant import Tenant
+    t_row = db.query(Tenant).filter((Tenant.id == profile.tenant_id) | (Tenant.subdomain == profile.tenant_id)).first()
+    rep_tenant_keys = [k for k in {profile.tenant_id, t_row.id if t_row else None, t_row.subdomain if t_row else None} if k]
+
     reps_query = db.query(Representative)
-    if profile.tenant_id and profile.tenant_id not in ["panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]:
-        reps_query = reps_query.filter(Representative.tenant_id == profile.tenant_id)
-    else:
-        reps_query = reps_query.filter((Representative.tenant_id == "panchpokhari") | (Representative.tenant_id == None))
+    if not is_panchpokhari and rep_tenant_keys:
+        reps_query = reps_query.filter(Representative.tenant_id.in_(rep_tenant_keys))
+    elif is_panchpokhari:
+        reps_query = reps_query.filter((Representative.tenant_id == "panchpokhari") | (Representative.tenant_id == None) | (Representative.tenant_id == "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"))
     reps = reps_query.order_by(Representative.ward_no).all()
 
     def find_rep(condition):
@@ -517,7 +538,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         def_spokesperson_role = "प्रवक्ता तथा वडा अध्यक्ष (वडा २)"
         def_spokesperson_phone = "९८५१०१११०२"
         def_spokesperson_email = "spokesperson@benighatrorangmun.gov.np"
-    else:
+    elif is_panchpokhari:
         def_mayor_name = "टासी लामा ह्योल्मो"
         def_mayor_role = "गाउँपालिका अध्यक्ष"
         def_mayor_phone = "९८५११०२८३७"
@@ -537,6 +558,38 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         def_spokesperson_role = "प्रवक्ता तथा वडा अध्यक्ष (वडा ३)"
         def_spokesperson_phone = "९८४१००११०३"
         def_spokesperson_email = "spokesperson@panchpokharimun.gov.np"
+    else:
+        def_mayor_name = "प्रविष्ट गर्न बाँकी"
+        def_mayor_role = labels["mayorRole"]
+        def_mayor_phone = ""
+        def_mayor_email = f"{labels['mayorEmailPrefix']}@{domain}"
+
+        def_deputy_name = "प्रविष्ट गर्न बाँकी"
+        def_deputy_role = labels["deputyRole"]
+        def_deputy_phone = ""
+        def_deputy_email = f"{labels['deputyEmailPrefix']}@{domain}"
+
+        # Check tenant-scoped HRMS Employee CAO if available
+        cao_emp = None
+        if rep_tenant_keys:
+            try:
+                from models.employee import Employee
+                cao_emp = db.query(Employee).filter(
+                    Employee.tenant_id.in_(rep_tenant_keys),
+                    Employee.designation.ilike("%प्रमुख प्रशासकीय%")
+                ).first()
+            except Exception:
+                cao_emp = None
+
+        def_cao_name = cao_emp.full_name if cao_emp else "प्रमुख प्रशासकीय अधिकृत"
+        def_cao_role = cao_emp.designation if cao_emp and cao_emp.designation else "प्रमुख प्रशासकीय अधिकृत"
+        def_cao_phone = cao_emp.contact_phone if cao_emp and cao_emp.contact_phone else ""
+        def_cao_email = cao_emp.email if cao_emp and cao_emp.email else f"cao@{domain}"
+
+        def_spokesperson_name = "प्रविष्ट गर्न बाँकी"
+        def_spokesperson_role = labels["spokespersonRole"]
+        def_spokesperson_phone = ""
+        def_spokesperson_email = f"spokesperson@{domain}"
 
     mayor_name = saved_mayor.get("name") or (mayor_rep.name if mayor_rep else def_mayor_name)
     mayor_role = saved_mayor.get("designation") or (mayor_rep.designation if mayor_rep else def_mayor_role)
@@ -597,24 +650,37 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         },
     ]
 
-    cur_demo = dict(DEFAULT_DEMOGRAPHICS)
+    cur_demo = dict(DEFAULT_DEMOGRAPHICS) if is_panchpokhari else {}
     if profile.demographics and isinstance(profile.demographics, dict):
         cur_demo.update(profile.demographics)
 
-    total_pop = profile.total_population or cur_demo.get("totalPopulation") or 20540
-    total_hh = profile.total_households or cur_demo.get("households") or 5805
-    cur_demo["totalPopulation"] = total_pop
-    cur_demo["households"] = total_hh
+    total_pop = profile.total_population if profile.total_population is not None else (cur_demo.get("totalPopulation") or (20540 if is_panchpokhari else 0))
+    total_hh = profile.total_households if profile.total_households is not None else (cur_demo.get("households") or (5805 if is_panchpokhari else 0))
+    if total_pop:
+        cur_demo["totalPopulation"] = total_pop
+    if total_hh:
+        cur_demo["households"] = total_hh
 
-    male_val = cur_demo.get("male", 9950)
-    female_val = cur_demo.get("female", 10590)
+    male_val = cur_demo.get("male", 9950 if is_panchpokhari else 0)
+    female_val = cur_demo.get("female", 10590 if is_panchpokhari else 0)
     if male_val and female_val:
         cur_demo["sexRatio"] = round((male_val / female_val) * 100, 1)
     if total_pop and total_hh:
         cur_demo["averageFamilySize"] = round(total_pop / total_hh, 2)
-    area = profile.area_sq_km or 187.29
+    area = profile.area_sq_km if profile.area_sq_km is not None else (master_entry["areaSqKm"] if master_entry else (187.29 if is_panchpokhari else 0.0))
     if total_pop and area:
         cur_demo["density"] = round(total_pop / area, 1)
+
+    lat_val = master_entry["centerLat"] if (master_entry and master_entry.get("centerLat")) else (27.9736 if is_panchpokhari else 27.7172)
+    lon_val = master_entry["centerLon"] if (master_entry and master_entry.get("centerLon")) else (85.6425 if is_panchpokhari else 85.3240)
+    if is_ramechhap:
+        lat_val, lon_val = 27.3256, 86.0875
+    elif is_gaushala:
+        lat_val, lon_val = 26.9667, 85.8333
+    elif is_khadadevi:
+        lat_val, lon_val = 27.5458, 85.9872
+    elif is_benighat:
+        lat_val, lon_val = 27.8182, 84.7645
 
     return {
         "id": profile.id,
@@ -624,25 +690,32 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         "district": profile.district,
         "province": profile.province,
         "type": profile.type,
-        "headquarters": profile.headquarters or "थाङपालधाप",
-        "totalWards": profile.ward_count or 8,
-        "totalAreaSqKm": profile.area_sq_km or 187.29,
-        "elevationMeters": profile.elevation_meters or "१,१०० - ४,१०० मी.",
+        "isUrban": is_urban,
+        "officialDomain": domain,
+        "website": (saved_ld.get("website") if isinstance(saved_ld, dict) else None) or (master_entry.get("website") if master_entry else f"https://www.{domain}/"),
+        "executiveBoardTitle": labels["boardTitle"],
+        "officeTitle": labels["officeTitle"],
+        "headquarters": profile.headquarters or (master_entry.get("nameNp") if master_entry else profile.name_np),
+        "totalWards": profile.ward_count or (master_entry.get("wardCount") if master_entry else (8 if is_panchpokhari else 0)),
+        "totalAreaSqKm": area,
+        "elevationMeters": profile.elevation_meters or ("१,१०० - ४,१०० मी." if is_panchpokhari else ""),
         "introduction": profile.introduction,
-        "coordinates": {"lat": 27.3256, "lng": 86.0875} if is_ramechhap else ({"lat": 26.9667, "lng": 85.8333} if is_gaushala else ({"lat": 27.5458, "lng": 85.9872} if is_khadadevi else ({"lat": 27.8182, "lng": 84.7645} if is_benighat else {"lat": 27.9736, "lng": 85.6425}))),
-        "boundaries": profile.boundaries or DEFAULT_BOUNDARIES,
-        "culturalIdentity": profile.cultural_identity or DEFAULT_CULTURAL_IDENTITY,
-        "goodPractices": profile.good_practices or DEFAULT_GOOD_PRACTICES,
-        "annualBudget": profile.annual_budget or "रु. ५८.४५ करोड",
-        "internalRevenue": profile.internal_revenue or "रु. २.८ करोड",
+        "coordinates": {"lat": lat_val, "lng": lon_val},
+        "boundaries": profile.boundaries if (profile.boundaries and len(profile.boundaries) > 0) else (DEFAULT_BOUNDARIES if is_panchpokhari else {}),
+        "culturalIdentity": profile.cultural_identity or (DEFAULT_CULTURAL_IDENTITY if is_panchpokhari else []),
+        "goodPractices": profile.good_practices or (DEFAULT_GOOD_PRACTICES if is_panchpokhari else []),
+        "annualBudget": profile.annual_budget or ("रु. ५८.४५ करोड" if is_panchpokhari else ""),
+        "internalRevenue": profile.internal_revenue or ("रु. २.८ करोड" if is_panchpokhari else ""),
         "aiSummary": profile.ai_summary,
         "panoramaUrl": profile.panorama_url,
         "totalPopulation": total_pop,
         "totalHouseholds": total_hh,
+        "totalSchools": profile.total_schools,
+        "totalHealthPosts": profile.total_health_posts,
         "demographics": cur_demo,
         "financials": {
-            "annualBudget": profile.annual_budget or "रु. ५८.४५ करोड",
-            "internalRevenue": profile.internal_revenue or "रु. २.८ करोड",
+            "annualBudget": profile.annual_budget or ("रु. ५८.४५ करोड" if is_panchpokhari else ""),
+            "internalRevenue": profile.internal_revenue or ("रु. २.८ करोड" if is_panchpokhari else ""),
             "fiscalYear": "२०८१/८२",
         },
         "leadership": {
@@ -832,6 +905,113 @@ def update_profile(
     db.commit()
     db.refresh(profile)
     return build_profile_response(profile, db)
+
+
+@router.post("/sync-official-profile")
+def sync_official_profile(
+    request: Request,
+    tenant_id: Optional[str] = Query(None, description="Tenant subdomain or UUID"),
+    x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    db: Session = Depends(get_db),
+):
+    """७५३ पालिका मास्टर डाटासेट तथा आधिकारिक .gov.np बाट प्रोफाइल र वडा संरचना सिङ्क गर्नुहोस्"""
+    from core.nepal_master import (
+        get_executive_role_labels,
+        is_urban_municipality,
+        lookup_nepal_master,
+        official_domain_for,
+    )
+    from models.setting import SystemSetting
+    from models.tenant import Tenant
+    from models.ward import Ward
+
+    eff_tenant = (tenant_id or x_tenant_id or "").strip()
+    if not eff_tenant:
+        from api.routers.auth import _get_token_payload
+        from models.user import User
+
+        payload = _get_token_payload(request)
+        if payload and payload.get("sub"):
+            u = db.query(User).filter(User.id == payload.get("sub"), User.deleted_at == None).first()
+            if u and u.tenant_id and u.tenant_id not in ("all", "*"):
+                eff_tenant = u.tenant_id
+
+    profile = seed_profile_if_empty(db, eff_tenant)
+    t_row = db.query(Tenant).filter((Tenant.id == profile.tenant_id) | (Tenant.subdomain == profile.tenant_id)).first()
+    master = lookup_nepal_master(profile.name_en or profile.name_np or profile.tenant_id or "", profile.district or "")
+
+    updated_fields = []
+    if master:
+        if not profile.district:
+            profile.district = master["district"]
+            updated_fields.append("district")
+        if not profile.province:
+            profile.province = master["province"]
+            updated_fields.append("province")
+        if master.get("type"):
+            profile.type = master["type"]
+        if master.get("wardCount") and (not profile.ward_count or profile.ward_count != int(master["wardCount"])):
+            profile.ward_count = int(master["wardCount"])
+            updated_fields.append("wardCount")
+        if master.get("areaSqKm") and (not profile.area_sq_km or profile.area_sq_km == 0.0):
+            profile.area_sq_km = float(master["areaSqKm"])
+            updated_fields.append("areaSqKm")
+
+    slug = master["slug"] if master else (t_row.subdomain if t_row else profile.tenant_id or "palika")
+    domain = official_domain_for(slug)
+    is_urban = is_urban_municipality(profile.type or "", profile.name_np or "", profile.name_en or "")
+    labels = get_executive_role_labels(is_urban)
+    total_wards = int(profile.ward_count or (master["wardCount"] if master else 7) or 7)
+
+    # Ensure wards 1..total_wards exist for tenant
+    target_tid = t_row.id if t_row else profile.tenant_id
+    existing_wards = db.query(Ward).filter(
+        Ward.tenant_id.in_([k for k in {target_tid, profile.tenant_id, t_row.subdomain if t_row else None} if k])
+    ).all()
+    existing_nums = {w.ward_number for w in existing_wards}
+    created_wards = 0
+    for wn in range(1, total_wards + 1):
+        if wn not in existing_nums:
+            db.add(Ward(
+                id=uuid.uuid4(),
+                tenant_id=profile.tenant_id,
+                ward_number=wn,
+                name=f"वडा नं. {wn}",
+                is_active=True,
+            ))
+            created_wards += 1
+
+    # Sync basic SystemSetting keys
+    sync_kv = {
+        "palika_name": profile.name_np or (t_row.name_np if t_row else ""),
+        "district": profile.district or "",
+        "province": profile.province or "",
+        "total_wards": str(total_wards),
+        "office_title": labels["officeTitle"],
+        "website": (master.get("website") if master else f"https://www.{domain}/"),
+        "email": f"info@{domain}",
+    }
+    setting_tid = t_row.subdomain if t_row else profile.tenant_id
+    for k, v in sync_kv.items():
+        if not v:
+            continue
+        existing_s = db.query(SystemSetting).filter(SystemSetting.tenant_id == setting_tid, SystemSetting.key == k).first()
+        if existing_s:
+            if not existing_s.value or "panchpokharimun" in existing_s.value and "panchpokhari" not in str(setting_tid).lower():
+                existing_s.value = v
+        else:
+            db.add(SystemSetting(id=str(uuid.uuid4()), tenant_id=setting_tid, key=k, value=v))
+
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+    return {
+        "success": True,
+        "message": f"{profile.name_np} को प्रोफाइल र {total_wards} वडा संरचना सिङ्क गरियो।",
+        "updatedFields": updated_fields,
+        "createdWards": created_wards,
+        "profile": build_profile_response(profile, db),
+    }
 
 
 @router.get("/sectors", response_model=List[SectorProfileSchema])

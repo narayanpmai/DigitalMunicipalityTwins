@@ -1431,15 +1431,15 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               <div style={{ marginTop: 20, padding: 16, background: '#f8fafc', borderRadius: 8, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>📞 आधिकारिक सम्पर्क</div>
-                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{data.contact || '०११-६९०१००'}</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{data.contact || '-'}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>✉️ इमेल ठेगाना</div>
-                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{data.email || 'info@panchpokharimun.gov.np'}</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{data.email || '-'}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: '12px', color: '#64748b' }}>📍 प्रशासनिक ठेगाना</div>
-                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{data.municipality || 'पाँचपोखरी थाङपाल, सिन्धुपाल्चोक'}</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{data.municipality || '-'}</div>
                 </div>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
+import { useTenant } from '../../../context/TenantContext';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -19,6 +20,8 @@ import {
 import type { TransparencyOverview } from '../../../types/open-data';
 
 export const PublicTransparencyView: React.FC = () => {
+  const { settings } = useTenant();
+  const isPanchpokhari = !settings?.palika_name || settings.palika_name.includes('पाँचपोखरी');
   const { data: overview, isLoading } = useQuery<TransparencyOverview>({
     queryKey: ['transparency-overview'],
     queryFn: () => sectoralApi.getTransparencyOverview() as Promise<TransparencyOverview>,
@@ -232,20 +235,20 @@ export const PublicTransparencyView: React.FC = () => {
             </div>
 
             <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.2rem' }}>
-              सन्तोष लम्साल
+              {isPanchpokhari ? 'सन्तोष लम्साल' : (settings?.palika_name ? `${settings.palika_name} — सूचना अधिकारी` : 'सूचना अधिकारी')}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#0369a1', fontWeight: 600, marginBottom: '0.85rem' }}>
-              अधिकृत छैटौं / सूचना अधिकारी
+              अधिकृत / सूचना अधिकारी
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.8rem', color: '#334155' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Phone size={14} color="#0284c7" />
-                <span>फोन: ०११-६६०१२३ / ९८५१२४००००</span>
+                <span>फोन: {settings?.phone || (isPanchpokhari ? '०११-६६०१२३ / ९८५१२४००००' : '-')}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Mail size={14} color="#0284c7" />
-                <span>इमेल: info@panchpokharimun.gov.np</span>
+                <span>इमेल: {settings?.email || (isPanchpokhari ? 'info@panchpokharimun.gov.np' : '-')}</span>
               </div>
             </div>
 

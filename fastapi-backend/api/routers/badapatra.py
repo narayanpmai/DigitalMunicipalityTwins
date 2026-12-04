@@ -487,7 +487,7 @@ def generate_badapatra_workbook() -> openpyxl.Workbook:
         row = [
             s_id, now_str, now_str, "", title, title, "", "", proc, docs_str, docs_str, "", "",
             fee, fee, "", "", time_req, time_req, "", "", official, official, "", "", "", "", "", "",
-            complaint, f"S-{s_id}", "वडा तह" if is_ward else "गाउँपालिका तह", "https://eservice.panchpokharimun.gov.np",
+            complaint, f"S-{s_id}", "वडा तह" if is_ward else "पालिका तह", "",
             dept, fee, proc, "स्थानीय सरकार सञ्चालन ऐन, २०७४", "file-text", "TRUE",
             s.get("category") or dept, ward_val, room
         ]

@@ -48,8 +48,8 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
   const [orientation, setOrientation] = useState<'landscape' | 'portrait'>('landscape');
   const [boardTheme, setBoardTheme] = useState<'blue' | 'green' | 'bw'>('blue');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [tollFreeNumber, setTollFreeNumber] = useState<string>('०११-४०००५० / ९८५११०२८३७');
-  const [customContactEmail, setCustomContactEmail] = useState<string>('info@panchpokharimun.gov.np');
+  const [tollFreeNumber, setTollFreeNumber] = useState<string>(tenantSettings?.phone || '-');
+  const [customContactEmail, setCustomContactEmail] = useState<string>(tenantSettings?.email || '-');
 
   const { data: palikaProfile } = useQuery({
     queryKey: ['municipality-profile'],
