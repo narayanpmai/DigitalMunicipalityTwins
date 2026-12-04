@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 import models.digital_twin_assets as asset_models
 import schemas.digital_twin_assets as asset_schemas
 
@@ -12,8 +13,10 @@ router = APIRouter(
 
 # --- DIGITAL TWIN ASSETS ---
 @router.post("/assets/", response_model=asset_schemas.UnifiedAssetResponse, status_code=status.HTTP_201_CREATED)
-def create_asset(asset: asset_schemas.UnifiedAssetCreate, db: Session = Depends(get_db)):
-    db_obj = asset_models.UnifiedAsset(**asset.model_dump())
+def create_asset(asset: asset_schemas.UnifiedAssetCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    payload = asset.model_dump()
+    payload["tenant_id"] = ctx.write_tenant_id
+    db_obj = asset_models.UnifiedAsset(**payload)
     db.add(db_obj)
     try:
         db.commit()
@@ -24,8 +27,8 @@ def create_asset(asset: asset_schemas.UnifiedAssetCreate, db: Session = Depends(
     return db_obj
 
 @router.get("/assets/", response_model=List[asset_schemas.UnifiedAssetResponse])
-def read_assets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return db.query(asset_models.UnifiedAsset).offset(skip).limit(limit).all()
+def read_assets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    return ctx.filter_query(db.query(asset_models.UnifiedAsset), asset_models.UnifiedAsset).offset(skip).limit(limit).all()
 
 # --- Digital Twin Maintenance ---
 @router.get("/maintenance/")

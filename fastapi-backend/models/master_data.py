@@ -35,7 +35,7 @@ class AuditMixin:
 class WardMaster(Base, AuditMixin):
     __tablename__ = 'mdm_wards'
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    ward_number = Column(Integer, unique=True, index=True, nullable=False)
+    ward_number = Column(Integer, index=True, nullable=False)
     population = Column(Integer, nullable=True)
     area_sq_km = Column(Float, nullable=True)
     boundary_geojson = Column(JSON, nullable=True)
@@ -76,7 +76,7 @@ class HouseholdMaster(Base, AuditMixin):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     address_id = Column(String, ForeignKey('mdm_addresses.id'), nullable=False)
     head_of_household_id = Column(String, ForeignKey('mdm_citizens.id', use_alter=True, name='fk_household_head'), nullable=True)
-    household_number = Column(String, unique=True, index=True)
+    household_number = Column(String, index=True)
     water_source = Column(String, nullable=True)
     electricity_type = Column(String, nullable=True)
     fuel_type = Column(String, nullable=True)

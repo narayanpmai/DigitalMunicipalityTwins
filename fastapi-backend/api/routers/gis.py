@@ -46,6 +46,10 @@ def resolve_boundary_slug(val: str) -> str:
         return "panchpokhari"
     for suffix in ("rural municipality", "sub-metropolitan", "metropolitan", "municipality", "gaunpalika", "nagarpalika"):
         s = s.replace(suffix, "")
+    from core.nepal_master import lookup_nepal_master
+    hit = lookup_nepal_master(s)
+    if hit and hit.get("slug"):
+        return str(hit["slug"])
     clean = re.sub(r"[^a-z0-9]+", "", s)
     return clean or "panchpokhari"
 

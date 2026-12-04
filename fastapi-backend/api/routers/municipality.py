@@ -304,11 +304,13 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Munic
             budget_val = "रु. ४८.६० करोड"
             rev_val = "रु. १.९५ करोड"
         else:
-            dist_val = ""
-            prov_val = ""
-            hq_val = f"{clean_np}"
-            wards_val = 0
-            area_val = 0.0
+            from core.nepal_master import lookup_nepal_master
+            master = lookup_nepal_master(clean_np or eff_tenant, "")
+            dist_val = (master.get("district") if master else "") or ""
+            prov_val = (master.get("province") if master else "") or ""
+            hq_val = f"{clean_np}, {dist_val}" if dist_val else f"{clean_np}"
+            wards_val = int(master.get("wardCount") or 0) if master else 0
+            area_val = float(master.get("areaSqKm") or 0.0) if master else 0.0
             elev_val = ""
             pop_val = 0
             hh_val = 0
@@ -323,6 +325,7 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Munic
             budget_val = ""
             rev_val = ""
 
+        is_panch = eff_tenant in ["panchpokhari", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]
         profile = MunicipalityProfile(
             id=str(uuid.uuid4()),
             tenant_id=tenant.subdomain,
@@ -337,8 +340,8 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Munic
             elevation_meters=elev_val,
             introduction=(
                 f"{clean_np} नेपालको {prov_val} अन्तर्गत {dist_val} जिल्लामा अवस्थित "
-                f"प्राकृतिक, पर्यटकीय, कृषि तथा ऐतिहासिक सम्पदाले समृद्ध स्थानीय तह हो। "
-                f"नागरिक सेवा प्रवाहलाई द्रुत, पारदर्शी तथा प्रविधिमैत्री बनाउन म्युनिसिपल डिजिटल ट्विन्स प्रणाली स्थापना गरिएको छ।"
+                f"स्थानीय तह हो। नागरिक सेवा प्रवाहलाई द्रुत, पारदर्शी तथा प्रविधिमैत्री बनाउन "
+                f"म्युनिसिपल डिजिटल ट्विन प्रणाली स्थापना गरिएको छ।"
             ),
             total_population=pop_val,
             total_households=hh_val,
@@ -351,8 +354,8 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Munic
             annual_budget=budget_val,
             internal_revenue=rev_val,
             boundaries=bound_val,
-            cultural_identity=DEFAULT_CULTURAL_IDENTITY,
-            good_practices=DEFAULT_GOOD_PRACTICES,
+            cultural_identity=DEFAULT_CULTURAL_IDENTITY if is_panch else [],
+            good_practices=DEFAULT_GOOD_PRACTICES if is_panch else [],
             demographics=demo_val,
             ai_summary=(
                 f"{clean_np}को डिजिटल ट्विन प्रोफाइल सफलतापूर्वक सिर्जना गरिएको छ।"
@@ -363,9 +366,11 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Munic
         db.refresh(profile)
         return profile
 
-    # Fallback
-    profile = db.query(MunicipalityProfile).first()
-    if not profile:
+    # Neutral empty profile fallback — never leak another palika's profile
+    profile = db.query(MunicipalityProfile).filter(
+        MunicipalityProfile.tenant_id.in_(tenant_keys)
+    ).first()
+    if not profile and eff_tenant in ("panchpokhari", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"):
         profile = seed_panchpokhari_profile(db)
     return profile
 

@@ -206,31 +206,29 @@ def create_procurement(payload: Dict[str, Any], db: Session = Depends(get_db)):
     return new_tender.to_dict()
 
 
-@router.get("/{id}")
-def get_procurement(id: str, db: Session = Depends(get_db)):
-    tender = None
+def _find_procurement_for_ctx(id: str, db: Session, ctx: TenantContext) -> Optional[Procurement]:
+    base_q = ctx.filter_query(db.query(Procurement).filter(Procurement.deleted_at.is_(None)), Procurement)
     try:
         tid = uuid.UUID(id)
-        tender = db.query(Procurement).filter(Procurement.id == tid).first()
+        tender = base_q.filter(Procurement.id == tid).first()
+        if tender:
+            return tender
     except ValueError:
         pass
-    if not tender:
-        tender = db.query(Procurement).filter(Procurement.procurement_no == id).first()
+    return base_q.filter(Procurement.procurement_no == id).first()
+
+
+@router.get("/{id}")
+def get_procurement(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
         raise HTTPException(status_code=404, detail="Procurement tender not found")
     return tender.to_dict()
 
 
 @router.put("/{id}")
-def update_procurement(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    tender = None
-    try:
-        tid = uuid.UUID(id)
-        tender = db.query(Procurement).filter(Procurement.id == tid).first()
-    except ValueError:
-        pass
-    if not tender:
-        tender = db.query(Procurement).filter(Procurement.procurement_no == id).first()
+def update_procurement(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
         raise HTTPException(status_code=404, detail="Procurement tender not found")
 
@@ -262,15 +260,8 @@ def update_procurement(id: str, payload: Dict[str, Any], db: Session = Depends(g
 
 
 @router.post("/{id}/advance-stage")
-def advance_procurement_stage(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    tender = None
-    try:
-        tid = uuid.UUID(id)
-        tender = db.query(Procurement).filter(Procurement.id == tid).first()
-    except ValueError:
-        pass
-    if not tender:
-        tender = db.query(Procurement).filter(Procurement.procurement_no == id).first()
+def advance_procurement_stage(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
         raise HTTPException(status_code=404, detail="Procurement tender not found")
 
@@ -291,19 +282,12 @@ def advance_procurement_stage(id: str, payload: Dict[str, Any], db: Session = De
 
 
 @router.post("/{id}/submit-bid")
-def submit_bid(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    tender = None
-    try:
-        tid = uuid.UUID(id)
-        tender = db.query(Procurement).filter(Procurement.id == tid).first()
-    except ValueError:
-        pass
-    if not tender:
-        tender = db.query(Procurement).filter(Procurement.procurement_no == id).first()
+def submit_bid(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
         raise HTTPException(status_code=404, detail="Procurement tender not found")
 
-    submission_no = f"EBID-2081-{uuid.uuid4().hex[:6].upper()}"
+    submission_no = f"EBID-2082-{uuid.uuid4().hex[:6].upper()}"
     bidder_entry = {
         "submissionNo": submission_no,
         "name": payload.get("applicantName") or payload.get("name") or "अज्ञात बोलपत्रदाता",
@@ -318,9 +302,9 @@ def submit_bid(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
         "bidSecurityBank": payload.get("bidSecurityBank", ""),
         "bidSecurityVoucherNo": payload.get("bidSecurityVoucherNo", ""),
         "bidSecurityAmount": float(payload.get("bidSecurityAmount") or 0),
-        "bidSecurityExpiryDate": payload.get("bidSecurityExpiryDate", "२०८१-०९-३०"),
+        "bidSecurityExpiryDate": payload.get("bidSecurityExpiryDate", "२०८२-०९-३०"),
         "status": "दर्ता सम्पन्न (रुजु प्रक्रियामा)",
-        "submissionDateBs": "२०८१-०६-०१",
+        "submissionDateBs": "२०८२-०१-०१",
         "submittedAt": datetime.utcnow().isoformat()
     }
     
@@ -343,15 +327,8 @@ def submit_bid(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
 
 
 @router.delete("/{id}")
-def delete_procurement(id: str, db: Session = Depends(get_db)):
-    tender = None
-    try:
-        tid = uuid.UUID(id)
-        tender = db.query(Procurement).filter(Procurement.id == tid).first()
-    except ValueError:
-        pass
-    if not tender:
-        tender = db.query(Procurement).filter(Procurement.procurement_no == id).first()
+def delete_procurement(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
         raise HTTPException(status_code=404, detail="Procurement tender not found")
 

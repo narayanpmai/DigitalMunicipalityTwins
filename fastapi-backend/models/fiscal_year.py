@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, Date, BigInteger
+from sqlalchemy import Column, String, Integer, Boolean, DateTime, Date, BigInteger, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from core.database import Base
 from datetime import datetime
@@ -6,11 +6,15 @@ import uuid
 
 class FiscalYear(Base):
     __tablename__ = 'fiscal_years'
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = (
+        UniqueConstraint('tenant_id', 'yearNp', name='uq_fiscal_years_tenant_year_np'),
+        {'extend_existing': True},
+    )
     
     id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    year_np = Column(String, unique=True, name='yearNp')
-    year_en = Column(String, unique=True, name='yearEn')
+    tenant_id = Column(String, nullable=True, index=True, name='tenant_id')
+    year_np = Column(String, name='yearNp')
+    year_en = Column(String, name='yearEn')
     is_current = Column(Boolean, default=False, name='isCurrent')
     start_date_ad = Column(Date, nullable=True, name='startDateAd')
     end_date_ad = Column(Date, nullable=True, name='endDateAd')

@@ -44,3 +44,10 @@ def init_and_sync_db():
                                 logger.warning(f"Could not auto-add column {table_name}.{col.name}: {col_err}")
     except Exception as e:
         logger.warning(f"Schema sync encountered error: {e}")
+
+    # 4. Idempotent multi-tenant data backfill (DML only — safe under standard app DB user)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE emergency_broadcasts SET tenant_id = 'panchpokhari' WHERE tenant_id IS NULL"))
+    except Exception as mig_err:
+        logger.warning(f"Multi-tenant backfill skipped/warn: {mig_err}")

@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Body
 from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Optional
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.notification import EmergencyBroadcast
+from models.ward import Ward
 from schemas.notification import (
     EmergencyBroadcastPayload,
     BroadcastRecord,
@@ -62,33 +64,40 @@ WARD_RECIPIENTS_MAP = {
 }
 
 @router.get("", response_model=NotificationStatusResponse)
-def get_gateway_status(db: Session = Depends(get_db)):
+def get_gateway_status(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
-        count = db.query(EmergencyBroadcast).count()
+        count = ctx.filter_query(db.query(EmergencyBroadcast), EmergencyBroadcast).count()
     except Exception:
-        count = len(SEED_RECORDS)
+        count = len(SEED_RECORDS) if ctx.is_panchpokhari else 0
     
+    fallback_len = len(SEED_RECORDS) if ctx.is_panchpokhari else 0
     return NotificationStatusResponse(
         module="notifications",
         status="operational",
-        totalBroadcastsSent=max(count, len(SEED_RECORDS)),
+        totalBroadcastsSent=max(count, fallback_len),
         channelsSupported=["bulk_sms_ntc_ncell", "whatsapp_business_api", "sparrow_sms", "aakash_sms"]
     )
 
 @router.post("/broadcast", response_model=BroadcastRecord)
-def send_broadcast(payload: EmergencyBroadcastPayload, db: Session = Depends(get_db)):
-    # Calculate recipient count
+def send_broadcast(payload: EmergencyBroadcastPayload, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    # Calculate recipient count dynamically from tenant's Ward table when available
+    tenant_wards = ctx.filter_query(db.query(Ward), Ward).all()
     if str(payload.targetWard).lower() == "all":
-        recipients = 5234
+        db_hh = sum(int(w.households or 0) for w in tenant_wards)
+        recipients = db_hh if db_hh > 0 else (5234 if ctx.is_panchpokhari else 0)
     else:
         try:
             w_num = int(payload.targetWard)
-            recipients = WARD_RECIPIENTS_MAP.get(w_num, 650)
+            matched_w = next((w for w in tenant_wards if int(w.ward_number or 0) == w_num), None)
+            if matched_w and int(matched_w.households or 0) > 0:
+                recipients = int(matched_w.households)
+            else:
+                recipients = WARD_RECIPIENTS_MAP.get(w_num, 650) if ctx.is_panchpokhari else 0
         except Exception:
-            recipients = 650
+            recipients = 650 if ctx.is_panchpokhari else 0
 
     broadcast_id = f"bc-{int(datetime.utcnow().timestamp())}"
-    now_bs = "२०८१/०६/०८ १२:००"  # Nepali current date representation
+    now_bs = "२०८२/०१/०१"
     now_iso = datetime.utcnow().isoformat()
 
     record_dict = {
@@ -108,6 +117,7 @@ def send_broadcast(payload: EmergencyBroadcastPayload, db: Session = Depends(get
     try:
         db_record = EmergencyBroadcast(
             id=broadcast_id,
+            tenant_id=ctx.write_tenant_id,
             title=payload.title,
             message=payload.message,
             hazard_type=payload.hazardType,
@@ -123,14 +133,15 @@ def send_broadcast(payload: EmergencyBroadcastPayload, db: Session = Depends(get
     except Exception:
         db.rollback()
 
-    SEED_RECORDS.insert(0, record_dict)
+    if ctx.is_panchpokhari:
+        SEED_RECORDS.insert(0, record_dict)
     return BroadcastRecord(**record_dict)
 
 @router.get("/history", response_model=List[BroadcastRecord])
-def get_broadcast_history(db: Session = Depends(get_db)):
+def get_broadcast_history(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
-        db_records = db.query(EmergencyBroadcast).order_by(EmergencyBroadcast.created_at.desc()).all()
-        if db_records:
+        db_records = ctx.filter_query(db.query(EmergencyBroadcast), EmergencyBroadcast).order_by(EmergencyBroadcast.created_at.desc()).all()
+        if db_records or not ctx.is_panchpokhari:
             return [
                 BroadcastRecord(
                     id=r.id,
@@ -149,21 +160,25 @@ def get_broadcast_history(db: Session = Depends(get_db)):
             ]
     except Exception:
         pass
-    return [BroadcastRecord(**rec) for rec in SEED_RECORDS]
+    return [BroadcastRecord(**rec) for rec in SEED_RECORDS] if ctx.is_panchpokhari else []
 
 @router.get("/stats", response_model=BroadcastStatsResponse)
-def get_broadcast_stats(db: Session = Depends(get_db)):
+def get_broadcast_stats(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
-        db_records = db.query(EmergencyBroadcast).all()
-        if db_records:
+        db_records = ctx.filter_query(db.query(EmergencyBroadcast), EmergencyBroadcast).all()
+        if db_records or not ctx.is_panchpokhari:
             total_sent = sum(r.recipients_count for r in db_records)
             count = len(db_records)
         else:
             total_sent = sum(r["recipientsCount"] for r in SEED_RECORDS)
             count = len(SEED_RECORDS)
     except Exception:
-        total_sent = sum(r["recipientsCount"] for r in SEED_RECORDS)
-        count = len(SEED_RECORDS)
+        if ctx.is_panchpokhari:
+            total_sent = sum(r["recipientsCount"] for r in SEED_RECORDS)
+            count = len(SEED_RECORDS)
+        else:
+            total_sent = 0
+            count = 0
 
     return BroadcastStatsResponse(
         totalAlertsDispatched=count,

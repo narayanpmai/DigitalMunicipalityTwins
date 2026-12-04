@@ -28,48 +28,57 @@ router = APIRouter(
 )
 
 
-def _safe_query(db: Session, sql: str):
+def _safe_query(db: Session, sql: str, params: Optional[Dict[str, Any]] = None):
     try:
-        return db.execute(text(sql)).fetchall()
+        return db.execute(text(sql), params or {}).fetchall()
     except Exception:
         return []
 
 
-def _safe_one(db: Session, sql: str):
+def _safe_one(db: Session, sql: str, params: Optional[Dict[str, Any]] = None):
     try:
-        return db.execute(text(sql)).fetchone()
+        return db.execute(text(sql), params or {}).fetchone()
     except Exception:
         return None
+
+
+def _tenant_sql_clause(ctx: TenantContext) -> tuple[str, Dict[str, Any]]:
+    if ctx.is_all:
+        return "1=1", {}
+    tids = ctx.allowed_tenant_ids or [ctx.effective_tenant_id]
+    if ctx.is_panchpokhari:
+        return "(tenant_id = ANY(:tids) OR tenant_id IS NULL)", {"tids": tids}
+    return "tenant_id = ANY(:tids)", {"tids": tids}
 
 
 # ── Dashboard summary ─────────────────────────────────────────────────────────
 
 @router.get("/dashboard")
-def get_dashboard_summary(db: Session = Depends(get_db)):
+def get_dashboard_summary(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """
-    एडमिन ड्यासबोर्ड सारांश: प्रयोगकर्ता, वडा, नागरिक, परियोजना, बजेट आदि।
-    Uses direct SQL for cross-table aggregate speed.
+    एडमिन ड्यासबोर्ड सारांश: प्रयोगकर्ता, वडा, नागरिक, परियोजना, बजेट आदि (Tenant-Scoped)।
     """
+    t_clause, t_params = _tenant_sql_clause(ctx)
     queries = {
-        "totalUsers":               'SELECT COUNT(*) FROM users WHERE "deletedAt" IS NULL',
-        "totalWards":               'SELECT COUNT(*) FROM wards',
-        "totalCitizens":            'SELECT COUNT(*) FROM citizens WHERE "deletedAt" IS NULL',
-        "totalProjects":            'SELECT COUNT(*) FROM projects WHERE "deletedAt" IS NULL',
-        "totalComplaints":          'SELECT COUNT(*) FROM complaints',
-        "totalServiceApplications": 'SELECT COUNT(*) FROM citizen_services',
+        "totalUsers":               f'SELECT COUNT(*) FROM users WHERE "deletedAt" IS NULL AND {t_clause}',
+        "totalWards":               f'SELECT COUNT(*) FROM wards WHERE {t_clause}',
+        "totalCitizens":            f'SELECT COUNT(*) FROM citizens WHERE "deletedAt" IS NULL AND {t_clause}',
+        "totalProjects":            f'SELECT COUNT(*) FROM projects WHERE "deletedAt" IS NULL AND {t_clause}',
+        "totalComplaints":          f'SELECT COUNT(*) FROM complaints WHERE {t_clause}',
+        "totalServiceApplications": f'SELECT COUNT(*) FROM citizen_services WHERE {t_clause}',
     }
-    budget_sql = 'SELECT COALESCE(SUM("allocatedAmount"), 0) FROM budgets WHERE "deletedAt" IS NULL'
-    contract_sql = 'SELECT COALESCE(SUM("contractAmount"), 0) FROM contracts WHERE "deletedAt" IS NULL'
+    budget_sql = f'SELECT COALESCE(SUM("allocatedAmount"), 0) FROM budgets WHERE "deletedAt" IS NULL AND {t_clause}'
+    contract_sql = f'SELECT COALESCE(SUM("contractAmount"), 0) FROM contracts WHERE "deletedAt" IS NULL AND {t_clause}'
 
     result = {}
     for key, sql in queries.items():
-        row = _safe_one(db, sql)
+        row = _safe_one(db, sql, t_params)
         result[key] = int(row[0]) if row else 0
 
-    budget_row = _safe_one(db, budget_sql)
+    budget_row = _safe_one(db, budget_sql, t_params)
     result["totalBudgetAllocated"] = float(budget_row[0]) if budget_row and budget_row[0] else 0.0
 
-    contract_row = _safe_one(db, contract_sql)
+    contract_row = _safe_one(db, contract_sql, t_params)
     result["totalContractValue"] = float(contract_row[0]) if contract_row and contract_row[0] else 0.0
 
     from datetime import datetime
@@ -80,46 +89,50 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
 # ── Population by ward ────────────────────────────────────────────────────────
 
 @router.get("/population")
-def get_population_by_ward(db: Session = Depends(get_db)):
-    """वडा अनुसार जनसंख्या वितरण"""
-    rows = _safe_query(db, 'SELECT "wardNumber", population, households FROM wards ORDER BY "wardNumber" ASC')
+def get_population_by_ward(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    """वडा अनुसार जनसंख्या वितरण (Tenant-Scoped)"""
+    t_clause, t_params = _tenant_sql_clause(ctx)
+    rows = _safe_query(db, f'SELECT "wardNumber", population, households FROM wards WHERE {t_clause} ORDER BY "wardNumber" ASC', t_params)
     return [{"wardNumber": r[0], "population": r[1], "households": r[2]} for r in rows]
 
 
 # ── Projects by status ────────────────────────────────────────────────────────
 
 @router.get("/projects")
-def get_projects_by_status(db: Session = Depends(get_db)):
-    """स्थिति अनुसार परियोजनाहरूको सारांश"""
-    rows = _safe_query(db, 'SELECT status, COUNT(*) as count FROM projects WHERE "deletedAt" IS NULL GROUP BY status')
+def get_projects_by_status(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    """स्थिति अनुसार परियोजनाहरूको सारांश (Tenant-Scoped)"""
+    t_clause, t_params = _tenant_sql_clause(ctx)
+    rows = _safe_query(db, f'SELECT status, COUNT(*) as count FROM projects WHERE "deletedAt" IS NULL AND {t_clause} GROUP BY status', t_params)
     return [{"status": r[0], "count": int(r[1])} for r in rows]
 
 
 # ── Complaints trend (6 months) ───────────────────────────────────────────────
 
 @router.get("/complaints-trend")
-def get_complaints_trend(db: Session = Depends(get_db)):
-    """पछिल्लो ६ महिनाको गुनासो प्रवृत्ति"""
-    rows = _safe_query(db, """
+def get_complaints_trend(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    """पछिल्लो ६ महिनाको गुनासो प्रवृत्ति (Tenant-Scoped)"""
+    t_clause, t_params = _tenant_sql_clause(ctx)
+    rows = _safe_query(db, f"""
         SELECT DATE_TRUNC('month', "createdAt") as month, status, COUNT(*) as count
         FROM complaints
-        WHERE "createdAt" >= NOW() - INTERVAL '6 months'
+        WHERE "createdAt" >= NOW() - INTERVAL '6 months' AND {t_clause}
         GROUP BY month, status
         ORDER BY month ASC
-    """)
+    """, t_params)
     return [{"month": str(r[0]), "status": r[1], "count": int(r[2])} for r in rows]
 
 
 # ── Budget utilization ────────────────────────────────────────────────────────
 
 @router.get("/budget")
-def get_budget_utilization(db: Session = Depends(get_db)):
-    """क्षेत्र अनुसार बजेट विनियोजन र खर्च विश्लेषण"""
-    rows = _safe_query(db, """
+def get_budget_utilization(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    """क्षेत्र अनुसार बजेट विनियोजन र खर्च विश्लेषण (Tenant-Scoped)"""
+    t_clause, t_params = _tenant_sql_clause(ctx)
+    rows = _safe_query(db, f"""
         SELECT sector, SUM("allocatedAmount") as allocated, SUM("spentAmount") as spent
-        FROM budgets WHERE "deletedAt" IS NULL
+        FROM budgets WHERE "deletedAt" IS NULL AND {t_clause}
         GROUP BY sector ORDER BY allocated DESC
-    """)
+    """, t_params)
     return [
         {
             "sector": r[0],
@@ -240,8 +253,15 @@ def get_demographics_analytics(
     all_tenant_rows = base_q.all()
 
     # Ward comparison is always computed across all accessible wards in the tenant
+    from models.municipality import MunicipalityProfile
+    from models.ward import Ward
+    prof_w = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
+    tenant_ward_nums = [int(w.ward_number or 0) for w in ctx.filter_query(db.query(Ward), Ward).all() if w.ward_number]
+    row_ward_nums = [int(h.ward_number or 0) for h in all_tenant_rows if h.ward_number]
+    max_ward_no = max([int(prof_w.ward_count or 0) if prof_w else 0, max(tenant_ward_nums or [0]), max(row_ward_nums or [0]), 8 if ctx.is_panchpokhari else 5])
+
     ward_buckets: Dict[int, Dict[str, Any]] = {}
-    for w_no in range(1, 9):
+    for w_no in range(1, max_ward_no + 1):
         ward_buckets[w_no] = {
             "wardNumber": w_no,
             "wardLabel": f"वडा नं. {w_no}",

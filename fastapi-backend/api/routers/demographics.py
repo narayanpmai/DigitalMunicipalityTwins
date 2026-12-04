@@ -386,9 +386,13 @@ def bulk_import(
         households = payload.get("households", [])
         
         if replace_all:
-            is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
-            if ctx.is_all and is_super:
-                db.execute(text("TRUNCATE TABLE household_registries CASCADE"))
+            if ctx.is_all:
+                if payload.get("confirmGlobalWipe") is not True:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="सबै पालिकाको घरधुरी डेटा एकैचोटि मेटाउन निषेध गरिएको छ — कृपया विशेष पालिका छान्नुहोस्।"
+                    )
+                db.query(Household).delete(synchronize_session=False)
             else:
                 db.query(Household).filter(Household.tenant_id.in_(ctx.allowed_tenant_ids)).delete(synchronize_session=False)
             db.commit()
@@ -465,15 +469,15 @@ def clear_all(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
-    if ctx.is_all and is_super:
-        count = db.query(Household).count()
-        db.execute(text("TRUNCATE TABLE household_registries CASCADE"))
-    else:
-        count = db.query(Household).filter(Household.tenant_id.in_(ctx.allowed_tenant_ids)).count()
-        db.query(Household).filter(Household.tenant_id.in_(ctx.allowed_tenant_ids)).delete(synchronize_session=False)
+    if ctx.is_all:
+        raise HTTPException(
+            status_code=400,
+            detail="सुरक्षाको लागि सबै पालिकाको डेटा एकैचोटि खाली गर्न निषेध छ — कृपया पालिका छान्नुहोस्।"
+        )
+    count = ctx.filter_query(db.query(Household), Household).count()
+    ctx.filter_query(db.query(Household), Household).delete(synchronize_session=False)
     db.commit()
-    return {"message": "All households cleared", "count": count}
+    return {"message": "Tenant households cleared", "count": count}
 
 # ─── Demographic Categories ──────────────────────────────────────────────────
 
@@ -550,16 +554,35 @@ def get_demographic_values(
 # ─── Demographic Ward Analytics ───────────────────────────────────────────────
 
 @router.get("/ward-analytics")
-def get_ward_analytics(db: Session = Depends(get_db)):
-    """Live ward-wise population and household breakdown from MDM tables with integrated details."""
+def get_ward_analytics(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    """Live ward-wise population and household breakdown scoped to active tenant."""
+    from models.ward import Ward
     from models.master_data import WardMaster, AddressMaster, HouseholdMaster, CitizenMaster
     from models.citizen_360 import HouseholdSocioEconomicProfile
-    
-    wards = db.query(WardMaster).order_by(WardMaster.ward_number).all()
+
+    ward_rows = ctx.filter_query(db.query(Ward), Ward).order_by(Ward.ward_number).all()
+    if ward_rows and not ctx.is_panchpokhari:
+        hh_rows = ctx.filter_query(db.query(Household).filter(Household.deleted_at.is_(None)), Household).all()
+        out = []
+        for w in ward_rows:
+            w_hh = [h for h in hh_rows if int(h.ward_number or 0) == int(w.ward_number or 0)]
+            out.append({
+                "ward_number": w.ward_number,
+                "total_population": int(w.total_population or w.population or 0),
+                "total_households": len(w_hh) or int(w.households or 0),
+                "male_count": int(w.male_population or 0),
+                "female_count": int(w.female_population or 0),
+                "vulnerable_households": sum(1 for h in w_hh if getattr(h, "is_at_risk", False)),
+                "bank_access_households": 0,
+                "health_insurance_households": 0,
+            })
+        return out
+
+    wards = ctx.filter_query(db.query(WardMaster), WardMaster).order_by(WardMaster.ward_number).all()
     results = []
     
     for w in wards:
-        addr_ids = [a.id for a in db.query(AddressMaster.id).filter(AddressMaster.ward_id == w.id).all()]
+        addr_ids = [a.id for a in ctx.filter_query(db.query(AddressMaster.id).filter(AddressMaster.ward_id == w.id), AddressMaster).all()]
         if not addr_ids:
             hh_count = 0
             pop_count = 0
@@ -569,9 +592,12 @@ def get_ward_analytics(db: Session = Depends(get_db)):
             bank_access = 0
             health_insurance = 0
         else:
-            hh_ids = [h.id for h in db.query(HouseholdMaster.id).filter(
-                HouseholdMaster.address_id.in_(addr_ids),
-                HouseholdMaster.deleted_at.is_(None)
+            hh_ids = [h.id for h in ctx.filter_query(
+                db.query(HouseholdMaster.id).filter(
+                    HouseholdMaster.address_id.in_(addr_ids),
+                    HouseholdMaster.deleted_at.is_(None)
+                ),
+                HouseholdMaster,
             ).all()]
             hh_count = len(hh_ids)
             
@@ -583,9 +609,12 @@ def get_ward_analytics(db: Session = Depends(get_db)):
                 bank_access = 0
                 health_insurance = 0
             else:
-                citizens = db.query(CitizenMaster).filter(
-                    CitizenMaster.household_id.in_(hh_ids),
-                    CitizenMaster.deleted_at.is_(None)
+                citizens = ctx.filter_query(
+                    db.query(CitizenMaster).filter(
+                        CitizenMaster.household_id.in_(hh_ids),
+                        CitizenMaster.deleted_at.is_(None)
+                    ),
+                    CitizenMaster,
                 ).all()
                 pop_count = len(citizens)
                 male_count = sum(1 for c in citizens if c.gender == "पुरुष")
@@ -598,8 +627,8 @@ def get_ward_analytics(db: Session = Depends(get_db)):
                 bank_access = sum(1 for p in se_profiles if p.has_bank_account)
                 health_insurance = sum(1 for p in se_profiles if p.has_health_insurance)
         
-        # Fallback to official Census 2078 data for DEMO purposes if live data is incomplete
-        if hh_count < 50:
+        # Fallback to official Census 2078 data strictly for Panchpokhari when live MDM rows are incomplete
+        if ctx.is_panchpokhari and hh_count < 50:
             census_fallback = {
                 1: {"hh": 525, "pop": 2110, "m": 1010, "f": 1100, "vuln": 42, "bank": 315, "ins": 120},
                 2: {"hh": 515, "pop": 2070, "m": 990, "f": 1080, "vuln": 38, "bank": 300, "ins": 110},
@@ -1027,10 +1056,15 @@ def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = No
         return "ramechhap"
 
     import re
+    from core.nepal_master import lookup_nepal_master
+
     def _clean_palika(val: str) -> str:
         c = val.strip().lower()
         for suffix in ("rural municipality", "sub-metropolitan", "metropolitan", "municipality", "gaunpalika", "nagarpalika"):
             c = c.replace(suffix, "")
+        hit = lookup_nepal_master(c)
+        if hit and hit.get("slug"):
+            return str(hit["slug"])
         return re.sub(r"[^a-z0-9]+", "", c) or val.strip().lower()
 
     if db is not None and explicit_tenant:
@@ -1101,9 +1135,9 @@ def _get_tenant_district_hint(db: Optional[Session], ctx: TenantContext, slug: s
         if prof and prof.district:
             return prof.district
         t = db.query(Tenant).filter((Tenant.subdomain.in_(keys)) | (Tenant.id.in_(keys))).first()
-        if t and t.name_np:
+        if t:
             from core.nepal_master import lookup_nepal_master
-            m = lookup_nepal_master(t.name_np)
+            m = lookup_nepal_master(t.subdomain or "") or (lookup_nepal_master(t.name_np) if t.name_np else None)
             if m:
                 return m.get("districtEn") or m.get("district") or ""
     except Exception:

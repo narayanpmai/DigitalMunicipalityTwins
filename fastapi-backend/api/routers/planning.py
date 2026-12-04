@@ -169,8 +169,8 @@ def create_plan(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
 @router.get("/plans/{id}")
 @router.get("/{id}")
-def get_plan(id: str, db: Session = Depends(get_db)):
-    plan = find_plan(id, db)
+def get_plan(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    plan = find_plan(id, db, ctx)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
     return plan.to_dict()
@@ -178,8 +178,8 @@ def get_plan(id: str, db: Session = Depends(get_db)):
 
 @router.put("/plans/{id}")
 @router.put("/{id}")
-def update_plan(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    plan = find_plan(id, db)
+def update_plan(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    plan = find_plan(id, db, ctx)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
@@ -204,8 +204,8 @@ def update_plan(id: str, payload: Dict[str, Any], db: Session = Depends(get_db))
 
 @router.delete("/plans/{id}")
 @router.delete("/{id}")
-def delete_plan(id: str, db: Session = Depends(get_db)):
-    plan = find_plan(id, db)
+def delete_plan(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    plan = find_plan(id, db, ctx)
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
@@ -214,11 +214,12 @@ def delete_plan(id: str, db: Session = Depends(get_db)):
     return {"message": "Plan deleted successfully", "id": str(plan.id)}
 
 
-def find_plan(id_str: str, db: Session) -> Optional[Plan]:
+def find_plan(id_str: str, db: Session, ctx: Optional[TenantContext] = None) -> Optional[Plan]:
+    base_q = ctx.filter_query(db.query(Plan).filter(Plan.deleted_at.is_(None)), Plan) if ctx else db.query(Plan).filter(Plan.deleted_at.is_(None))
     try:
         tid = uuid.UUID(id_str)
-        p = db.query(Plan).filter(Plan.id == tid, Plan.deleted_at.is_(None)).first()
+        p = base_q.filter(Plan.id == tid).first()
         if p: return p
     except ValueError:
         pass
-    return db.query(Plan).filter(Plan.title.ilike(f"%{id_str}%"), Plan.deleted_at.is_(None)).first()
+    return base_q.filter(Plan.title.ilike(f"%{id_str}%")).first()

@@ -51,6 +51,74 @@ def clean_palika_slug(val: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", s)
 
 
+def resolve_unique_subdomain(
+    master_entry: Optional[Dict[str, Any]],
+    raw_subdomain: str,
+    name_en: str,
+    existing_subdomains: Optional[set] = None,
+) -> str:
+    """Resolve a clean URL-safe subdomain, disambiguating duplicate palika slugs via district."""
+    taken = {str(s).lower() for s in (existing_subdomains or set()) if s}
+    raw = (raw_subdomain or "").strip().lower()
+    if raw:
+        cleaned = re.sub(r"[^a-z0-9-]+", "-", raw).strip("-")
+        if cleaned:
+            return cleaned
+
+    if master_entry:
+        base_slug = str(master_entry.get("slug") or "").strip().lower()
+        unique_key = str(master_entry.get("uniqueKey") or "").strip().lower().replace("_", "-")
+        if base_slug and base_slug not in taken:
+            return base_slug
+        if unique_key and unique_key not in taken:
+            return unique_key
+        candidate = unique_key or base_slug or "palika"
+        idx = 2
+        while f"{candidate}-{idx}" in taken:
+            idx += 1
+        return f"{candidate}-{idx}"
+
+    fallback = clean_palika_slug(name_en)
+    if fallback:
+        if fallback not in taken:
+            return fallback
+        idx = 2
+        while f"{fallback}-{idx}" in taken:
+            idx += 1
+        return f"{fallback}-{idx}"
+    return ""
+
+
+def load_census_summary_for_slug(slug: str, district_hint: str = "") -> Optional[Dict[str, Any]]:
+    """Load available NSO 2021 (2078 BS) census summary & ward breakdown for a palika slug."""
+    s = (slug or "").strip().lower()
+    if not s:
+        return None
+    alias_map = {
+        "benighatrorang": "benighat",
+        "benighat": "benighat",
+        "khadadevi": "khadadevi",
+        "khandadevi": "khadadevi",
+        "gaushala": "gaushala",
+        "ramechhap": "ramechhap",
+        "panchpokhari": "panchpokhari",
+    }
+    stem = alias_map.get(s, s.split("-")[0])
+    census_path = os.path.join(DATA_DIR, f"{stem}_nso_census_2021.json")
+    if not os.path.exists(census_path):
+        return None
+    try:
+        with open(census_path, "r", encoding="utf-8") as cf:
+            data = json.load(cf)
+        if district_hint and isinstance(data.get("overview"), dict):
+            c_dist = str(data["overview"].get("district") or "")
+            if c_dist and canonical_district_key(district_hint) not in canonical_district_key(c_dist):
+                return None
+        return data
+    except Exception:
+        return None
+
+
 def is_urban_municipality(
     palika_type: str = "",
     name_np: str = "",
@@ -270,9 +338,13 @@ def lookup_nepal_master(query: str, district_hint: str = "") -> Optional[Dict[st
                 if r["slug"] == alias_slug:
                     return r
 
-    # Pass 1: exact slug / uniqueKey / Nepali name within district
+    # Pass 1: exact slug / uniqueKey / hyphenated uniqueKey / Nepali name within district
+    q_hyphen = re.sub(r"[^a-z0-9-]+", "-", (query or "").strip().lower()).strip("-")
     for r in candidates:
+        u_hyph = str(r.get("uniqueKey", "")).lower().replace("_", "-")
         if q_clean and (r["slug"] == q_clean or r["uniqueKey"] == q_clean or r.get("officialSlug") == q_clean):
+            return r
+        if q_hyphen and u_hyph == q_hyphen:
             return r
         if q_np and _strip_nepali_type(r.get("nameNp", "")) == q_np:
             return r

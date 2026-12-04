@@ -6,6 +6,7 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.rti import RtiRequest
 
 router = APIRouter(
@@ -21,9 +22,10 @@ router = APIRouter(
 def get_rti_requests(
     status: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(RtiRequest)
+    query = ctx.filter_query(db.query(RtiRequest), RtiRequest)
     if status and status != "all":
         query = query.filter(RtiRequest.status == status)
 
@@ -41,8 +43,8 @@ def get_rti_requests(
 
 
 @router.get("/stats")
-def get_rti_stats(db: Session = Depends(get_db)):
-    records = db.query(RtiRequest).all()
+def get_rti_stats(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    records = ctx.filter_query(db.query(RtiRequest), RtiRequest).all()
     total = len(records)
     pending = len([r for r in records if r.status == "pending"])
     in_progress = len([r for r in records if r.status == "in_progress"])
@@ -60,8 +62,8 @@ def get_rti_stats(db: Session = Depends(get_db)):
 
 
 @router.get("/track/{query}")
-def track_rti(query: str, db: Session = Depends(get_db)):
-    req = find_rti(query, db)
+def track_rti(query: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    req = find_rti(query, db, ctx)
     if not req:
         raise HTTPException(status_code=404, detail="RTI Request not found")
     return req.to_dict()
@@ -71,19 +73,25 @@ def track_rti(query: str, db: Session = Depends(get_db)):
 @router.post("/")
 @router.post("/requests")
 @router.post("/requests/")
-def create_rti_request(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_rti_request(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     rid = uuid.uuid4()
-    count = db.query(RtiRequest).count() + 1
-    req_no = payload.get("requestNo") or f"PPK-RTI-2081-{str(count).zfill(4)}"
+    eff_tid = ctx.write_tenant_id
+    prefix = "PPK" if ctx.is_panchpokhari else (eff_tid[:4].upper() if eff_tid else "MUN")
+    count = ctx.filter_query(db.query(RtiRequest), RtiRequest).count() + 1
+    req_no = payload.get("requestNo") or f"{prefix}-RTI-2082-{str(count).zfill(4)}"
+    if db.query(RtiRequest).filter(RtiRequest.request_no == req_no).first():
+        req_no = f"{prefix}-RTI-2082-{str(count).zfill(4)}-{uuid.uuid4().hex[:3].upper()}"
     token = payload.get("trackingToken") or str(uuid.uuid4().int)[:6]
+    default_addr = ctx.tenant.name_np if ctx.tenant and ctx.tenant.name_np else "स्थानीय तह"
 
     new_req = RtiRequest(
         id=rid,
+        tenant_id=eff_tid,
         request_no=req_no,
         applicant_name=payload.get("applicantName", "नागरिक"),
         applicant_phone=payload.get("applicantPhone"),
         applicant_email=payload.get("applicantEmail"),
-        applicant_address=payload.get("applicantAddress", "पाँचपोखरी थाङपाल"),
+        applicant_address=payload.get("applicantAddress", default_addr),
         subject=payload.get("subject", "सूचना माग सम्बन्धी"),
         requested_information=payload.get("requestedInformation", ""),
         purpose=payload.get("purpose", "सार्वजनिक सरोकार"),
@@ -91,8 +99,8 @@ def create_rti_request(payload: Dict[str, Any], db: Session = Depends(get_db)):
         status="pending",
         assigned_officer="सूचना अधिकारी (Information Officer)",
         assigned_department="प्रशासन तथा आन्तरिक व्यवस्थापन शाखा",
-        filing_date_bs="२०८१-०५-०१",
-        legal_deadline_bs="२०८१-०५-१६",
+        filing_date_bs="२०८२-०१-०१",
+        legal_deadline_bs="२०८२-०१-१६",
         action_taken_notes="",
         attachment_url=payload.get("attachmentUrl"),
         tracking_token=token,
@@ -107,8 +115,8 @@ def create_rti_request(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
 @router.get("/{id}")
 @router.get("/requests/{id}")
-def get_rti_request(id: str, db: Session = Depends(get_db)):
-    req = find_rti(id, db)
+def get_rti_request(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    req = find_rti(id, db, ctx)
     if not req:
         raise HTTPException(status_code=404, detail="RTI Request not found")
     return req.to_dict()
@@ -116,8 +124,8 @@ def get_rti_request(id: str, db: Session = Depends(get_db)):
 
 @router.put("/{id}")
 @router.put("/requests/{id}")
-def update_rti_request(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    req = find_rti(id, db)
+def update_rti_request(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    req = find_rti(id, db, ctx)
     if not req:
         raise HTTPException(status_code=404, detail="RTI Request not found")
 
@@ -133,15 +141,16 @@ def update_rti_request(id: str, payload: Dict[str, Any], db: Session = Depends(g
     return req.to_dict()
 
 
-def find_rti(id_or_query: str, db: Session) -> Optional[RtiRequest]:
+def find_rti(id_or_query: str, db: Session, ctx: Optional[TenantContext] = None) -> Optional[RtiRequest]:
+    base_q = ctx.filter_query(db.query(RtiRequest), RtiRequest) if ctx else db.query(RtiRequest)
     try:
         tid = uuid.UUID(id_or_query)
-        r = db.query(RtiRequest).filter(RtiRequest.id == tid).first()
+        r = base_q.filter(RtiRequest.id == tid).first()
         if r: return r
     except ValueError:
         pass
 
-    return db.query(RtiRequest).filter(
+    return base_q.filter(
         (RtiRequest.request_no == id_or_query) |
         (RtiRequest.tracking_token == id_or_query) |
         (RtiRequest.applicant_phone == id_or_query)

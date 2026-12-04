@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.contract import Contract
 from schemas.contract import ContractSchema, ContractCreate
 import uuid
@@ -12,8 +13,8 @@ router = APIRouter(
 )
 
 @router.get("", response_model=List[ContractSchema])
-def get_contracts(db: Session = Depends(get_db)):
-    contracts = db.query(Contract).all()
+def get_contracts(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    contracts = ctx.filter_query(db.query(Contract), Contract).all()
     return [
         {
             "id": str(c.id),
@@ -29,9 +30,10 @@ def get_contracts(db: Session = Depends(get_db)):
     ]
 
 @router.post("", response_model=ContractSchema)
-def create_contract(contract: ContractCreate, db: Session = Depends(get_db)):
+def create_contract(contract: ContractCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_contract = Contract(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
         **contract.dict()
     )
     db.add(db_contract)
@@ -40,8 +42,8 @@ def create_contract(contract: ContractCreate, db: Session = Depends(get_db)):
     return db_contract
 
 @router.get("/{id}", response_model=ContractSchema)
-def get_contract(id: str, db: Session = Depends(get_db)):
-    contract = db.query(Contract).filter(Contract.id == id).first()
+def get_contract(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    contract = ctx.filter_query(db.query(Contract).filter(Contract.id == id), Contract).first()
     if not contract:
         raise HTTPException(status_code=404, detail="Contract not found")
     return contract

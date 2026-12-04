@@ -6,6 +6,7 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.infrastructure import Infrastructure
 
 router = APIRouter(
@@ -53,9 +54,10 @@ def get_infrastructures(
     ward: Optional[str] = None,
     wardNumber: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    query = db.query(Infrastructure).filter(Infrastructure.deleted_at.is_(None))
+    query = ctx.filter_query(db.query(Infrastructure).filter(Infrastructure.deleted_at.is_(None)), Infrastructure)
 
     if type and type != "all":
         query = query.filter(Infrastructure.type == normalize_infra_type(type))
@@ -84,17 +86,21 @@ def get_infrastructures(
 
 
 @router.get("/stats")
-def get_infrastructure_stats(db: Session = Depends(get_db)):
-    records = db.query(Infrastructure).filter(Infrastructure.deleted_at.is_(None)).all()
+def get_infrastructure_stats(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    records = ctx.filter_query(db.query(Infrastructure).filter(Infrastructure.deleted_at.is_(None)), Infrastructure).all()
     total = len(records)
     
     total_cost = sum(float(i.construction_cost or 0) for i in records)
     total_km = sum(float(i.length_km or 0) for i in records)
     total_ben_pop = sum(int(i.beneficiary_population or 0) for i in records)
 
+    from models.ward import Ward
+    ward_rows = ctx.filter_query(db.query(Ward), Ward).order_by(Ward.ward_number).all()
+    max_ward = max([int(w.ward_number or 0) for w in ward_rows] + [int(i.ward_number or 0) for i in records] + ([8] if ctx.is_panchpokhari else [1]))
+
     by_type = {}
     by_status = {}
-    by_ward = {f"वडा {w}": 0 for w in range(1, 9)}
+    by_ward = {f"वडा {w}": 0 for w in range(1, max_ward + 1)}
 
     for i in records:
         t = i.type or "other"
@@ -117,13 +123,14 @@ def get_infrastructure_stats(db: Session = Depends(get_db)):
 
 @router.post("")
 @router.post("/")
-def create_infrastructure(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_infrastructure(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     iid = uuid.uuid4()
     t = normalize_infra_type(payload.get("type"))
     st = normalize_infra_status(payload.get("status"))
 
     new_infra = Infrastructure(
         id=iid,
+        tenant_id=ctx.write_tenant_id,
         name=payload.get("name", "नयाँ पूर्वाधार"),
         name_en=payload.get("nameEn", ""),
         type=t,
@@ -151,16 +158,16 @@ def create_infrastructure(payload: Dict[str, Any], db: Session = Depends(get_db)
 
 
 @router.get("/{id}")
-def get_infrastructure(id: str, db: Session = Depends(get_db)):
-    infra = find_infra(id, db)
+def get_infrastructure(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    infra = find_infra(id, db, ctx)
     if not infra:
         raise HTTPException(status_code=404, detail="Infrastructure asset not found")
     return infra.to_dict()
 
 
 @router.put("/{id}")
-def update_infrastructure(id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
-    infra = find_infra(id, db)
+def update_infrastructure(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    infra = find_infra(id, db, ctx)
     if not infra:
         raise HTTPException(status_code=404, detail="Infrastructure asset not found")
 
@@ -180,8 +187,8 @@ def update_infrastructure(id: str, payload: Dict[str, Any], db: Session = Depend
 
 
 @router.delete("/{id}")
-def delete_infrastructure(id: str, db: Session = Depends(get_db)):
-    infra = find_infra(id, db)
+def delete_infrastructure(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    infra = find_infra(id, db, ctx)
     if not infra:
         raise HTTPException(status_code=404, detail="Infrastructure asset not found")
 
@@ -190,11 +197,12 @@ def delete_infrastructure(id: str, db: Session = Depends(get_db)):
     return {"message": "Infrastructure asset deleted successfully", "id": str(infra.id)}
 
 
-def find_infra(id_str: str, db: Session) -> Optional[Infrastructure]:
+def find_infra(id_str: str, db: Session, ctx: Optional[TenantContext] = None) -> Optional[Infrastructure]:
+    base_q = ctx.filter_query(db.query(Infrastructure).filter(Infrastructure.deleted_at.is_(None)), Infrastructure) if ctx else db.query(Infrastructure).filter(Infrastructure.deleted_at.is_(None))
     try:
         tid = uuid.UUID(id_str)
-        i = db.query(Infrastructure).filter(Infrastructure.id == tid, Infrastructure.deleted_at.is_(None)).first()
+        i = base_q.filter(Infrastructure.id == tid).first()
         if i: return i
     except ValueError:
         pass
-    return db.query(Infrastructure).filter(Infrastructure.name.ilike(f"%{id_str}%"), Infrastructure.deleted_at.is_(None)).first()
+    return base_q.filter(Infrastructure.name.ilike(f"%{id_str}%")).first()

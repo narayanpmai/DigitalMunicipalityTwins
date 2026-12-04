@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 import models.weather as models
 import schemas.weather as schemas
 from datetime import datetime
@@ -12,9 +13,11 @@ router = APIRouter(
 )
 
 @router.get("/current", response_model=List[schemas.WeatherStationResponse])
-def get_current_weather(db: Session = Depends(get_db)):
-    stations = db.query(models.WeatherStationData).all()
+def get_current_weather(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    stations = ctx.filter_query(db.query(models.WeatherStationData), models.WeatherStationData).all()
     if not stations:
+        if not ctx.is_panchpokhari:
+            return []
         return [
             {
                 "id": "stn-gobre", "station_id": "stn-gobre", "name": "गोब्रे वर्षामापन केन्द्र",
@@ -50,9 +53,12 @@ def get_current_weather(db: Session = Depends(get_db)):
     return stations
 
 @router.post("/data", response_model=schemas.WeatherStationResponse, status_code=status.HTTP_201_CREATED)
-def add_weather_data(data: schemas.WeatherStationCreate, db: Session = Depends(get_db)):
-    # Check if station exists
-    existing = db.query(models.WeatherStationData).filter(models.WeatherStationData.station_id == data.station_id).first()
+def add_weather_data(data: schemas.WeatherStationCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    # Check if station exists within this tenant
+    existing = ctx.filter_query(
+        db.query(models.WeatherStationData).filter(models.WeatherStationData.station_id == data.station_id),
+        models.WeatherStationData
+    ).first()
     if existing:
         for key, value in data.model_dump().items():
             setattr(existing, key, value)
@@ -61,7 +67,9 @@ def add_weather_data(data: schemas.WeatherStationCreate, db: Session = Depends(g
         db.refresh(existing)
         return existing
         
-    db_data = models.WeatherStationData(**data.model_dump())
+    payload = data.model_dump()
+    payload["tenant_id"] = ctx.write_tenant_id
+    db_data = models.WeatherStationData(**payload)
     db.add(db_data)
     try:
         db.commit()

@@ -51,9 +51,12 @@ def enrich_tenant_dict(t: Tenant, db: Session) -> Dict[str, Any]:
 
     prof = db.query(MunicipalityProfile).filter(
         (MunicipalityProfile.tenant_id == t.subdomain) |
-        (MunicipalityProfile.tenant_id == t.id) |
-        (MunicipalityProfile.name_np == t.name_np)
+        (MunicipalityProfile.tenant_id == str(t.id))
     ).first()
+    if not prof and t.name_np:
+        matches = db.query(MunicipalityProfile).filter(MunicipalityProfile.name_np == t.name_np).all()
+        if len(matches) == 1:
+            prof = matches[0]
 
     master = lookup_nepal_master(
         t.name_np or t.subdomain or t.name_en or "",
@@ -108,13 +111,12 @@ def get_tenants(db: Session = Depends(get_db)):
     seed_tenants_if_empty(db)
     all_tenants = db.query(Tenant).order_by(Tenant.created_at.desc()).all()
     result = []
-    seen_names = set()
+    seen_subs = set()
     for t in all_tenants:
-        name_key = (t.name_np or "").strip()
-        if name_key and name_key in seen_names:
+        sub_key = (t.subdomain or str(t.id)).strip().lower()
+        if sub_key in seen_subs:
             continue
-        if name_key:
-            seen_names.add(name_key)
+        seen_subs.add(sub_key)
         result.append(enrich_tenant_dict(t, db))
     return result
 
@@ -126,7 +128,7 @@ def get_current_tenant(
     db: Session = Depends(get_db)
 ):
     seed_tenants_if_empty(db)
-    eff_subdomain = (subdomain or x_tenant_id or "").strip()
+    eff_subdomain = (subdomain or x_tenant_id or "").strip().lower()
 
     if not eff_subdomain:
         from api.routers.auth import _get_token_payload
@@ -136,14 +138,17 @@ def get_current_tenant(
             if u and u.tenant_id and u.tenant_id not in ("all", "*"):
                 eff_subdomain = u.tenant_id
 
-    if not eff_subdomain:
+    if not eff_subdomain or eff_subdomain in ("default", "all", "*"):
         eff_subdomain = "panchpokhari"
 
     tenant = db.query(Tenant).filter(
         (Tenant.subdomain == eff_subdomain) | (Tenant.id == eff_subdomain)
     ).first()
     if not tenant:
-        tenant = db.query(Tenant).filter(Tenant.subdomain == "panchpokhari").first()
+        if eff_subdomain == "panchpokhari":
+            tenant = db.query(Tenant).filter(Tenant.subdomain == "panchpokhari").first()
+        else:
+            raise HTTPException(status_code=404, detail=f"Tenant '{eff_subdomain}' not found")
     if not tenant:
         raise HTTPException(status_code=404, detail="Current tenant not found")
     return enrich_tenant_dict(tenant, db)
@@ -165,8 +170,10 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         clean_palika_slug,
         get_executive_role_labels,
         is_urban_municipality,
+        load_census_summary_for_slug,
         lookup_nepal_master,
         official_domain_for,
+        resolve_unique_subdomain,
     )
 
     name_np = (data.name_np or data.nameNp or "").strip()
@@ -180,19 +187,26 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="पालिकाको नाम अनिवार्य छ।")
 
     master_entry = lookup_nepal_master(name_en or name_np or raw_subdomain, district)
+    existing_subdomains = {str(r[0]).lower() for r in db.query(Tenant.subdomain).all() if r[0]}
 
-    if raw_subdomain:
-        subdomain = clean_palika_slug(raw_subdomain) or re.sub(r'[^a-z0-9-]', '', raw_subdomain)
-    elif master_entry:
-        subdomain = master_entry["slug"]
-    elif name_en:
-        subdomain = clean_palika_slug(name_en)
-    else:
-        subdomain = ""
+    # Check if this exact palika (same Nepali name + same district) is already registered
+    target_district = (master_entry.get("district") if master_entry else district) or district
+    target_name_np = (master_entry.get("nameNp") if master_entry else name_np) or name_np
+    if target_district:
+        dup_prof = db.query(MunicipalityProfile).filter(
+            MunicipalityProfile.name_np == target_name_np,
+            MunicipalityProfile.district == target_district,
+        ).first()
+        if dup_prof:
+            raise HTTPException(
+                status_code=400,
+                detail=f"पालिका '{target_name_np}' ({target_district}) पहिले नै दर्ता भइसकेको छ।"
+            )
+
+    subdomain = resolve_unique_subdomain(master_entry, raw_subdomain, name_en, existing_subdomains)
     if not subdomain:
         subdomain = f"palika-{int(datetime.utcnow().timestamp())}"
 
-    # Check existence
     exists = db.query(Tenant).filter(Tenant.subdomain == subdomain).first()
     if exists:
         raise HTTPException(status_code=400, detail=f"पालिका सबडोमेन '{subdomain}' पहिले नै दर्ता भइसकेको छ।")
@@ -248,10 +262,36 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     db.add(db_tenant)
 
     # ──────────────────────────────────────────────────────────────────────────
-    # 1. AUTOMATIC PROFILE GENERATION (७५३ मास्टर बाट वास्तविक भूगोल/वडा, शून्य डमी)
+    # 1. AUTOMATIC PROFILE GENERATION (७५३ मास्टर + उपलब्ध जनगणना २०७८, शून्य डमी)
     # ──────────────────────────────────────────────────────────────────────────
+    census_data = load_census_summary_for_slug(
+        (master_entry.get("slug") if master_entry else subdomain) or subdomain,
+        district,
+    )
+    c_over = (census_data.get("overview") or {}) if isinstance(census_data, dict) else {}
+    c_wards = {
+        int(w.get("ward_no") or 0): w
+        for w in (census_data.get("wards") or [])
+        if isinstance(w, dict) and w.get("ward_no")
+    } if isinstance(census_data, dict) else {}
+
+    tot_pop_val = int(c_over.get("total_population") or (master_entry.get("totalPopulation") if master_entry else 0) or 0)
+    tot_hh_val = int(c_over.get("total_households") or (master_entry.get("totalHouseholds") if master_entry else 0) or 0)
+    demo_payload: Dict[str, Any] = {}
+    if tot_pop_val or tot_hh_val:
+        demo_payload = {
+            "totalPopulation": tot_pop_val,
+            "male": int(c_over.get("male_population") or 0),
+            "female": int(c_over.get("female_population") or 0),
+            "households": tot_hh_val,
+            "literacyRate": float(c_over.get("literacy_rate") or 0),
+            "sexRatio": float(c_over.get("sex_ratio") or 0),
+            "averageFamilySize": float(c_over.get("average_household_size") or 0),
+        }
+
     existing_prof = db.query(MunicipalityProfile).filter(
-        (MunicipalityProfile.tenant_id == subdomain) | (MunicipalityProfile.name_np == clean_name_np)
+        (MunicipalityProfile.tenant_id == subdomain) |
+        ((MunicipalityProfile.name_np == clean_name_np) & (MunicipalityProfile.district == district))
     ).first()
 
     if not existing_prof:
@@ -272,8 +312,8 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
                 f"{default_wards} वडा सहितको स्थानीय तह हो। नागरिक सेवा प्रवाहलाई द्रुत, पारदर्शी तथा प्रविधिमैत्री "
                 f"बनाउन म्युनिसिपल डिजिटल ट्विन प्रणाली स्थापना गरिएको छ।"
             ),
-            total_population=0,
-            total_households=0,
+            total_population=tot_pop_val,
+            total_households=tot_hh_val,
             total_schools=0,
             total_health_posts=0,
             geography="",
@@ -285,7 +325,7 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
             boundaries={},
             cultural_identity=[],
             good_practices=[],
-            demographics={},
+            demographics=demo_payload,
             leadership={
                 "website": official_website,
                 "mayor": {"name": "", "designation": role_labels["mayorRole"], "phone": "", "email": f"{role_labels['mayorEmailPrefix']}@{official_domain}"},
@@ -352,20 +392,26 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
             pass
 
     for w_num in range(1, default_wards + 1):
+        cw = c_wards.get(w_num) or {}
+        w_tot = int(cw.get("total") or 0)
+        w_male = int(cw.get("male") or 0)
+        w_female = int(cw.get("female") or 0)
+        w_hh = int(cw.get("households") or 0)
+        w_name = f"वडा नं. {w_num} ({cw['name_np']})" if cw.get("name_np") else f"वडा नं. {w_num}"
         new_ward = Ward(
             id=uuid.uuid4(),
             tenant_id=subdomain,
             ward_number=w_num,
-            name=f"वडा नं. {w_num}",
+            name=w_name,
             area_sq_km=ward_areas.get(w_num),
             ward_chair_name=None,
             chairperson=None,
             secretary=None,
-            population=0,
-            total_population=0,
-            male_population=0,
-            female_population=0,
-            households=0,
+            population=w_tot,
+            total_population=w_tot,
+            male_population=w_male,
+            female_population=w_female,
+            households=w_hh,
             schools=0,
             health_posts=0,
             is_active=True
@@ -393,6 +439,13 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(db_tenant)
+
+    # Seed neutral municipal branches & ward offices immediately for the new tenant
+    try:
+        from api.routers.branch import ensure_initial_branches_seeded
+        ensure_initial_branches_seeded(db, subdomain)
+    except Exception:
+        pass
 
     enriched = enrich_tenant_dict(db_tenant, db)
     return {

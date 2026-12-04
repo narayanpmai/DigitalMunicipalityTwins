@@ -6,6 +6,7 @@ class EmergencyBroadcast(Base):
     __tablename__ = 'emergency_broadcasts'
     
     id = Column(String, primary_key=True)
+    tenant_id = Column(String, nullable=True, index=True, name='tenant_id')
     title = Column(String, nullable=False)
     message = Column(String, nullable=False)
     hazard_type = Column(String, default='general', name='hazardType')

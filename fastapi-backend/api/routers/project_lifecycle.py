@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Union
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 import models.project_lifecycle as models
 import uuid
 from datetime import datetime, date
@@ -13,7 +14,7 @@ router = APIRouter(
 
 # --- PLAN PROPOSAL (योजना माग) ---
 @router.post("/proposals/", status_code=status.HTTP_201_CREATED)
-def create_proposal(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_proposal(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     title = payload.get("project_name_np") or payload.get("title") or "नयाँ योजना माग"
     cost = payload.get("estimated_budget") or payload.get("estimated_cost") or 0
     fy = payload.get("fiscal_year") or "२०८१/०८२"
@@ -23,6 +24,7 @@ def create_proposal(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
     db_obj = models.PlanProposal(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
         title=title,
         fiscal_year=fy,
         ward_id=str(ward),
@@ -50,8 +52,8 @@ def create_proposal(payload: Dict[str, Any], db: Session = Depends(get_db)):
     }
 
 @router.get("/proposals/")
-def read_proposals(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    items = db.query(models.PlanProposal).offset(skip).limit(limit).all()
+def read_proposals(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    items = ctx.filter_query(db.query(models.PlanProposal), models.PlanProposal).offset(skip).limit(limit).all()
     return [
         {
             "id": str(p.id),
@@ -72,7 +74,7 @@ def read_proposals(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
 
 # --- BUDGET ALLOCATION (बजेट विनियोजन) ---
 @router.post("/budgets/", status_code=status.HTTP_201_CREATED)
-def create_budget(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_budget(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     p_id = payload.get("proposal_id") or payload.get("plan_id") or ""
     amount = float(payload.get("allocated_amount") or 0)
     source = payload.get("funding_source") or payload.get("source_of_fund") or "गाउँपालिका आन्तरिक स्रोत"
@@ -80,6 +82,7 @@ def create_budget(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
     db_obj = models.BudgetAllocation(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
         plan_id=p_id,
         budget_head_code=head_code,
         source_of_fund=source,
@@ -101,8 +104,8 @@ def create_budget(payload: Dict[str, Any], db: Session = Depends(get_db)):
     }
 
 @router.get("/budgets/")
-def read_budgets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    items = db.query(models.BudgetAllocation).offset(skip).limit(limit).all()
+def read_budgets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    items = ctx.filter_query(db.query(models.BudgetAllocation), models.BudgetAllocation).offset(skip).limit(limit).all()
     out = []
     for b in items:
         fy = "२०८१/०८२"
@@ -124,7 +127,7 @@ def read_budgets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db))
 
 # --- PROJECT CONTRACT (सम्झौता) ---
 @router.post("/contracts/", status_code=status.HTTP_201_CREATED)
-def create_contract(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_contract(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     proc_id = payload.get("procurement_id") or payload.get("project_id") or str(uuid.uuid4())
     c_type = payload.get("contractor_type") or "उपभोक्ता समिति"
     c_id = payload.get("contractor_id") or str(uuid.uuid4())
@@ -132,6 +135,7 @@ def create_contract(payload: Dict[str, Any], db: Session = Depends(get_db)):
     
     db_obj = models.ProjectContract(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
         procurement_id=proc_id,
         contractor_type=c_type,
         contractor_id=c_id,
@@ -156,8 +160,8 @@ def create_contract(payload: Dict[str, Any], db: Session = Depends(get_db)):
     }
 
 @router.get("/contracts/")
-def read_contracts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    items = db.query(models.ProjectContract).offset(skip).limit(limit).all()
+def read_contracts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    items = ctx.filter_query(db.query(models.ProjectContract), models.ProjectContract).offset(skip).limit(limit).all()
     return [
         {
             "id": str(c.id),
@@ -176,7 +180,7 @@ def read_contracts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
 
 # --- PROJECT EXECUTION & PAYMENT (कार्यन्वयन) ---
 @router.post("/executions/", status_code=status.HTTP_201_CREATED)
-def create_execution(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_execution(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     c_id = payload.get("contract_id") or payload.get("project_id") or str(uuid.uuid4())
     p_code = payload.get("project_code") or f"PRJ-2081-{uuid.uuid4().hex[:4].upper()}"
     phys = float(payload.get("physical_progress_percent") or payload.get("physical_progress_pct") or 0)
@@ -184,6 +188,7 @@ def create_execution(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
     db_obj = models.ProjectExecution(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
         contract_id=c_id,
         project_code=p_code,
         physical_progress_percent=phys,
@@ -206,8 +211,8 @@ def create_execution(payload: Dict[str, Any], db: Session = Depends(get_db)):
     }
 
 @router.get("/executions/")
-def read_executions(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    items = db.query(models.ProjectExecution).offset(skip).limit(limit).all()
+def read_executions(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    items = ctx.filter_query(db.query(models.ProjectExecution), models.ProjectExecution).offset(skip).limit(limit).all()
     return [
         {
             "id": str(e.id),

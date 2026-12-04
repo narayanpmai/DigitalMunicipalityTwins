@@ -418,18 +418,127 @@ def auto_seed_branches_if_needed(
     overwrite_existing: bool = False,
 ):
     """
-    Populate official 11 municipal branches and 8 ward offices and sync their
-    branch chiefs (HRMS) & ward chairpersons (Representatives).
-    When overwrite_existing=False, user edits and deletions are respected cleanly.
+    Populate official municipal branches and ward offices strictly scoped to the active tenant.
+    Only Panchpokhari receives Panchpokhari legacy branch heads/ward names; all other 752
+    local levels receive clean generic municipal functional branches and ward offices (1..N)
+    derived from their official domain and ward count without touching employees/reps.
     """
     from models.employee import Employee
     from models.representative import Representative
+    from models.tenant import Tenant
+    from models.municipality import MunicipalityProfile
+    from models.ward import Ward
+    from core.nepal_master import official_domain_for, is_urban_municipality
 
-    eff_tenant = tenant_id or "panchpokhari"
+    raw_tid = (tenant_id or "panchpokhari").strip()
+    is_panch = raw_tid.lower() in ("panchpokhari", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06", "all", "*")
+
+    if not is_panch:
+        tenant = db.query(Tenant).filter((Tenant.id == raw_tid) | (Tenant.subdomain == raw_tid)).first()
+        eff_sub = (tenant.subdomain if tenant else raw_tid).lower()
+        t_keys = list({k for k in [eff_sub, raw_tid, str(tenant.id) if tenant else None] if k})
+        prof = db.query(MunicipalityProfile).filter(MunicipalityProfile.tenant_id.in_(t_keys)).first()
+        palika_np = (prof.name_np if prof and prof.name_np else (tenant.name_np if tenant else eff_sub))
+        palika_en = (prof.name_en if prof and prof.name_en else (tenant.name_en if tenant else ""))
+        urban = is_urban_municipality(prof.type if prof else "", palika_np, palika_en)
+        domain = official_domain_for(eff_sub)
+        if prof and isinstance(prof.leadership, dict) and prof.leadership.get("website"):
+            w_url = str(prof.leadership["website"]).replace("https://", "").replace("http://", "").replace("www.", "").strip("/")
+            if w_url and "." in w_url:
+                domain = w_url
+
+        wards_db = db.query(Ward).filter(Ward.tenant_id.in_(t_keys)).order_by(Ward.ward_number).all()
+        ward_total = int(prof.ward_count or 0) if prof else 0
+        if not ward_total:
+            ward_total = len(wards_db) or (9 if urban else 7)
+
+        # 1. Seed neutral core palika functional branches (NO Panchpokhari staff or emails)
+        for b_data in DEFAULT_BRANCHES:
+            if b_data.get("type") != "palika":
+                continue
+            b_name = b_data["name"]
+            existing = db.query(Branch).filter(Branch.name == b_name, Branch.tenant_id.in_(t_keys)).first()
+            if existing:
+                continue
+            desc = (b_data.get("description") or "").replace("गाउँपालिका", "नगरपालिका" if urban else "गाउँपालिका")
+            roles_list = [
+                str(r).replace("गाउँ कार्यपालिका", "नगर कार्यपालिका" if urban else "गाउँ कार्यपालिका")
+                     .replace("गाउँसभा", "नगरसभा" if urban else "गाउँसभा")
+                     .replace("गाउँपालिका", "नगरपालिका" if urban else "गाउँपालिका")
+                     .replace("८ वटै वडाका", f"{ward_total} वटै वडाका")
+                for r in (b_data.get("roles_and_responsibilities") or [])
+            ]
+            code = str(b_data.get("code") or "GEN").lower()
+            db.add(Branch(
+                id=str(uuid.uuid4()),
+                tenant_id=eff_sub,
+                name=b_name,
+                code=b_data.get("code"),
+                type="palika",
+                ward_number=None,
+                description=desc,
+                roles_and_responsibilities=roles_list,
+                head_employee_name=None,
+                head_employee_id=None,
+                contact_phone=None,
+                email=f"{code}@{domain}",
+                is_information_officer_branch=b_data.get("is_information_officer_branch", False),
+                is_grievance_officer_branch=b_data.get("is_grievance_officer_branch", False),
+                status="active",
+            ))
+
+        # 2. Seed clean tenant ward offices 1..ward_total
+        for w_no in range(1, ward_total + 1):
+            code = f"W-{w_no:02d}"
+            existing_w = db.query(Branch).filter(
+                Branch.tenant_id.in_(t_keys),
+                Branch.type == "ward",
+                Branch.ward_number == w_no,
+            ).first()
+            if existing_w:
+                continue
+            matched_rep = db.query(Representative).filter(
+                Representative.tenant_id.in_(t_keys),
+                Representative.ward_no == w_no,
+                Representative.designation.like("%वडा अध्यक्ष%"),
+            ).first()
+            db.add(Branch(
+                id=str(uuid.uuid4()),
+                tenant_id=eff_sub,
+                name=f"वडा नं. {w_no} कार्यालय",
+                code=code,
+                type="ward",
+                ward_number=w_no,
+                description=f"{palika_np} वडा नं. {w_no} कार्यालय - स्थानीय सेवा प्रवाह, सिफारिस, योजना तथा पञ्जीकरण केन्द्र।",
+                roles_and_responsibilities=[
+                    "नागरिक सिफारिस तथा प्रमाणिकरण सेवा प्रवाह",
+                    "व्यक्तिगत घटना दर्ता (जन्म, मृत्यु, विवाह, सम्बन्ध विच्छेद, बसाइँसराइ) पञ्जीकरण",
+                    "सामाजिक सुरक्षा भत्ता विवरण अद्यावधिक तथा सहजीकरण",
+                    "वडास्तरीय विकास योजना छनोट, उपभोक्ता समिति गठन तथा अनुगमन",
+                    "स्थानीय विवाद मेलमिलाप तथा नागरिक गुनासो सुनुवाइ",
+                ],
+                head_employee_name=f"{matched_rep.name} (वडा अध्यक्ष)" if matched_rep and matched_rep.name else None,
+                head_employee_id=matched_rep.id if matched_rep else None,
+                contact_phone=matched_rep.phone if matched_rep else None,
+                email=(matched_rep.email if matched_rep and matched_rep.email else f"ward{w_no}@{domain}"),
+                is_information_officer_branch=False,
+                is_grievance_officer_branch=False,
+                status="active",
+            ))
+
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+        return
+
+    # ── Legacy Panchpokhari Seeding (Strictly Scoped to Panchpokhari) ──────────
+    eff_tenant = "panchpokhari"
+    panch_keys = ["panchpokhari", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]
 
     for b_data in DEFAULT_BRANCHES:
         b_name = b_data["name"]
-        existing = db.query(Branch).filter(Branch.name == b_name).first()
+        existing = db.query(Branch).filter(Branch.name == b_name, Branch.tenant_id.in_(panch_keys)).first()
 
         head_emp_id = existing.head_employee_id if existing else None
         clean_name = b_data.get("head_employee_name", "").replace(" (वडा अध्यक्ष)", "").strip()
@@ -438,10 +547,11 @@ def auto_seed_branches_if_needed(
         if b_data.get("type") == "palika" and clean_name:
             emp = None
             if head_emp_id:
-                emp = db.query(Employee).filter(Employee.id == head_emp_id).first()
+                emp = db.query(Employee).filter(Employee.id == head_emp_id, Employee.tenant_id.in_(panch_keys)).first()
             if not emp:
                 emp = db.query(Employee).filter(
-                    (Employee.full_name == clean_name) | (Employee.department == b_name)
+                    Employee.tenant_id.in_(panch_keys),
+                    (Employee.full_name == clean_name) | (Employee.department == b_name),
                 ).first()
             if not emp:
                 emp = Employee(
@@ -481,11 +591,12 @@ def auto_seed_branches_if_needed(
             w_no = b_data.get("ward_number")
             rep = None
             if head_emp_id:
-                rep = db.query(Representative).filter(Representative.id == head_emp_id).first()
+                rep = db.query(Representative).filter(Representative.id == head_emp_id, Representative.tenant_id.in_(panch_keys)).first()
             if not rep:
                 rep = db.query(Representative).filter(
+                    Representative.tenant_id.in_(panch_keys),
                     Representative.ward_no == w_no,
-                    Representative.designation.like("%वडा अध्यक्ष%")
+                    Representative.designation.like("%वडा अध्यक्ष%"),
                 ).first()
             if not rep:
                 rep = Representative(
@@ -512,8 +623,7 @@ def auto_seed_branches_if_needed(
 
             if overwrite_existing:
                 try:
-                    from models.ward import Ward
-                    ward = db.query(Ward).filter(Ward.ward_number == w_no).first()
+                    ward = db.query(Ward).filter(Ward.ward_number == w_no, Ward.tenant_id.in_(panch_keys)).first()
                     if ward:
                         ward.ward_chair_name = clean_name
                         ward.chairperson = clean_name
@@ -559,26 +669,38 @@ def auto_seed_branches_if_needed(
 
 def ensure_initial_branches_seeded(db: Session, tenant_id: Optional[str] = None):
     """
-    Runs initial SSOT seed ONCE per installation (tracked in system_settings) so
+    Runs initial SSOT seed ONCE per tenant (tracked in system_settings per tenant) so
     subsequent user edits and deletions in HRMS, Representatives, or Branches
     are never overwritten or re-created on GET requests.
     """
     from models.setting import SystemSetting
+    from models.tenant import Tenant
 
-    SYNC_KEY = "branches_ssot_synced_v1"
-    already_synced = db.query(SystemSetting).filter(SystemSetting.key == SYNC_KEY).first()
+    raw_tid = (tenant_id or "panchpokhari").strip()
+    if raw_tid in ("all", "*"):
+        return
+
+    tenant = db.query(Tenant).filter((Tenant.id == raw_tid) | (Tenant.subdomain == raw_tid)).first()
+    eff_sub = (tenant.subdomain if tenant else raw_tid).lower()
+    t_keys = list({k for k in [eff_sub, raw_tid, str(tenant.id) if tenant else None] if k})
+
+    SYNC_KEY = "branches_ssot_synced_v2"
+    already_synced = db.query(SystemSetting).filter(
+        SystemSetting.key == SYNC_KEY,
+        SystemSetting.tenant_id.in_(t_keys),
+    ).first()
     if already_synced:
         return
 
-    auto_seed_branches_if_needed(db, tenant_id, overwrite_existing=True)
+    auto_seed_branches_if_needed(db, eff_sub, overwrite_existing=False)
 
     try:
         marker = SystemSetting(
             id=str(uuid.uuid4()),
-            tenant_id=tenant_id or "panchpokhari",
+            tenant_id=eff_sub,
             key=SYNC_KEY,
             value="done",
-            description="Initial branches, HRMS chiefs, and ward chairpersons SSOT sync marker"
+            description=f"Initial branches SSOT sync marker for {eff_sub}"
         )
         db.add(marker)
         db.commit()
@@ -613,13 +735,8 @@ def _find_branch_for_ctx(db: Session, ctx: TenantContext, id: str) -> Optional[B
     db_branch = ctx.filter_query(db.query(Branch), Branch).filter(Branch.id == id).first()
     if db_branch:
         return db_branch
-    candidate = db.query(Branch).filter(Branch.id == id).first()
-    if candidate and (
-        ctx.is_all
-        or candidate.tenant_id in (None, "", "default", "panchpokhari", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06")
-        or (ctx.current_user and getattr(ctx.current_user, "role", None) in ("super_admin", "admin", "it_admin"))
-    ):
-        return candidate
+    if ctx.is_all:
+        return db.query(Branch).filter(Branch.id == id).first()
     return None
 
 @router.get("/{id}", response_model=BranchSchema)

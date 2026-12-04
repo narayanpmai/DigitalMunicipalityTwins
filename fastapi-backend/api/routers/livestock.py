@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.livestock import LivestockRecord
 from schemas.livestock import LivestockSchema, LivestockCreate
 import uuid
@@ -13,8 +14,8 @@ router = APIRouter(
 
 @router.get("")
 @router.get("/")
-def get_all_livestock(ward: Optional[int] = None, db: Session = Depends(get_db)):
-    query = db.query(LivestockRecord)
+def get_all_livestock(ward: Optional[int] = None, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    query = ctx.filter_query(db.query(LivestockRecord), LivestockRecord)
     if ward and ward > 0:
         query = query.filter(LivestockRecord.ward_number == ward)
     records = query.order_by(LivestockRecord.ward_number.asc()).all()
@@ -22,12 +23,13 @@ def get_all_livestock(ward: Optional[int] = None, db: Session = Depends(get_db))
 
 @router.post("")
 @router.post("/")
-def create_livestock(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_livestock(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     rec_id = payload.get("id") or str(uuid.uuid4())
     db_record = LivestockRecord(
         id=rec_id,
+        tenant_id=ctx.write_tenant_id,
         ward_number=int(payload.get("wardNo") or payload.get("wardNumber") or 1),
-        fiscal_year=payload.get("fiscalYear", "2080/081"),
+        fiscal_year=payload.get("fiscalYear", "२०८२/०८३"),
         cattle=int(payload.get("cattle") or 0),
         buffaloes=int(payload.get("buffaloes") or 0),
         goats=int(payload.get("goats") or 0),
@@ -47,13 +49,14 @@ def create_livestock(payload: Dict[str, Any], db: Session = Depends(get_db)):
     return db_record.to_dict()
 
 @router.get("/records/", response_model=List[LivestockSchema])
-def get_livestock_records(db: Session = Depends(get_db)):
-    return db.query(LivestockRecord).all()
+def get_livestock_records(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    return ctx.filter_query(db.query(LivestockRecord), LivestockRecord).all()
 
 @router.post("/records/", response_model=LivestockSchema)
-def create_livestock_record(record: LivestockCreate, db: Session = Depends(get_db)):
+def create_livestock_record(record: LivestockCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_record = LivestockRecord(
         id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
         **record.dict()
     )
     db.add(db_record)
@@ -62,8 +65,8 @@ def create_livestock_record(record: LivestockCreate, db: Session = Depends(get_d
     return db_record
 
 @router.get("/records/{id}", response_model=LivestockSchema)
-def get_livestock_record(id: str, db: Session = Depends(get_db)):
-    record = db.query(LivestockRecord).filter(LivestockRecord.id == id).first()
+def get_livestock_record(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    record = ctx.filter_query(db.query(LivestockRecord).filter(LivestockRecord.id == id), LivestockRecord).first()
     if not record:
         raise HTTPException(status_code=404, detail="Livestock Record not found")
     return record

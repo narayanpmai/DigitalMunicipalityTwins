@@ -399,9 +399,7 @@ def get_employee(
 ):
     emp = ctx.filter_query(db.query(Employee).filter(Employee.id == id), Employee).first()
     if not emp:
-        emp = db.query(Employee).filter(Employee.id == id).first()
-        if not emp:
-            raise HTTPException(status_code=404, detail="Employee not found")
+        raise HTTPException(status_code=404, detail="Employee not found")
     return emp
 
 @router.post("", response_model=EmployeeSchema)
@@ -410,20 +408,21 @@ def create_employee(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
+    eff_tenant = ctx.write_tenant_id
+    prefix = "EMP" if ctx.is_panchpokhari else f"{eff_tenant[:4].upper()}-EMP"
     emp_data = employee.model_dump(exclude_unset=True)
     if not emp_data.get("employee_id"):
-        idx = db.query(Employee).count() + 1
-        candidate = f"EMP-{idx:04d}"
+        idx = ctx.filter_query(db.query(Employee), Employee).count() + 1
+        candidate = f"{prefix}-{idx:04d}"
         while db.query(Employee).filter(Employee.employee_id == candidate).first():
             idx += 1
-            candidate = f"EMP-{idx:04d}"
+            candidate = f"{prefix}-{idx:04d}"
         emp_data["employee_id"] = candidate
     else:
         existing_id = db.query(Employee).filter(Employee.employee_id == emp_data["employee_id"]).first()
         if existing_id:
             raise HTTPException(status_code=400, detail="यो कर्मचारी संकेत नम्बर (Employee ID) पहिले नै दर्ता भइसकेको छ।")
 
-    eff_tenant = ctx.tenant_subdomain if (ctx.tenant_subdomain and ctx.tenant_subdomain != 'all') else "panchpokhari"
     emp_data["tenant_id"] = eff_tenant
 
     db_emp = Employee(
@@ -436,8 +435,13 @@ def create_employee(
     return db_emp
 
 @router.put("/{id}", response_model=EmployeeSchema)
-def update_employee(id: str, employee: EmployeeUpdate, db: Session = Depends(get_db)):
-    emp = db.query(Employee).filter(Employee.id == id).first()
+def update_employee(
+    id: str,
+    employee: EmployeeUpdate,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    emp = ctx.filter_query(db.query(Employee).filter(Employee.id == id), Employee).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
 
@@ -453,12 +457,15 @@ def update_employee(id: str, employee: EmployeeUpdate, db: Session = Depends(get
     for key, value in update_data.items():
         setattr(emp, key, value)
 
-    # Sync changes to any linked Branch (SSOT bi-directional update)
+    # Sync changes to any linked Branch within same tenant (SSOT bi-directional update)
     try:
         from models.branch import Branch
-        linked_branches = db.query(Branch).filter(Branch.head_employee_id == emp.id).all()
+        linked_branches = ctx.filter_query(db.query(Branch).filter(Branch.head_employee_id == emp.id), Branch).all()
         if not linked_branches and emp.is_department_head and emp.department:
-            linked_branches = db.query(Branch).filter(Branch.name == emp.department, Branch.type == 'palika').all()
+            linked_branches = ctx.filter_query(
+                db.query(Branch).filter(Branch.name == emp.department, Branch.type == 'palika'),
+                Branch,
+            ).all()
         for br in linked_branches:
             br.head_employee_id = emp.id
             if emp.full_name:
@@ -475,15 +482,19 @@ def update_employee(id: str, employee: EmployeeUpdate, db: Session = Depends(get
     return emp
 
 @router.delete("/{id}")
-def delete_employee(id: str, db: Session = Depends(get_db)):
-    emp = db.query(Employee).filter(Employee.id == id).first()
+def delete_employee(
+    id: str,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    emp = ctx.filter_query(db.query(Employee).filter(Employee.id == id), Employee).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
 
-    # Clear reference from branches cleanly before deleting
+    # Clear reference from tenant's branches cleanly before deleting
     try:
         from models.branch import Branch
-        for br in db.query(Branch).filter(Branch.head_employee_id == id).all():
+        for br in ctx.filter_query(db.query(Branch).filter(Branch.head_employee_id == id), Branch).all():
             br.head_employee_id = None
     except Exception:
         pass
@@ -496,9 +507,10 @@ def delete_employee(id: str, db: Session = Depends(get_db)):
 def upload_employee_photo(
     id: str,
     file: UploadFile = File(...),
+    ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
-    emp = db.query(Employee).filter(Employee.id == id).first()
+    emp = ctx.filter_query(db.query(Employee).filter(Employee.id == id), Employee).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
 
@@ -523,9 +535,10 @@ def upload_employee_photo(
 def assign_employee_role(
     id: str,
     role_update: EmployeeRoleUpdate,
+    ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
-    emp = db.query(Employee).filter(Employee.id == id).first()
+    emp = ctx.filter_query(db.query(Employee).filter(Employee.id == id), Employee).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
 
@@ -533,7 +546,7 @@ def assign_employee_role(
         raise HTTPException(status_code=400, detail="प्रयोगकर्ता खाता लिङ्क भएको छैन। कृपया पहिले प्रयोगकर्ता व्यवस्थापनबाट खाता बनाउनुहोस्।")
 
     from models.user import User
-    user = db.query(User).filter(User.id == emp.user_id).first()
+    user = ctx.filter_query(db.query(User).filter(User.id == emp.user_id), User).first()
     if not user:
         raise HTTPException(status_code=400, detail="Linked user account not found")
 
@@ -548,10 +561,11 @@ def update_employee_priority(
     id: str,
     priority_update: EmployeePriorityUpdate,
     current_user: User = Depends(require_roles(*HRMS_ADMIN_ROLES)),
+    ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
     """Updates an employee's display/protocol priority rank (1 = highest, e.g. CAO)."""
-    emp = db.query(Employee).filter(Employee.id == id).first()
+    emp = ctx.filter_query(db.query(Employee).filter(Employee.id == id), Employee).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
     emp.display_order = max(1, int(priority_update.displayOrder))

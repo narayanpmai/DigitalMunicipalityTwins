@@ -54,12 +54,25 @@ class TenantContext:
         seen = set()
         self.allowed_tenant_ids = [x for x in raw_ids if not (x in seen or seen.add(x))]
 
+    @property
+    def is_panchpokhari(self) -> bool:
+        return "panchpokhari" in self.allowed_tenant_ids or "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06" in self.allowed_tenant_ids
+
+    @property
+    def write_tenant_id(self) -> str:
+        """Normalized canonical tenant identifier for INSERT operations."""
+        if self.tenant and self.tenant.subdomain:
+            return str(self.tenant.subdomain).lower()
+        if self.tenant_subdomain and self.tenant_subdomain not in ("all", "*", "default", ""):
+            return str(self.tenant_subdomain).lower()
+        return self.effective_tenant_id
+
     def filter_query(self, query: Any, model_or_column: Any) -> Any:
         """Applies tenant filter to a SQLAlchemy query"""
         if self.is_all:
             return query
         col = getattr(model_or_column, 'tenant_id', model_or_column)
-        if "panchpokhari" in self.allowed_tenant_ids:
+        if self.is_panchpokhari:
             return query.filter((col.in_(self.allowed_tenant_ids)) | (col.is_(None)))
         return query.filter(col.in_(self.allowed_tenant_ids))
 
@@ -136,9 +149,23 @@ def get_current_tenant(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ) -> Tenant:
-    """Dependency that returns the current Tenant model instance"""
+    """Dependency that returns the current Tenant model instance without leaking another tenant."""
     if ctx.tenant:
         return ctx.tenant
+    req_sub = (ctx.tenant_subdomain or "").strip().lower()
+    if req_sub and req_sub not in ("all", "*", "default", "panchpokhari"):
+        t = db.query(Tenant).filter((Tenant.subdomain == req_sub) | (Tenant.id == req_sub)).first()
+        if t:
+            return t
+        from core.nepal_master import lookup_nepal_master
+        master = lookup_nepal_master(req_sub)
+        return Tenant(
+            id=req_sub,
+            subdomain=req_sub,
+            name_np=master["nameNp"] if master else req_sub,
+            name_en=master["nameEn"] if master else req_sub.title(),
+            status="active",
+        )
     eff = ctx.effective_tenant_id or "panchpokhari"
     t = db.query(Tenant).filter((Tenant.id == eff) | (Tenant.subdomain == eff)).first()
     if not t:

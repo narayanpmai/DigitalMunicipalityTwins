@@ -9,6 +9,7 @@ import io
 import csv
 
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
 from models.audit import AuditLog
 from models.security_rbac import SystemAuditLog, UserRole, UserAccount
 from models.ai_assistant import AIPromptLog, AIKnowledgeBaseDocument
@@ -52,36 +53,40 @@ def normalize_action(a: Optional[str]) -> str:
 # ─── 1. AUDIT STATISTICS & KPI ─────────────────────────────────────────────
 @router.get("/stats")
 @logs_router.get("/stats")
-def get_audit_stats(db: Session = Depends(get_db)):
+def get_audit_stats(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Summary metrics of system audits, security logs, and AI activity."""
-    total_logs = db.query(func.count(AuditLog.id)).scalar() or 0
-    total_sec_logs = db.query(func.count(SystemAuditLog.id)).scalar() or 0
-    total_ai_logs = db.query(func.count(AIPromptLog.id)).scalar() or 0
+    audit_q = ctx.filter_query(db.query(AuditLog), AuditLog)
+    sec_log_q = ctx.filter_query(db.query(SystemAuditLog), SystemAuditLog)
+    ai_q = ctx.filter_query(db.query(AIPromptLog), AIPromptLog)
+
+    total_logs = audit_q.with_entities(func.count(AuditLog.id)).scalar() or 0
+    total_sec_logs = sec_log_q.with_entities(func.count(SystemAuditLog.id)).scalar() or 0
+    total_ai_logs = ai_q.with_entities(func.count(AIPromptLog.id)).scalar() or 0
 
     # Today's activity
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    today_count = db.query(func.count(AuditLog.id)).filter(AuditLog.created_at >= today_start).scalar() or 0
+    today_count = audit_q.filter(AuditLog.created_at >= today_start).with_entities(func.count(AuditLog.id)).scalar() or 0
 
     # Success vs Failed
-    success_count = db.query(func.count(AuditLog.id)).filter(AuditLog.success == True).scalar() or 0
-    failed_count = db.query(func.count(AuditLog.id)).filter(AuditLog.success == False).scalar() or 0
+    success_count = audit_q.filter(AuditLog.success == True).with_entities(func.count(AuditLog.id)).scalar() or 0
+    failed_count = audit_q.filter(AuditLog.success == False).with_entities(func.count(AuditLog.id)).scalar() or 0
     success_rate = round((success_count / total_logs * 100), 1) if total_logs > 0 else 100.0
 
     # Action counts
-    actions_q = db.query(AuditLog.action, func.count(AuditLog.id)).group_by(AuditLog.action).all()
+    actions_q = audit_q.with_entities(AuditLog.action, func.count(AuditLog.id)).group_by(AuditLog.action).all()
     action_breakdown = {act: cnt for act, cnt in actions_q}
 
     # Module / Entity counts
-    entities_q = db.query(AuditLog.entity_type, func.count(AuditLog.id)).group_by(AuditLog.entity_type).all()
+    entities_q = audit_q.with_entities(AuditLog.entity_type, func.count(AuditLog.id)).group_by(AuditLog.entity_type).all()
     entity_breakdown = {ent: cnt for ent, cnt in entities_q}
 
     # Security threat alerts count
-    security_alerts_count = db.query(func.count(AuditLog.id)).filter(
+    security_alerts_count = audit_q.filter(
         (AuditLog.action.in_(["alert", "failed_login"])) | (AuditLog.success == False)
-    ).scalar() or 0
+    ).with_entities(func.count(AuditLog.id)).scalar() or 0
 
     # Top active users
-    users_q = db.query(
+    users_q = audit_q.with_entities(
         AuditLog.user_email,
         AuditLog.user_role,
         func.count(AuditLog.id).label("count")
@@ -112,17 +117,22 @@ def get_audit_stats(db: Session = Depends(get_db)):
 # ─── 2. SECURITY OVERVIEW & POSTURE ─────────────────────────────────────────
 @router.get("/security-overview")
 @logs_router.get("/security-overview")
-def get_security_overview(db: Session = Depends(get_db)):
+def get_security_overview(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """High-level security posture, active roles, threat telemetry, and compliance."""
-    total_roles = db.query(func.count(UserRole.id)).scalar() or 0
-    total_sec_users = db.query(func.count(UserAccount.id)).scalar() or 0
-    active_sec_users = db.query(func.count(UserAccount.id)).filter(UserAccount.is_active == True).scalar() or 0
+    role_q = ctx.filter_query(db.query(UserRole), UserRole)
+    user_q = ctx.filter_query(db.query(UserAccount), UserAccount)
+    audit_q = ctx.filter_query(db.query(AuditLog), AuditLog)
+    sec_q = ctx.filter_query(db.query(SystemAuditLog), SystemAuditLog)
 
-    recent_alerts = db.query(AuditLog).filter(
+    total_roles = role_q.with_entities(func.count(UserRole.id)).scalar() or 0
+    total_sec_users = user_q.with_entities(func.count(UserAccount.id)).scalar() or 0
+    active_sec_users = user_q.filter(UserAccount.is_active == True).with_entities(func.count(UserAccount.id)).scalar() or 0
+
+    recent_alerts = audit_q.filter(
         (AuditLog.action.in_(["alert", "failed_login"])) | (AuditLog.success == False)
     ).order_by(desc(AuditLog.created_at)).limit(10).all()
 
-    recent_sec_trails = db.query(SystemAuditLog).order_by(desc(SystemAuditLog.timestamp)).limit(15).all()
+    recent_sec_trails = sec_q.order_by(desc(SystemAuditLog.timestamp)).limit(15).all()
 
     return {
         "status": "सामान्य र सुरक्षित (Normal & Secure)",
@@ -147,10 +157,11 @@ def get_sec_audit_logs(
     resourceType: Optional[str] = None,
     userId: Optional[str] = None,
     limit: int = 100,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """Retrieve immutable low-level transaction logs from sec_audit_logs."""
-    query = db.query(SystemAuditLog)
+    query = ctx.filter_query(db.query(SystemAuditLog), SystemAuditLog)
     if action and action != "all":
         query = query.filter(SystemAuditLog.action.ilike(f"%{action}%"))
     if resourceType and resourceType != "all":
@@ -165,10 +176,10 @@ def get_sec_audit_logs(
 # ─── 4. RBAC ROLES SUMMARY ────────────────────────────────────────────────
 @router.get("/roles-summary")
 @logs_router.get("/roles-summary")
-def get_roles_summary(db: Session = Depends(get_db)):
+def get_roles_summary(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Retrieve configured security roles and permission details."""
-    roles = db.query(UserRole).order_by(UserRole.created_at).all()
-    users = db.query(UserAccount).all()
+    roles = ctx.filter_query(db.query(UserRole), UserRole).order_by(UserRole.created_at).all()
+    users = ctx.filter_query(db.query(UserAccount), UserAccount).all()
     
     return {
         "roles": [r.to_dict() for r in roles],
@@ -182,10 +193,11 @@ def get_roles_summary(db: Session = Depends(get_db)):
 def export_audit_logs(
     action: Optional[str] = None,
     entityType: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """Export filtered audit logs as a downloadable CSV for official audit reviews."""
-    query = db.query(AuditLog)
+    query = ctx.filter_query(db.query(AuditLog), AuditLog)
     if action and action != "all":
         query = query.filter(AuditLog.action == normalize_action(action))
     if entityType and entityType != "all":
@@ -223,7 +235,8 @@ def export_audit_logs(
         ])
 
     output.seek(0)
-    filename = f"Panchpokhari_Audit_Logs_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
+    slug_prefix = (ctx.tenant_subdomain or "palika").replace(" ", "_")
+    filename = f"{slug_prefix}_Audit_Logs_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
@@ -243,10 +256,11 @@ def get_audit_logs(
     search: Optional[str] = None,
     success: Optional[bool] = None,
     limit: int = 150,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """Retrieve audit logs with comprehensive multi-criteria filtering."""
-    query = db.query(AuditLog)
+    query = ctx.filter_query(db.query(AuditLog), AuditLog)
     if action and action != "all":
         query = query.filter(AuditLog.action == normalize_action(action))
     if entityType and entityType != "all":
@@ -273,12 +287,13 @@ def get_audit_logs(
 @router.post("/")
 @logs_router.post("")
 @logs_router.post("/")
-def create_audit_log(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_audit_log(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     aid = uuid.uuid4()
     act = normalize_action(payload.get("action"))
 
     new_log = AuditLog(
         id=aid,
+        tenant_id=ctx.write_tenant_id,
         action=act,
         entity_type=payload.get("entityType", "system"),
         entity_id=payload.get("entityId"),
@@ -302,11 +317,11 @@ def create_audit_log(payload: Dict[str, Any], db: Session = Depends(get_db)):
 
 @router.get("/{id}")
 @logs_router.get("/{id}")
-def get_audit_log_by_id(id: str, db: Session = Depends(get_db)):
+def get_audit_log_by_id(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Retrieve detailed single audit log with change deltas."""
     try:
         uid = uuid.UUID(id)
-        log = db.query(AuditLog).filter(AuditLog.id == uid).first()
+        log = ctx.filter_query(db.query(AuditLog), AuditLog).filter(AuditLog.id == uid).first()
         if log:
             return log.to_dict()
     except ValueError:
