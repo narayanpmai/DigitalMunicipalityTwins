@@ -1,12 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTenant } from '../../context/TenantContext';
 import { citizensApi, type CitizenRecord } from '../../api/citizens';
 import { demographicsApi } from '../../api/demographics';
 import { SurveyIndicatorsTab } from '../../features/citizen-portal/components/SurveyIndicatorsTab';
 import { HouseholdRegistryTab } from '../../features/citizen-portal/components/HouseholdRegistryTab';
 import { DemographicsAnalytics } from '../../features/demographics/components/DemographicsAnalytics';
 import { CivicSocialFeedTab } from '../../features/citizen-portal/components/CivicSocialFeedTab';
+import { CitizenActivationCard } from '../../components/citizen/CitizenActivationCard';
 import {
   Users,
   Search,
@@ -38,20 +40,21 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-const WARDS = [
-  { id: 0, name: 'सबै वडाहरू (१-८)' },
-  { id: 1, name: 'वडा नं. १ (बाँसखर्क)' },
-  { id: 2, name: 'वडा नं. २ (बरुवा)' },
-  { id: 3, name: 'वडा नं. ३ (भोताङ)' },
-  { id: 4, name: 'वडा नं. ४ (थाङपालकोट)' },
-  { id: 5, name: 'वडा नं. ५ (गुन्सा)' },
-  { id: 6, name: 'वडा नं. ६ (थाङपालधाप)' },
-  { id: 7, name: 'वडा नं. ७ (तिपेनी)' },
-  { id: 8, name: 'वडा नं. ८ (लागर्चे)' },
-];
-
 export const CitizenPortal: React.FC = () => {
   const queryClient = useQueryClient();
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
+  const totalWardsCount = Math.max(1, Number(settings?.total_wards) || 9);
+
+  const wardsList = useMemo(
+    () =>
+      Array.from({ length: totalWardsCount }, (_, i) => ({
+        wardNo: i + 1,
+        name: `वडा नं. ${i + 1}`,
+      })),
+    [totalWardsCount]
+  );
+
   const [activeTab, setActiveTab] = useState<'social' | 'directory' | 'households' | 'indicators' | 'analytics'>('social');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedWard, setSelectedWard] = useState<number>(0);
@@ -78,7 +81,7 @@ export const CitizenPortal: React.FC = () => {
     bloodGroup: '',
     wardNumber: 1,
     tole: '',
-    address: 'पाँचपोखरी थाङपाल',
+    address: palikaName,
     phone: '',
     citizenshipNo: '',
     nationalId: '',
@@ -97,19 +100,19 @@ export const CitizenPortal: React.FC = () => {
     isLoading: isCitizensLoading,
     refetch: refetchCitizens,
   } = useQuery<CitizenRecord[]>({
-    queryKey: ['public-citizens', searchTerm, selectedWard],
+    queryKey: ['public-citizens', tenantId, searchTerm, selectedWard],
     queryFn: () => citizensApi.getPublic(searchTerm, selectedWard > 0 ? selectedWard : undefined),
   });
 
   // 2. Fetch Public Stats
   const { data: stats } = useQuery({
-    queryKey: ['public-citizen-stats'],
+    queryKey: ['public-citizen-stats', tenantId],
     queryFn: () => citizensApi.getStats(),
   });
 
   // 3. Fetch Demographics Summary for official household count
   const { data: summaryMetrics } = useQuery({
-    queryKey: ['demographics-summary-metrics'],
+    queryKey: ['demographics-summary-metrics', tenantId],
     queryFn: () => demographicsApi.getSummaryMetrics(),
   });
 
@@ -137,7 +140,7 @@ export const CitizenPortal: React.FC = () => {
         bloodGroup: '',
         wardNumber: 1,
         tole: '',
-        address: 'पाँचपोखरी थाङपाल',
+        address: palikaName,
         phone: '',
         citizenshipNo: '',
         nationalId: '',
@@ -246,7 +249,7 @@ export const CitizenPortal: React.FC = () => {
                 नागरिक लगत तथा डिजिटल पार्श्वचित्र
               </h1>
               <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
-                पाँचपोखरी थाङपाल गाउँपालिकाका सम्पूर्ण प्रमाणीकृत नागरिक लगत, वडागत जनसांख्यिकी सूचक तथा घरधुरी प्रोफाइल । नयाँ नागरिकहरूले यहाँबाट अनलाइन व्यक्तिगत लगत दर्ता गर्न सक्नुहुन्छ ।
+                {palikaName} का सम्पूर्ण नागरिक लगत, डिजिटल परिचय र सेवा पहुँच प्रणाली । सिधै Google Account बाट वा छोटकरी विवरण भरेर तुरुन्त नागरिक पोर्टल Activate गर्न सक्नुहुन्छ ।
               </p>
             </div>
 
@@ -402,7 +405,7 @@ export const CitizenPortal: React.FC = () => {
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>कुल प्रमाणीकृत नागरिक लगत</div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>
-                {stats?.total ? Number(stats.total).toLocaleString('ne-NP') : '१,५२४'}
+                {Number(stats?.total || citizens.length || 0).toLocaleString('ne-NP')}
               </div>
               <div style={{ fontSize: '0.725rem', color: '#0284c7', fontWeight: 500 }}>पालिका रेकर्डमा अद्यावधिक</div>
             </div>
@@ -483,6 +486,13 @@ export const CitizenPortal: React.FC = () => {
 
       {/* ── MAIN CONTENT TABS ───────────────────────────────────── */}
       <div style={{ width: '100%', maxWidth: '100%', margin: '0', padding: '0 0.5rem' }}>
+        <CitizenActivationCard
+          palikaName={palikaName}
+          wardsList={wardsList}
+          onActivated={() => {
+            queryClient.invalidateQueries({ queryKey: ['public-citizen-stats'] });
+          }}
+        />
         {/* Navigation Tabs Bar */}
         <div
           style={{
@@ -687,8 +697,9 @@ export const CitizenPortal: React.FC = () => {
                     outline: 'none',
                   }}
                 >
-                  {WARDS.map((w) => (
-                    <option key={w.id} value={w.id}>
+                  <option value={0}>सबै वडाहरू (१-{totalWardsCount})</option>
+                  {wardsList.map((w) => (
+                    <option key={w.wardNo} value={w.wardNo}>
                       {w.name}
                     </option>
                   ))}
@@ -799,7 +810,7 @@ export const CitizenPortal: React.FC = () => {
                             >
                               वडा नं. {citizen.wardNumber}
                             </span>
-                            <div style={{ fontSize: '0.8rem', color: '#475569' }}>{citizen.tole || citizen.address || 'पाँचपोखरी'}</div>
+                            <div style={{ fontSize: '0.8rem', color: '#475569' }}>{citizen.tole || citizen.address || palikaName}</div>
                           </td>
 
                           {/* Gender & Age */}
@@ -1175,9 +1186,9 @@ export const CitizenPortal: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                       style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem', backgroundColor: '#fff' }}
                     >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
-                        <option key={num} value={num}>
-                          वडा नं. {num}
+                      {wardsList.map((w) => (
+                        <option key={w.wardNo} value={w.wardNo}>
+                          {w.name}
                         </option>
                       ))}
                     </select>
@@ -1189,7 +1200,7 @@ export const CitizenPortal: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      placeholder="उदा: बाँसखर्क, बरुवा टोल"
+                      placeholder="उदा: बजार टोल, मुख्य चोक"
                       value={formData.tole}
                       onChange={(e) => setFormData({ ...formData, tole: e.target.value })}
                       style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
@@ -1723,7 +1734,7 @@ export const CitizenPortal: React.FC = () => {
                 <div style={{ backgroundColor: '#f8fafc', padding: '0.75rem', borderRadius: '8px' }}>
                   <div style={{ fontSize: '0.75rem', color: '#64748b' }}>ठेगाना (वडा र टोल)</div>
                   <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a' }}>
-                    वडा नं. {selectedCitizen.wardNumber}, {selectedCitizen.tole || 'पाँचपोखरी'}
+                    वडा नं. {selectedCitizen.wardNumber}, {selectedCitizen.tole || selectedCitizen.address || palikaName}
                   </div>
                 </div>
 
@@ -1776,7 +1787,7 @@ export const CitizenPortal: React.FC = () => {
               >
                 <ShieldCheck size={18} color="#059669" />
                 <span>
-                  यो लगत पाँचपोखरी थाङपाल गाउँपालिका तथा वडा कार्यालयबाट प्रमाणित आधिकारिक नागरिक लगत हो ।
+                  यो लगत {palikaName} तथा वडा कार्यालयबाट प्रमाणित आधिकारिक नागरिक लगत हो ।
                 </span>
               </div>
 

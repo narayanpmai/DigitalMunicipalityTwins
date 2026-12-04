@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { authApi } from '../../api/auth';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle } from 'lucide-react';
+import { fetchGoogleAuthConfig, loadGoogleIdentityScript } from '../../utils/googleAuth';
+import { AlertCircle, UserCheck } from 'lucide-react';
 
 const DEFAULT_TENANTS = [
   { subdomain: 'all', nameNp: 'केन्द्रीय प्रशासन (Central Admin)' },
@@ -23,6 +24,8 @@ export const LoginPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [tenantList, setTenantList] = useState<any[]>(DEFAULT_TENANTS);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const googleLoginRef = useRef<HTMLDivElement>(null);
 
   const from = (location.state as any)?.from?.pathname || '/app';
 
@@ -62,6 +65,51 @@ export const LoginPage: React.FC = () => {
     };
     fetchTenants();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchGoogleAuthConfig().then((cfg) => {
+      if (!cfg.enabled || !cfg.clientId || cancelled) return;
+      setGoogleEnabled(true);
+      loadGoogleIdentityScript()
+        .then(() => {
+          if (cancelled || !googleLoginRef.current || !(window as any).google?.accounts?.id) return;
+          googleLoginRef.current.innerHTML = '';
+          (window as any).google.accounts.id.initialize({
+            client_id: cfg.clientId,
+            callback: async (response: any) => {
+              if (!response?.credential) return;
+              setError('');
+              setIsLoading(true);
+              try {
+                const res = await authApi.googleLogin(response.credential, tenantId);
+                if (res.tenantSubdomain) setTenantId(res.tenantSubdomain);
+                login(res.user, res.accessToken);
+                if (res.user?.role?.startsWith('public_')) {
+                  navigate('/citizen-portal', { replace: true });
+                } else {
+                  navigate(from, { replace: true });
+                }
+              } catch (err: any) {
+                setError(err?.response?.data?.detail || 'Google Account बाट लगइन गर्न सकिएन।');
+              } finally {
+                setIsLoading(false);
+              }
+            },
+          });
+          (window as any).google.accounts.id.renderButton(googleLoginRef.current, {
+            theme: 'outline',
+            size: 'large',
+            text: 'continue_with',
+            width: 340,
+          });
+        })
+        .catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantId]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,6 +294,38 @@ export const LoginPage: React.FC = () => {
             >
               {isLoading ? 'प्रमाणिकरण हुँदैछ...' : 'साइन-इन गर्नुहोस्'}
             </button>
+
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem', marginBottom: '1rem' }}>
+              {googleEnabled && (
+                <div style={{ marginBottom: '0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.5rem', fontWeight: 600 }}>
+                    नागरिक खाता सिधै Google Account बाट लगइन:
+                  </div>
+                  <div ref={googleLoginRef} />
+                </div>
+              )}
+              <Link
+                to="/citizen-portal"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  width: '100%',
+                  padding: '0.68rem',
+                  borderRadius: '10px',
+                  border: '1px solid #059669',
+                  backgroundColor: '#ecfdf5',
+                  color: '#047857',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  textDecoration: 'none',
+                }}
+              >
+                <UserCheck size={16} />
+                <span>नागरिक पोर्टल (Google / छोटकरी दर्ता) खोल्नुहोस्</span>
+              </Link>
+            </div>
             
             <div style={{ textAlign: 'center' }}>
               <a href="/index.html" style={{ color: '#64748b', textDecoration: 'none', fontSize: '0.85rem', fontWeight: 500 }}>

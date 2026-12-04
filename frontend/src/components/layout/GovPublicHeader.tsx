@@ -35,6 +35,7 @@ import {
   LogOut,
   Coins,
   Smartphone,
+  UserCheck,
 } from 'lucide-react';
 
 const GOV = {
@@ -54,6 +55,7 @@ const MEGA_MENU_GROUPS = [
     title: 'नागरिक सेवा र दर्ता',
     color: '#2460B9',
     items: [
+      { label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', to: '/citizen-portal', icon: <UserCheck size={14} />, highlight: true },
       { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
       { label: 'नागरिक स्व-पञ्जीकरण (दर्ता)', to: '/register', icon: <User size={14} /> },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
@@ -414,6 +416,27 @@ export const GovPublicHeader: React.FC = () => {
               </button>
             </div>
             <Link
+              to="/citizen-portal"
+              style={{
+                color: '#ffffff',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '3px 10px',
+                borderRadius: '5px',
+                background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+                border: '1px solid #34d399',
+                fontWeight: 800,
+                boxShadow: '0 2px 8px rgba(5, 150, 105, 0.35)',
+                whiteSpace: 'nowrap',
+              }}
+              title="Google Account वा छोटकरी विवरणबाट नागरिक पोर्टल सक्रिय गर्नुहोस्"
+            >
+              <UserCheck size={13} />
+              <span>नागरिक पोर्टल</span>
+            </Link>
+            <Link
               to="/badapatra"
               style={{ color: '#ffffff', textDecoration: 'none', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(255,255,255,0.12)', fontWeight: 600 }}
             >
@@ -428,9 +451,9 @@ export const GovPublicHeader: React.FC = () => {
             {isAuthenticated && user ? (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Link
-                  to="/app"
+                  to={user.role?.startsWith('public_') ? '/citizen-portal' : '/app'}
                   style={{
-                    backgroundColor: GOV.crimson,
+                    backgroundColor: user.role?.startsWith('public_') ? '#0f766e' : GOV.crimson,
                     color: '#ffffff',
                     textDecoration: 'none',
                     padding: '3px 9px',
@@ -441,7 +464,15 @@ export const GovPublicHeader: React.FC = () => {
                     gap: '4px',
                   }}
                 >
-                  <Shield size={12} /> कार्यालय पोर्टल
+                  {user.role?.startsWith('public_') ? (
+                    <>
+                      <UserCheck size={12} /> {user.fullName?.split(' ')[0] || 'मेरो पोर्टल'}
+                    </>
+                  ) : (
+                    <>
+                      <Shield size={12} /> कार्यालय पोर्टल
+                    </>
+                  )}
                 </Link>
                 <button
                   type="button"
@@ -950,6 +981,7 @@ export const GovPublicHeader: React.FC = () => {
           <div style={{ backgroundColor: GOV.navyDark, padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
             {[
               { to: '/', label: 'गृहपृष्ठ' },
+              { to: '/citizen-portal', label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', highlight: true },
               { to: '/recruitment', label: 'अनलाइन दरखास्त (e-Recruit)', highlight: true },
               { to: '/profile', label: 'परिचय र प्रोफाइल' },
               { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस' },

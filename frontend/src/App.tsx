@@ -275,7 +275,7 @@ export const App: React.FC = () => {
           <Route path="/verify-house/:token" element={<ErrorBoundary><HouseQrVerifyPage /></ErrorBoundary>} />
           <Route path="/geography" element={<Geography />} />
           <Route path="/citizen-services" element={<CitizenServices />} />
-          <Route path="/citizen-portal" element={<Navigate to="/app/citizen-portal" replace />} />
+          <Route path="/citizen-portal" element={<ErrorBoundary><CitizenPortal /></ErrorBoundary>} />
           <Route path="/complaints" element={<Complaints />} />
           <Route path="/tourism" element={<Tourism />} />
           <Route path="/disaster" element={<Disaster />} />

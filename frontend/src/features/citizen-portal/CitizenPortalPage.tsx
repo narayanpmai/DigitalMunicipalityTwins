@@ -1,6 +1,33 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTenant } from '../../context/TenantContext';
 import { citizensApi, type CitizenRecord } from '../../api/citizens';
+
+const TARGETED_GROUPS = [
+  'सबै लक्षित वर्ग',
+  'सामान्य नागरिक (General)',
+  'ज्येष्ठ नागरिक (Senior Citizen)',
+  'एकल महिला / बिधवा (Single/Widow)',
+  'अपाङ्गता - क वर्ग (पूर्ण अशक्त)',
+  'अपाङ्गता - ख वर्ग (अति अशक्त)',
+  'अपाङ्गता - ग/घ वर्ग',
+  'दलित तथा लोपोन्मुख',
+  'अति विपन्न परिवार',
+];
+
+const SERVICE_PURPOSES = [
+  'सबै सेवा प्रयोजन',
+  'स्वास्थ्य उपचार तथा परामर्श (EHR/OPD)',
+  'घटना दर्ता (जन्म/मृत्यु/विवाह)',
+  'सामाजिक सुरक्षा भत्ता नवीकरण/दर्ता',
+  'सिफारिस तथा प्रमाणिकरण',
+  'राजस्व, सम्पत्ति कर तथा मालपोत',
+  'योजना, पूर्वाधार तथा उपभोक्ता समिति',
+  'कृषि तथा पशुसेवा अनुदान',
+  'व्यवसाय दर्ता तथा नवीकरण',
+  'पुस्तकालय सदस्यता',
+  'अन्य प्रशासनिक सेवा',
+];
 import {
   Users,
   Search,
@@ -31,46 +58,25 @@ import {
   Wallet
 } from 'lucide-react';
 
-const WARDS = [
-  { id: 'all', name: 'सबै वडा (१-८)' },
-  { id: '1', name: 'वडा नं. १ (बाँसखर्क)' },
-  { id: '2', name: 'वडा नं. २ (बरुवा)' },
-  { id: '3', name: 'वडा नं. ३ (भोताङ)' },
-  { id: '4', name: 'वडा नं. ४ (थाङपालकोट)' },
-  { id: '5', name: 'वडा नं. ५ (गुन्सा)' },
-  { id: '6', name: 'वडा नं. ६ (थाङपालधाप)' },
-  { id: '7', name: 'वडा नं. ७ (तिपेनी)' },
-  { id: '8', name: 'वडा नं. ८ (लागर्चे)' },
-];
-
-const TARGETED_GROUPS = [
-  'सबै लक्षित वर्ग',
-  'सामान्य नागरिक (General)',
-  'ज्येष्ठ नागरिक (Senior Citizen)',
-  'एकल महिला / बिधवा (Single/Widow)',
-  'अपाङ्गता - क वर्ग (पूर्ण अशक्त)',
-  'अपाङ्गता - ख वर्ग (अति अशक्त)',
-  'अपाङ्गता - ग/घ वर्ग',
-  'दलित तथा लोपोन्मुख',
-  'अति विपन्न परिवार',
-];
-
-const SERVICE_PURPOSES = [
-  'सबै सेवा प्रयोजन',
-  'स्वास्थ्य उपचार तथा परामर्श (EHR/OPD)',
-  'घटना दर्ता (जन्म/मृत्यु/विवाह)',
-  'सामाजिक सुरक्षा भत्ता नवीकरण/दर्ता',
-  'सिफारिस तथा प्रमाणिकरण',
-  'राजस्व, सम्पत्ति कर तथा मालपोत',
-  'योजना, पूर्वाधार तथा उपभोक्ता समिति',
-  'कृषि तथा पशुसेवा अनुदान',
-  'व्यवसाय दर्ता तथा नवीकरण',
-  'पुस्तकालय सदस्यता',
-  'अन्य प्रशासनिक सेवा',
-];
-
 export const CitizenPortalPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
+  const palikaDistrict = settings?.district || '';
+  const palikaProvince = settings?.province || 'नेपाल';
+  const officeTitle = settings?.office_title || 'कार्यपालिकाको कार्यालय';
+  const totalWardsCount = Math.max(1, Number(settings?.total_wards) || 9);
+
+  const WARDS = useMemo(
+    () => [
+      { id: 'all', name: `सबै वडा (१-${totalWardsCount})` },
+      ...Array.from({ length: totalWardsCount }, (_, i) => ({
+        id: String(i + 1),
+        name: `वडा नं. ${i + 1}`,
+      })),
+    ],
+    [totalWardsCount]
+  );
 
   // Search and Filter States
   const [searchTerm, setSearchTerm] = useState('');
@@ -103,8 +109,8 @@ export const CitizenPortalPage: React.FC = () => {
     dobBs: '',
     bloodGroup: 'O+',
     maritalStatus: 'विवाहित',
-    wardNumber: 3,
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका',
+    wardNumber: 1,
+    address: palikaName,
     tole: '',
     occupation: 'कृषि तथा पशुपालन',
     fatherName: '',
@@ -113,7 +119,7 @@ export const CitizenPortalPage: React.FC = () => {
     targetedGroup: 'सामान्य नागरिक (General)',
     insuranceNumber: '',
     servicePurpose: 'स्वास्थ्य उपचार तथा परामर्श (EHR/OPD)',
-    issuedDistrict: 'सिन्धुपाल्चोक',
+    issuedDistrict: palikaDistrict,
     issuedDate: '',
     emergencyContactName: '',
     emergencyContactRelation: '',
@@ -130,12 +136,12 @@ export const CitizenPortalPage: React.FC = () => {
 
   // Queries
   const { data: citizens = [], isLoading, refetch } = useQuery({
-    queryKey: ['citizens', searchTerm, selectedWard],
+    queryKey: ['citizens', tenantId, searchTerm, selectedWard],
     queryFn: () => citizensApi.getAll(searchTerm, selectedWard === 'all' ? undefined : Number(selectedWard)),
   });
 
   const { data: stats } = useQuery({
-    queryKey: ['citizen-stats'],
+    queryKey: ['citizen-stats', tenantId],
     queryFn: () => citizensApi.getStats(),
   });
 
@@ -292,7 +298,7 @@ export const CitizenPortalPage: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Panchpokhari_Citizens_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `${(tenantId || 'Palika')}_Citizens_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -330,7 +336,7 @@ export const CitizenPortalPage: React.FC = () => {
             नागरिक पोर्टल तथा सेवाग्राही लगत व्यवस्थापन प्रणाली
           </h1>
           <p style={{ margin: 0, opacity: 0.9, fontSize: '0.9rem' }}>
-            पाँचपोखरी थाङपाल गाउँपालिका — सम्पूर्ण वडा, स्वास्थ्य, पञ्जीकरण तथा सामाजिक सुरक्षामा आबद्ध नागरिकहरूको एकीकृत डाटा हब
+            {palikaName} — सम्पूर्ण वडा, स्वास्थ्य, पञ्जीकरण तथा सामाजिक सुरक्षामा आबद्ध नागरिकहरूको एकीकृत डाटा हब
           </p>
         </div>
 
@@ -967,16 +973,17 @@ export const CitizenPortalPage: React.FC = () => {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                backgroundColor: '#f8fafc',
+                background: 'linear-gradient(135deg, #0d1f3c, #1e3a8a)',
+                color: '#ffffff',
                 borderTopLeftRadius: '16px',
                 borderTopRightRadius: '16px',
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
                   नागरिक लगत प्रमाणीकरण (Verification Review)
                 </h3>
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
                   स्रोत: {verifyingCitizen.source === 'PUBLIC_PORTAL' ? '🌐 सार्वजनिक अनलाइन दर्ता' : '🏢 कार्यालय प्रविष्टि'}
                 </span>
               </div>
@@ -985,9 +992,9 @@ export const CitizenPortalPage: React.FC = () => {
                   setIsVerifyModalOpen(false);
                   setVerifyingCitizen(null);
                 }}
-                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', cursor: 'pointer' }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
@@ -1142,24 +1149,25 @@ export const CitizenPortalPage: React.FC = () => {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                backgroundColor: '#f8fafc',
+                background: 'linear-gradient(135deg, #0d1f3c, #1e3a8a)',
+                color: '#ffffff',
                 borderTopLeftRadius: '16px',
                 borderTopRightRadius: '16px',
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#ffffff' }}>
                   {editingCitizen ? 'नागरिक / सेवाग्राही विवरण सम्पादन' : 'नयाँ नागरिक / सेवाग्राही दर्ता फारम'}
                 </h3>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिका — राष्ट्रिय परिचयपत्र तथा एकीकृत नागरिक डेटाबेस
+                <p style={{ margin: 0, fontSize: '0.8rem', color: '#cbd5e1' }}>
+                  {palikaName} — राष्ट्रिय परिचयपत्र तथा एकीकृत नागरिक डेटाबेस
                 </p>
               </div>
               <button
                 onClick={() => setIsFormOpen(false)}
-                style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', cursor: 'pointer' }}
               >
-                <X size={22} />
+                <X size={18} />
               </button>
             </div>
 
@@ -1290,7 +1298,8 @@ export const CitizenPortalPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      value={formData.issuedDistrict || 'सिन्धुपाल्चोक'}
+                      placeholder="जिल्लाको नाम"
+                      value={formData.issuedDistrict || ''}
                       onChange={(e) => setFormData({ ...formData, issuedDistrict: e.target.value })}
                       style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                     />
@@ -1387,7 +1396,7 @@ export const CitizenPortalPage: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                       style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                     >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
+                      {Array.from({ length: totalWardsCount }, (_, i) => i + 1).map((num) => (
                         <option key={num} value={num}>
                           वडा नं. {num}
                         </option>
@@ -1401,7 +1410,7 @@ export const CitizenPortalPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      placeholder="उदा: भोताङ, मानेखर्क, तिपेनी"
+                      placeholder="उदा: मुख्य बजार / टोल"
                       value={formData.tole || ''}
                       onChange={(e) => setFormData({ ...formData, tole: e.target.value })}
                       style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
@@ -1414,7 +1423,8 @@ export const CitizenPortalPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      value={formData.address || 'पाँचपोखरी थाङपाल गाउँपालिका'}
+                      value={formData.address || ''}
+                      placeholder={palikaName}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                       style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                     />
@@ -1683,9 +1693,9 @@ export const CitizenPortalPage: React.FC = () => {
             <div style={{ padding: '2rem', border: '2px solid #0f172a', margin: '1.5rem', borderRadius: '12px', position: 'relative' }}>
               {/* Slip Header */}
               <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>नेपाल सरकार • बागमती प्रदेश</div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#b91c1c' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
-                <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>गाउँ कार्यपालिकाको कार्यालय, थाङपालधाप, सिन्धुपाल्चोक</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>नेपाल सरकार • {palikaProvince}</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#b91c1c' }}>{palikaName}</div>
+                <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{officeTitle}{palikaDistrict ? `, ${palikaDistrict}` : ''}</div>
                 <div style={{ marginTop: '0.5rem', display: 'inline-block', backgroundColor: '#0f172a', color: '#ffffff', padding: '0.2rem 0.8rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700 }}>
                   नागरिक लगत तथा सेवाग्राही पहिचान पत्र (Citizen Master Slip)
                 </div>

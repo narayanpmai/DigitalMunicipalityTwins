@@ -241,6 +241,7 @@ export const SuperAdminPage: React.FC = () => {
     autoBackupDaily: true,
     smsGatewayEnabled: true,
     aiServiceStatus: 'Online',
+    googleClientId: '',
   });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -364,6 +365,12 @@ export const SuperAdminPage: React.FC = () => {
             if (Array.isArray(parsed) && parsed.length > 0) {
               setFiscalYearsList(parsed);
             }
+          }
+          if (s.google_client_id) {
+            setSystemSettings((prev) => ({ ...prev, googleClientId: s.google_client_id }));
+          }
+          if (s.platform_name) {
+            setSystemSettings((prev) => ({ ...prev, platformName: s.platform_name }));
           }
         }
       } catch (err) {
@@ -2897,6 +2904,22 @@ export const SuperAdminPage: React.FC = () => {
                     />
                   </div>
 
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                      Google OAuth Web Client ID (नागरिक पोर्टल Google Login का लागि)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com"
+                      value={systemSettings.googleClientId}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, googleClientId: e.target.value })}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontSize: '0.84rem' }}
+                    />
+                    <small style={{ color: '#64748b', fontSize: '0.74rem' }}>
+                      Google Cloud Console मा `https://digitaltwin.smartptrm.com` का लागि बनाइएको Web Client ID यहाँ राख्दा नागरिक पोर्टलमा सिधै Google बाट Activate बटन चल्छ।
+                    </small>
+                  </div>
+
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '10px', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                     <div>
                       <strong style={{ fontSize: '0.88rem', display: 'block', color: '#0f172a' }}>आपतकालीन SMS गेटवे (NTC / Sparrow SMS)</strong>
@@ -2906,7 +2929,22 @@ export const SuperAdminPage: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={() => showToast('प्रणाली सेटिङहरू सुरक्षित गरियो!')}
+                    onClick={async () => {
+                      const token = localStorage.getItem('p5_token');
+                      try {
+                        await axios.post(
+                          '/api/v1/settings/bulk',
+                          {
+                            platform_name: systemSettings.platformName,
+                            google_client_id: systemSettings.googleClientId.trim(),
+                          },
+                          { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+                        );
+                        showToast('प्रणाली सेटिङ तथा Google Client ID सफलतापूर्वक सुरक्षित गरियो!');
+                      } catch {
+                        showToast('सेटिङ सुरक्षित गर्न सकिएन (Admin अनुमति आवश्यक)।');
+                      }
+                    }}
                     style={{
                       padding: '10px 24px',
                       backgroundColor: '#2563eb',

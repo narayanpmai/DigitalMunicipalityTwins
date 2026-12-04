@@ -71,6 +71,41 @@ export const citizensApi = {
     return res.data;
   },
 
+  async quickActivate(data: {
+    fullName: string;
+    phone: string;
+    wardNumber: number;
+    gender?: 'MALE' | 'FEMALE' | 'OTHER';
+    email?: string;
+    pinOrPassword?: string;
+    tole?: string;
+    address?: string;
+    citizenshipNo?: string;
+  }): Promise<any> {
+    const client = createApiClient();
+    const res = await client.post<any>('/citizens/quick-activate', data);
+    if (res.data?.accessToken) {
+      localStorage.setItem('p5_token', res.data.accessToken);
+      localStorage.setItem('p5_user', JSON.stringify(res.data.user));
+      if (res.data.tenantSubdomain && res.data.tenantSubdomain !== 'all') {
+        localStorage.setItem('tenant_id', res.data.tenantSubdomain);
+      }
+    }
+    return res.data;
+  },
+
+  async getMyProfile(): Promise<{ activated: boolean; citizen: CitizenRecord | null; user: any }> {
+    const client = createApiClient();
+    const res = await client.get<{ activated: boolean; citizen: CitizenRecord | null; user: any }>('/citizens/me');
+    return res.data;
+  },
+
+  async updateMyProfile(data: Partial<CitizenRecord>): Promise<CitizenRecord> {
+    const client = createApiClient();
+    const res = await client.put<CitizenRecord>('/citizens/me', data);
+    return res.data;
+  },
+
   async verify(
     id: string,
     status: 'VERIFIED' | 'REJECTED',

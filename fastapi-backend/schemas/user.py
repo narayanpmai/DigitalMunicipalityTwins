@@ -44,6 +44,29 @@ class ChangePasswordRequest(BaseModel):
     new_password: str
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(validation_alias=AliasChoices('credential', 'id_token', 'idToken', 'token'))
+    tenant_subdomain: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices('tenant_subdomain', 'tenantSubdomain', 'tenantId', 'tenant_id', 'subdomain')
+    )
+    ward_number: Optional[int] = Field(default=None, validation_alias=AliasChoices('ward_number', 'wardNumber'))
+    phone: Optional[str] = None
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class CitizenLoginRequest(BaseModel):
+    identifier: str = Field(validation_alias=AliasChoices('identifier', 'phone', 'mobile', 'email'))
+    secret: str = Field(validation_alias=AliasChoices('secret', 'password', 'pin'))
+    tenant_subdomain: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices('tenant_subdomain', 'tenantSubdomain', 'tenantId', 'tenant_id', 'subdomain')
+    )
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
 # ─── User Schemas ────────────────────────────────────────────────────────────
 
 class UserBase(BaseModel):

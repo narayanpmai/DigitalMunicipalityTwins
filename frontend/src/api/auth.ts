@@ -1,24 +1,49 @@
 import { api } from './client';
 import type { AuthResponse, User } from '../types/auth';
 
+const persistAuthSession = (res: any, fallbackTenantId?: string) => {
+  if (res?.accessToken) {
+    localStorage.setItem('p5_token', res.accessToken);
+    localStorage.setItem('p5_user', JSON.stringify(res.user));
+    const effectiveTenant = res.tenantSubdomain || (fallbackTenantId && fallbackTenantId !== 'all' ? fallbackTenantId : null);
+    if (effectiveTenant) {
+      localStorage.setItem('tenant_id', effectiveTenant);
+    } else {
+      localStorage.removeItem('tenant_id');
+    }
+  }
+};
+
 export const authApi = {
   login: async (email: string, password: string, tenantId?: string): Promise<AuthResponse> => {
     const res = await api.post<AuthResponse>('/auth/login', { email, password, tenantId, tenant_subdomain: tenantId });
-    if (res.accessToken) {
-      localStorage.setItem('p5_token', res.accessToken);
-      localStorage.setItem('p5_user', JSON.stringify(res.user));
-      
-      // ✅ Automatically set tenant from user's actual account tenant
-      // Priority: server-resolved tenantSubdomain > user-selected tenantId param
-      const effectiveTenant = res.tenantSubdomain || (tenantId && tenantId !== 'all' ? tenantId : null);
-      if (effectiveTenant) {
-        localStorage.setItem('tenant_id', effectiveTenant);
-      } else {
-        // super_admin / central: clear tenant_id so they can see all
-        localStorage.removeItem('tenant_id');
-      }
-    }
+    persistAuthSession(res, tenantId);
     return res;
+  },
+
+  googleLogin: async (credential: string, tenantId?: string, extra?: { wardNumber?: number; phone?: string }): Promise<any> => {
+    const res = await api.post<any>('/auth/google', {
+      credential,
+      tenant_subdomain: tenantId,
+      wardNumber: extra?.wardNumber,
+      phone: extra?.phone,
+    });
+    persistAuthSession(res, tenantId);
+    return res;
+  },
+
+  citizenLogin: async (identifier: string, secret: string, tenantId?: string): Promise<any> => {
+    const res = await api.post<any>('/auth/citizen-login', {
+      identifier,
+      secret,
+      tenant_subdomain: tenantId,
+    });
+    persistAuthSession(res, tenantId);
+    return res;
+  },
+
+  getGoogleConfig: async (): Promise<{ enabled: boolean; clientId: string }> => {
+    return await api.get<{ enabled: boolean; clientId: string }>('/auth/google/config');
   },
 
   logout: async (): Promise<void> => {
