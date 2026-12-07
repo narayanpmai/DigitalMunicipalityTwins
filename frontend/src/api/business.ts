@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, isPanchpokhariTenant, tenantStorageKey, getTenantId } from './client';
 
 // ── Business Categories (Local Government Act 2074, Sch. 8) ─────────────────
 export const BUSINESS_CATEGORIES = [
@@ -386,15 +386,19 @@ const SEED_INSPECTIONS: BusinessInspectionRecord[] = [
   },
 ];
 
-// ── Local Storage Keys ────────────────────────────────────────────────────────
+// ── Local Storage Keys (Tenant-Scoped) ────────────────────────────────────────
 const LS_BUSINESSES = 'biz_businesses_v1';
 const LS_RENEWALS = 'biz_renewals_v1';
 const LS_INSPECTIONS = 'biz_inspections_v1';
 
-const getFromLS = <T>(key: string, seed: T[]): T[] => {
-  const stored = localStorage.getItem(key);
+const getFromLS = <T>(key: string, panchSeed: T[]): T[] => {
+  const scopedKey = tenantStorageKey(key);
+  const seed = isPanchpokhariTenant() ? panchSeed : [];
+  const stored = localStorage.getItem(scopedKey);
   if (!stored) {
-    localStorage.setItem(key, JSON.stringify(seed));
+    if (seed.length > 0) {
+      localStorage.setItem(scopedKey, JSON.stringify(seed));
+    }
     return seed;
   }
   try {
@@ -405,7 +409,7 @@ const getFromLS = <T>(key: string, seed: T[]): T[] => {
 };
 
 const saveToLS = <T>(key: string, data: T[]) => {
-  localStorage.setItem(key, JSON.stringify(data));
+  localStorage.setItem(tenantStorageKey(key), JSON.stringify(data));
 };
 
 // ── Business API Layer ────────────────────────────────────────────────────────
@@ -414,11 +418,13 @@ export const businessApi = {
     try {
       const res: any = await api.get('/businesses');
       const data = res?.data ?? res;
-      if (Array.isArray(data) && data.length > 0) {
-        return data;
+      if (Array.isArray(data)) {
+        if (data.length > 0 || !isPanchpokhariTenant()) {
+          return data;
+        }
       }
     } catch (e) {
-      console.warn('API /businesses failed, using localStorage', e);
+      console.warn('API /businesses failed, using tenant-scoped localStorage', e);
     }
     return getFromLS(LS_BUSINESSES, SEED_BUSINESSES);
   },
@@ -426,9 +432,10 @@ export const businessApi = {
   async create(data: Partial<Business>): Promise<Business> {
     const existing = await this.getAll();
     const fee = calculateAnnualFee(data.capitaInvestmentNPR || 0);
+    const tidPrefix = isPanchpokhariTenant() ? 'P5' : getTenantId().slice(0, 4).toUpperCase();
     const newBiz: Business = {
       id: `biz-${Date.now()}`,
-      registrationNo: `पाँ.था./व्य.दर्ता/२०८१-${String(existing.length + 1).padStart(2, '0')}`,
+      registrationNo: `${tidPrefix}-BIZ-२०८२-${String(existing.length + 1).padStart(2, '0')}`,
       businessName: data.businessName || '',
       businessNameEn: data.businessNameEn,
       proprietorName: data.proprietorName || '',
@@ -443,12 +450,12 @@ export const businessApi = {
       capitaInvestmentNPR: Number(data.capitaInvestmentNPR || 0),
       employeeCount: Number(data.employeeCount || 0),
       femaleEmployeeCount: Number(data.femaleEmployeeCount || 0),
-      registrationDateBs: '२०८१-०५-०१',
+      registrationDateBs: '२०८२-०१-०१',
       renewalDueDateBs: '२०८२-०३-३१',
       annualFeeNPR: fee,
       status: 'दर्ता सम्पन्न',
       paymentStatus: 'भुक्तानी सम्पन्न',
-      lastReceiptNo: `P5-BIZ-NEW-${Date.now().toString().slice(-4)}`,
+      lastReceiptNo: `${tidPrefix}-BIZ-NEW-${Date.now().toString().slice(-4)}`,
       environmentalStatus: 'प्रभाव नगर्ने (Green)',
     };
     try {

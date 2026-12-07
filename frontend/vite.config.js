@@ -50,7 +50,27 @@ export default defineConfig({
         'one-pager': resolve(__dirname, 'one-pager.html'),
         'public-report': resolve(__dirname, 'public-report.html'),
         'super-admin': resolve(__dirname, 'super-admin.html'),
-      }
+      },
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('/node_modules/react/') || id.includes('\\node_modules\\react\\') || id.includes('/node_modules/react-dom/') || id.includes('\\node_modules\\react-dom\\') || id.includes('react-router')) {
+            return 'react-vendor';
+          }
+          if (id.includes('echarts') || id.includes('chart.js')) {
+            return 'charts-vendor';
+          }
+          if (id.includes('leaflet')) {
+            return 'map-vendor';
+          }
+          if (id.includes('xlsx') || id.includes('jszip')) {
+            return 'xlsx-vendor';
+          }
+          if (id.includes('lucide-react') || id.includes('@tanstack') || id.includes('axios')) {
+            return 'ui-vendor';
+          }
+        },
+      },
     }
   },
   define: {

@@ -1,134 +1,148 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 import { TenantProvider } from './context/TenantContext';
 import { Navbar, AdminBreadcrumb } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { DashboardOverview } from './features/dashboard/DashboardOverview';
-import { OrganizationsPage } from './features/organizations/OrganizationsPage';
-import { BadapatraPage } from './features/badapatra/BadapatraPage';
-import { ComplaintsPage } from './features/complaints/ComplaintsPage';
 import { PublicLayout } from './layouts/PublicLayout';
 import { Home } from './pages/public/Home';
-import { AIDemoPage } from './pages/public/AIDemoPage';
-import { Agriculture } from './pages/public/Agriculture';
-import { Education } from './pages/public/Education';
-import { Health } from './pages/public/Health';
-import { Profile } from './pages/public/Profile';
-import { Demographics } from './pages/public/Demographics';
-import { Geography } from './pages/public/Geography';
-import { CitizenServices } from './pages/public/CitizenServices';
-import { CitizenPortal } from './pages/public/CitizenPortal';
-import { Complaints } from './pages/public/Complaints';
-import { Tourism } from './pages/public/Tourism';
-import { Disaster } from './pages/public/Disaster';
-import { Projects } from './pages/public/Projects';
-import { OpenData } from './pages/public/OpenData';
-import { CitizenPwa } from './pages/public/CitizenPwa';
-import { HouseQrVerifyPage } from './pages/public/HouseQrVerifyPage';
-import { AnnualReport } from './pages/public/AnnualReport';
-import { BusinessRegistration } from './pages/public/BusinessRegistration';
-import { ChallengesAchievements } from './pages/public/ChallengesAchievements';
-import { CultureInfo } from './pages/public/CultureInfo';
-import { DigitalGovernance } from './pages/public/DigitalGovernance';
-import { DigitalReport } from './pages/public/DigitalReport';
-import { Disability } from './pages/public/Disability';
-import { EconomicDev } from './pages/public/EconomicDev';
-import { Enterprise } from './pages/public/Enterprise';
-import { GoodPractices } from './pages/public/GoodPractices';
-import { Library } from './pages/public/Library';
-import { Livestock } from './pages/public/Livestock';
-import { LongTermPlan } from './pages/public/LongTermPlan';
-import { MTED } from './pages/public/MTED';
-import { Museum } from './pages/public/Museum';
-import { FacilityDetailPage } from './pages/public/FacilityDetailPage';
-import { Organizations } from './pages/public/Organizations';
-import { SocialDev } from './pages/public/SocialDev';
-import { StrategicPriorities } from './pages/public/StrategicPriorities';
-import { WomenChildrenSenior } from './pages/public/WomenChildrenSenior';
-import { ProjectAgreement } from './pages/public/ProjectAgreement';
-import { PublicProcurement } from './pages/public/PublicProcurement';
-import { PrivacyPolicy } from './pages/PrivacyPolicy';
-import { PublicBuildingPermit } from './pages/public/PublicBuildingPermit';
-import { LegalRepository } from './pages/public/LegalRepository';
-import { BudgetTrackerPage } from './pages/public/BudgetTracker';
-import { MeetingDecisionPage } from './pages/public/MeetingDecision';
-import { EventCalendarPage } from './pages/public/EventCalendar';
-import { CertificateVerification } from './pages/public/CertificateVerification';
-import { DartaChalaniPage } from './features/darta-chalani/DartaChalaniPage';
-import { ProfilePage } from './features/profile/ProfilePage';
-import { PalikaProfileMasterPage } from './features/palika-profile/PalikaProfileMasterPage';
-import { RepresentativesPage } from './features/profile/RepresentativesPage';
-import { WardsPage } from './features/profile/WardsPage';
-import { DemographicsPage } from './features/demographics/DemographicsPage';
-import { HouseholdMasterPage } from './features/demographics/HouseholdMasterPage';
-import { TourismPage } from './features/tourism/TourismPage';
-import { GisMapPage } from './features/gis/GisMapPage';
-import { AgriculturePage } from './features/agriculture/AgriculturePage';
-import { VetMedicinePage } from './features/agriculture/VetMedicinePage';
-import { AgriMarketAdminPage } from './features/agriculture/AgriMarketAdminPage';
-import { AgriAdvisoryAdminPage } from './features/agriculture/AgriAdvisoryAdminPage';
-import { FarmerProfileAdminPage } from './features/agriculture/FarmerProfileAdminPage';
-import { WasteManagementDashboard } from './features/waste-management/WasteManagementDashboard';
-import { ProjectsPage } from './features/projects/ProjectsPage';
-import { DisasterPage } from './features/disaster/DisasterPage';
-import { LoginPage } from './features/auth/LoginPage';
-import { RegistrationPage } from './features/auth/RegistrationPage';
-import { PublicRegistrationPage } from './features/auth/PublicRegistrationPage';
-import { AiAssistantPage } from './features/ai/AiAssistantPage';
-import { CameraModule } from './features/camera/CameraModule';
-import { AdminInfoPage } from './features/admin-info/AdminInfoPage';
-import { AdminConsolePage } from './features/admin/AdminConsolePage';
-import { HealthPage } from './features/health/HealthPage';
-import { EducationPage } from './features/education/EducationPage';
-import { LibraryPage } from './features/library/LibraryPage';
-import { MuseumPage } from './features/museum/MuseumPage';
-import { CitizenServicesPage } from './features/citizen-services/CitizenServicesPage';
-import { CitizenPortalPage } from './features/citizen-portal/CitizenPortalPage';
-import { SocialInclusionPage } from './features/social-inclusion/SocialInclusionPage';
-import { OpenDataReportsPage } from './features/open-data/OpenDataReportsPage';
-import { SuperAdminPage } from './features/super-admin/SuperAdminPage';
-import { PalikaSettingsPage } from './features/settings/PalikaSettingsPage';
-import { FaqHelpPage } from './features/help/FaqHelpPage';
-import { ProgressReportsPage } from './features/progress-reports/ProgressReportsPage';
-import { OnePagerPublicReportPage } from './features/progress-reports/OnePagerPublicReportPage';
-import { SocialSecurityPage } from './features/social-security/SocialSecurityPage';
-import { EmploymentPage } from './features/employment/EmploymentPage';
-import { RecruitmentPage } from './features/recruitment/RecruitmentPage';
-import { BuildingPermitPage } from './features/building-permit/BuildingPermitPage';
-import { RevenueTaxPage } from './features/revenue/RevenueTaxPage';
-import { ProcurementPage } from './features/procurement/ProcurementPage';
-import { AssetsPamsPage } from './features/assets/AssetsPamsPage';
-import { JudicialCommitteePage } from './features/judicial/JudicialCommitteePage';
-import { VitalRegistrationPage } from './features/vital-registration/VitalRegistrationPage';
-import { BusinessRegistrationPage } from './features/business/BusinessRegistrationPage';
-import { EngineersDirectoryPage } from './features/engineers/EngineersDirectoryPage';
-import { EmployeeManagementPage } from './features/hrms/EmployeeManagementPage';
-import { TaskBoardPage } from './features/hrms/TaskBoardPage';
-import { ITBranchPage } from './features/admin-info/ITBranchPage';
-import { CooperativesPage } from './features/cooperatives/CooperativesPage';
-import MasterDataManagement from './pages/public/MasterDataManagement';
-import EOfficeManagement from './pages/public/EOfficeManagement';
-import ProjectLifecycle from './pages/public/ProjectLifecycle';
-import DigitalSifaris from './pages/public/DigitalSifaris';
-import DigitalEBPS from './pages/public/DigitalEBPS';
-import AssetGisTwin from './pages/public/AssetGisTwin';
-import AiAssistantPortal from './pages/public/AiAssistantPortal';
-import ExecutiveDashboard from './pages/public/ExecutiveDashboard';
-import { LandClassificationPage } from './features/land-classification/LandClassificationPage';
-import { SecurityAuditPage } from './features/security-audit/SecurityAuditPage';
-import { DocumentArchivePage } from './features/document-archive/DocumentArchivePage';
-import { Citizen360Page } from './features/citizen-360/Citizen360Page';
-import { WashPage } from './features/wash/WashPage';
-import { RoadsPage } from './features/roads/RoadsPage';
-import { EnvironmentPage } from './features/environment/EnvironmentPage';
-import { MarketInspectionPage } from './features/market-inspection/MarketInspectionPage';
-import { CflgSportsPage } from './features/cflg-sports/CflgSportsPage';
-import { SocialAuditPage } from './features/social-audit/SocialAuditPage';
-import { CircularCorrespondencePage } from './features/circulars/CircularCorrespondencePage';
-import { LgoaCompliancePage } from './features/lgoa/LgoaCompliancePage';
-import { WardProfileSettingsPage } from './features/profile/WardProfileSettingsPage';
+
+function lazyNamed<T, K extends keyof T>(
+  importer: () => Promise<T>,
+  name: K
+): React.LazyExoticComponent<T[K] extends React.ComponentType<any> ? T[K] : React.ComponentType<any>> {
+  return lazy(() => importer().then((m) => ({ default: m[name] as any })));
+}
+
+const PageLoader: React.FC = () => (
+  <div style={{ padding: '3rem', textAlign: 'center', color: '#475569', fontWeight: 600 }}>
+    लोड हुँदैछ...
+  </div>
+);
+
+const DashboardOverview = lazyNamed(() => import('./features/dashboard/DashboardOverview'), 'DashboardOverview');
+const OrganizationsPage = lazyNamed(() => import('./features/organizations/OrganizationsPage'), 'OrganizationsPage');
+const BadapatraPage = lazyNamed(() => import('./features/badapatra/BadapatraPage'), 'BadapatraPage');
+const ComplaintsPage = lazyNamed(() => import('./features/complaints/ComplaintsPage'), 'ComplaintsPage');
+const AIDemoPage = lazyNamed(() => import('./pages/public/AIDemoPage'), 'AIDemoPage');
+const Agriculture = lazyNamed(() => import('./pages/public/Agriculture'), 'Agriculture');
+const Education = lazyNamed(() => import('./pages/public/Education'), 'Education');
+const Health = lazyNamed(() => import('./pages/public/Health'), 'Health');
+const Profile = lazyNamed(() => import('./pages/public/Profile'), 'Profile');
+const Demographics = lazyNamed(() => import('./pages/public/Demographics'), 'Demographics');
+const Geography = lazyNamed(() => import('./pages/public/Geography'), 'Geography');
+const CitizenServices = lazyNamed(() => import('./pages/public/CitizenServices'), 'CitizenServices');
+const CitizenPortal = lazyNamed(() => import('./pages/public/CitizenPortal'), 'CitizenPortal');
+const Complaints = lazyNamed(() => import('./pages/public/Complaints'), 'Complaints');
+const Tourism = lazyNamed(() => import('./pages/public/Tourism'), 'Tourism');
+const Disaster = lazyNamed(() => import('./pages/public/Disaster'), 'Disaster');
+const Projects = lazyNamed(() => import('./pages/public/Projects'), 'Projects');
+const OpenData = lazyNamed(() => import('./pages/public/OpenData'), 'OpenData');
+const CitizenPwa = lazyNamed(() => import('./pages/public/CitizenPwa'), 'CitizenPwa');
+const HouseQrVerifyPage = lazyNamed(() => import('./pages/public/HouseQrVerifyPage'), 'HouseQrVerifyPage');
+const AnnualReport = lazyNamed(() => import('./pages/public/AnnualReport'), 'AnnualReport');
+const BusinessRegistration = lazyNamed(() => import('./pages/public/BusinessRegistration'), 'BusinessRegistration');
+const ChallengesAchievements = lazyNamed(() => import('./pages/public/ChallengesAchievements'), 'ChallengesAchievements');
+const CultureInfo = lazyNamed(() => import('./pages/public/CultureInfo'), 'CultureInfo');
+const DigitalGovernance = lazyNamed(() => import('./pages/public/DigitalGovernance'), 'DigitalGovernance');
+const DigitalReport = lazyNamed(() => import('./pages/public/DigitalReport'), 'DigitalReport');
+const Disability = lazyNamed(() => import('./pages/public/Disability'), 'Disability');
+const EconomicDev = lazyNamed(() => import('./pages/public/EconomicDev'), 'EconomicDev');
+const Enterprise = lazyNamed(() => import('./pages/public/Enterprise'), 'Enterprise');
+const GoodPractices = lazyNamed(() => import('./pages/public/GoodPractices'), 'GoodPractices');
+const Library = lazyNamed(() => import('./pages/public/Library'), 'Library');
+const Livestock = lazyNamed(() => import('./pages/public/Livestock'), 'Livestock');
+const LongTermPlan = lazyNamed(() => import('./pages/public/LongTermPlan'), 'LongTermPlan');
+const MTED = lazyNamed(() => import('./pages/public/MTED'), 'MTED');
+const Museum = lazyNamed(() => import('./pages/public/Museum'), 'Museum');
+const FacilityDetailPage = lazyNamed(() => import('./pages/public/FacilityDetailPage'), 'FacilityDetailPage');
+const Organizations = lazyNamed(() => import('./pages/public/Organizations'), 'Organizations');
+const SocialDev = lazyNamed(() => import('./pages/public/SocialDev'), 'SocialDev');
+const StrategicPriorities = lazyNamed(() => import('./pages/public/StrategicPriorities'), 'StrategicPriorities');
+const WomenChildrenSenior = lazyNamed(() => import('./pages/public/WomenChildrenSenior'), 'WomenChildrenSenior');
+const ProjectAgreement = lazyNamed(() => import('./pages/public/ProjectAgreement'), 'ProjectAgreement');
+const PublicProcurement = lazyNamed(() => import('./pages/public/PublicProcurement'), 'PublicProcurement');
+const PrivacyPolicy = lazyNamed(() => import('./pages/PrivacyPolicy'), 'PrivacyPolicy');
+const PublicBuildingPermit = lazyNamed(() => import('./pages/public/PublicBuildingPermit'), 'PublicBuildingPermit');
+const LegalRepository = lazyNamed(() => import('./pages/public/LegalRepository'), 'LegalRepository');
+const BudgetTrackerPage = lazyNamed(() => import('./pages/public/BudgetTracker'), 'BudgetTrackerPage');
+const MeetingDecisionPage = lazyNamed(() => import('./pages/public/MeetingDecision'), 'MeetingDecisionPage');
+const EventCalendarPage = lazyNamed(() => import('./pages/public/EventCalendar'), 'EventCalendarPage');
+const CertificateVerification = lazyNamed(() => import('./pages/public/CertificateVerification'), 'CertificateVerification');
+const DartaChalaniPage = lazyNamed(() => import('./features/darta-chalani/DartaChalaniPage'), 'DartaChalaniPage');
+const ProfilePage = lazyNamed(() => import('./features/profile/ProfilePage'), 'ProfilePage');
+const PalikaProfileMasterPage = lazyNamed(() => import('./features/palika-profile/PalikaProfileMasterPage'), 'PalikaProfileMasterPage');
+const RepresentativesPage = lazyNamed(() => import('./features/profile/RepresentativesPage'), 'RepresentativesPage');
+const WardsPage = lazyNamed(() => import('./features/profile/WardsPage'), 'WardsPage');
+const DemographicsPage = lazyNamed(() => import('./features/demographics/DemographicsPage'), 'DemographicsPage');
+const HouseholdMasterPage = lazyNamed(() => import('./features/demographics/HouseholdMasterPage'), 'HouseholdMasterPage');
+const TourismPage = lazyNamed(() => import('./features/tourism/TourismPage'), 'TourismPage');
+const GisMapPage = lazyNamed(() => import('./features/gis/GisMapPage'), 'GisMapPage');
+const AgriculturePage = lazyNamed(() => import('./features/agriculture/AgriculturePage'), 'AgriculturePage');
+const VetMedicinePage = lazyNamed(() => import('./features/agriculture/VetMedicinePage'), 'VetMedicinePage');
+const AgriMarketAdminPage = lazyNamed(() => import('./features/agriculture/AgriMarketAdminPage'), 'AgriMarketAdminPage');
+const AgriAdvisoryAdminPage = lazyNamed(() => import('./features/agriculture/AgriAdvisoryAdminPage'), 'AgriAdvisoryAdminPage');
+const FarmerProfileAdminPage = lazyNamed(() => import('./features/agriculture/FarmerProfileAdminPage'), 'FarmerProfileAdminPage');
+const WasteManagementDashboard = lazyNamed(() => import('./features/waste-management/WasteManagementDashboard'), 'WasteManagementDashboard');
+const ProjectsPage = lazyNamed(() => import('./features/projects/ProjectsPage'), 'ProjectsPage');
+const DisasterPage = lazyNamed(() => import('./features/disaster/DisasterPage'), 'DisasterPage');
+const LoginPage = lazyNamed(() => import('./features/auth/LoginPage'), 'LoginPage');
+const RegistrationPage = lazyNamed(() => import('./features/auth/RegistrationPage'), 'RegistrationPage');
+const PublicRegistrationPage = lazyNamed(() => import('./features/auth/PublicRegistrationPage'), 'PublicRegistrationPage');
+const AiAssistantPage = lazyNamed(() => import('./features/ai/AiAssistantPage'), 'AiAssistantPage');
+const CameraModule = lazyNamed(() => import('./features/camera/CameraModule'), 'CameraModule');
+const AdminInfoPage = lazyNamed(() => import('./features/admin-info/AdminInfoPage'), 'AdminInfoPage');
+const AdminConsolePage = lazyNamed(() => import('./features/admin/AdminConsolePage'), 'AdminConsolePage');
+const HealthPage = lazyNamed(() => import('./features/health/HealthPage'), 'HealthPage');
+const EducationPage = lazyNamed(() => import('./features/education/EducationPage'), 'EducationPage');
+const LibraryPage = lazyNamed(() => import('./features/library/LibraryPage'), 'LibraryPage');
+const MuseumPage = lazyNamed(() => import('./features/museum/MuseumPage'), 'MuseumPage');
+const CitizenServicesPage = lazyNamed(() => import('./features/citizen-services/CitizenServicesPage'), 'CitizenServicesPage');
+const CitizenPortalPage = lazyNamed(() => import('./features/citizen-portal/CitizenPortalPage'), 'CitizenPortalPage');
+const SocialInclusionPage = lazyNamed(() => import('./features/social-inclusion/SocialInclusionPage'), 'SocialInclusionPage');
+const OpenDataReportsPage = lazyNamed(() => import('./features/open-data/OpenDataReportsPage'), 'OpenDataReportsPage');
+const SuperAdminPage = lazyNamed(() => import('./features/super-admin/SuperAdminPage'), 'SuperAdminPage');
+const PalikaSettingsPage = lazyNamed(() => import('./features/settings/PalikaSettingsPage'), 'PalikaSettingsPage');
+const FaqHelpPage = lazyNamed(() => import('./features/help/FaqHelpPage'), 'FaqHelpPage');
+const ProgressReportsPage = lazyNamed(() => import('./features/progress-reports/ProgressReportsPage'), 'ProgressReportsPage');
+const OnePagerPublicReportPage = lazyNamed(() => import('./features/progress-reports/OnePagerPublicReportPage'), 'OnePagerPublicReportPage');
+const SocialSecurityPage = lazyNamed(() => import('./features/social-security/SocialSecurityPage'), 'SocialSecurityPage');
+const EmploymentPage = lazyNamed(() => import('./features/employment/EmploymentPage'), 'EmploymentPage');
+const RecruitmentPage = lazyNamed(() => import('./features/recruitment/RecruitmentPage'), 'RecruitmentPage');
+const BuildingPermitPage = lazyNamed(() => import('./features/building-permit/BuildingPermitPage'), 'BuildingPermitPage');
+const RevenueTaxPage = lazyNamed(() => import('./features/revenue/RevenueTaxPage'), 'RevenueTaxPage');
+const ProcurementPage = lazyNamed(() => import('./features/procurement/ProcurementPage'), 'ProcurementPage');
+const AssetsPamsPage = lazyNamed(() => import('./features/assets/AssetsPamsPage'), 'AssetsPamsPage');
+const JudicialCommitteePage = lazyNamed(() => import('./features/judicial/JudicialCommitteePage'), 'JudicialCommitteePage');
+const VitalRegistrationPage = lazyNamed(() => import('./features/vital-registration/VitalRegistrationPage'), 'VitalRegistrationPage');
+const BusinessRegistrationPage = lazyNamed(() => import('./features/business/BusinessRegistrationPage'), 'BusinessRegistrationPage');
+const EngineersDirectoryPage = lazyNamed(() => import('./features/engineers/EngineersDirectoryPage'), 'EngineersDirectoryPage');
+const EmployeeManagementPage = lazyNamed(() => import('./features/hrms/EmployeeManagementPage'), 'EmployeeManagementPage');
+const TaskBoardPage = lazyNamed(() => import('./features/hrms/TaskBoardPage'), 'TaskBoardPage');
+const ITBranchPage = lazyNamed(() => import('./features/admin-info/ITBranchPage'), 'ITBranchPage');
+const CooperativesPage = lazyNamed(() => import('./features/cooperatives/CooperativesPage'), 'CooperativesPage');
+const MasterDataManagement = lazy(() => import('./pages/public/MasterDataManagement'));
+const EOfficeManagement = lazy(() => import('./pages/public/EOfficeManagement'));
+const ProjectLifecycle = lazy(() => import('./pages/public/ProjectLifecycle'));
+const DigitalSifaris = lazy(() => import('./pages/public/DigitalSifaris'));
+const DigitalEBPS = lazy(() => import('./pages/public/DigitalEBPS'));
+const AssetGisTwin = lazy(() => import('./pages/public/AssetGisTwin'));
+const AiAssistantPortal = lazy(() => import('./pages/public/AiAssistantPortal'));
+const ExecutiveDashboard = lazy(() => import('./pages/public/ExecutiveDashboard'));
+const LandClassificationPage = lazyNamed(() => import('./features/land-classification/LandClassificationPage'), 'LandClassificationPage');
+const SecurityAuditPage = lazyNamed(() => import('./features/security-audit/SecurityAuditPage'), 'SecurityAuditPage');
+const DocumentArchivePage = lazyNamed(() => import('./features/document-archive/DocumentArchivePage'), 'DocumentArchivePage');
+const Citizen360Page = lazyNamed(() => import('./features/citizen-360/Citizen360Page'), 'Citizen360Page');
+const WashPage = lazyNamed(() => import('./features/wash/WashPage'), 'WashPage');
+const RoadsPage = lazyNamed(() => import('./features/roads/RoadsPage'), 'RoadsPage');
+const EnvironmentPage = lazyNamed(() => import('./features/environment/EnvironmentPage'), 'EnvironmentPage');
+const MarketInspectionPage = lazyNamed(() => import('./features/market-inspection/MarketInspectionPage'), 'MarketInspectionPage');
+const CflgSportsPage = lazyNamed(() => import('./features/cflg-sports/CflgSportsPage'), 'CflgSportsPage');
+const SocialAuditPage = lazyNamed(() => import('./features/social-audit/SocialAuditPage'), 'SocialAuditPage');
+const CircularCorrespondencePage = lazyNamed(() => import('./features/circulars/CircularCorrespondencePage'), 'CircularCorrespondencePage');
+const LgoaCompliancePage = lazyNamed(() => import('./features/lgoa/LgoaCompliancePage'), 'LgoaCompliancePage');
+const WardProfileSettingsPage = lazyNamed(() => import('./features/profile/WardProfileSettingsPage'), 'WardProfileSettingsPage');
 
 const ADMIN_ROLES = [
   'super_admin',
@@ -178,7 +192,9 @@ export const App: React.FC = () => {
     return (
       <TenantProvider>
         <ErrorBoundary>
-          <OnePagerPublicReportPage />
+          <Suspense fallback={<PageLoader />}>
+            <OnePagerPublicReportPage />
+          </Suspense>
         </ErrorBoundary>
       </TenantProvider>
     );
@@ -194,12 +210,14 @@ export const App: React.FC = () => {
     return (
       <TenantProvider>
         <ErrorBoundary>
-          <Routes>
-            <Route path="/schools/:id" element={<FacilityDetailPage forcedType="school" />} />
-            <Route path="/facilities/:id" element={<FacilityDetailPage />} />
-            <Route path="/facilities/:category/:id" element={<FacilityDetailPage />} />
-            <Route path="*" element={<FacilityDetailPage />} />
-          </Routes>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/schools/:id" element={<FacilityDetailPage forcedType="school" />} />
+              <Route path="/facilities/:id" element={<FacilityDetailPage />} />
+              <Route path="/facilities/:category/:id" element={<FacilityDetailPage />} />
+              <Route path="*" element={<FacilityDetailPage />} />
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </TenantProvider>
     );
@@ -209,28 +227,30 @@ export const App: React.FC = () => {
   if (isSuperAdmin) {
     return (
       <TenantProvider>
-        <Routes>
-          <Route
-            path="/super-admin/*"
-            element={
-              <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
-                <ErrorBoundary>
-                  <SuperAdminPage />
-                </ErrorBoundary>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/super-admin"
-            element={
-              <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
-                <ErrorBoundary>
-                  <SuperAdminPage />
-                </ErrorBoundary>
-              </PrivateRoute>
-            }
-          />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route
+              path="/super-admin/*"
+              element={
+                <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
+                  <ErrorBoundary>
+                    <SuperAdminPage />
+                  </ErrorBoundary>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/super-admin"
+              element={
+                <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
+                  <ErrorBoundary>
+                    <SuperAdminPage />
+                  </ErrorBoundary>
+                </PrivateRoute>
+              }
+            />
+          </Routes>
+        </Suspense>
       </TenantProvider>
     );
   }
@@ -239,7 +259,9 @@ export const App: React.FC = () => {
   if (location.pathname === '/login') {
     return (
       <TenantProvider>
-        <LoginPage />
+        <Suspense fallback={<PageLoader />}>
+          <LoginPage />
+        </Suspense>
       </TenantProvider>
     );
   }
@@ -248,14 +270,17 @@ export const App: React.FC = () => {
   if (location.pathname === '/register-tenant') {
     return (
       <TenantProvider>
-        <RegistrationPage />
+        <Suspense fallback={<PageLoader />}>
+          <RegistrationPage />
+        </Suspense>
       </TenantProvider>
     );
   }
 
   return (
     <TenantProvider>
-      <Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
         {/* PUBLIC PORTAL ROUTES */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
@@ -582,6 +607,7 @@ export const App: React.FC = () => {
         {/* Global Fallback Route */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </TenantProvider>
   );
 };

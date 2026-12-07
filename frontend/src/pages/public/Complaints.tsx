@@ -19,6 +19,8 @@ import {
 import { complaintsApi } from '../../api/complaints';
 import type { Complaint } from '../../types/complaint';
 import { rtiApi, type RtiRequest } from '../../api/rti';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 const CATEGORIES = [
   { value: 'infrastructure', label: 'सडक तथा पूर्वाधार' },
@@ -42,6 +44,11 @@ const STATUS_LABELS: Record<string, { label: string; color: string; bg: string }
 
 export const Complaints: React.FC = () => {
   const navigate = useNavigate();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const rawPhoneDigits = (settings?.phone || '').replace(/[^0-9]/g, '');
+  const palikaWaNumber = rawPhoneDigits.startsWith('977') ? rawPhoneDigits : (rawPhoneDigits.length >= 10 ? `977${rawPhoneDigits}` : '');
   const [activeTab, setActiveTab] = useState<'register' | 'rti' | 'track'>('register');
 
   // Form State (Complaints)
@@ -202,7 +209,7 @@ export const Complaints: React.FC = () => {
           </h1>
         </div>
         <p style={{ color: '#bfdbfe', margin: '0.25rem 0 0 0', fontSize: '0.95rem', maxWidth: '700px' }}>
-          पाँचपोखरी थाङपाल गाउँपालिकाको सेवा प्रवाह, विकास निर्माण, वा अन्य विषयमा आफ्ना समस्या र सुझावहरू
+          {palikaName}को सेवा प्रवाह, विकास निर्माण, वा अन्य विषयमा आफ्ना समस्या र सुझावहरू
           सिधै जनप्रतिनिधि तथा जिम्मेवार अधिकारीसमक्ष पुर्‍याउनुहोस्।
         </p>
       </div>
@@ -658,9 +665,9 @@ export const Complaints: React.FC = () => {
               </div>
               <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.6 }}>
                 <div><strong>सम्पर्क व्यक्ति:</strong> सूचना तथा गुनासो शाखा</div>
-                <div><strong>हटलाइन:</strong> ०११-६९०००१ / ९८५१२३४५६७</div>
+                <div><strong>हटलाइन:</strong> {isPanchpokhari ? '०११-६९०००१ / ९८५१२३४५६७' : (settings?.phone || 'कार्यालय सम्पर्क')}</div>
                 <div><strong>समय:</strong> बिहान १०:०० देखि साँझ ५:०० सम्म</div>
-                <div><strong>इमेल:</strong> gunaso@panchpokhari.gov.np</div>
+                <div><strong>इमेल:</strong> {isPanchpokhari ? 'gunaso@panchpokhari.gov.np' : (settings?.email || 'कार्यालय इमेल')}</div>
               </div>
             </div>
 
@@ -880,7 +887,7 @@ export const Complaints: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      placeholder="उदा. पाँचपोखरी-३, भोताङ"
+                      placeholder={isPanchpokhari ? 'उदा. पाँचपोखरी-३, भोताङ' : 'उदा. वडा नं. ३, मुख्य बजार'}
                       value={rtiAddress}
                       onChange={(e) => setRtiAddress(e.target.value)}
                       style={{
@@ -1037,14 +1044,19 @@ export const Complaints: React.FC = () => {
                 </div>
               </div>
               <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.6 }}>
-                <div><strong>अधिकारी:</strong> श्री कुमार बस्नेत</div>
+                <div><strong>अधिकारी:</strong> {isPanchpokhari ? 'श्री कुमार बस्नेत' : `तोकिएको सूचना अधिकारी (${palikaName})`}</div>
                 <div><strong>शाखा:</strong> प्रशासन तथा आन्तरिक व्यवस्थापन शाखा</div>
-                <div><strong>सम्पर्क / WhatsApp:</strong> ९८५१२७८५३०</div>
-                <div><strong>इमेल:</strong> kumarbasnet297106@gmail.com</div>
+                <div><strong>सम्पर्क / WhatsApp:</strong> {isPanchpokhari ? '९८५१२७८५३०' : (settings?.phone || 'कार्यालय सम्पर्क')}</div>
+                <div><strong>इमेल:</strong> {isPanchpokhari ? 'kumarbasnet297106@gmail.com' : (settings?.email || 'कार्यालय इमेल')}</div>
                 <div><strong>कानुनी म्याद:</strong> निवेदन दर्ता भएको १५ दिनभित्र</div>
               </div>
+              {(isPanchpokhari || palikaWaNumber) && (
               <a
-                href={`https://wa.me/9779851278530?text=${encodeURIComponent('नमस्ते सूचना अधिकारीज्यू (कुमार बस्नेत), मलाई पाँचपोखरी थाङपाल गाउँपालिकाको सूचना माग / नागरिक गुनासो सम्बन्धी निवेदन पेश गर्नु छ।')}`}
+                href={`https://wa.me/${isPanchpokhari ? '9779851278530' : palikaWaNumber}?text=${encodeURIComponent(
+                  isPanchpokhari
+                    ? 'नमस्ते सूचना अधिकारीज्यू (कुमार बस्नेत), मलाई पाँचपोखरी थाङपाल गाउँपालिकाको सूचना माग / नागरिक गुनासो सम्बन्धी निवेदन पेश गर्नु छ।'
+                    : `नमस्ते सूचना अधिकारीज्यू, मलाई ${palikaName}को सूचना माग / नागरिक गुनासो सम्बन्धी निवेदन पेश गर्नु छ।`
+                )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -1063,8 +1075,9 @@ export const Complaints: React.FC = () => {
                 }}
               >
                 <MessageSquare size={14} />
-                <span>कुमार बस्नेतलाई WhatsApp गर्नुहोस्</span>
+                <span>{isPanchpokhari ? 'कुमार बस्नेतलाई WhatsApp गर्नुहोस्' : 'सूचना अधिकारीलाई WhatsApp गर्नुहोस्'}</span>
               </a>
+              )}
             </div>
 
             {/* IT & Disaster Focal Person Card */}
@@ -1089,14 +1102,19 @@ export const Complaints: React.FC = () => {
                 </div>
               </div>
               <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.6 }}>
-                <div><strong>अधिकारी:</strong> श्री नारायण क्षेत्री</div>
+                <div><strong>अधिकारी:</strong> {isPanchpokhari ? 'श्री नारायण क्षेत्री' : `सूचना प्रविधि / विपद् फोकल (${palikaName})`}</div>
                 <div><strong>शाखा:</strong> सूचना प्रविधि तथा विपद् व्यवस्थापन एकाइ</div>
-                <div><strong>सम्पर्क / WhatsApp:</strong> ९८६४११२९५५</div>
-                <div><strong>इमेल:</strong> ito@panchpokharithangpalmun.gov.np</div>
+                <div><strong>सम्पर्क / WhatsApp:</strong> {isPanchpokhari ? '९८६४११२९५५' : (settings?.phone || '११४४ (विपद्)')}</div>
+                <div><strong>इमेल:</strong> {isPanchpokhari ? 'ito@panchpokharithangpalmun.gov.np' : (settings?.email || 'कार्यालय इमेल')}</div>
                 <div><strong>जिम्मेवारी:</strong> बाढी, पहिरो, सडक अवरोध, प्रविधि</div>
               </div>
+              {(isPanchpokhari || palikaWaNumber) && (
               <a
-                href={`https://wa.me/9779864112955?text=${encodeURIComponent('नमस्ते IT अधिकृत तथा विपद् फोकल पर्सनज्यू (नारायण क्षेत्री), मलाई पाँचपोखरी थाङपाल गाउँपालिकाको विपद् जोखिम / प्राविधिक समस्या सम्बन्धी जानकारी गराउनु छ।')}`}
+                href={`https://wa.me/${isPanchpokhari ? '9779864112955' : palikaWaNumber}?text=${encodeURIComponent(
+                  isPanchpokhari
+                    ? 'नमस्ते IT अधिकृत तथा विपद् फोकल पर्सनज्यू (नारायण क्षेत्री), मलाई पाँचपोखरी थाङपाल गाउँपालिकाको विपद् जोखिम / प्राविधिक समस्या सम्बन्धी जानकारी गराउनु छ।'
+                    : `नमस्ते IT / विपद् फोकल अधिकृतज्यू, मलाई ${palikaName}को विपद् जोखिम वा प्राविधिक समस्या सम्बन्धी जानकारी गराउनु छ।`
+                )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -1115,8 +1133,9 @@ export const Complaints: React.FC = () => {
                 }}
               >
                 <MessageSquare size={14} />
-                <span>नारायण क्षेत्रीलाई WhatsApp गर्नुहोस्</span>
+                <span>{isPanchpokhari ? 'नारायण क्षेत्रीलाई WhatsApp गर्नुहोस्' : 'IT / विपद् डेस्कलाई WhatsApp गर्नुहोस्'}</span>
               </a>
+              )}
             </div>
 
             {/* Legal Notice */}
@@ -1353,7 +1372,7 @@ export const Complaints: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        alert(`📲 नागरिकको मोबाइल (${trackedComplaint.complainantPhone || '९८xxxxxxxx'}) मा नयाँ SMS अलर्ट पठाइयो!\n\nसन्देश: "पाँचपोखरी थाङपाल गाउँपालिका: तपाईंको गुनासो दर्ता नं [${trackedComplaint.complaintNo}] को पछिल्लो अवस्था: ${trackedComplaint.status}। तोकिएको शाखा: ${trackedComplaint.assignedDepartment || 'प्रशासन शाखा'}।"\n\nस्थिति: DELIVERED (पुष्टि भयो)`);
+                        alert(`📲 नागरिकको मोबाइल (${trackedComplaint.complainantPhone || '९८xxxxxxxx'}) मा नयाँ SMS अलर्ट पठाइयो!\n\nसन्देश: "${palikaName}: तपाईंको गुनासो दर्ता नं [${trackedComplaint.complaintNo}] को पछिल्लो अवस्था: ${trackedComplaint.status}। तोकिएको शाखा: ${trackedComplaint.assignedDepartment || 'प्रशासन शाखा'}।"\n\nस्थिति: DELIVERED (पुष्टि भयो)`);
                       }}
                       style={{
                         fontSize: '0.72rem',
@@ -1384,10 +1403,10 @@ export const Complaints: React.FC = () => {
                         </span>
                       </div>
                       <div style={{ color: '#334155', fontStyle: 'italic' }}>
-                        "पाँचपोखरी थाङपाल: तपाईंको गुनासो दर्ता भएको छ। दर्ता नं: {trackedComplaint.complaintNo}। ट्र्याक गर्न: {window.location.origin}/complaints"
+                        "{palikaName}: तपाईंको गुनासो दर्ता भएको छ। दर्ता नं: {trackedComplaint.complaintNo}। ट्र्याक गर्न: {window.location.origin}/complaints"
                       </div>
                       <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
-                        प्रापक: {trackedComplaint.complainantPhone || 'गोप्य'} • प्रेषक: PANCHPOKHARI
+                        प्रापक: {trackedComplaint.complainantPhone || 'गोप्य'} • प्रेषक: {isPanchpokhari ? 'PANCHPOKHARI' : (tenantId || 'PALIKA').toUpperCase().slice(0, 11)}
                       </div>
                     </div>
 

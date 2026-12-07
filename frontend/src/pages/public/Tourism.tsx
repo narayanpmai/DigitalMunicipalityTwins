@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tourismApi, type Destination, type TourPackage, type Hotel, type LocalProduct } from '../../api/tourism';
-import { api } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import { 
   Mountain, 
   MapPin, 
@@ -843,7 +844,17 @@ const CULTURAL_HERITAGES = [
 ];
 
 export const Tourism: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'trails' | 'lakes' | 'weather' | 'hotels' | 'heritage' | 'visitors' | 'destinations' | 'packages' | 'safety' | 'products'>('trails');
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const [activeTab, setActiveTab] = useState<'trails' | 'lakes' | 'weather' | 'hotels' | 'heritage' | 'visitors' | 'destinations' | 'packages' | 'safety' | 'products'>(
+    isPanchpokhari ? 'trails' : 'destinations'
+  );
+  useEffect(() => {
+    if (!isPanchpokhari && ['trails', 'lakes', 'weather', 'safety'].includes(activeTab)) {
+      setActiveTab('destinations');
+    }
+  }, [isPanchpokhari, activeTab]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRoute, setSelectedRoute] = useState<'panchpokhari' | 'aama_yangri' | 'tipeni_chhimti'>('panchpokhari');
   const [activeStageId, setActiveStageId] = useState<string>('stage-1');
@@ -952,7 +963,7 @@ export const Tourism: React.FC = () => {
 
   // Combined Homestays & Lodges
   const allHomestays = useMemo(() => {
-    const combined = [...REGISTERED_HOMESTAYS];
+    const combined = isPanchpokhari ? [...REGISTERED_HOMESTAYS] : [];
     if (hotels && hotels.length > 0) {
       hotels.forEach(h => {
         if (!combined.some(c => c.name.toLowerCase() === h.name.toLowerCase())) {
@@ -960,8 +971,8 @@ export const Tourism: React.FC = () => {
             id: h.id || `api-${Math.random()}`,
             name: h.name,
             type: (h.type === 'homestay' ? 'homestay' : 'hotel') as any,
-            wardNo: h.wardNo || 3,
-            village: h.wardNo ? `वडा नं. ${h.wardNo}` : 'पाँचपोखरी',
+            wardNo: h.wardNo || 1,
+            village: h.wardNo ? `वडा नं. ${h.wardNo}` : palikaName,
             operatorName: h.ownerName || 'व्यवस्थापक',
             phone: h.contactNumber || '९८५१२१००००',
             roomsCount: 4,
@@ -976,7 +987,7 @@ export const Tourism: React.FC = () => {
       });
     }
     return combined;
-  }, [hotels]);
+  }, [hotels, isPanchpokhari, palikaName]);
 
   const filteredHomestays = useMemo(() => {
     return allHomestays.filter(h => {
@@ -1079,18 +1090,24 @@ export const Tourism: React.FC = () => {
             border: '1px solid rgba(255, 255, 255, 0.25)',
             letterSpacing: '0.3px'
           }}>
-            <Compass size={16} color="#38bdf8" /> पाँचपोखरी थाङपाल पदमार्ग तथा पर्यटन ३D डिजिटल जुम्ल्याहा (Digital Twin)
+            <Compass size={16} color="#38bdf8" /> {palikaName} — पर्यटन तथा सम्पदा डिजिटल जुम्ल्याहा (Digital Twin)
           </div>
 
           <h1 style={{ fontSize: '2.4rem', fontWeight: 800, lineHeight: 1.25, margin: '0 0 0.85rem 0', letterSpacing: '-0.5px' }}>
-            पवित्र पाँचपोखरी, आमा याङ्ग्री पिक तथा ह्योल्मो संस्कृतिको ३D भर्चुअल टुर
+            {isPanchpokhari
+              ? 'पवित्र पाँचपोखरी, आमा याङ्ग्री पिक तथा ह्योल्मो संस्कृतिको ३D भर्चुअल टुर'
+              : `${palikaName} — पर्यटकीय गन्तव्य, होमस्टे तथा सांस्कृतिक सम्पदा पोर्टल`}
           </h1>
           
           <p style={{ fontSize: '1.05rem', lineHeight: 1.65, opacity: 0.92, margin: '0 0 1.75rem 0' }}>
-            विश्वकै ९औं उच्च स्थानको ५ वटा पवित्र कुण्ड (४,१०० मी.), ह्योल्मो कुलदेवी शिखर (३,७७१ मी.), तिपेनी–छिम्ती सांस्कृतिक पदमार्ग, गतिशील ३D उचाइ प्रोफाइल, उच्च हिमाली प्रत्यक्ष मौसम गाइड, र २०+ दर्ता भएका सामुदायिक होमस्टे।
+            {isPanchpokhari
+              ? 'विश्वकै ९औं उच्च स्थानको ५ वटा पवित्र कुण्ड (४,१०० मी.), ह्योल्मो कुलदेवी शिखर (३,७७१ मी.), तिपेनी–छिम्ती सांस्कृतिक पदमार्ग, गतिशील ३D उचाइ प्रोफाइल, उच्च हिमाली प्रत्यक्ष मौसम गाइड, र २०+ दर्ता भएका सामुदायिक होमस्टे।'
+              : `${palikaName}का प्रमुख पर्यटकीय गन्तव्य, सामुदायिक होमस्टे, होटल, सांस्कृतिक सम्पदा तथा स्थानीय उत्पादनहरूको एकीकृत डिजिटल पर्यटन निर्देशिका।`}
           </p>
 
           <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
+            {isPanchpokhari && (
+            <>
             <button
               onClick={() => setActiveTab('trails')}
               style={{
@@ -1132,6 +1149,8 @@ export const Tourism: React.FC = () => {
             >
               🌊 ५ पवित्र कुण्डहरू (Virtual Explorer)
             </button>
+            </>
+            )}
 
             <button
               onClick={() => setShow3DModal(true)}
@@ -1169,8 +1188,8 @@ export const Tourism: React.FC = () => {
             <Mountain size={28} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>अधिकतम उचाइ (पाँचपोखरी)</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0369a1', marginTop: '0.1rem' }}>४,१०० मी.</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>{isPanchpokhari ? 'अधिकतम उचाइ (पाँचपोखरी)' : 'दर्ता पर्यटकीय गन्तव्य'}</div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0369a1', marginTop: '0.1rem' }}>{isPanchpokhari ? '४,१०० मी.' : `${toNepali(destinations.length, '०')} स्थल`}</div>
           </div>
         </div>
 
@@ -1181,7 +1200,7 @@ export const Tourism: React.FC = () => {
           <div>
             <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>दर्ता भएका सामुदायिक होमस्टे</div>
             <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#15803d', marginTop: '0.1rem' }}>
-              {toNepali(allHomestays.length, '२०')} वटा
+              {toNepali(allHomestays.length, isPanchpokhari ? '२०' : '०')} वटा
             </div>
           </div>
         </div>
@@ -1191,9 +1210,9 @@ export const Tourism: React.FC = () => {
             <Compass size={28} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>प्रमुख पदमार्ग रुटहरू</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>{isPanchpokhari ? 'प्रमुख पदमार्ग रुटहरू' : 'टुर प्याकेजहरू'}</div>
             <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#6b21a8', marginTop: '0.1rem' }}>
-              ३ प्रमुख ट्रेल
+              {isPanchpokhari ? '३ प्रमुख ट्रेल' : `${toNepali(packages.length, '०')} प्याकेज`}
             </div>
           </div>
         </div>
@@ -1204,7 +1223,7 @@ export const Tourism: React.FC = () => {
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>२४/७ आपतकालीन उद्धार सेल</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#b91c1c', marginTop: '0.1rem' }}>९८५१२१००००</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#b91c1c', marginTop: '0.1rem' }}>{isPanchpokhari ? '९८५१२१००००' : (settings?.phone || '१०० / ११४४')}</div>
           </div>
         </div>
       </div>
@@ -1230,7 +1249,7 @@ export const Tourism: React.FC = () => {
           gap: '0.35rem',
           flexWrap: 'wrap',
         }}>
-          {[
+          {(isPanchpokhari ? [
             { id: 'trails', label: 'पदमार्ग तथा ३D प्रोफाइल', icon: <Footprints size={15} /> },
             { id: 'lakes', label: '५ पवित्र कुण्डहरू', icon: <Waves size={15} /> },
             { id: 'weather', label: 'मौसम तथा क्यालेन्डर', icon: <CloudSun size={15} /> },
@@ -1241,7 +1260,14 @@ export const Tourism: React.FC = () => {
             { id: 'packages', label: 'ट्रेकिङ प्याकेज', icon: <Compass size={15} /> },
             { id: 'safety', label: 'सुरक्षा र AMS उद्धार', icon: <ShieldAlert size={15} /> },
             { id: 'products', label: 'स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
-          ].map(tab => (
+          ] : [
+            { id: 'destinations', label: 'पर्यटकीय गन्तव्यहरू', icon: <Mountain size={15} /> },
+            { id: 'packages', label: 'टुर तथा भ्रमण प्याकेज', icon: <Compass size={15} /> },
+            { id: 'hotels', label: 'होटल तथा होमस्टे लगत', icon: <Home size={15} /> },
+            { id: 'heritage', label: 'सांस्कृतिक सम्पदा', icon: <Sparkles size={15} /> },
+            { id: 'visitors', label: 'पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
+            { id: 'products', label: 'स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
+          ]).map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
@@ -2242,17 +2268,20 @@ export const Tourism: React.FC = () => {
           }}>
             <div style={{ maxWidth: '800px' }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.15)', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.75rem' }}>
-                <Sparkles size={14} color="#fecdd3" /> पवित्र ह्योल्मो बेयुल (Beyul Hyolmo Heritage)
+                <Sparkles size={14} color="#fecdd3" /> {isPanchpokhari ? 'पवित्र ह्योल्मो बेयुल (Beyul Hyolmo Heritage)' : `${palikaName} — सांस्कृतिक सम्पदा अभिलेख`}
               </div>
               <h2 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 0.65rem 0' }}>
-                ह्योल्मो संस्कृति, ऐतिहासिक गुम्बा तथा आध्यात्मिक तीर्थस्थलहरू
+                {isPanchpokhari ? 'ह्योल्मो संस्कृति, ऐतिहासिक गुम्बा तथा आध्यात्मिक तीर्थस्थलहरू' : `${palikaName}को स्थानीय संस्कृति, मठ-मन्दिर तथा ऐतिहासिक सम्पदा`}
               </h2>
               <p style={{ fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.92, margin: 0 }}>
-                आठौँ शताब्दीमा गुरु पद्मसंभवले साधना गर्नुभएको पवित्र बेयुल (रहस्यमयी उपत्यका), सयौँ वर्ष पुराना काष्ठकलायुक्त बौद्ध गुम्बा, कुलदेवी आमा याङ्ग्री र पाँचपोखरीको अलौकिक आध्यात्मिक संगम।
+                {isPanchpokhari
+                  ? 'आठौँ शताब्दीमा गुरु पद्मसंभवले साधना गर्नुभएको पवित्र बेयुल (रहस्यमयी उपत्यका), सयौँ वर्ष पुराना काष्ठकलायुक्त बौद्ध गुम्बा, कुलदेवी आमा याङ्ग्री र पाँचपोखरीको अलौकिक आध्यात्मिक संगम।'
+                  : `${palikaName}भित्रका ऐतिहासिक धार्मिक, सांस्कृतिक सम्पदा तथा अमूर्त लोकपरम्पराहरूको डिजिटल अभिलेख।`}
               </p>
             </div>
           </div>
 
+          {isPanchpokhari && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
             {CULTURAL_HERITAGES.map((her) => (
               <div key={her.id} style={{
@@ -2302,6 +2331,7 @@ export const Tourism: React.FC = () => {
               </div>
             ))}
           </div>
+          )}
 
           {/* Intangible Heritage & Cultural Records from Database */}
           <div style={{ marginTop: '2.5rem', marginBottom: '1.5rem' }}>
@@ -2358,7 +2388,7 @@ export const Tourism: React.FC = () => {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: '#64748b', marginBottom: '0.75rem' }}>
                       <MapPin size={14} color="#0284c7" />
-                      <span>{cr.location || 'पञ्चपोखरी थाङपाल'}</span>
+                      <span>{cr.location || palikaName}</span>
                     </div>
 
                     <p style={{ fontSize: '0.85rem', lineHeight: 1.55, color: '#334155', margin: '0 0 1rem 0', flex: 1 }}>
@@ -3012,10 +3042,12 @@ export const Tourism: React.FC = () => {
             <div style={{ padding: '1.25rem 1.75rem', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Mountain size={20} /> पाँचपोखरी थाङपाल ३D टोपोग्राफिक मोडल (Isometric Elevation Twin)
+                  <Mountain size={20} /> {palikaName} ३D टोपोग्राफिक मोडल (Isometric Elevation Twin)
                 </h3>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>
-                  १,२०० मी. मेलम्ची उपत्यका देखि ४,१०० मी. पाँचपोखरी कुण्ड सम्मको वास्तविक भौगोलिक उचाइ सतह। माउसले घुमाउनुहोस् (Drag to rotate)।
+                  {isPanchpokhari
+                    ? '१,२०० मी. मेलम्ची उपत्यका देखि ४,१०० मी. पाँचपोखरी कुण्ड सम्मको वास्तविक भौगोलिक उचाइ सतह। माउसले घुमाउनुहोस् (Drag to rotate)।'
+                    : 'भौगोलिक उचाइ सतह तथा डिजिटल नक्सा मोडल। माउसले घुमाउनुहोस् (Drag to rotate)।'}
                 </p>
               </div>
 

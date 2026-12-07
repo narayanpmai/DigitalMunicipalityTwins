@@ -1,13 +1,19 @@
 import React from 'react';
 import { Compass, Target, Flag, ArrowRight } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
-export const StrategicPriorities: React.FC = () => (
+export const StrategicPriorities: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  return (
   <div style={{ padding: '2rem' }}>
     <div style={{ marginBottom: '2rem' }}>
       <h1 style={{ fontSize: '2rem', fontWeight: 700, color: '#0d1f3c', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <Compass size={32} color="#0284c7" /> रणनीतिक प्राथमिकताहरू
       </h1>
-      <p style={{ color: '#64748b' }}>पालिकाको प्रमुख रणनीतिक लक्ष्य र विकासका प्राथमिकता क्षेत्रहरू</p>
+      <p style={{ color: '#64748b' }}>{palikaName}को प्रमुख रणनीतिक लक्ष्य र विकासका प्राथमिकता क्षेत्रहरू</p>
     </div>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
       {[
@@ -29,7 +35,7 @@ export const StrategicPriorities: React.FC = () => (
         {
           priority: '४. वातावरण संरक्षण',
           color: '#16a34a',
-          items: ['पाँचपोखरी सिमसार संरक्षण','वन क्षेत्र विस्तार','जलवायु अनुकूलन योजना'],
+          items: [isPanchpokhari ? 'पाँचपोखरी सिमसार संरक्षण' : 'स्थानीय सिमसार तथा पर्यावरण संरक्षण','वन क्षेत्र विस्तार','जलवायु अनुकूलन योजना'],
         },
         {
           priority: '५. सुशासन',
@@ -50,4 +56,5 @@ export const StrategicPriorities: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};

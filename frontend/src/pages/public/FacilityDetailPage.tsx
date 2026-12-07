@@ -5,13 +5,19 @@ import 'leaflet/dist/leaflet.css';
 import './FacilityDetailPage.css';
 import { projectsApi } from '../../api/projects';
 import { municipalityApi } from '../../api/municipality';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 interface FacilityDetailPageProps {
   forcedType?: 'school' | 'health_post' | 'ward_office' | 'viewpoint';
 }
 
-// Synchronous helper providing instant, authentic baseline profiles with 0ms loading delay
-const getBaselineProfile = (rawId: string, forcedType?: string): any => {
+// Synchronous helper providing baseline profiles with 0ms delay
+const getBaselineProfile = (
+  rawId: string,
+  forcedType?: string,
+  tenantInfo?: { isPanchpokhari: boolean; palikaName: string; email?: string; lat?: number; lng?: number }
+): any => {
   const facilityId = rawId || '37';
   const isKatari = facilityId === '37' || facilityId.toLowerCase() === 'sch014' || facilityId.toLowerCase() === 'sch-37';
   const facilityType = forcedType || (
@@ -21,7 +27,10 @@ const getBaselineProfile = (rawId: string, forcedType?: string): any => {
     facilityId.startsWith('t_') ? 'viewpoint' : 'school'
   );
 
-  const palikaName = isKatari ? 'कटारी नगरपालिका, उदयपुर' : 'पाँचपोखरी थाङपाल गाउँपालिका, सिन्धुपाल्चोक';
+  const isPanchpokhari = tenantInfo?.isPanchpokhari ?? true;
+  const palikaName = isKatari
+    ? 'कटारी नगरपालिका, उदयपुर'
+    : (tenantInfo?.palikaName || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका, सिन्धुपाल्चोक' : 'स्थानीय तह'));
 
   // 1. KATARI REFERENCE SCHOOL 37
   if (isKatari) {
@@ -134,6 +143,31 @@ const getBaselineProfile = (rawId: string, forcedType?: string): any => {
 
   // 2. HEALTH POST / HOSPITAL
   if (facilityType === 'health_post') {
+    if (!isPanchpokhari) {
+      return {
+        id: facilityId,
+        name: 'आधारभूत स्वास्थ्य सेवा केन्द्र',
+        code: facilityId.toUpperCase(),
+        type: 'health_post',
+        categoryNepali: 'स्वास्थ्य संस्था',
+        wardNo: 1,
+        municipality: palikaName,
+        lat: tenantInfo?.lat || 27.7172,
+        lng: tenantInfo?.lng || 85.324,
+        contact: '—',
+        email: tenantInfo?.email || '',
+        slogan: 'सुलभ, गुणस्तरीय र भरपर्दो आधारभूत स्वास्थ्य सेवा',
+        aboutHealth: {
+          overview: `${palikaName} अन्तर्गतको स्वास्थ्य सेवा केन्द्र।`,
+          address: palikaName,
+        },
+        kpis: { totalBeds: 0, dailyOpdAvg: 0, totalStaff: 0, hasAmbulance: false },
+        services: [],
+        infrastructure: {},
+        staffList: [],
+        medicineStock: { availableCount: 0, criticalStockList: [] },
+      };
+    }
     return {
       id: facilityId,
       name: facilityId === 'h_01' ? 'पाँचपोखरी आधारभूत अस्पताल (१५ शय्या)' : 'थाङपालधाप स्वास्थ्य चौकी',
@@ -201,6 +235,35 @@ const getBaselineProfile = (rawId: string, forcedType?: string): any => {
   // 3. WARD OFFICE
   if (facilityType === 'ward_office') {
     const wardNum = facilityId.includes('0') ? Number(facilityId.replace(/\D/g, '')) || 4 : 4;
+    if (!isPanchpokhari) {
+      return {
+        id: facilityId,
+        name: `वडा नं. ${wardNum} कार्यालय`,
+        code: `WARD-${wardNum}`,
+        type: 'ward_office',
+        categoryNepali: 'वडा कार्यालय',
+        wardNo: wardNum,
+        municipality: palikaName,
+        lat: tenantInfo?.lat || 27.7172,
+        lng: tenantInfo?.lng || 85.324,
+        contact: '—',
+        email: tenantInfo?.email || '',
+        slogan: 'सुशासन, पारदर्शिता र नागरिक सेवा',
+        aboutWard: {
+          overview: `वडा नं. ${wardNum} कार्यालय (${palikaName})।`,
+          boundaries: {},
+          mainSettlements: [],
+          chairpersonName: 'वडा अध्यक्ष',
+          secretaryName: 'वडा सचिव',
+          address: `वडा नं. ${wardNum}, ${palikaName}`,
+        },
+        kpis: {},
+        representatives: [],
+        citizenCharter: [],
+        developmentProjects: [],
+        demographics: { literacyRate: 0, ethnicDistribution: [] },
+      };
+    }
     return {
       id: facilityId,
       name: `वडा नं. ${wardNum} कार्यालय (मानेखर्क / थाङपालकोट)`,
@@ -269,6 +332,30 @@ const getBaselineProfile = (rawId: string, forcedType?: string): any => {
   }
 
   // 4. TOURISM LANDMARK
+  if (!isPanchpokhari) {
+    return {
+      id: facilityId,
+      name: 'स्थानीय पर्यटकीय तथा सम्पदा स्थल',
+      code: facilityId.toUpperCase(),
+      type: 'viewpoint',
+      categoryNepali: 'पर्यटकीय तथा सांस्कृतिक स्थल',
+      wardNo: 1,
+      municipality: palikaName,
+      lat: tenantInfo?.lat || 27.7172,
+      lng: tenantInfo?.lng || 85.324,
+      contact: '—',
+      slogan: 'प्रकृति, संस्कृति र स्थानीय पर्यटन प्रवर्द्धन',
+      aboutTourism: {
+        overview: `${palikaName} अन्तर्गतको पर्यटकीय तथा सांस्कृतिक गन्तव्य।`,
+        highlights: [],
+        address: palikaName,
+      },
+      kpis: {},
+      itinerary: [],
+      homestays: [],
+      safetyTips: [],
+    };
+  }
   return {
     id: facilityId,
     name: 'पाँचपोखरी तीर्थस्थल तथा ताल समूह (४,१०० मि.)',
@@ -325,13 +412,20 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const tenantInfo = {
+    isPanchpokhari,
+    palikaName: settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका, सिन्धुपाल्चोक' : 'स्थानीय तह'),
+    email: settings?.email,
+  };
 
   // Extract ID reliably from URL params or location pathname
   const pathParts = location.pathname.split('/').filter(Boolean);
   const rawId = id || (pathParts.length > 1 ? pathParts[pathParts.length - 1] : '37');
 
   // Synchronous initialization ensures immediate render without loading delay
-  const [data, setData] = useState<any>(() => getBaselineProfile(rawId, forcedType));
+  const [data, setData] = useState<any>(() => getBaselineProfile(rawId, forcedType, tenantInfo));
   const [activeTab, setActiveTab] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [selectedMapLayer, setSelectedMapLayer] = useState<'streets' | 'satellite' | 'terrain'>('satellite');
@@ -347,7 +441,7 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
   // Re-fetch or refresh from API in background
   useEffect(() => {
     const facilityId = rawId || '37';
-    let baseData = getBaselineProfile(facilityId, forcedType);
+    let baseData = getBaselineProfile(facilityId, forcedType, tenantInfo);
     setData(baseData);
 
     const fetchData = async () => {
@@ -402,7 +496,7 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
     };
 
     fetchData();
-  }, [rawId, forcedType]);
+  }, [rawId, forcedType, tenantId, settings?.palika_name]);
 
   // Leaflet map setup
   useEffect(() => {
@@ -571,7 +665,7 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               {data.slogan && <p className="facility-slogan">"{data.slogan}"</p>}
               <div className="facility-location-line">
                 <span>📍</span>
-                <span>{data.municipality || 'पाँचपोखरी थाङपाल गाउँपालिका'} • GPS: {data.lat?.toFixed(4)}° N, {data.lng?.toFixed(4)}° E</span>
+                <span>{data.municipality || tenantInfo.palikaName} • GPS: {data.lat?.toFixed(4)}° N, {data.lng?.toFixed(4)}° E</span>
               </div>
             </div>
           </div>
@@ -714,7 +808,7 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">पदयात्रा अवधि</span>
                 <span className="facility-kpi-value">{data.kpis?.trekDurationDays || 4} दिन</span>
-                <span className="facility-kpi-sub">काठमाडौं - पाँचपोखरी राउन्ड</span>
+                <span className="facility-kpi-sub">{isPanchpokhari ? 'काठमाडौं - पाँचपोखरी राउन्ड' : 'स्थानीय पदमार्ग राउन्ड'}</span>
               </div>
             </div>
             <div className="facility-kpi-card rose">

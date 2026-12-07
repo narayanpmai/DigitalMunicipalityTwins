@@ -38,8 +38,13 @@ import {
   VetMedicine,
 } from '../../api/agriculture';
 import { FarmerDigitalIdModal } from '../../features/agriculture/components/FarmerDigitalIdModal';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 export const Agriculture: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [searchParams] = useSearchParams();
   const verifyParam = searchParams.get('verify') || searchParams.get('farmerId');
 
@@ -122,7 +127,9 @@ export const Agriculture: React.FC = () => {
       setIsGeneratingAudio(true);
       const itemsCount = prices.length || 12;
       const advCount = advisories.length || 4;
-      const text = `नमस्कार! पाँचपोखरी थाङपाल गाउँपालिका कृषि तथा पशुपन्छी पोर्टलमा स्वागत छ। आजको बजार भाउमा भोताङे रातो आलु, किबी फल, ट्राउट माछा, लप्सी, र दूध सहित कुल ${itemsCount} वटा वस्तुहरूको दरभाउ प्रकाशित गरिएको छ। पालिकाभित्र ${advCount} वटा मौसमी तथा रोगकिरा नियन्त्रण परामर्शहरू सक्रिय छन्। किसानहरूले आफ्नो कृषक नम्बर हानेर डिजिटल माटो स्वास्थ्य कार्ड हेर्न सक्नुहुन्छ। धन्यवाद!`;
+      const text = isPanchpokhari
+        ? `नमस्कार! पाँचपोखरी थाङपाल गाउँपालिका कृषि तथा पशुपन्छी पोर्टलमा स्वागत छ। आजको बजार भाउमा भोताङे रातो आलु, किबी फल, ट्राउट माछा, लप्सी, र दूध सहित कुल ${itemsCount} वटा वस्तुहरूको दरभाउ प्रकाशित गरिएको छ। पालिकाभित्र ${advCount} वटा मौसमी तथा रोगकिरा नियन्त्रण परामर्शहरू सक्रिय छन्। किसानहरूले आफ्नो कृषक नम्बर हानेर डिजिटल माटो स्वास्थ्य कार्ड हेर्न सक्नुहुन्छ। धन्यवाद!`
+        : `नमस्कार! ${palikaName} कृषि तथा पशुपन्छी पोर्टलमा स्वागत छ। आजको कृषि उपज बजार दरभाउमा कुल ${itemsCount} वटा वस्तु र ${advCount} वटा मौसमी सल्लाह सक्रिय छन्। धन्यवाद!`;
 
       const blob = await agricultureApi.generateSpeech(text);
       const url = URL.createObjectURL(blob);
@@ -331,7 +338,7 @@ export const Agriculture: React.FC = () => {
             }}
           >
             <Sparkles size={14} color="#059669" />
-            <span>पाँचपोखरी थाङपाल डिजिटल ट्विन कृषि तथा पशुपन्छी हब</span>
+            <span>{palikaName} डिजिटल ट्विन कृषि तथा पशुपन्छी हब</span>
           </div>
           <h1
             style={{
@@ -696,7 +703,7 @@ export const Agriculture: React.FC = () => {
               मौसम पूर्वसूचना तथा प्राविधिक सल्लाह बुलेटिन
             </h3>
             <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              कृषि विकास शाखा, पाँचपोखरी थाङपाल
+              कृषि विकास शाखा, {palikaName}
             </span>
           </div>
 
@@ -872,6 +879,8 @@ export const Agriculture: React.FC = () => {
             color: '#64748b',
           }}
         >
+          {isPanchpokhari && (
+            <>
           <span>द्रुत नमुना परीक्षण:</span>
           {[
             { label: 'दावा साङ्गे शेर्पा (भोताङ)', id: 'KMP-2081-001' },
@@ -896,6 +905,8 @@ export const Agriculture: React.FC = () => {
               {s.label}
             </button>
           ))}
+            </>
+          )}
         </div>
 
         {/* Search Input */}
@@ -1018,7 +1029,7 @@ export const Agriculture: React.FC = () => {
                 </div>
                 <div style={{ fontSize: '0.85rem', color: '#166534', marginTop: '4px' }}>
                   कृषक नं: <strong>{searchedFarmer.farmerId}</strong> | वडा नं.{' '}
-                  {searchedFarmer.wardNumber}, {searchedFarmer.toleVillage || 'पाँचपोखरी'} | सम्पर्क:{' '}
+                  {searchedFarmer.wardNumber}, {searchedFarmer.toleVillage || palikaName} | सम्पर्क:{' '}
                   <strong>{searchedFarmer.contactPhone || '-'}</strong>
                 </div>
               </div>
@@ -1317,7 +1328,7 @@ export const Agriculture: React.FC = () => {
               आजको कृषि उपज दरभाउ तथा कालीमाटी थोक बजार तुलना
             </h3>
             <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-              पाँचपोखरीका प्रमुख हाटबजार/संकलन केन्द्रहरूको स्थानीय फार्मगेट मूल्य र काठमाडौं कालीमाटी
+              {palikaName}का प्रमुख हाटबजार/संकलन केन्द्रहरूको स्थानीय फार्मगेट मूल्य र काठमाडौं कालीमाटी
               थोक बजारको मूल्य तुलना
             </p>
           </div>
@@ -1424,7 +1435,7 @@ export const Agriculture: React.FC = () => {
                     textAlign: 'right',
                   }}
                 >
-                  पाँचपोखरी स्थानीय दर
+                  {isPanchpokhari ? 'पाँचपोखरी स्थानीय दर' : 'स्थानीय बजार दर'}
                 </th>
                 <th
                   style={{
@@ -1515,7 +1526,7 @@ export const Agriculture: React.FC = () => {
                                 borderRadius: '4px',
                               }}
                             >
-                              ⭐ पाँचपोखरी पहिचान
+                              ⭐ {isPanchpokhari ? 'पाँचपोखरी पहिचान' : 'स्थानीय पहिचान'}
                             </span>
                           )}
                         </div>
@@ -2002,7 +2013,7 @@ export const Agriculture: React.FC = () => {
               gap: '1rem',
             }}
           >
-            {[
+            {(isPanchpokhari ? [
               { ward: 'वडा ३, भोताङ', center: 'भोताङ पशु सेवा केन्द्र', phone: '९८४१२३८९१०', incharge: 'दावा साङ्गे शेर्पा' },
               { ward: 'वडा २, थाङपालकोट', center: 'थाङपालकोट पशु क्लिनिक', phone: '९८६०१२३४५६', incharge: 'पेम्बा दोर्जे तामाङ' },
               { ward: 'वडा ५, गुन्सा', center: 'गुन्सा पशु सेवा उपकेन्द्र', phone: '९८५११२२३३४', incharge: 'डा. सन्दीप अधिकारी' },
@@ -2011,7 +2022,9 @@ export const Agriculture: React.FC = () => {
               { ward: 'वडा ७, भोटेसिपा', center: 'भोटेसिपा पशु स्वास्थ्य डेस्क', phone: '९८४१७७८८९९', incharge: 'कृष्ण बहादुर श्रेष्ठ' },
               { ward: 'वडा ४, मानेखर्क', center: 'मानेखर्क भेटेरिनरी हब', phone: '९८४१००११२२', incharge: 'पशु विकास अधिकृत' },
               { ward: 'वडा ८, लाङटाङ', center: 'लाङटाङ पशु स्वास्थ्य इकाई', phone: '९८०१२३४८८८', incharge: 'सुजन लामा' },
-            ].map((c, idx) => (
+            ] : [
+              { ward: 'पालिका कृषि तथा पशु शाखा', center: `${palikaName} पशु सेवा केन्द्र`, phone: settings?.phone || 'सम्पर्क उपलब्ध छैन', incharge: 'पशु विकास अधिकृत' },
+            ]).map((c, idx) => (
               <div
                 key={idx}
                 style={{
@@ -2140,7 +2153,7 @@ export const Agriculture: React.FC = () => {
             gap: '1rem',
           }}
         >
-          {[
+          {(isPanchpokhari ? [
             {
               id: 'agri-bhotang-hub',
               name: '🥔 प्रसिद्ध भोताङे रातो आलु पकेट',
@@ -2189,7 +2202,7 @@ export const Agriculture: React.FC = () => {
               desc: 'दैनिक ३,५०० लिटर क्षमताको दुग्ध चिस्यान केन्द्र (१,४२० मि.)',
               status: '❄️ चिस्यान केन्द्र',
             },
-          ].map((pocket, idx) => (
+          ] : []).map((pocket, idx) => (
             <div
               key={idx}
               style={{

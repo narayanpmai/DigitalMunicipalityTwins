@@ -5,6 +5,7 @@ import { municipalityApi } from '../../../api/municipality';
 import { representativesApi, Representative } from '../../../api/representatives';
 import { WardProfile } from '../../../types/profile';
 import { useTenant } from '../../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../../api/client';
 import {
   Building2,
   Phone,
@@ -195,6 +196,7 @@ export const WardsManagementTab: React.FC = () => {
   });
 
   const wards = useMemo(() => {
+    const isPanchpokhari = isPanchpokhariTenant(tenantId);
     if (Array.isArray(dbWards) && dbWards.length > 0) {
       return (dbWards as any[]).map((dbW: any) => {
         const wNo = Number(dbW.wardNo || dbW.wardNumber || dbW.ward_number || 1);
@@ -204,7 +206,7 @@ export const WardsManagementTab: React.FC = () => {
             (Number(r.wardNo) === wNo ||
               (r.designation && r.designation.includes(`वडा नं. ${wNo}`)))
         );
-        const defMatch = DEFAULT_WARDS.find((d) => d.wardNo === wNo);
+        const defMatch = isPanchpokhari ? DEFAULT_WARDS.find((d) => d.wardNo === wNo) : undefined;
 
         return {
           ...(defMatch || {}),
@@ -229,6 +231,10 @@ export const WardsManagementTab: React.FC = () => {
       }).sort((a, b) => a.wardNo - b.wardNo);
     }
 
+    if (!isPanchpokhari) {
+      return [];
+    }
+
     return DEFAULT_WARDS.map((def) => {
       const repMatch = (representatives as Representative[]).find(
         (r: Representative) =>
@@ -247,7 +253,7 @@ export const WardsManagementTab: React.FC = () => {
         repId: repMatch?.id,
       };
     });
-  }, [dbWards, representatives]);
+  }, [dbWards, representatives, tenantId]);
 
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {

@@ -1,18 +1,24 @@
 import React from 'react';
 import { Target, Calendar, CheckCircle2, Clock } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
-export const LongTermPlan: React.FC = () => (
+export const LongTermPlan: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  return (
   <div style={{ padding: '2rem' }}>
     <div style={{ marginBottom: '2rem' }}>
       <h1 style={{ fontSize: '2rem', fontWeight: 700, color: '#0d1f3c', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <Target size={32} color="#0284c7" /> दीर्घकालीन योजना (२०७५–२०९०)
       </h1>
-      <p style={{ color: '#64748b' }}>पाँचपोखरी थाङपालको १५ वर्षे दिर्घकालीन विकास योजना</p>
+      <p style={{ color: '#64748b' }}>{palikaName}को दीर्घकालीन विकास योजना</p>
     </div>
     <div style={{ backgroundColor: '#ffffff', padding: '2rem', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)', marginBottom: '2rem' }}>
       <h4 style={{ color: '#0d1f3c', marginBottom: '1.5rem' }}>दृष्टिकोण (Vision)</h4>
       <p style={{ color: '#334155', lineHeight: '1.8', fontSize: '1.05rem', fontStyle: 'italic', borderLeft: '4px solid #0284c7', paddingLeft: '1rem' }}>
-        "सम्पन्न, हरित, र समावेशी पाँचपोखरी थाङपाल – जहाँ प्रत्येक नागरिकको जीवनस्तर उच्च र प्राकृतिक सम्पदा सुरक्षित छ।"
+        "सम्पन्न, हरित, र समावेशी {palikaName} – जहाँ प्रत्येक नागरिकको जीवनस्तर उच्च र प्राकृतिक सम्पदा सुरक्षित छ।"
       </p>
     </div>
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -37,4 +43,5 @@ export const LongTermPlan: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};

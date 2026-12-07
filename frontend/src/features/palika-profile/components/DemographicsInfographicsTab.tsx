@@ -19,6 +19,7 @@ import { municipalityApi } from '../../../api/municipality';
 import { demographicsApi } from '../../../api/demographics';
 import { MunicipalityProfile } from '../../../types/profile';
 import { useTenant } from '../../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../../api/client';
 import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 
 // ── COLOR PALETTES FOR CHARTS ──
@@ -70,20 +71,21 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
     queryFn: () => demographicsApi.getCensus2021(),
   });
 
-  const palikaName = censusData?.overview?.municipality_name_np || profile?.name_np || 'गाउँपालिका';
-  const totalPop = censusData?.overview?.total_population ?? profile?.total_population ?? demo?.totalPopulation ?? 20997;
-  const malePop = censusData?.overview?.male_population ?? demo?.male ?? 10614;
-  const femalePop = censusData?.overview?.female_population ?? demo?.female ?? 10383;
-  const malePct = censusData?.overview?.male_percent ?? (totalPop ? Math.round((malePop / totalPop) * 1000) / 10 : 50.6);
-  const femalePct = censusData?.overview?.female_percent ?? (100 - malePct);
-  const totalHouseholds = censusData?.overview?.total_households ?? profile?.total_households ?? demo?.households ?? 5914;
-  const sexRatio = censusData?.overview?.sex_ratio ?? demo?.sexRatio ?? '102.22';
-  const avgFamily = censusData?.overview?.average_household_size ?? demo?.averageFamilySize ?? '3.55';
-  const density = censusData?.overview?.population_density ?? demo?.density ?? '112';
-  const areaSqKm = censusData?.overview?.area_sq_km ?? profile?.area_sq_km ?? 187.29;
-  const literacy = censusData?.overview?.literacy_rate ?? demo?.literacyRate ?? 57.7;
-  const maleLit = censusData?.overview?.male_literacy_rate ?? demo?.maleLiteracyRate ?? 63.1;
-  const femaleLit = censusData?.overview?.female_literacy_rate ?? demo?.femaleLiteracyRate ?? 52.1;
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = censusData?.overview?.municipality_name_np || profile?.name_np || 'स्थानीय तह';
+  const totalPop = censusData?.overview?.total_population ?? profile?.total_population ?? demo?.totalPopulation ?? (isPanchpokhari ? 20997 : 0);
+  const malePop = censusData?.overview?.male_population ?? demo?.male ?? (isPanchpokhari ? 10614 : 0);
+  const femalePop = censusData?.overview?.female_population ?? demo?.female ?? (isPanchpokhari ? 10383 : 0);
+  const malePct = censusData?.overview?.male_percent ?? (totalPop ? Math.round((malePop / totalPop) * 1000) / 10 : (isPanchpokhari ? 50.6 : 0));
+  const femalePct = censusData?.overview?.female_percent ?? (totalPop ? Math.round((100 - malePct) * 10) / 10 : 0);
+  const totalHouseholds = censusData?.overview?.total_households ?? profile?.total_households ?? demo?.households ?? (isPanchpokhari ? 5914 : 0);
+  const sexRatio = censusData?.overview?.sex_ratio ?? demo?.sexRatio ?? (isPanchpokhari ? '102.22' : '0');
+  const avgFamily = censusData?.overview?.average_household_size ?? demo?.averageFamilySize ?? (isPanchpokhari ? '3.55' : '0');
+  const density = censusData?.overview?.population_density ?? demo?.density ?? (isPanchpokhari ? '112' : '0');
+  const areaSqKm = censusData?.overview?.area_sq_km ?? profile?.area_sq_km ?? (isPanchpokhari ? 187.29 : 0);
+  const literacy = censusData?.overview?.literacy_rate ?? demo?.literacyRate ?? (isPanchpokhari ? 57.7 : 0);
+  const maleLit = censusData?.overview?.male_literacy_rate ?? demo?.maleLiteracyRate ?? (isPanchpokhari ? 63.1 : 0);
+  const femaleLit = censusData?.overview?.female_literacy_rate ?? demo?.femaleLiteracyRate ?? (isPanchpokhari ? 52.1 : 0);
   const censusUrl = censusData?.source?.url || "https://censusresults.nsonepal.gov.np/population";
 
   // Dynamic Wards List
@@ -97,7 +99,7 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         pct: w.percent,
         color: WARD_PALETTE[idx % WARD_PALETTE.length]
       }))
-    : [
+    : (isPanchpokhari ? [
         { ward: 1, name: 'बाँसखर्क', total: 2092, male: 1063, female: 1029, pct: 9.96, color: '#0284c7' },
         { ward: 2, name: 'बरुवा', total: 1696, male: 904, female: 792, pct: 8.08, color: '#06b6d4' },
         { ward: 3, name: 'भोताङ', total: 3003, male: 1561, female: 1442, pct: 14.30, color: '#10b981' },
@@ -106,7 +108,7 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         { ward: 6, name: 'थाङपालधाप', total: 3236, male: 1622, female: 1614, pct: 15.41, color: '#ec4899' },
         { ward: 7, name: 'भोटेनाम्लाङ', total: 3640, male: 1795, female: 1845, pct: 17.34, color: '#f59e0b' },
         { ward: 8, name: 'लागर्चे', total: 2355, male: 1135, female: 1220, pct: 11.22, color: '#14b8a6' },
-      ];
+      ] : []);
 
   const maxWardTotal = Math.max(...wardsList.map((w: any) => w.total), 1);
 
@@ -118,7 +120,7 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         pct: c.percentage,
         color: CASTE_PALETTE[idx % CASTE_PALETTE.length]
       }))
-    : [
+    : (isPanchpokhari ? [
         { caste: 'तामाङ (Tamang)', count: 13837, pct: 65.9, color: '#0284c7' },
         { caste: 'क्षेत्री (Kshetri)', count: 2373, pct: 11.3, color: '#10b981' },
         { caste: 'नेवाः / नेवार (Newar)', count: 882, pct: 4.2, color: '#f59e0b' },
@@ -130,7 +132,7 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         { caste: 'परियार (दलित)', count: 252, pct: 1.2, color: '#ec4899' },
         { caste: 'गुरुङ (Gurung)', count: 231, pct: 1.1, color: '#06b6d4' },
         { caste: 'अन्य समुदाय (Others)', count: 755, pct: 3.6, color: '#64748b' },
-      ];
+      ] : []);
 
   // Dynamic Religion List
   const religionList = censusData?.religion && censusData.religion.length > 0
@@ -140,12 +142,12 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         pct: r.percentage,
         color: r.color || RELIGION_PALETTE[idx % RELIGION_PALETTE.length]
       }))
-    : [
+    : (isPanchpokhari ? [
         { name: 'बौद्ध धर्म (Bouddha)', count: 14782, pct: 70.4, color: '#f59e0b' },
         { name: 'हिन्दु धर्म (Hindu)', count: 5879, pct: 28.0, color: '#ef4444' },
         { name: 'इसाई धर्म (Christian)', count: 315, pct: 1.5, color: '#3b82f6' },
         { name: 'बोन तथा अन्य', count: 21, pct: 0.1, color: '#10b981' },
-      ];
+      ] : []);
 
   // Dynamic Language List
   const languageList = censusData?.mother_tongue && censusData.mother_tongue.length > 0
@@ -155,20 +157,20 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         pct: l.percentage,
         color: CASTE_PALETTE[idx % CASTE_PALETTE.length]
       }))
-    : [
+    : (isPanchpokhari ? [
         { lang: 'तामाङ भाषा', count: 13648, pct: 65.0, color: '#0284c7' },
         { lang: 'नेपाली भाषा (खस)', count: 5354, pct: 25.5, color: '#10b981' },
         { lang: 'ह्योल्मो भाषा', count: 924, pct: 4.4, color: '#8b5cf6' },
         { lang: 'नेपालभाषा (नेवारी)', count: 756, pct: 3.6, color: '#f59e0b' },
         { lang: 'शेर्पा भाषा', count: 210, pct: 1.0, color: '#ec4899' },
         { lang: 'अन्य भाषा', count: 105, pct: 0.5, color: '#64748b' },
-      ];
+      ] : []);
 
   // Amenities & Housing
-  const toiletPct = censusData?.housing_and_amenities?.households_with_toilet_percent ?? censusData?.housing_and_amenities?.toilet_facility_pct ?? 99.4;
-  const ownedHousePct = censusData?.housing_and_amenities?.owned_house_percent ?? censusData?.housing_and_amenities?.owned_house_pct ?? 97.7;
-  const birthRegPct = censusData?.housing_and_amenities?.birth_registration_under_5_percent ?? 89.4;
-  const disabilityPct = censusData?.housing_and_amenities?.disability_prevalence_percent ?? censusData?.housing_and_amenities?.disability_rate ?? 2.4;
+  const toiletPct = censusData?.housing_and_amenities?.households_with_toilet_percent ?? censusData?.housing_and_amenities?.toilet_facility_pct ?? (isPanchpokhari ? 99.4 : 0);
+  const ownedHousePct = censusData?.housing_and_amenities?.owned_house_percent ?? censusData?.housing_and_amenities?.owned_house_pct ?? (isPanchpokhari ? 97.7 : 0);
+  const birthRegPct = censusData?.housing_and_amenities?.birth_registration_under_5_percent ?? (isPanchpokhari ? 89.4 : 0);
+  const disabilityPct = censusData?.housing_and_amenities?.disability_prevalence_percent ?? censusData?.housing_and_amenities?.disability_rate ?? (isPanchpokhari ? 2.4 : 0);
 
   // Age-Sex Pyramid Rows dynamically calculated based on exact male/female populations
   const agePyramidList = AGE_BRACKETS.map((row) => ({

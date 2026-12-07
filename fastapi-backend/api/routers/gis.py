@@ -7,6 +7,11 @@ from core.tenant import get_current_tenant, get_tenant_context, TenantContext
 from models.tenant import Tenant
 from models.municipality import MunicipalityProfile
 from models.gis_resources import NaturalResourceMaster, EnvironmentalRiskZone, TourismHeritageMaster, PublicLandMaster
+from core.permissions import require_tenant_access
+from models.infrastructure import Infrastructure
+from models.education import School
+from models.health import HealthFacility
+from models.demographics import Household
 from typing import Optional, List, Dict, Any
 from fastapi import Body
 from sqlalchemy import func, or_
@@ -153,17 +158,105 @@ def get_ward_boundaries(
     }
 
 @router.get("/infrastructure", response_model=GeoJSONFeatureCollection)
-def get_infrastructure():
-    # Mocking data, usually fetched from a DB (like PostGIS)
+def get_infrastructure(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db)
+):
+    records = (
+        ctx.filter_query(db.query(Infrastructure), Infrastructure)
+        .filter(Infrastructure.deleted_at.is_(None))
+        .all()
+    )
+    features = []
+    for rec in records:
+        if rec.lat is None or rec.lng is None:
+            continue
+        features.append({
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [float(rec.lng), float(rec.lat)],
+            },
+            "properties": rec.to_dict(),
+        })
     return {
         "type": "FeatureCollection",
-        "features": []
+        "features": features
     }
 
 @router.get("/facilities")
-def get_facilities():
-    # Mocking data
-    return []
+def get_facilities(
+    ward_no: Optional[int] = Query(None),
+    facility_type: Optional[str] = Query(None, alias="type"),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db)
+):
+    results: List[Dict[str, Any]] = []
+
+    if not facility_type or facility_type in ("all", "school"):
+        school_q = ctx.filter_query(db.query(School), School).filter(School.deleted_at.is_(None))
+        if ward_no is not None:
+            school_q = school_q.filter(School.ward_number == ward_no)
+        for s in school_q.all():
+            if s.latitude is None or s.longitude is None:
+                continue
+            results.append({
+                "id": str(s.id),
+                "name": s.name,
+                "nameEn": s.name_en or "",
+                "code": s.emis_code or "",
+                "type": "school",
+                "wardNo": s.ward_number or 1,
+                "wardNumber": s.ward_number or 1,
+                "lat": float(s.latitude),
+                "lng": float(s.longitude),
+                "contact": s.contact_phone or "",
+                "categoryNepali": s.level_details or "विद्यालय",
+            })
+
+    if not facility_type or facility_type in ("all", "health", "health_post"):
+        health_q = ctx.filter_query(db.query(HealthFacility), HealthFacility).filter(HealthFacility.deleted_at.is_(None))
+        if ward_no is not None:
+            health_q = health_q.filter(HealthFacility.ward_number == ward_no)
+        for h in health_q.all():
+            if h.latitude is None or h.longitude is None:
+                continue
+            results.append({
+                "id": str(h.id),
+                "name": h.name,
+                "nameEn": h.name_en or "",
+                "code": str(h.id),
+                "type": "health_post",
+                "wardNo": h.ward_number or 1,
+                "wardNumber": h.ward_number or 1,
+                "lat": float(h.latitude),
+                "lng": float(h.longitude),
+                "contact": h.phone or "",
+                "categoryNepali": h.category_nepali or "स्वास्थ्य संस्था",
+            })
+
+    if not facility_type or facility_type in ("all", "infrastructure", "bridge"):
+        infra_q = ctx.filter_query(db.query(Infrastructure), Infrastructure).filter(Infrastructure.deleted_at.is_(None))
+        if ward_no is not None:
+            infra_q = infra_q.filter(Infrastructure.ward_number == ward_no)
+        for inf in infra_q.all():
+            if inf.lat is None or inf.lng is None:
+                continue
+            results.append({
+                "id": str(inf.id),
+                "name": inf.name,
+                "nameEn": inf.name_en or "",
+                "code": inf.project_id or "",
+                "type": inf.type or "infrastructure",
+                "wardNo": inf.ward_number or 1,
+                "wardNumber": inf.ward_number or 1,
+                "lat": float(inf.lat),
+                "lng": float(inf.lng),
+                "contact": "",
+                "categoryNepali": inf.condition or "सार्वजनिक पूर्वाधार",
+            })
+
+    return results
 
 @router.post("/buffer-analysis")
 def calculate_buffer(request: BufferRequest):
@@ -181,18 +274,96 @@ def calculate_buffer(request: BufferRequest):
     }
 
 @router.post("/risk-zoning")
-def analyze_risk(request: RiskAnalysisRequest):
+def analyze_risk(
+    request: RiskAnalysisRequest,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db)
+):
+    hh_base = ctx.filter_query(db.query(Household), Household).filter(
+        Household.deleted_at.is_(None),
+        Household.ward_number == request.ward_no
+    )
+    total_households = hh_base.count()
+    affected_households = hh_base.filter(
+        or_(
+            Household.is_at_risk.is_(True),
+            Household.is_riverbank_house.is_(True),
+            func.lower(func.coalesce(Household.risk_level, "")).in_(["high", "critical", "medium"])
+        )
+    ).count()
+
+    risk_q = ctx.filter_query(db.query(EnvironmentalRiskZone), EnvironmentalRiskZone)
+    if request.hazard_type and request.hazard_type.lower() != "all":
+        risk_q = risk_q.filter(
+            func.lower(EnvironmentalRiskZone.risk_type).like(f"%{request.hazard_type.strip().lower()}%")
+        )
+    zones = risk_q.all()
+    high_zones = sum(1 for z in zones if (z.severity_level or "").lower() in ("high", "critical"))
+
+    if high_zones > 0 or affected_households >= 50:
+        risk_level = "high"
+    elif affected_households > 0 or len(zones) > 0:
+        risk_level = "medium"
+    else:
+        risk_level = "low"
+
     return {
         "ward": request.ward_no,
         "hazard_type": request.hazard_type or "all",
-        "risk_level": "medium",
-        "affected_households": 150
+        "risk_level": risk_level,
+        "affected_households": affected_households,
+        "total_ward_households": total_households,
+        "risk_zones_count": len(zones)
     }
 
 @router.put("/facilities/{id}/location")
-def update_facility_location(id: str, request: Coordinate):
-    # Mock updating DB
-    return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng}
+def update_facility_location(
+    id: str,
+    request: Coordinate,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+    _user=Depends(require_tenant_access)
+):
+    health = ctx.filter_query(
+        db.query(HealthFacility).filter(HealthFacility.id == id, HealthFacility.deleted_at.is_(None)),
+        HealthFacility
+    ).first()
+    if health:
+        health.latitude = request.lat
+        health.longitude = request.lng
+        health.updated_at = datetime.utcnow()
+        db.commit()
+        return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng, "facility_type": "health_post"}
+
+    try:
+        parsed_uuid = uuid.UUID(id)
+    except ValueError:
+        parsed_uuid = None
+
+    if parsed_uuid is not None:
+        school = ctx.filter_query(
+            db.query(School).filter(School.id == parsed_uuid, School.deleted_at.is_(None)),
+            School
+        ).first()
+        if school:
+            school.latitude = request.lat
+            school.longitude = request.lng
+            school.updated_at = datetime.utcnow()
+            db.commit()
+            return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng, "facility_type": "school"}
+
+        infra = ctx.filter_query(
+            db.query(Infrastructure).filter(Infrastructure.id == parsed_uuid, Infrastructure.deleted_at.is_(None)),
+            Infrastructure
+        ).first()
+        if infra:
+            infra.lat = request.lat
+            infra.lng = request.lng
+            infra.updated_at = datetime.utcnow()
+            db.commit()
+            return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng, "facility_type": "infrastructure"}
+
+    raise HTTPException(status_code=404, detail="Facility not found for this municipality")
 
 
 # ==========================================

@@ -42,6 +42,8 @@ import {
 } from 'lucide-react';
 import { sectoralApi } from '../../api/sectoral';
 import type { Project } from '../../types/sectoral';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 // Comprehensive authentic fallback demo projects for Panchpokhari Thangpal
 const DEMO_PROJECTS: Project[] = [
@@ -385,6 +387,9 @@ const INFRASTRUCTURE_ASSETS = [
 
 export const Projects: React.FC = () => {
   const navigate = useNavigate();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
 
   // Navigation Tabs
   const [activeTab, setActiveTab] = useState<'projects' | 'infrastructure' | 'governance'>('projects');
@@ -398,20 +403,22 @@ export const Projects: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  // Fetch projects from backend API with fallback
+  // Fetch projects from backend API (fallback to DEMO_PROJECTS only for Panchpokhari)
   const { data: apiProjects = [], isLoading, refetch } = useQuery<Project[]>({
-    queryKey: ['public-projects'],
+    queryKey: ['public-projects', tenantId],
     queryFn: async () => {
       try {
         const data = await sectoralApi.getProjects({});
-        return data && data.length > 0 ? data : DEMO_PROJECTS;
+        if (data && data.length > 0) return data;
+        return isPanchpokhari ? DEMO_PROJECTS : [];
       } catch {
-        return DEMO_PROJECTS;
+        return isPanchpokhari ? DEMO_PROJECTS : [];
       }
     },
   });
 
-  const allProjects = apiProjects.length > 0 ? apiProjects : DEMO_PROJECTS;
+  const allProjects = apiProjects.length > 0 ? apiProjects : (isPanchpokhari ? DEMO_PROJECTS : []);
+  const infrastructureAssets = isPanchpokhari ? INFRASTRUCTURE_ASSETS : [];
 
   // Filtered projects
   const filteredProjects = useMemo(() => {
@@ -483,14 +490,16 @@ export const Projects: React.FC = () => {
         <div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '0.35rem 0.85rem', borderRadius: '20px', fontSize: '0.825rem', fontWeight: 800, marginBottom: '0.5rem' }}>
             <HardHat size={16} />
-            <span>पाँचपोखरी थाङपाल गाउँपालिका · सार्वजनिक पूर्वाधार तथा योजना अनुगमन डिजिटल ट्विन</span>
+            <span>{palikaName} · सार्वजनिक पूर्वाधार तथा योजना अनुगमन डिजिटल ट्विन</span>
           </div>
           <h1 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.75rem', margin: 0, letterSpacing: '-0.5px' }}>
             <Pickaxe size={36} color="#0284c7" />
             विकास योजना तथा भौतिक पूर्वाधार ट्विन
           </h1>
           <p style={{ color: '#64748b', fontSize: '1rem', marginTop: '0.4rem', margin: 0, maxWidth: '850px', lineHeight: 1.5 }}>
-            वडा नं. १ देखि ८ सम्म सञ्चालित गौरवका तथा वडास्तरीय सडक, खानेपानी, पुल, सिँचाइ र भवन आयोजनाहरूको भौतिक एवं वित्तीय प्रगति, उपभोक्ता समिति विवरण र प्राविधिक नापी किताब (MB) को प्रत्यक्ष पारदर्शी अनुगमन।
+            {isPanchpokhari
+              ? 'वडा नं. १ देखि ८ सम्म सञ्चालित गौरवका तथा वडास्तरीय सडक, खानेपानी, पुल, सिँचाइ र भवन आयोजनाहरूको भौतिक एवं वित्तीय प्रगति, उपभोक्ता समिति विवरण र प्राविधिक नापी किताब (MB) को प्रत्यक्ष पारदर्शी अनुगमन।'
+              : `${palikaName}मा सञ्चालित गौरवका तथा वडास्तरीय सडक, खानेपानी, पुल, सिँचाइ र भवन आयोजनाहरूको भौतिक एवं वित्तीय प्रगति, उपभोक्ता समिति विवरण र प्राविधिक नापी किताब (MB) को प्रत्यक्ष पारदर्शी अनुगमन।`}
           </p>
         </div>
 
@@ -1123,7 +1132,11 @@ export const Projects: React.FC = () => {
          ═══════════════════════════════════════════════════════════════ */}
       {activeTab === 'infrastructure' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {INFRASTRUCTURE_ASSETS.map((section, idx) => (
+          {infrastructureAssets.length === 0 ? (
+            <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+              {palikaName}को भौतिक पूर्वाधार सञ्जाल लगत डेटाबेसमा प्रविष्ट हुन बाँकी छ।
+            </div>
+          ) : infrastructureAssets.map((section, idx) => (
             <div
               key={idx}
               style={{
@@ -1140,7 +1153,7 @@ export const Projects: React.FC = () => {
                   <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
                     {section.title}
                   </h3>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>पाँचपोखरी थाङपाल गाउँपालिका आधिकारिक पूर्वाधार लगत</span>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{palikaName} आधिकारिक पूर्वाधार लगत</span>
                 </div>
                 <div style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '0.35rem 0.85rem', borderRadius: '20px', fontWeight: 800, fontSize: '0.85rem' }}>
                   {section.totalLength}
@@ -1400,10 +1413,14 @@ export const Projects: React.FC = () => {
             <div style={{ textAlign: 'center', borderBottom: '2px solid #b91c1c', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
               <div style={{ fontSize: '0.85rem', color: '#b91c1c', fontWeight: 700 }}>स्थानीय सरकार</div>
               <h2 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#b91c1c', margin: '0.15rem 0' }}>
-                पाँचपोखरी थाङ्गपाल गाउँपालिका
+                {palikaName}
               </h2>
-              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>गाउँकार्यपालिकाको कार्यालय</div>
-              <div style={{ fontSize: '0.78rem', color: '#475569' }}>थाङ्गपालधाप, सिन्धुपाल्चोक, बाग्मती प्रदेश</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+                {palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका') ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँकार्यपालिकाको कार्यालय'}
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#475569' }}>
+                {settings?.headquarters || settings?.address || (isPanchpokhari ? 'थाङ्गपालधाप, सिन्धुपाल्चोक, बाग्मती प्रदेश' : (settings?.province || 'नेपाल'))}
+              </div>
               <div style={{ fontSize: '0.78rem', color: '#b91c1c', fontWeight: 800, marginTop: '4px' }}>
                 "विकास योजना तथा सार्वजनिक पूर्वाधार लगत विवरण"
               </div>

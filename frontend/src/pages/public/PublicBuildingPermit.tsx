@@ -42,6 +42,8 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import { BuildingPermit, BuildingPermitPage, WORKFLOW_STAGES, BUILDING_CLASSES, USAGE_TYPES, STRUCTURE_TYPES } from '../../features/building-permit/BuildingPermitPage';
 
 export const CAD_VERSIONS = [
@@ -72,6 +74,9 @@ export type EBPSPublicTab = 'admin' | 'track' | 'apply' | 'notices' | 'calculato
 export const PublicBuildingPermit: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTab = searchParams.get('tab');
@@ -387,7 +392,7 @@ export const PublicBuildingPermit: React.FC = () => {
 
           {/* Portal Title Badge */}
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(99, 102, 241, 0.22)', padding: '0.4rem 1.1rem', borderRadius: '24px', color: '#c7d2fe', fontWeight: 700, fontSize: '0.84rem', marginBottom: '1rem', border: '1px solid rgba(165, 180, 252, 0.35)' }}>
-            <Layers size={15} /> पाँचपोखरी थाङपाल गाउँपालिका — डिजिटल घर-नक्सा पास प्रणाली (e-BPS)
+            <Layers size={15} /> {palikaName} — डिजिटल घर-नक्सा पास प्रणाली (e-BPS)
           </div>
 
           {/* Main Hero Heading */}
@@ -1788,7 +1793,7 @@ export const PublicBuildingPermit: React.FC = () => {
                 नक्सा पास तथा निर्माण अनुमति दस्तुर क्यालकुलेटर
               </h2>
               <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1.75rem 0' }}>
-                पाँचपोखरी थाङपाल गाउँपालिकाको आर्थिक ऐन बमोजिम भवनको वर्ग, प्रयोग र क्षेत्रफल अनुसार लाग्ने आधिकारिक दस्तुर हिसाब गर्नुहोस्।
+                {palikaName}को आर्थिक ऐन बमोजिम भवनको वर्ग, प्रयोग र क्षेत्रफल अनुसार लाग्ने आधिकारिक दस्तुर हिसाब गर्नुहोस्।
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
@@ -1953,7 +1958,7 @@ export const PublicBuildingPermit: React.FC = () => {
                         ✓ आधिकारिक एवं प्रमाणित प्रमाणपत्र (Legally Valid Certificate)
                       </h3>
                       <span style={{ fontSize: '0.82rem', color: '#15803d' }}>
-                        पाँचपोखरी थाङपाल गाउँपालिका — e-BPS डिजिटल अभिलेख प्रमाणित
+                        {palikaName} — e-BPS डिजिटल अभिलेख प्रमाणित
                       </span>
                     </div>
                   </div>
@@ -1985,7 +1990,7 @@ export const PublicBuildingPermit: React.FC = () => {
               ई-नक्सा पास (e-BPS) प्रक्रियाका ७ मुख्य चरणहरू
             </h2>
             <p style={{ color: '#64748b', fontSize: '0.95rem', maxWidth: '700px', margin: '0 auto' }}>
-              पाँचपोखरी थाङपाल गाउँपालिकामा घर निर्माण अनुमति प्राप्त गर्नका लागि पारदर्शी र व्यवस्थित ७-चरणे कार्यप्रवाह:
+              {palikaName}मा घर निर्माण अनुमति प्राप्त गर्नका लागि पारदर्शी र व्यवस्थित ७-चरणे कार्यप्रवाह:
             </p>
           </div>
 
@@ -2151,11 +2156,11 @@ export const PublicBuildingPermit: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <MapPin size={16} color="#a5b4fc" />
-                    <span>पाँचपोखरी थाङपाल गाउँपालिका कार्यपालिकाको कार्यालय, थाङपालधोप</span>
+                    <span>{palikaName} कार्यालय{settings?.headquarters ? `, ${settings.headquarters}` : ''}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <Phone size={16} color="#a5b4fc" />
-                    <span>फोन: ०११-५०५००१ / ९८५१२३४५६७</span>
+                    <span>फोन: {isPanchpokhari ? '०११-५०५००१ / ९८५१२३४५६७' : (settings?.phone || 'कार्यालय सम्पर्क')}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <Calendar size={16} color="#a5b4fc" />

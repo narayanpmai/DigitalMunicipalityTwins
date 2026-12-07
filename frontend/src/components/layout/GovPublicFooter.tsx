@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import { Phone, Mail, MapPin, Clock, ExternalLink, Smartphone, ShieldAlert } from 'lucide-react';
 
 export const GovPublicFooter: React.FC = () => {
-  const { settings } = useTenant();
-  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || (isPanchpokhariTenant(tenantId) ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह डिजिटल प्रणाली');
   const isMunicipality = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
   const officeTitle =
     settings?.office_title && (!isMunicipality || !settings.office_title.includes('गाउँ'))
@@ -49,7 +50,7 @@ export const GovPublicFooter: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', color: '#cbd5e1', fontSize: '0.82rem' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
               <MapPin size={15} style={{ flexShrink: 0, marginTop: '2px', color: '#f87171' }} />
-              <span>{settings?.address || settings?.location || 'बागमती प्रदेश, नेपाल'}</span>
+              <span>{settings?.address || settings?.location || settings?.province || 'नेपाल'}</span>
             </div>
             {settings?.phone && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>

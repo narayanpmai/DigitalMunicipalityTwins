@@ -1,7 +1,12 @@
 import React from 'react';
 import { Map, Mountain, Sunrise, LocateFixed } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 export const Geography: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   return (
     <div style={{ padding: '2rem' }}>
       <div style={{ marginBottom: '2rem' }}>
@@ -9,7 +14,7 @@ export const Geography: React.FC = () => {
           <Map size={32} color="#16a34a" />
           भौगोलिक तथा प्राकृतिक अवस्था
         </h1>
-        <p style={{ color: '#64748b' }}>पाँचपोखरी थाङपालको भौगोलिक बनोट र प्राकृतिक विशेषताहरू</p>
+        <p style={{ color: '#64748b' }}>{palikaName}को भौगोलिक बनोट र प्राकृतिक विशेषताहरू</p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '2rem', marginBottom: '2rem' }}>
@@ -19,7 +24,9 @@ export const Geography: React.FC = () => {
             भौगोलिक बनोट
           </h4>
           <p style={{ color: '#334155', lineHeight: '1.8', fontSize: '1.05rem', marginBottom: '1.5rem' }}>
-            पाँचपोखरी थाङपाल गाउँपालिका हिमाली र पहाडी भू-भागले भरिपूर्ण छ। यहाँको उचाई समुन्द्र सतहबाट करिब १,१०० मिटरदेखि ५,५०० मिटरसम्म रहेको छ। गाउँपालिकाको उत्तरमा मनोरम हिमश्रृंखलाहरू र दक्षिणमा पहाडी टारहरू पर्दछन्।
+            {isPanchpokhari
+              ? 'पाँचपोखरी थाङपाल गाउँपालिका हिमाली र पहाडी भू-भागले भरिपूर्ण छ। यहाँको उचाई समुन्द्र सतहबाट करिब १,१०० मिटरदेखि ५,५०० मिटरसम्म रहेको छ। गाउँपालिकाको उत्तरमा मनोरम हिमश्रृंखलाहरू र दक्षिणमा पहाडी टारहरू पर्दछन्।'
+              : `${palikaName}को भौगोलिक बनावट, भू-उपयोग, प्राकृतिक स्रोत र प्रशासनिक क्षेत्र सम्बन्धी संक्षिप्त विवरण।`}
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
             <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>

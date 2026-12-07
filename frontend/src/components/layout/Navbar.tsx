@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
-import { api } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
 import { adminNavSections } from './Sidebar';
 import {
   Search,
@@ -65,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
       if (match && match.name) tenantPalikaName = match.name;
     } catch (e) {}
   }
-  const palikaName = tenantPalikaName || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const palikaName = tenantPalikaName || (isPanchpokhariTenant(tenantId) ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह डिजिटल प्रणाली');
   const isGaushalaTenant = tenantId === 'gaushala' || tenantId === 'gaushalamun' || palikaName.includes('गौशाला');
   const isKhadadeviTenant = tenantId === 'khadadevi' || tenantId === 'khandadevi' || palikaName.includes('खाँडादेवी');
   const isBenighatTenant = tenantId === 'benighatrorang' || palikaName.includes('बेनिघाट');

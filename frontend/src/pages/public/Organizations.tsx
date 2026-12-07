@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building, Phone, Mail, MapPin, Landmark, Search, ShieldCheck, CheckCircle2, Users } from 'lucide-react';
 import { cooperativesApi, type Cooperative } from '../../api/cooperatives';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 const DEFAULT_OFFICES = [
   { name: 'पाँचपोखरी थाङपाल गाउँपालिका कार्यालय', type: 'सरकारी', phone: '०११-६९२००१', ward: 'वडा नं ६ (थाङपालधाप)', color: '#0284c7' },
@@ -13,6 +15,9 @@ const DEFAULT_OFFICES = [
 ];
 
 export const Organizations: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activeTab, setActiveTab] = useState<'cooperatives' | 'all'>('cooperatives');
   const [search, setSearch] = useState('');
 
@@ -39,7 +44,7 @@ export const Organizations: React.FC = () => {
               संघसंस्था तथा सहकारी सूचना पोर्टल
             </h1>
             <p style={{ color: '#64748b', margin: '4px 0 0 0', fontSize: '14px' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका | आधिकारिक दर्ता भएका सहकारी संस्था, सरकारी निकाय तथा गैरसरकारी संघसंस्थाहरू
+              {palikaName} | आधिकारिक दर्ता भएका सहकारी संस्था, सरकारी निकाय तथा गैरसरकारी संघसंस्थाहरू
             </p>
           </div>
         </div>
@@ -136,7 +141,7 @@ export const Organizations: React.FC = () => {
                   </h3>
 
                   <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <div><MapPin size={13} style={{ display: 'inline', marginRight: '4px' }} /> वडा नं {coop.ward_number}, {coop.tole_address || 'पाँचपोखरी'}</div>
+                    <div><MapPin size={13} style={{ display: 'inline', marginRight: '4px' }} /> वडा नं {coop.ward_number}, {coop.tole_address || palikaName}</div>
                     <div><Landmark size={13} style={{ display: 'inline', marginRight: '4px' }} /> दर्ता: {coop.registration_no}</div>
                     {coop.chairperson_name && (
                       <div><Users size={13} style={{ display: 'inline', marginRight: '4px' }} /> अध्यक्ष: {coop.chairperson_name} ({coop.chairperson_phone || '-'})</div>
@@ -156,7 +161,10 @@ export const Organizations: React.FC = () => {
 
       {activeTab === 'all' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {DEFAULT_OFFICES.map((o) => (
+          {(isPanchpokhari ? DEFAULT_OFFICES : [
+            { name: `${palikaName} कार्यालय`, type: 'सरकारी', phone: settings?.phone || '—', ward: settings?.headquarters || 'पालिका केन्द्र', color: '#0284c7' },
+            { name: 'सहकारी तथा उद्यम प्रवर्द्धन शाखा', type: 'सरकारी', phone: settings?.phone || '—', ward: 'पालिका कार्यालय', color: '#0284c7' },
+          ]).map((o) => (
             <div
               key={o.name}
               style={{

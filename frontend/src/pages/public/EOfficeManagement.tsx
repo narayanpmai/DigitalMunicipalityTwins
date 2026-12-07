@@ -20,6 +20,8 @@ import {
   FolderTree,
 } from 'lucide-react';
 import './EOfficeManagement.css';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 interface Darta {
   id: string;
@@ -86,6 +88,9 @@ interface EOfficeStats {
 }
 
 export default function EOfficeManagement() {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activeTab, setActiveTab] = useState<'movements' | 'signatures' | 'tippani' | 'darta' | 'chalani'>('movements');
 
   // Data States
@@ -328,7 +333,7 @@ export default function EOfficeManagement() {
               एकीकृत ई-अफिस, डिजिटल हस्ताक्षर तथा फाइल चालचलन
             </h1>
             <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#64748b' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका — Paperless E-Office, File Movements & Digital Signatures
+              {palikaName} — Paperless E-Office, File Movements & Digital Signatures
             </p>
           </div>
         </div>

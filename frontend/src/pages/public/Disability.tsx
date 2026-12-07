@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   Accessibility,
   Heart,
@@ -43,6 +44,9 @@ interface DisabilityBeneficiary {
 }
 
 export const Disability: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activeTab, setActiveTab] = useState<'categories' | 'verify' | 'request' | 'directory'>('categories');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBeneficiary, setSelectedBeneficiary] = useState<DisabilityBeneficiary | null>(null);
@@ -186,15 +190,15 @@ export const Disability: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <Accessibility size={22} color="#facc15" />
           <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-            पाँचपोखरी थाङपाल गाउँपालिका — अपाङ्गता अधिकार तथा सामाजिक सुरक्षा सहायता डेस्क:
+            {palikaName} — अपाङ्गता अधिकार तथा सामाजिक सुरक्षा सहायता डेस्क:
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <a
-            href="tel:9864165380"
+            href={`tel:${isPanchpokhari ? '9864165380' : (settings?.phone || '')}`}
             style={{ color: '#fff', background: 'rgba(255,255,255,0.2)', padding: '4px 12px', borderRadius: '20px', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}
           >
-            <PhoneCall size={14} /> ९८६४१६५३८० (शाखा प्रमुख)
+            <PhoneCall size={14} /> {isPanchpokhari ? '९८६४१६५३८० (शाखा प्रमुख)' : (settings?.phone || 'सामाजिक विकास शाखा')}
           </a>
           <a
             href="/gis-map?filter=social_care"
@@ -228,7 +232,7 @@ export const Disability: React.FC = () => {
             अपाङ्गता डिजिटल परिचयपत्र तथा सामाजिक सुरक्षा
           </h1>
           <p style={{ color: '#64748b', fontSize: '1rem', lineHeight: '1.6', margin: 0 }}>
-            पाँचपोखरी थाङपाल गाउँपालिकाका सम्पूर्ण अपाङ्गता भएका नागरिकहरूको डिजिटल लगत, ४-वर्गीय परिचयपत्र प्रमाणिकरण, त्रैमासिक सामाजिक सुरक्षा भत्ता, र निःशुल्क सहायक सामग्री सेवा।
+            {palikaName}का सम्पूर्ण अपाङ्गता भएका नागरिकहरूको डिजिटल लगत, ४-वर्गीय परिचयपत्र प्रमाणिकरण, त्रैमासिक सामाजिक सुरक्षा भत्ता, र निःशुल्क सहायक सामग्री सेवा।
           </p>
         </div>
 
@@ -516,7 +520,7 @@ export const Disability: React.FC = () => {
                     <div style={{ fontSize: '0.85rem', color: '#475569', lineHeight: '1.6', marginBottom: '1rem' }}>
                       <div><strong>संकेत नं:</strong> <span style={{ fontFamily: 'monospace', color: '#1e40af' }}>{b.beneficiaryId}</span></div>
                       <div><strong>नागरिकता नं:</strong> {b.citizenshipOrNidNo}</div>
-                      <div><strong>ठेगाना:</strong> वडा नं. {b.wardNumber}, {b.toleVillage || 'पाँचपोखरी थाङपाल'}</div>
+                      <div><strong>ठेगाना:</strong> वडा नं. {b.wardNumber}, {b.toleVillage || palikaName}</div>
                       <div><strong>मासिक भत्ता:</strong> <strong style={{ color: '#16a34a' }}>रु. {Number(b.monthlyAllowanceNPR).toLocaleString('ne-NP')}</strong></div>
                     </div>
 
@@ -682,7 +686,7 @@ export const Disability: React.FC = () => {
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="उदा: भोताङ, मानेडाँडा। घरमै सामग्री ल्याइदिन अनुरोध।"
+                  placeholder={isPanchpokhari ? 'उदा: भोताङ, मानेडाँडा। घरमै सामग्री ल्याइदिन अनुरोध।' : 'उदा: वडा नं. ३, मुख्य बजार टोल। घरमै सामग्री ल्याइदिन अनुरोध।'}
                   value={aidForm.address}
                   onChange={(e) => setAidForm({ ...aidForm, address: e.target.value })}
                   style={{ width: '100%', padding: '0.6rem', borderRadius: '6px', border: '1.5px solid #cbd5e1', outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit' }}
@@ -755,7 +759,13 @@ export const Disability: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {[
+                {!isPanchpokhari ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: '1.5rem', textAlign: 'center', color: '#64748b' }}>
+                      {palikaName}को वडागत अपाङ्गता तथ्याङ्क प्रविष्ट हुन बाँकी छ।
+                    </td>
+                  </tr>
+                ) : [
                   { ward: 1, loc: 'बाँसखर्क', total: 52, allowance: 36, contact: 'रामबहादुर लामा: ९८६४१६५३८१' },
                   { ward: 2, loc: 'बरुवा', total: 65, allowance: 44, contact: 'दावा तामाङ: ९८६४१६५३८२' },
                   { ward: 3, loc: 'भोताङ', total: 82, allowance: 56, contact: 'पेम्बा शेर्पा: ९८६४१६५३८३' },
@@ -842,7 +852,7 @@ export const Disability: React.FC = () => {
                     <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#dc2626' }}>नेपाल सरकार</div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155' }}>महिला, बालबालिका तथा ज्येष्ठ नागरिक मन्त्रालय</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
-                      पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय
+                      {palikaName} कार्यालय
                     </div>
                     <div style={{ fontSize: '0.85rem', fontWeight: 800, color: cardTitleColor, marginTop: '2px' }}>
                       अपाङ्गता परिचयपत्र — {isRed ? 'क वर्ग (पूर्ण अशक्त - रातो कार्ड)' : 'ख वर्ग (अति अशक्त - नीलो कार्ड)'}
@@ -855,7 +865,7 @@ export const Disability: React.FC = () => {
                       <div><strong>संकेत नं:</strong> <span style={{ fontFamily: 'monospace', color: cardBorder, fontWeight: 700 }}>{selectedBeneficiary.beneficiaryId}</span></div>
                       <div><strong>नाम/थर:</strong> <strong>{selectedBeneficiary.fullName}</strong></div>
                       <div><strong>नागरिकता/NID:</strong> {selectedBeneficiary.citizenshipOrNidNo}</div>
-                      <div><strong>स्थायी ठेगाना:</strong> वडा नं. {selectedBeneficiary.wardNumber}, {selectedBeneficiary.toleVillage || 'पाँचपोखरी'}</div>
+                      <div><strong>स्थायी ठेगाना:</strong> वडा नं. {selectedBeneficiary.wardNumber}, {selectedBeneficiary.toleVillage || palikaName}</div>
                       <div><strong>संरक्षक/हेरचाहकर्ता:</strong> {selectedBeneficiary.guardianName || 'उपलब्ध छैन'}</div>
                       <div><strong>मासिक सामाजिक सुरक्षा भत्ता:</strong> <strong style={{ color: '#16a34a' }}>रु. {Number(selectedBeneficiary.monthlyAllowanceNPR).toLocaleString('ne-NP')}</strong></div>
                       <div><strong>भुक्तानी बैंक:</strong> {selectedBeneficiary.bankName}</div>

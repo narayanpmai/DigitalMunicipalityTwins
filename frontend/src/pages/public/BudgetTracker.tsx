@@ -6,6 +6,8 @@ import {
   Building2, Shield, Users, Activity, Edit2, X, CheckCircle2
 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Budget Tracker — Municipal Budget Transparency Portal
@@ -116,6 +118,9 @@ const pct = (spent: number, allocated: number) => {
 };
 
 export const BudgetTrackerPage: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/app');
   const [activeTab, setActiveTab] = useState<'expenditure' | 'detailed_table' | 'income'>('expenditure');
@@ -192,7 +197,7 @@ export const BudgetTrackerPage: React.FC = () => {
               </h1>
             </div>
             <p style={{ color: '#64748B', fontSize: '0.85rem', margin: 0 }}>
-              पाँचपोखरी थाङपाल गाउँपालिका — आर्थिक वर्ष {selectedFY} को बजेट विवरण
+              {palikaName} — आर्थिक वर्ष {selectedFY} को बजेट विवरण
             </p>
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -451,7 +456,7 @@ export const BudgetTrackerPage: React.FC = () => {
 
       <div style={{ marginTop: '20px', padding: '14px 18px', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', fontSize: '0.75rem', color: '#065F46', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
         <CheckCircle2 size={15} style={{ flexShrink: 0, marginTop: '1px' }} />
-        <span><strong>पारदर्शिता नोट:</strong> यो तथ्यांक पाँचपोखरी थाङपाल गाउँपालिकाको आन्तरिक लेखा प्रणालीबाट स्वचालित रूपमा अपडेट हुन्छ। अन्तिम अपडेट: {new Date().toLocaleDateString('ne-NP')} | स्रोत: गाउँपालिका लेखा शाखा</span>
+        <span><strong>पारदर्शिता नोट:</strong> यो तथ्यांक {palikaName}को आन्तरिक लेखा प्रणालीबाट स्वचालित रूपमा अपडेट हुन्छ। अन्तिम अपडेट: {new Date().toLocaleDateString('ne-NP')} | स्रोत: पालिका लेखा शाखा</span>
       </div>
     </div>
   );

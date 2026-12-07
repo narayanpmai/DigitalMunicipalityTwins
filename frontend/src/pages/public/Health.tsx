@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
 import type { HealthFacility, AmbulanceContact } from '../../types/health';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import './Health.css';
 import {
   HeartPulse,
@@ -31,6 +33,9 @@ import {
 } from 'lucide-react';
 
 export const Health: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activeTab, setActiveTab] = useState<'facilities' | 'ambulances' | 'notices' | 'medicines' | 'indicators'>('facilities');
   const [selectedWard, setSelectedWard] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -143,18 +148,27 @@ export const Health: React.FC = () => {
             <Truck size={15} />
             <span>एम्बुलेन्स: १०२</span>
           </a>
-          <a href="tel:9841556677" className="hotline-pill-link" title="गाउँपालिका एम्बुलेन्स चालक">
-            <PhoneCall size={15} />
-            <span>गाउँपालिका एम्बुलेन्स: ९८४१५५६६७७</span>
-          </a>
-          <a href="tel:011460112" className="hotline-pill-link" title="थाङपालधाप अस्पताल आकस्मिक कक्ष">
-            <Stethoscope size={15} />
-            <span>अस्पताल इमर्जेन्सी: ०११-४६०११२</span>
-          </a>
-          <a href="tel:9864165353" className="hotline-pill-link" title="स्वास्थ्य शाखा प्रमुख">
-            <User size={15} />
-            <span>स्वास्थ्य शाखा: ९८६४१६५३५३</span>
-          </a>
+          {isPanchpokhari ? (
+            <>
+              <a href="tel:9841556677" className="hotline-pill-link" title="गाउँपालिका एम्बुलेन्स चालक">
+                <PhoneCall size={15} />
+                <span>गाउँपालिका एम्बुलेन्स: ९८४१५५६६७७</span>
+              </a>
+              <a href="tel:011460112" className="hotline-pill-link" title="थाङपालधाप अस्पताल आकस्मिक कक्ष">
+                <Stethoscope size={15} />
+                <span>अस्पताल इमर्जेन्सी: ०११-४६०११२</span>
+              </a>
+              <a href="tel:9864165353" className="hotline-pill-link" title="स्वास्थ्य शाखा प्रमुख">
+                <User size={15} />
+                <span>स्वास्थ्य शाखा: ९८६४१६५३५३</span>
+              </a>
+            </>
+          ) : (
+            <a href={`tel:${settings?.phone || '102'}`} className="hotline-pill-link" title="आकस्मिक स्वास्थ्य सम्पर्क">
+              <PhoneCall size={15} />
+              <span>स्वास्थ्य डेस्क: {settings?.phone || '१०२ (एम्बुलेन्स)'}</span>
+            </a>
+          )}
         </div>
       </div>
 
@@ -166,11 +180,11 @@ export const Health: React.FC = () => {
             सार्वजनिक स्वास्थ्य सेवा तथा नागरिक पोर्टल
           </h1>
           <p className="hero-tagline">
-            पाँचपोखरी थाङपाल गाउँपालिका — नागरिकको सहजताका लागि निःशुल्क स्वास्थ्य सेवा, स्वास्थ्य संस्था निर्देशिका, २४ सै घण्टा एम्बुलेन्स, खोप तालिका र सार्वजनिक स्वास्थ्य सूचकहरू।
+            {palikaName} — नागरिकको सहजताका लागि निःशुल्क स्वास्थ्य सेवा, स्वास्थ्य संस्था निर्देशिका, २४ सै घण्टा एम्बुलेन्स, खोप तालिका र सार्वजनिक स्वास्थ्य सूचकहरू।
           </p>
           <div className="hero-badges-row">
             <span className="hero-sub-badge">🏛️ नेपाल सरकार स्वास्थ्य मन्त्रालय HMIS आबद्ध</span>
-            <span className="hero-sub-badge">🏥 १५-शय्या थाङपालधाप प्राथमिक अस्पताल</span>
+            <span className="hero-sub-badge">{isPanchpokhari ? '🏥 १५-शय्या थाङपालधाप प्राथमिक अस्पताल' : '🏥 स्थानीय आधारभूत स्वास्थ्य सेवा'}</span>
             <span className="hero-sub-badge">👶 १००% पूर्ण खोप सुनिश्चित पालिका</span>
             <span className="hero-sub-badge">🛡️ स्वास्थ्य बीमा बोर्ड (HIB) सेवा केन्द्र</span>
           </div>
@@ -315,14 +329,18 @@ export const Health: React.FC = () => {
                 onChange={(e) => setSelectedWard(e.target.value)}
               >
                 <option value="all">सबै वडाहरू (All Wards)</option>
-                <option value="1">वडा नं. १ (बासखर्क)</option>
-                <option value="2">वडा नं. २ (बरुवा)</option>
-                <option value="3">वडा नं. ३ (भोताङ)</option>
-                <option value="4">वडा नं. ४ (थाङपालकोट)</option>
-                <option value="5">वडा नं. ५ (गुन्सा)</option>
-                <option value="6">वडा नं. ६ (थाङपालधाप)</option>
-                <option value="7">वडा नं. ७ (भोटेनाम्लाङ)</option>
-                <option value="8">वडा नं. ८ (लाँगर्चे)</option>
+                {(isPanchpokhari ? [
+                  { v: '1', l: 'वडा नं. १ (बासखर्क)' },
+                  { v: '2', l: 'वडा नं. २ (बरुवा)' },
+                  { v: '3', l: 'वडा नं. ३ (भोताङ)' },
+                  { v: '4', l: 'वडा नं. ४ (थाङपालकोट)' },
+                  { v: '5', l: 'वडा नं. ५ (गुन्सा)' },
+                  { v: '6', l: 'वडा नं. ६ (थाङपालधाप)' },
+                  { v: '7', l: 'वडा नं. ७ (भोटेनाम्लाङ)' },
+                  { v: '8', l: 'वडा नं. ८ (लाँगर्चे)' },
+                ] : Array.from({ length: 12 }, (_, idx) => ({ v: String(idx + 1), l: `वडा नं. ${idx + 1}` }))).map((w) => (
+                  <option key={w.v} value={w.v}>{w.l}</option>
+                ))}
               </select>
             </div>
 
@@ -351,7 +369,7 @@ export const Health: React.FC = () => {
                               <h3 className="facility-name">{fac.nameNepali || fac.nameEnglish}</h3>
                               <p className="facility-location-sub">
                                 <MapPin size={14} color="#0284c7" />
-                                वडा नं. {fac.wardNumber}, {fac.location || 'पाँचपोखरी थाङपाल'}
+                                वडा नं. {fac.wardNumber}, {fac.location || palikaName}
                               </p>
                             </div>
                             <span className={`facility-type-pill ${pillClass}`}>{pillLabel}</span>
@@ -433,7 +451,7 @@ export const Health: React.FC = () => {
             <div style={{ marginBottom: '1.5rem', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '1rem 1.25rem', borderRadius: '12px', color: '#166534', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <ShieldCheck size={24} color="#16a34a" />
               <div>
-                <strong>२४/७ नागरिक आकस्मिक सेवा प्रत्याभूति:</strong> पाँचपोखरी थाङपाल गाउँपालिकाका कुनै पनि स्थानबाट आकस्मिक बिरामी, गर्भवती वा घाइते उद्धारको लागि तलका एम्बुलेन्स चालकहरूलाई सिधै सम्पर्क गर्न सक्नुहुन्छ।
+                <strong>२४/७ नागरिक आकस्मिक सेवा प्रत्याभूति:</strong> {palikaName}का कुनै पनि स्थानबाट आकस्मिक बिरामी, गर्भवती वा घाइते उद्धारको लागि तलका एम्बुलेन्स चालकहरूलाई सिधै सम्पर्क गर्न सक्नुहुन्छ।
               </div>
             </div>
 
@@ -564,7 +582,7 @@ export const Health: React.FC = () => {
                     मनसुन तथा मौसम परिवर्तनको समयमा पानी जम्ने भाँडाकुँडा, टायर र कुलरहरूमा लामखुट्टेले फुल पार्ने भएकाले 'खोज र नष्ट गर' अभियानमा सहभागी बनौं। उच्च ज्वरो, आँखाको गेडी दुखाइ, जोर्नी दुखाइ भएमा तुरुन्त नजिकैको स्वास्थ्य चौकीमा निःशुल्क जाँच गराउनुहोला।
                   </p>
                   <div className="notice-footer-meta">
-                    <span>📌 जारी गर्ने: स्वास्थ्य तथा जनसंख्या महाशाखा, पाँचपोखरी थाङपाल गाउँपालिका</span>
+                    <span>📌 जारी गर्ने: स्वास्थ्य तथा जनसंख्या महाशाखा, {palikaName}</span>
                   </div>
                 </div>
               </div>
@@ -600,7 +618,7 @@ export const Health: React.FC = () => {
                     गर्भ रहेको ४, ६, ८ र ९ महिनामा नजिकैको स्वास्थ्य संस्थामा गई अनिवार्य रूपमा भिडियो एक्सरे र ल्याब परीक्षण गराउनुहोला। गर्भजाँच पूरा गर्ने आमाहरूलाई सरकारको प्रोटोकल अनुसार निःशुल्क आइरन-फोलिक चक्की, क्याल्सियम, र न्यानो झोला उपहार उपलब्ध गराइन्छ।
                   </p>
                   <div className="notice-footer-meta">
-                    <span>📌 सेवा केन्द्र: सबै स्वास्थ्य चौकी तथा थाङपालधाप अस्पताल</span>
+                    <span>📌 सेवा केन्द्र: सबै स्वास्थ्य चौकी तथा {isPanchpokhari ? 'थाङपालधाप अस्पताल' : 'आधारभूत स्वास्थ्य केन्द्र'}</span>
                   </div>
                 </div>
               </div>
@@ -615,10 +633,10 @@ export const Health: React.FC = () => {
                     <span className="notice-date-badge">२४/७ सेवा</span>
                   </div>
                   <p className="notice-body-text">
-                    शल्यक्रिया वा दुर्घटनाका घाइतेका लागि आकस्मिक रगत आवश्यक परेमा नेपाल रेडक्रस सोसाइटी पाँचपोखरी उपशाखा तथा स्वास्थ्य शाखाको हटलाइनमा सम्पर्क गरी रक्तदाता समन्वय गर्न सकिनेछ।
+                    शल्यक्रिया वा दुर्घटनाका घाइतेका लागि आकस्मिक रगत आवश्यक परेमा नेपाल रेडक्रस सोसाइटी तथा {palikaName} स्वास्थ्य शाखाको हटलाइनमा सम्पर्क गरी रक्तदाता समन्वय गर्न सकिनेछ।
                   </p>
                   <div className="notice-footer-meta">
-                    <span>📞 आकस्मिक सम्पर्क: ९८५११००२२२ / ०११-४६०२२२</span>
+                    <span>📞 आकस्मिक सम्पर्क: {isPanchpokhari ? '९८५११००२२२ / ०११-४६०२२२' : (settings?.phone || '१०२')}</span>
                   </div>
                 </div>
               </div>

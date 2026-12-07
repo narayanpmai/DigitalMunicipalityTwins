@@ -34,15 +34,19 @@ import {
   Check,
   Info,
 } from 'lucide-react';
-import { api } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
 import { Tender } from '../../features/procurement/ProcurementPage';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
 
 export const PublicProcurement: React.FC = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
 
   // Active Main Navigation Tab
   const [activeTab, setActiveTab] = useState<'tenders' | 'apply' | 'track' | 'calculator' | 'guidelines'>('tenders');
@@ -114,9 +118,9 @@ export const PublicProcurement: React.FC = () => {
     email: '',
     panVat: '',
     citizenshipNo: '',
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका, वडा नं ',
+    address: `${palikaName}, वडा नं `,
     bidAmount: 0,
-    bidSecurityBank: 'नेपाल बैंक लिमिटेड, मेलम्ची शाखा',
+    bidSecurityBank: isPanchpokhari ? 'नेपाल बैंक लिमिटेड, मेलम्ची शाखा' : 'नेपाल बैंक / राष्ट्रिय वाणिज्य बैंक शाखा',
     bidSecurityVoucherNo: '',
     bidSecurityAmount: 0,
     bidSecurityExpiryDate: '२०८१-०९-३०',
@@ -241,7 +245,7 @@ export const PublicProcurement: React.FC = () => {
           </div>
 
           <h1 style={{ fontSize: '2.4rem', fontWeight: 800, margin: '0 0 1rem 0', lineHeight: 1.3, letterSpacing: '-0.02em' }}>
-            पाँचपोखरी थाङपाल गाउँपालिका ई-बोलपत्र पोर्टल
+            {palikaName} ई-बोलपत्र पोर्टल
           </h1>
 
           <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, margin: '0 auto', maxWidth: '760px' }}>
@@ -636,7 +640,7 @@ export const PublicProcurement: React.FC = () => {
                   >
                     <div style={{ borderBottom: '2px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div>
-                        <div style={{ fontSize: '0.78rem', color: '#475569' }}>पाँचपोखरी थाङपाल गाउँपालिका कार्यपालिकाको कार्यालय</div>
+                        <div style={{ fontSize: '0.78rem', color: '#475569' }}>{palikaName} कार्यालय</div>
                         <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#1e3a8a', marginTop: '2px' }}>
                           ई-बोलपत्र दर्ता निस्सा (E-Bid Submission Slip)
                         </div>
@@ -864,7 +868,7 @@ export const PublicProcurement: React.FC = () => {
                           <input
                             type="text"
                             required
-                            placeholder="उदा: हिमचुली-जलजला जे.भी. / थाङपालधोप खानेपानी उपभोक्ता समिति"
+                            placeholder={isPanchpokhari ? 'उदा: हिमचुली-जलजला जे.भी. / थाङपालधोप खानेपानी उपभोक्ता समिति' : 'उदा: स्थानीय निर्माण सेवा जे.भी. / खानेपानी उपभोक्ता समिति'}
                             value={applyForm.applicantName}
                             onChange={(e) => setApplyForm({ ...applyForm, applicantName: e.target.value })}
                             style={{ width: '100%', padding: '0.65rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}

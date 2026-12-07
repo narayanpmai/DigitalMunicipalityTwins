@@ -1,13 +1,19 @@
 import React from 'react';
 import { Wifi, Monitor, Smartphone, Globe } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
-export const DigitalGovernance: React.FC = () => (
+export const DigitalGovernance: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  return (
   <div style={{ padding: '2rem' }}>
     <div style={{ marginBottom: '2rem' }}>
       <h1 style={{ fontSize: '2rem', fontWeight: 700, color: '#0d1f3c', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <Globe size={32} color="#0284c7" /> डिजिटल सुशासन
       </h1>
-      <p style={{ color: '#64748b' }}>प्रविधिमार्फत सुशासन: पाँचपोखरी थाङपालको डिजिटल रूपान्तरण यात्रा</p>
+      <p style={{ color: '#64748b' }}>प्रविधिमार्फत सुशासन: {palikaName}को डिजिटल रूपान्तरण यात्रा</p>
     </div>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
       {[
@@ -36,4 +42,5 @@ export const DigitalGovernance: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};

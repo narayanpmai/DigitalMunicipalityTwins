@@ -17,6 +17,7 @@ import {
 import { SifarishTemplate } from './sifarishTemplates';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 export interface PalikaLetterheadConfig {
   id: string;
@@ -192,8 +193,11 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
     }
   } catch {}
 
-  // Preset fallback for the logged-in municipality
-  const preset = PRESET_MUNICIPALITIES[activeTenantId] || PRESET_MUNICIPALITIES.panchpokhari;
+  // Preset fallback only for built-in municipalities; never fall back to Panchpokhari for other palikas
+  const isPanchpokhari = isPanchpokhariTenant(activeTenantId);
+  const preset: Partial<PalikaLetterheadConfig> =
+    PRESET_MUNICIPALITIES[activeTenantId] ||
+    (isPanchpokhari ? PRESET_MUNICIPALITIES.panchpokhari : {});
 
   // The official palikaConfig strictly bound to logged-in municipality
   // MUST directly load whatever Logo and Emblem was set in Palika Settings!
@@ -210,34 +214,38 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
       ...localOverride,
     };
 
+    const defaultEmblem =
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png';
+
     // Palika Logo: STRICT priority to uploaded Logo from Palika Settings!
     const resolvedLogoUrl =
       localOverride.logo_url?.trim() ||
       tenantSettings?.logo_url?.trim() ||
-      (activeTenantId === 'panchpokhari' ? '/panchpokhari-logo.png' : preset.logoUrl);
+      (isPanchpokhari ? '/panchpokhari-logo.png' : (preset.logoUrl || defaultEmblem));
 
     // Nepal Emblem: STRICT priority to uploaded Emblem from Palika Settings!
     const resolvedEmblemUrl =
       localOverride.emblem_url?.trim() ||
       tenantSettings?.emblem_url?.trim() ||
       preset.emblemUrl ||
-      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png';
+      defaultEmblem;
 
-    const palikaName = activeSettings.palika_name || preset.palikaName;
-    const palikaNameEn = activeSettings.palika_name_en || preset.palikaNameEn;
-    const location = activeSettings.headquarters || activeSettings.address || preset.location;
-    const province = activeSettings.province || 'बाग्मती प्रदेश';
-    const slogan = activeSettings.slogan || preset.slogan;
-    const website = activeSettings.website || preset.website;
-    const email = activeSettings.email || preset.email;
-    const phone = activeSettings.phone || preset.phone;
+    const palikaName = activeSettings.palika_name || preset.palikaName || 'स्थानीय तह कार्यालय';
+    const palikaNameEn = activeSettings.palika_name_en || preset.palikaNameEn || 'LOCAL MUNICIPALITY OFFICE';
+    const location = activeSettings.headquarters || activeSettings.address || preset.location || (activeSettings.district ? `${activeSettings.district}` : 'नेपाल');
+    const province = activeSettings.province || (isPanchpokhari ? 'बाग्मती प्रदेश' : 'प्रदेश सरकार');
+    const slogan = activeSettings.slogan || preset.slogan || 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका';
+    const website = activeSettings.website || preset.website || '';
+    const email = activeSettings.email || preset.email || '';
+    const phone = activeSettings.phone || preset.phone || '';
+    const isNagarpalika = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
 
     return {
       id: activeTenantId,
       localGovType: activeSettings.local_gov_type || preset.localGovType || 'स्थानीय सरकार',
       palikaName,
       palikaNameEn,
-      officeTitle: preset.officeTitle || 'गाउँकार्यपालिकाको कार्यालय',
+      officeTitle: preset.officeTitle || (isNagarpalika ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँकार्यपालिकाको कार्यालय'),
       location,
       provinceCountry: province.includes('नेपाल') ? province : `${province}, नेपाल`,
       establishedYear: preset.establishedYear || '२०७३',
@@ -248,12 +256,12 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
       logoUrl: resolvedLogoUrl,
       emblemUrl: resolvedEmblemUrl,
     };
-  }, [tenantSettings, activeTenantId, preset, syncTick]);
+  }, [tenantSettings, activeTenantId, preset, isPanchpokhari, syncTick]);
 
   const data = applicantData.formData || {};
   const wardNo = applicantData.wardNumber || data.wardNumber || '';
   const name = applicantData.applicantName || 'सेवाग्राहीको पूरा नाम';
-  const appNo = applicantData.applicationNo || 'PPK-SIF-2083-001';
+  const appNo = applicantData.applicationNo || `${(activeTenantId || 'PAL').toUpperCase().slice(0, 4)}-SIF-2083-001`;
   const dispatchNo = applicantData.dispatchNo || data.dispatchNo || '१२८';
   const fiscalYear = '२०८३/०८४';
   const nepaliDate = '२०८३/०५/१६';
@@ -265,17 +273,24 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
     ? `${wardNo} नं. वडा कार्यालय`
     : palikaConfig.officeTitle || 'गाउँकार्यपालिकाको कार्यालय';
 
-  // Replace placeholders in body template
-  const getInterpolatedBody = () => {
-    let text = template.bodyTemplate;
+  // Replace placeholders in templates (body, recipient, subject)
+  const interpolateText = (rawText: string) => {
+    let text = rawText;
+    const resolvedDistrict =
+      tenantSettings?.district ||
+      palikaConfig.location.split(',')[1]?.trim() ||
+      (isPanchpokhari ? 'सिन्धुपाल्चोक' : 'स्थानीय जिल्ला');
     const replacements: Record<string, string> = {
       '{{palikaName}}': palikaConfig.palikaName,
+      '{{palikaNameEn}}': palikaConfig.palikaNameEn,
       'पाँचपोखरी थाङपाल गाउँपालिका': palikaConfig.palikaName,
       'पाँचपोखरी थाङ्गपाल गाउँपालिका': palikaConfig.palikaName,
-      '{{district}}': palikaConfig.location.split(',')[1]?.trim() || 'सिन्धुपाल्चोक',
+      '{{district}}': resolvedDistrict,
+      'सिन्धुपाल्चोक': resolvedDistrict,
+      'Sindhupalchok': resolvedDistrict,
       '{{wardNumber}}': String(wardNo || '३'),
       '{{applicantName}}': name,
-      '{{formerVdc}}': data.formerVdc || 'थाङपालधाप',
+      '{{formerVdc}}': data.formerVdc || (isPanchpokhari ? 'थाङपालधाप' : 'साबिक गा.वि.स./न.पा.'),
       '{{formerWard}}': String(data.formerWard || '२'),
       '{{fatherName}}': data.fatherName || 'रामबहादुर तामाङ',
       '{{motherName}}': data.motherName || 'माया तामाङ',
@@ -285,16 +300,16 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
       '{{citizenshipNo}}': data.citizenshipNo || '२३-०१-७५-००१२३',
       '{{kittaNo}}': data.kittaNo || '१२८',
       '{{buildingType}}': data.buildingType === 'rcc' ? 'पक्की आरसीसी' : data.buildingType || 'पक्की घर',
-      '{{nearestPoleNo}}': data.nearestPoleNo || 'P-5-104',
-      '{{toleName}}': data.toleName || 'मानेडाँडा',
-      '{{businessName}}': data.businessName || 'पाँचपोखरी उद्यम',
+      '{{nearestPoleNo}}': data.nearestPoleNo || (isPanchpokhari ? 'P-5-104' : 'POLE-104'),
+      '{{toleName}}': data.toleName || (isPanchpokhari ? 'मानेडाँडा' : 'मुख्य टोल'),
+      '{{businessName}}': data.businessName || `${palikaConfig.palikaName} उद्यम`,
       '{{annualIncome}}': data.annualIncome ? `रु. ${data.annualIncome}` : 'रु. ९०,०००',
       '{{pensionNo}}': data.pensionNo || 'P-12849',
       '{{groomName}}': data.groomName || 'दावा तामाङ',
       '{{groomCitizenshipNo}}': data.groomCitizenshipNo || '२३-०१-७०-००३२१',
       '{{brideName}}': data.brideName || 'सुशीला तामाङ',
       '{{brideCitizenshipNo}}': data.brideCitizenshipNo || '२३-०१-७४-००५६७',
-      '{{brideAddress}}': data.brideAddress || 'मेलम्ची नगरपालिका-५',
+      '{{brideAddress}}': data.brideAddress || 'स्थानीय ठेगाना',
       '{{marriageDateBs}}': data.marriageDateBs || '२०७८/०१/१२',
       '{{deceasedName}}': data.deceasedName || 'कान्छा तामाङ',
       '{{deceasedDateBs}}': data.deceasedDateBs || '२०८०/१०/१२',
@@ -306,6 +321,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
 
     return text;
   };
+  const getInterpolatedBody = () => interpolateText(template.bodyTemplate);
 
   const handlePrint = () => {
     window.print();
@@ -635,7 +651,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                 }}
                 alt="पालिका लोगो"
                 onError={(e: any) => {
-                  e.target.src = '/panchpokhari-logo.png';
+                  e.target.src = isPanchpokhari ? '/panchpokhari-logo.png' : palikaConfig.emblemUrl;
                 }}
               />
             </div>
@@ -705,7 +721,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
           {/* Recipient */}
           <div style={{ marginBottom: '1.2rem', fontSize: '0.98rem', lineHeight: 1.5 }}>
             <div style={{ whiteSpace: 'pre-line', fontWeight: 700, color: '#0f172a' }}>
-              {template.recipient}
+              {interpolateText(template.recipient)}
             </div>
           </div>
 
@@ -719,7 +735,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
               color: '#0f172a',
             }}
           >
-            <u>विषय: {template.subject}</u>
+            <u>विषय: {interpolateText(template.subject)}</u>
           </div>
 
           {/* Legal Act Citation */}
@@ -896,7 +912,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                 <span style={{ fontSize: '0.58rem', fontWeight: 700 }}>
                   {wardNo ? `वडा नं. ${wardNo}` : 'कार्यपालिका'}
                 </span>
-                <span style={{ fontSize: '0.54rem' }}>{palikaConfig.location.split(',')[1] || 'सिन्धुपाल्चोक'}</span>
+                <span style={{ fontSize: '0.54rem' }}>{palikaConfig.location.split(',')[1]?.trim() || tenantSettings?.district || (isPanchpokhari ? 'सिन्धुपाल्चोक' : '')}</span>
               </div>
               <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '4px' }}>
                 (कार्यालयको छाप)
@@ -1116,7 +1132,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                   <input
                     type="text"
                     readOnly
-                    value="PANCHPOKHARI"
+                    value={isPanchpokhari ? 'PANCHPOKHARI' : (activeTenantId || 'PALIKA').toUpperCase().slice(0, 11)}
                     style={{
                       width: '100%',
                       padding: '0.5rem 0.75rem',
@@ -1169,7 +1185,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                   }}
                 >
                   <p style={{ margin: 0 }}>
-                    <strong>पाँचपोखरी थाङपाल गाउँपालिका:</strong> आदरणीय <strong>{name}</strong>ज्यू, तपाईंको सिफारिस आवेदन (दर्ता नं: <strong>{appNo}</strong>) वडा नं. {wardNo || '३'} बाट स्वीकृत भई डिजिटल हस्ताक्षर सम्पन्न भएको छ।
+                    <strong>{palikaConfig.palikaName}:</strong> आदरणीय <strong>{name}</strong>ज्यू, तपाईंको सिफारिस आवेदन (दर्ता नं: <strong>{appNo}</strong>) वडा नं. {wardNo || '३'} बाट स्वीकृत भई डिजिटल हस्ताक्षर सम्पन्न भएको छ।
                   </p>
                   <p style={{ margin: '6px 0 0 0', color: '#0284c7', wordBreak: 'break-all', fontSize: '0.8rem' }}>
                     प्रमाणीकरण तथा डाउनलोड लिङ्क: {window.location.origin}/app/citizen-services?track={appNo}

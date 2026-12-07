@@ -79,7 +79,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    allow_origin_regex=r"http(s)?://(localhost|127\.0\.0\.1|103\.140\.0\.154|10\.5\.83\.153)(:[0-9]+)?",
+    allow_origin_regex=r"http(s)?://(localhost|127\.0\.0\.1|103\.140\.0\.154|10\.5\.83\.153|([a-z0-9-]+\.)?smartptrm\.com)(:[0-9]+)?",
 )
 
 app.include_router(demographics.router)

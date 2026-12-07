@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import {
   Activity,
@@ -398,7 +399,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { settings, tenantId } = useTenant();
-  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const isGaushala = tenantId === 'gaushala' || tenantId === 'gaushalamun' || (palikaName || '').includes('गौशाला');
   const isKhadadevi = tenantId === 'khadadevi' || tenantId === 'khandadevi' || (palikaName || '').includes('खाँडादेवी');
   const isBenighat = tenantId === 'benighatrorang' || (palikaName || '').includes('बेनिघाट');
@@ -414,7 +416,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                 ? 'सुन्दर, सभ्य र समृद्ध खाँडादेवी !!!'
                 : (isBenighat
                     ? 'कृषि, पर्यटन र पूर्वाधार: समृद्ध बेनीघाट रोराङ्गको आधार'
-                    : 'शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन!'))));
+                    : (isPanchpokhari ? 'शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन!' : 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका')))));
 
   const palikaTypeLabel = (palikaName || '').includes('नगरपालिका') ? 'नगरपालिका' : 'गाउँपालिका';
 
@@ -977,7 +979,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         { label: 'पर्यटकीय गन्तव्य', value: stats.totalDestinations ?? 5, highlight: true },
         { label: 'होटल तथा होमस्टे', value: stats.totalHotels ?? 2 },
         { label: 'दर्ता पर्यटक', value: stats.totalTourists ?? 15 },
-        { label: 'विशेष आकर्षण', value: 'पाँचपोखरी तीर्थस्थल, हिमशिखर' },
+        { label: 'विशेष आकर्षण', value: isPanchpokhari ? 'पाँचपोखरी तीर्थस्थल, हिमशिखर' : (settings?.headquarters || palikaName) },
       ],
     },
     {
@@ -1036,7 +1038,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     { label: 'नागरिक बडापत्र', path: '/badapatra', icon: <FileText size={22} color="#6366f1" />, color: '#eef2ff', desc: 'सेवा, दस्तुर र शाखा' },
     { label: 'स्वास्थ्य सेवा', path: '/health', icon: <HeartPulse size={22} color="#ef4444" />, color: '#fef2f2', desc: 'स्वास्थ्य संस्था र जनशक्ति' },
     { label: 'शिक्षा प्रणाली (MunSMS)', path: '/education', icon: <GraduationCap size={22} color="#3b82f6" />, color: '#eff6ff', desc: 'विद्यालय, शिक्षक र विद्यार्थी' },
-    { label: 'पर्यटन तथा सम्पदा', path: '/tourism', icon: <Compass size={22} color="#06b6d4" />, color: '#ecfeff', desc: 'पाँचपोखरी र धार्मिक पदमार्ग' },
+    { label: 'पर्यटन तथा सम्पदा', path: '/tourism', icon: <Compass size={22} color="#06b6d4" />, color: '#ecfeff', desc: isPanchpokhari ? 'पाँचपोखरी र धार्मिक पदमार्ग' : 'स्थानीय पर्यटकीय स्थल र पदमार्ग' },
     { label: 'विकास योजनाहरू', path: '/projects', icon: <FolderGit2 size={22} color="#8b5cf6" />, color: '#f5f3ff', desc: 'योजना सम्झौता र प्रगति' },
     { label: 'डिजिटल नक्सा (GIS)', path: '/gis-map', icon: <Layers size={22} color="#10b981" />, color: '#ecfdf5', desc: '2D/3D टोपोग्राफी ट्विन' },
     { label: 'गुनासो व्यवस्थापन', path: '/complaints', icon: <Users size={22} color="#dc2626" />, color: '#fef2f2', desc: 'नागरिक उजुरी तथा सम्बोधन' },
@@ -1124,8 +1126,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     }
     if (isRamechhap) return RAMECHHAP_DEFAULT_WARDS;
     if (isGaushala) return GAUSHALA_DEFAULT_WARDS;
-    return PANCHPOKHARI_DEFAULT_WARDS;
-  }, [dbWards, isGaushala, isRamechhap]);
+    if (isPanchpokhari) return PANCHPOKHARI_DEFAULT_WARDS;
+    return [];
+  }, [dbWards, isGaushala, isRamechhap, isPanchpokhari]);
 
   const wardsList = useMemo(() => {
     if (Array.isArray(dbWards) && dbWards.length > 0) {
@@ -1142,10 +1145,13 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     if (isGaushala) {
       return GAUSHALA_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
     }
-    return PANCHPOKHARI_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
-  }, [dbWards, isGaushala, isRamechhap]);
+    if (isPanchpokhari) {
+      return PANCHPOKHARI_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
+    }
+    return [];
+  }, [dbWards, isGaushala, isRamechhap, isPanchpokhari]);
 
-  const totalWardsCount = wardsList.length || profile?.totalWards || (isGaushala ? 12 : (isRamechhap || isKhadadevi ? 9 : (isBenighat ? 10 : 8)));
+  const totalWardsCount = wardsList.length || profile?.totalWards || (isGaushala ? 12 : (isRamechhap || isKhadadevi ? 9 : (isBenighat ? 10 : (isPanchpokhari ? 8 : 0))));
 
   // Live Admin Action Queue (My Daily Work Queue)
   const { data: actionQueue = { pendingTippani: 0, pendingSifaris: 0, pendingComplaints: 0, pendingPermits: 0 } } = useQuery({
@@ -2181,10 +2187,10 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0d9488' }}>वडाहरू</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#0f766e', fontWeight: 600, marginBottom: '0.35rem' }}>
-              क्षेत्रफल: {toNepaliDigits(profile?.totalAreaSqKm || (isGaushala ? '144.73' : '187.29'))} वर्ग कि.मि. · केन्द्र: {profile?.headquarters || (isGaushala ? 'गौशाला बजार' : 'थाङपालधाप')}
+              क्षेत्रफल: {toNepaliDigits(profile?.totalAreaSqKm || (isGaushala ? '144.73' : (isPanchpokhari ? '187.29' : '—')))} वर्ग कि.मि. · केन्द्र: {profile?.headquarters || (isGaushala ? 'गौशाला बजार' : (isPanchpokhari ? 'थाङपालधाप' : 'पालिका केन्द्र'))}
             </div>
             <div style={{ fontSize: '0.68rem', color: '#0d9488', background: '#ccfbf1', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              {isGaushala ? 'उचाइ: ६१ - १५० मिटर • तराई-मधेश उर्वर भूगोल' : (profile?.elevationMeters || 'उचाइ: १,०५० - ६,३४० मिटर • हिमाली भूगोल')}
+              {isGaushala ? 'उचाइ: ६१ - १५० मिटर • तराई-मधेश उर्वर भूगोल' : (profile?.elevationMeters || (isPanchpokhari ? 'उचाइ: १,०५० - ६,३४० मिटर • हिमाली भूगोल' : 'स्थानीय भूगोल तथा प्रशासनिक विवरण'))}
             </div>
           </div>
         </div>

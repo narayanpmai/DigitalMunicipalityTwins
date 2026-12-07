@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, isPanchpokhariTenant, tenantStorageKey } from './client';
 
 export interface Beneficiary {
   id: string;
@@ -457,12 +457,31 @@ const LS_PAYROLLS = 'ssis_payrolls_v1';
 const LS_LIFE_VERIFICATIONS = 'ssis_life_verifications_v1';
 const LS_VITAL_EVENTS = 'ssis_vital_events_v1';
 
+const getScopedList = <T>(baseKey: string, panchSeed: T[]): T[] => {
+  const key = tenantStorageKey(baseKey);
+  const seed = isPanchpokhariTenant() ? panchSeed : [];
+  const stored = localStorage.getItem(key);
+  if (!stored) {
+    if (seed.length > 0) localStorage.setItem(key, JSON.stringify(seed));
+    return seed;
+  }
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return seed;
+  }
+};
+
+const setScopedList = <T>(baseKey: string, list: T[]): void => {
+  localStorage.setItem(tenantStorageKey(baseKey), JSON.stringify(list));
+};
+
 export const socialSecurityApi = {
   async getBeneficiaries(): Promise<Beneficiary[]> {
     try {
       const res: any = await api.get('/social-security');
       const data = res?.data || res;
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data) && (data.length > 0 || !isPanchpokhariTenant())) {
         return data.map((b: any) => ({
           id: String(b.id || b.beneficiary_id),
           beneficiaryId: b.beneficiary_id || b.beneficiaryId,
@@ -480,10 +499,10 @@ export const socialSecurityApi = {
           quarterlyAllowanceNPR: Number(b.quarterly_allowance_npr || b.quarterlyAllowanceNPR || 12000),
           bankName: b.bank_name || b.bankName || 'राष्ट्रिय वाणिज्य बैंक लि.',
           bankAccountNumber: b.bank_account_no || b.bankAccountNumber || '-',
-          bankBranch: b.bankBranch || 'थाङपालधाप शाखा',
+          bankBranch: b.bankBranch || 'स्थानीय शाखा',
           guardianName: b.guardian_name || b.guardianName,
           guardianPhone: b.guardianPhone,
-          fiscalYear: b.fiscal_year || b.fiscalYear || '२०८१/०८२',
+          fiscalYear: b.fiscal_year || b.fiscalYear || '२०८२/०८३',
           status: (b.status === 'कट्टा' ? 'लगत कट्टा' : b.status) || 'सक्रिय',
           renewalDateBs: b.renewal_date_bs || b.renewalDateBs,
           lastLifeVerificationDateBs: b.renewal_date_bs,
@@ -491,19 +510,10 @@ export const socialSecurityApi = {
         }));
       }
     } catch (e) {
-      console.warn('API /social-security call failed, using localStorage cache', e);
+      console.warn('API /social-security call failed, using tenant-scoped localStorage cache', e);
     }
 
-    const stored = localStorage.getItem(LS_BENEFICIARIES);
-    if (!stored) {
-      localStorage.setItem(LS_BENEFICIARIES, JSON.stringify(SEED_BENEFICIARIES));
-      return SEED_BENEFICIARIES;
-    }
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return SEED_BENEFICIARIES;
-    }
+    return getScopedList(LS_BENEFICIARIES, SEED_BENEFICIARIES);
   },
 
   async createBeneficiary(data: Partial<Beneficiary>): Promise<Beneficiary> {
@@ -526,7 +536,7 @@ export const socialSecurityApi = {
       quarterlyAllowanceNPR: quarterly,
       bankName: data.bankName || 'राष्ट्रिय वाणिज्य बैंक लि.',
       bankAccountNumber: data.bankAccountNumber || '',
-      bankBranch: data.bankBranch || 'थाङपालधाप शाखा',
+      bankBranch: data.bankBranch || 'स्थानीय शाखा',
       guardianName: data.guardianName,
       guardianPhone: data.guardianPhone,
       fiscalYear: '२०८१/०८२',
@@ -563,7 +573,7 @@ export const socialSecurityApi = {
 
     const current = await this.getBeneficiaries();
     const updated = [newBeneficiary, ...current];
-    localStorage.setItem(LS_BENEFICIARIES, JSON.stringify(updated));
+    setScopedList(LS_BENEFICIARIES, updated);
     return newBeneficiary;
   },
 
@@ -580,12 +590,12 @@ export const socialSecurityApi = {
         ? {
             ...b,
             status: 'नवीकृत' as const,
-            renewalDateBs: '२०८१-०४-०१',
-            lastLifeVerificationDateBs: '२०८१-०४-०१',
+            renewalDateBs: '२०८२-०४-०१',
+            lastLifeVerificationDateBs: '२०८२-०४-०१',
           }
         : b
     );
-    localStorage.setItem(LS_BENEFICIARIES, JSON.stringify(updated));
+    setScopedList(LS_BENEFICIARIES, updated);
   },
 
   async cancelBeneficiary(id: string, reason: string): Promise<void> {
@@ -602,43 +612,25 @@ export const socialSecurityApi = {
             ...b,
             status: 'लगत कट्टा' as const,
             dropoutReason: reason,
-            dropoutDateBs: '२०८१-०४-०१',
+            dropoutDateBs: '२०८२-०४-०१',
           }
         : b
     );
-    localStorage.setItem(LS_BENEFICIARIES, JSON.stringify(updated));
+    setScopedList(LS_BENEFICIARIES, updated);
   },
 
   async getQuarterlyPayrolls(): Promise<QuarterlyPayroll[]> {
-    const stored = localStorage.getItem(LS_PAYROLLS);
-    if (!stored) {
-      localStorage.setItem(LS_PAYROLLS, JSON.stringify(SEED_PAYROLLS));
-      return SEED_PAYROLLS;
-    }
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return SEED_PAYROLLS;
-    }
+    return getScopedList(LS_PAYROLLS, SEED_PAYROLLS);
   },
 
   async updatePayrollStatus(id: string, status: QuarterlyPayroll['status']): Promise<void> {
     const list = await this.getQuarterlyPayrolls();
     const updated = list.map((p) => (p.id === id ? { ...p, status } : p));
-    localStorage.setItem(LS_PAYROLLS, JSON.stringify(updated));
+    setScopedList(LS_PAYROLLS, updated);
   },
 
   async getLifeVerifications(): Promise<LifeVerificationRecord[]> {
-    const stored = localStorage.getItem(LS_LIFE_VERIFICATIONS);
-    if (!stored) {
-      localStorage.setItem(LS_LIFE_VERIFICATIONS, JSON.stringify(SEED_LIFE_VERIFICATIONS));
-      return SEED_LIFE_VERIFICATIONS;
-    }
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return SEED_LIFE_VERIFICATIONS;
-    }
+    return getScopedList(LS_LIFE_VERIFICATIONS, SEED_LIFE_VERIFICATIONS);
   },
 
   async recordLifeVerification(data: Partial<LifeVerificationRecord>): Promise<LifeVerificationRecord> {
@@ -649,8 +641,8 @@ export const socialSecurityApi = {
       fullName: data.fullName || '',
       wardNumber: data.wardNumber || 1,
       category: data.category || 'जेष्ठ नागरिक',
-      fiscalYear: '२०८१/०८२',
-      verificationDateBs: data.verificationDateBs || '२०८१-०४-०१',
+      fiscalYear: '२०८२/०८३',
+      verificationDateBs: data.verificationDateBs || '२०८२-०४-०१',
       verificationMethod: data.verificationMethod || 'भौतिक उपस्थिति (Physical)',
       verifiedByOfficer: data.verifiedByOfficer || 'वडा सचिव / पञ्जीकाधिकारी',
       verificationStatus: 'सम्पन्न (Verified)',
@@ -658,9 +650,8 @@ export const socialSecurityApi = {
       biometricMatched: data.biometricMatched ?? true,
     };
     const updated = [newRecord, ...list];
-    localStorage.setItem(LS_LIFE_VERIFICATIONS, JSON.stringify(updated));
+    setScopedList(LS_LIFE_VERIFICATIONS, updated);
 
-    // Also update beneficiary renewal status
     if (data.beneficiaryId) {
       await this.renewBeneficiary(data.beneficiaryId);
     }
@@ -668,22 +659,13 @@ export const socialSecurityApi = {
   },
 
   async getVitalEvents(): Promise<VitalEventLinkage[]> {
-    const stored = localStorage.getItem(LS_VITAL_EVENTS);
-    if (!stored) {
-      localStorage.setItem(LS_VITAL_EVENTS, JSON.stringify(SEED_VITAL_EVENTS));
-      return SEED_VITAL_EVENTS;
-    }
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return SEED_VITAL_EVENTS;
-    }
+    return getScopedList(LS_VITAL_EVENTS, SEED_VITAL_EVENTS);
   },
 
   async applyVitalEventAction(id: string): Promise<void> {
     const list = await this.getVitalEvents();
     const updated = list.map((v) => (v.id === id ? { ...v, appliedStatus: 'कारबाही सम्पन्न' as const } : v));
-    localStorage.setItem(LS_VITAL_EVENTS, JSON.stringify(updated));
+    setScopedList(LS_VITAL_EVENTS, updated);
   },
 
   async getSummary(): Promise<SsisSummary> {

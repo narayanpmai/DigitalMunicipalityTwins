@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   Users,
   Heart,
@@ -44,6 +45,9 @@ interface SeniorBeneficiary {
 }
 
 export const WomenChildrenSenior: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activeTab, setActiveTab] = useState<'seniors' | 'schedule' | 'camps' | 'children_women'>('seniors');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSenior, setSelectedSenior] = useState<SeniorBeneficiary | null>(null);
@@ -90,7 +94,7 @@ export const WomenChildrenSenior: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <Shield size={22} color="#fde047" />
           <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-            पाँचपोखरी थाङपाल — महिला, बालबालिका तथा ज्येष्ठ नागरिक संरक्षण हटलाइन:
+            {palikaName} — महिला, बालबालिका तथा ज्येष्ठ नागरिक संरक्षण हटलाइन:
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -138,7 +142,9 @@ export const WomenChildrenSenior: React.FC = () => {
             ज्येष्ठ नागरिक, महिला तथा बालबालिका डिजिटल पोर्टल
           </h1>
           <p style={{ color: '#64748b', fontSize: '1rem', lineHeight: '1.6', margin: 0 }}>
-            पाँचपोखरी थाङपाल गाउँपालिकामा रहेका २,२१५+ ज्येष्ठ नागरिक, एकल महिला र बालबालिकाहरूका लागि डिजिटल परिचयपत्र, त्रैमासिक सामाजिक सुरक्षा भत्ता क्यालेन्डर, र निःशुल्क घरदैलो स्वास्थ्य सेवा।
+            {isPanchpokhari
+              ? 'पाँचपोखरी थाङपाल गाउँपालिकामा रहेका २,२१५+ ज्येष्ठ नागरिक, एकल महिला र बालबालिकाहरूका लागि डिजिटल परिचयपत्र, त्रैमासिक सामाजिक सुरक्षा भत्ता क्यालेन्डर, र निःशुल्क घरदैलो स्वास्थ्य सेवा।'
+              : `${palikaName}मा रहेका ज्येष्ठ नागरिक, एकल महिला र बालबालिकाहरूका लागि डिजिटल परिचयपत्र, सामाजिक सुरक्षा भत्ता क्यालेन्डर, र स्वास्थ्य सेवा।`}
           </p>
         </div>
 
@@ -318,7 +324,7 @@ export const WomenChildrenSenior: React.FC = () => {
                     <div><strong>संकेत नं:</strong> <span style={{ fontFamily: 'monospace', color: '#be123c' }}>{b.beneficiaryId}</span></div>
                     <div><strong>नागरिकता नं:</strong> {b.citizenshipOrNidNo}</div>
                     <div><strong>जन्म मिति:</strong> वि.सं. {b.dateOfBirthBs || '२००१-०३-१५'}</div>
-                    <div><strong>ठेगाना:</strong> वडा नं. {b.wardNumber}, {b.toleVillage || 'पाँचपोखरी'}</div>
+                    <div><strong>ठेगाना:</strong> वडा नं. {b.wardNumber}, {b.toleVillage || palikaName}</div>
                     <div><strong>मासिक भत्ता:</strong> <strong style={{ color: '#16a34a' }}>रु. {Number(b.monthlyAllowanceNPR).toLocaleString('ne-NP')}</strong></div>
                   </div>
 
@@ -450,7 +456,13 @@ export const WomenChildrenSenior: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {[
+                {!isPanchpokhari ? (
+                  <tr>
+                    <td colSpan={4} style={{ padding: '1.5rem', textAlign: 'center', color: '#64748b' }}>
+                      {palikaName}को वडागत बैंक वितरण तालिका प्रविष्ट हुन बाँकी छ।
+                    </td>
+                  </tr>
+                ) : [
                   { ward: 'वडा नं. १ र २ (बाँसखर्क, बरुवा)', bank: 'नेपाल बैंक लिमिटेड', loc: 'भोताङ एक्सटेन्सन काउन्टर', door: 'अति अशक्त र ९० वर्ष माथिका लागि घरमै' },
                   { ward: 'वडा नं. ३ (भोताङ)', bank: 'नेपाल बैंक लिमिटेड', loc: 'भोताङ शाखा', door: 'प्रत्येक टोलमा बैंक टोली परिचालन' },
                   { ward: 'वडा नं. ४ र ६ (मानेखर्क, थाङपालकोट)', bank: 'कृषि विकास बैंक', loc: 'थाङपालधाप शाखा', door: 'वडा कार्यालयबाट घुम्ती बैंकिङ' },
@@ -480,7 +492,9 @@ export const WomenChildrenSenior: React.FC = () => {
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>निःशुल्क घरदैलो ज्येष्ठ नागरिक स्वास्थ्य जाँच</h3>
               </div>
               <p style={{ color: '#475569', fontSize: '0.88rem', lineHeight: '1.6', margin: '0 0 1rem 0' }}>
-                गाउँपालिका स्वास्थ्य शाखा तथा थाङपालधाप आधारभूत अस्पतालका डाक्टर तथा नर्सहरूको टोलीद्वारा वडा १ देखि ८ का घरमै पुगेर रक्तचाप, मधुमेह, मुटुको गति, र निःशुल्क औषधि वितरण गरिन्छ।
+                {isPanchpokhari
+                  ? 'गाउँपालिका स्वास्थ्य शाखा तथा थाङपालधाप आधारभूत अस्पतालका डाक्टर तथा नर्सहरूको टोलीद्वारा वडा १ देखि ८ का घरमै पुगेर रक्तचाप, मधुमेह, मुटुको गति, र निःशुल्क औषधि वितरण गरिन्छ।'
+                  : `${palikaName}को स्वास्थ्य शाखा तथा स्वास्थ्य संस्थाका चिकित्सक र नर्स टोलीद्वारा वडाहरूमा घरदैलो रक्तचाप, मधुमेह जाँच तथा औषधि वितरण गरिन्छ।`}
               </p>
               <div style={{ background: '#fff1f2', padding: '0.75rem', borderRadius: '8px', fontSize: '0.82rem', color: '#9f1239' }}>
                 ✓ प्रत्येक महिनाको १५ गते घुम्ती टोली परिचालन<br />
@@ -494,7 +508,9 @@ export const WomenChildrenSenior: React.FC = () => {
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>न्यानो कपडा तथा पौष्टिक आहार कार्यक्रम</h3>
               </div>
               <p style={{ color: '#475569', fontSize: '0.88rem', lineHeight: '1.6', margin: '0 0 1rem 0' }}>
-                जाडो मौसममा हिमाली तथा उच्च पहाडी भेग (भोताङ, बरुवा, गुन्सा) का ७५ वर्ष माथिका सम्पूर्ण ज्येष्ठ नागरिकहरूलाई न्यानो कम्बल, ज्याकेट, थर्मास र हर्लिक्स/पौष्टिक आहार वितरण।
+                {isPanchpokhari
+                  ? 'जाडो मौसममा हिमाली तथा उच्च पहाडी भेग (भोताङ, बरुवा, गुन्सा) का ७५ वर्ष माथिका सम्पूर्ण ज्येष्ठ नागरिकहरूलाई न्यानो कम्बल, ज्याकेट, थर्मास र हर्लिक्स/पौष्टिक आहार वितरण।'
+                  : `${palikaName}भित्रका ७५ वर्ष माथिका लक्षित ज्येष्ठ नागरिकहरूलाई जाडो मौसममा न्यानो कपडा, कम्बल तथा पौष्टिक आहार वितरण कार्यक्रम।`}
               </p>
               <div style={{ background: '#f0f9ff', padding: '0.75rem', borderRadius: '8px', fontSize: '0.82rem', color: '#0369a1' }}>
                 ✓ वार्षिक ६००+ ज्येष्ठ नागरिक लाभान्वित<br />
@@ -583,7 +599,7 @@ export const WomenChildrenSenior: React.FC = () => {
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#dc2626' }}>नेपाल सरकार</div>
                 <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#334155' }}>महिला, बालबालिका तथा ज्येष्ठ नागरिक मन्त्रालय</div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
-                  पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय
+                  {palikaName} कार्यालय
                 </div>
                 <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#b45309', marginTop: '2px' }}>
                   ज्येष्ठ नागरिक परिचयपत्र (Senior Citizen Identity Card)
@@ -597,7 +613,7 @@ export const WomenChildrenSenior: React.FC = () => {
                   <div><strong>लाभग्राही:</strong> <strong>{selectedSenior.fullName}</strong></div>
                   <div><strong>नागरिकता/NID:</strong> {selectedSenior.citizenshipOrNidNo}</div>
                   <div><strong>जन्म मिति:</strong> वि.सं. {selectedSenior.dateOfBirthBs || '२००१-०३-१५'}</div>
-                  <div><strong>स्थायी ठेगाना:</strong> वडा नं. {selectedSenior.wardNumber}, {selectedSenior.toleVillage || 'पाँचपोखरी थाङपाल'}</div>
+                  <div><strong>स्थायी ठेगाना:</strong> वडा नं. {selectedSenior.wardNumber}, {selectedSenior.toleVillage || palikaName}</div>
                   <div><strong>बैंक खाता:</strong> {selectedSenior.bankName} - {selectedSenior.bankAccountNo || 'खाता प्रमाणित'}</div>
                   <div><strong>मासिक भत्ता:</strong> <strong style={{ color: '#16a34a' }}>रु. {Number(selectedSenior.monthlyAllowanceNPR).toLocaleString('ne-NP')}</strong></div>
                 </div>

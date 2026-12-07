@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import {
   LayoutDashboard,
   Bot,
@@ -207,7 +209,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     category: 'command',
     badge: 'New',
     badgeColor: '#3b82f6',
-    description: 'पाँचपोखरी थाङपाल गाउँपालिकाको वास्तविक समयको मौसम तथा वर्षा मापन जानकारी।',
+    description: 'पालिकाको वास्तविक समयको मौसम तथा वर्षा मापन जानकारी।',
     icon: <CloudRain size={22} color="#3b82f6" />,
     path: '/disaster',
     isStaffOnly: false,
@@ -467,7 +469,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     category: 'infrastructure',
     badge: '3D Twin',
     badgeColor: '#6366f1',
-    description: 'पाँचपोखरी थाङपालको भौगोलिक धरातल, सडक, पुल, विद्यालय र भौतिक संरचनाहरूको ३डी डिजिटल ट्विन।',
+    description: 'पालिकाको भौगोलिक धरातल, सडक, पुल, विद्यालय र भौतिक संरचनाहरूको ३डी डिजिटल ट्विन।',
     icon: <MapPin size={22} color="#6366f1" />,
     path: '/gis-map',
     isStaffOnly: false,
@@ -623,7 +625,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     id: 'soc-tourism',
     title: 'पर्यटन तथा सम्पदा डिजिटल ट्विन',
     category: 'social',
-    description: 'पाँचपोखरी कुण्ड, आमा याङ्ग्री, ऐतिहासिक पदमार्ग, होमस्टे र स्थानीय पर्यटकीय सम्पदाहरूको ३डी गाइड।',
+    description: 'प्रमुख स्थानीय गन्तव्य, ऐतिहासिक पदमार्ग, होमस्टे र स्थानीय पर्यटकीय सम्पदाहरूको ३डी गाइड।',
     icon: <Compass size={22} color="#0284c7" />,
     path: '/tourism',
     isStaffOnly: false,
@@ -744,6 +746,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
 export const ALL_59_MODULES: ModuleItem[] = ALL_53_MODULES;
 
 export const PublicModulesDirectory: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'यस पालिका');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -839,7 +844,7 @@ export const PublicModulesDirectory: React.FC = () => {
               margin: '0 0 2rem',
             }}
           >
-            पाँचपोखरी थाङपाल गाउँपालिकाको सार्वजनिक नागरिक सेवा, ३डी डिजिटल ट्विन, प्रशासनिक ई-अफिस, बजेट तथा योजना व्यवस्थापनलाई क्षेत्रगत रुपमा एकै ठाउँबाट हेर्नुहोस् र उपयोग गर्नुहोस्।
+            {palikaName}को सार्वजनिक नागरिक सेवा, ३डी डिजिटल ट्विन, प्रशासनिक ई-अफिस, बजेट तथा योजना व्यवस्थापनलाई क्षेत्रगत रुपमा एकै ठाउँबाट हेर्नुहोस् र उपयोग गर्नुहोस्।
           </p>
 
           {/* Quick Metrics Bar */}

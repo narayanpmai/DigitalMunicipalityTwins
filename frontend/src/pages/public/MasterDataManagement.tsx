@@ -167,7 +167,9 @@ interface MDMStats {
 type MDMTab = 'organization' | 'infrastructure' | 'asset' | 'citizen' | 'household' | 'ward' | 'demographics' | 'baseline_indicators';
 
 export default function MasterDataManagement() {
-    const { settings } = useTenant();
+    const { settings, tenantId } = useTenant();
+    const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'panchpokhari_thangpal';
+    const palikaName = settings?.palika_name || (settings as any)?.palikaNameNp || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
     const [activeTab, setActiveTab] = useState<MDMTab>('organization');
     
     // Stats State
@@ -736,7 +738,7 @@ export default function MasterDataManagement() {
                 <div className="mdm-header-top-row">
                     <div className="mdm-header-badge">
                         <Shield size={14} className="mdm-icon-inline" style={{ color: '#059669', marginRight: '6px' }} />
-                        <span>{settings?.palikaNameNp || 'पाँचपोखरी थाङपाल गाउँपालिका'}</span>
+                        <span>{palikaName}</span>
                         <span className="mdm-header-badge-sep">•</span>
                         <span>केन्द्रीय मास्टर डाटा व्यवस्थापन (MDM Repository)</span>
                     </div>
@@ -749,7 +751,11 @@ export default function MasterDataManagement() {
                 </div>
 
                 <h1>केन्द्रीय मास्टर डाटा व्यवस्थापन (MDM)</h1>
-                <p>गाउँपालिकाका ८ वटै वडा, ५,३५७ घरधुरी, जनसंख्या, भौतिक पूर्वाधार, पूँजीगत मेशिनरी तथा संस्थागत लगतको एकीकृत आधिकारिक स्रोत प्रणाली</p>
+                <p>
+                  {isPanchpokhari
+                    ? 'गाउँपालिकाका ८ वटै वडा, ५,३५७ घरधुरी, जनसंख्या, भौतिक पूर्वाधार, पूँजीगत मेशिनरी तथा संस्थागत लगतको एकीकृत आधिकारिक स्रोत प्रणाली'
+                    : `${palikaName}का वडा, घरधुरी, जनसंख्या, भौतिक पूर्वाधार, पूँजीगत मेशिनरी तथा संस्थागत लगतको एकीकृत आधिकारिक स्रोत प्रणाली`}
+                </p>
             </div>
 
             {/* KPI Summary Cards Grid with Active Highlights */}
@@ -1655,7 +1661,7 @@ export default function MasterDataManagement() {
                                         </div>
                                         <div className="mdm-input-group">
                                             <label>संस्थाको पूरा नाम (Nepali Name)</label>
-                                            <input type="text" required placeholder="उदा. श्री भोताङ देवी मा.वि." value={orgForm.name} onChange={e => setOrgForm({ ...orgForm, name: e.target.value })} />
+                                            <input type="text" required placeholder={isPanchpokhari ? 'उदा. श्री भोताङ देवी मा.वि.' : 'संस्था / कार्यालयको नाम'} value={orgForm.name} onChange={e => setOrgForm({ ...orgForm, name: e.target.value })} />
                                         </div>
                                         <div className="mdm-input-group">
                                             <label>दर्ता नम्बर (Registration No)</label>

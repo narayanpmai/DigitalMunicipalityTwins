@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
 import type { School, EducationOverviewStats } from '../../types/education';
 import { SchoolDetailModal } from '../../features/education/components/SchoolDetailModal';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import './Education.css';
 import {
   GraduationCap,
@@ -39,6 +41,10 @@ import {
 } from 'lucide-react';
 
 export const Education: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+
   // Navigation active tab
   const [activeTab, setActiveTab] = useState<'directory' | 'exam_results' | 'nutrition' | 'scholarships' | 'ward_summary' | 'charter'>('directory');
 
@@ -129,13 +135,13 @@ export const Education: React.FC = () => {
             शैक्षिक सत्र २०८१/२०८२
           </span>
           <span style={{ fontWeight: 600 }}>
-            पाँचपोखरी थाङपाल गाउँपालिका — शिक्षा, युवा तथा खेलकुद शाखा (EMIS एकीकृत डिजिटल पोर्टल)
+            {palikaName} — शिक्षा, युवा तथा खेलकुद शाखा (EMIS एकीकृत डिजिटल पोर्टल)
           </span>
         </div>
         <div className="edu-info-strip-right">
-          <a href="tel:9864165300" className="edu-strip-link" title="शिक्षा शाखा सम्पर्क">
+          <a href={`tel:${isPanchpokhari ? '9864165300' : (settings?.phone || '')}`} className="edu-strip-link" title="शिक्षा शाखा सम्पर्क">
             <Phone size={14} />
-            सम्पर्क: ९८६४१६५३००
+            सम्पर्क: {isPanchpokhari ? '९८६४१६५३००' : (settings?.phone || 'कार्यालय सम्पर्क')}
           </a>
           <a href="/gis-map?filter=school" className="edu-strip-link" title="GIS नक्सामा विद्यालयहरू हेर्नुहोस्">
             <MapPin size={14} />
@@ -153,7 +159,7 @@ export const Education: React.FC = () => {
               शिक्षा प्रणाली तथा विद्यालय डिजिटल प्रोफाइल
             </h1>
             <p>
-              सबैका लागि गुणस्तरीय, व्यावहारिक र प्रविधिमैत्री शिक्षा — पाँचपोखरी थाङपाल गाउँपालिकाका सम्पूर्ण
+              सबैका लागि गुणस्तरीय, व्यावहारिक र प्रविधिमैत्री शिक्षा — {palikaName}का सम्पूर्ण
               सामुदायिक तथा संस्थागत विद्यालयहरूको प्रत्यक्ष विवरण, भौतिक पूर्वाधार, BLE/SEE परीक्षा नतिजा, दिवा खाजा पोषण, छात्रवृत्ति तथा आधिकारिक EMIS रिपोर्ट कार्ड।
             </p>
           </div>
@@ -667,7 +673,7 @@ export const Education: React.FC = () => {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {[
-                    { subject: "स्थानीय विषय 'हाम्रो पाँचपोखरी'", score: 86.5, color: '#16a34a' },
+                    { subject: isPanchpokhari ? "स्थानीय विषय 'हाम्रो पाँचपोखरी'" : "स्थानीय पाठ्यक्रम (Local Curriculum)", score: 86.5, color: '#16a34a' },
                     { subject: 'नेपाली', score: 81.4, color: '#0284c7' },
                     { subject: 'सामाजिक अध्ययन तथा मानवमूल्य शिक्षा', score: 78.2, color: '#0d9488' },
                     { subject: 'विज्ञान तथा प्रविधि', score: 74.5, color: '#7c3aed' },
@@ -694,13 +700,20 @@ export const Education: React.FC = () => {
                 </h3>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                  {[
+                  {(isPanchpokhari ? [
                     { rank: '१', name: 'श्री थाङपाल भ्याली माध्यमिक विद्यालय', loc: 'मानेखर्क (वडा ४)', gpa: '३.४२', passRate: '१००%', award: 'स्वर्ण पदक' },
                     { rank: '२', name: 'श्री थाङपालधाप माध्यमिक विद्यालय', loc: 'थाङपालधाप (वडा ६)', gpa: '३.३५', passRate: '१००%', award: 'रजत पदक' },
                     { rank: '३', name: 'श्री भोताङदेवि माध्यमिक विद्यालय', loc: 'भोताङ (वडा ३)', gpa: '३.२८', passRate: '९८.२%', award: 'कांस्य पदक' },
                     { rank: '४', name: 'याङ्ग्री एकेडेमिक स्कुल', loc: 'बरुवा (वडा २)', gpa: '३.२५', passRate: '९६.५%', award: 'उत्कृष्ट संस्थागत' },
                     { rank: '५', name: 'श्री लाँगर्चे माध्यमिक विद्यालय', loc: 'लाँगर्चे (वडा ८)', gpa: '३.१८', passRate: '९५.०%', award: 'सराहनीय' },
-                  ].map((sch, i) => (
+                  ] : schools.slice(0, 5).map((s, idx) => ({
+                    rank: String(idx + 1),
+                    name: s.nameNepali || s.name || `विद्यालय ${idx + 1}`,
+                    loc: `वडा नं. ${s.wardNumber || '-'}`,
+                    gpa: '—',
+                    passRate: '—',
+                    award: s.level || 'सामुदायिक विद्यालय',
+                  }))).map((sch, i) => (
                     <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                       <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: i === 0 ? '#fef08a' : i === 1 ? '#e2e8f0' : i === 2 ? '#fed7aa' : '#f1f5f9', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem' }}>
                         {sch.rank}
@@ -741,7 +754,9 @@ export const Education: React.FC = () => {
                   दिवा खाजा पोषण अनुगमन तथा साप्ताहिक मेनु क्यालेन्डर
                 </h2>
                 <p style={{ fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.92, margin: 0 }}>
-                  पाँचपोखरीका कक्षा बालविकास (ECED) देखि कक्षा ५ सम्मका ४,१४७ बालबालिकाहरूलाई विद्यालयमै दैनिक ताजा, स्थानीय र अर्गानिक खाजा उपलब्ध गराइँदै आएको छ। प्रति विद्यार्थी दैनिक रु. १५ दरले वार्षिक १ करोड १२ लाख बजेट विनियोजित छ।
+                  {isPanchpokhari
+                    ? 'पाँचपोखरीका कक्षा बालविकास (ECED) देखि कक्षा ५ सम्मका ४,१४७ बालबालिकाहरूलाई विद्यालयमै दैनिक ताजा, स्थानीय र अर्गानिक खाजा उपलब्ध गराइँदै आएको छ। प्रति विद्यार्थी दैनिक रु. १५ दरले वार्षिक १ करोड १२ लाख बजेट विनियोजित छ।'
+                    : `${palikaName}का कक्षा बालविकास (ECED) देखि कक्षा ५ सम्मका विद्यार्थीहरूलाई विद्यालयमै दैनिक ताजा, स्थानीय र अर्गानिक दिवा खाजा उपलब्ध गराइँदै आएको छ।`}
                 </p>
               </div>
             </div>
@@ -851,7 +866,7 @@ export const Education: React.FC = () => {
                 वडागत शैक्षिक वितरण तथा अवस्था
               </h2>
               <p>
-                पाँचपोखरी थाङपाल गाउँपालिकाका १ देखि ८ सम्मका सबै वडाहरूमा विद्यालय, विद्यार्थी, शिक्षक तथा शैक्षिक
+                {palikaName}का सबै वडाहरूमा विद्यालय, विद्यार्थी, शिक्षक तथा शैक्षिक
                 सूचकहरूको तुलनात्मक विवरण:
               </p>
             </div>
@@ -872,7 +887,7 @@ export const Education: React.FC = () => {
                 </thead>
                 <tbody>
                   {wardSummaries.map((w) => {
-                    const wardNames: { [key: number]: string } = {
+                    const wardNames: { [key: number]: string } = isPanchpokhari ? {
                       1: 'बाँसखर्क, जतन, थाङपालकोट',
                       2: 'बरुवा, तेम्बाथाङ, सेर्माथाङ',
                       3: 'भोताङ, छिम्ती',
@@ -881,13 +896,13 @@ export const Education: React.FC = () => {
                       6: 'थाङपालकोट, टार, तिपेनी',
                       7: 'भोताङ, काफ्ले',
                       8: 'लाँगर्चे, लप्से',
-                    };
+                    } : {};
                     const ptr = w.totalTeachers > 0 ? Math.round(w.totalStudents / w.totalTeachers) : 18;
 
                     return (
                       <tr key={w.wardNumber}>
                         <td style={{ fontWeight: 800, color: '#0284c7' }}>वडा नं. {w.wardNumber}</td>
-                        <td style={{ color: '#475569' }}>{wardNames[w.wardNumber] || 'गाउँपालिका क्षेत्र'}</td>
+                        <td style={{ color: '#475569' }}>{wardNames[w.wardNumber] || `वडा नं. ${w.wardNumber} क्षेत्र`}</td>
                         <td><strong style={{ color: '#0f172a' }}>{w.schoolCount}</strong> वटा विद्यालय</td>
                         <td><strong style={{ color: '#0284c7' }}>{w.totalStudents.toLocaleString('ne-NP')}</strong> विद्यार्थी</td>
                         <td><strong style={{ color: '#7c3aed' }}>{w.totalTeachers}</strong> शिक्षक</td>
@@ -983,7 +998,7 @@ export const Education: React.FC = () => {
                 <div className="edu-program-icon" style={{ background: '#ccfbf1', color: '#0d9488' }}>
                   <GraduationCap size={24} />
                 </div>
-                <h3>स्थानीय पाठ्यक्रम 'हाम्रो पाँचपोखरी'</h3>
+                <h3>{isPanchpokhari ? "स्थानीय पाठ्यक्रम 'हाम्रो पाँचपोखरी'" : `स्थानीय पाठ्यक्रम '${palikaName} परिचय'`}</h3>
                 <p>
                   कक्षा १ देखि ८ सम्म गाउँपालिकाको भूगोल, संस्कृति, पर्यटन, भाषा र जनजीवन समेटिएको स्थानीय विषयवस्तु
                   अध्यापन।

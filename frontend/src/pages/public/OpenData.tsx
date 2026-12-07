@@ -34,6 +34,8 @@ import {
   GraduationCap,
   Wheat,
 } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 interface DatasetItem {
   id: string;
@@ -342,6 +344,13 @@ const SDG_GOALS = [
 ];
 
 export const OpenData: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const activeDatasets = isPanchpokhari ? OPEN_DATASETS : [];
+  const activeReports = isPanchpokhari ? PUBLIC_REPORTS : [];
+  const activeSdgGoals = isPanchpokhari ? SDG_GOALS : [];
+
   const [activeTab, setActiveTab] = useState<'datasets' | 'reports' | 'sdg' | 'practices'>('datasets');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -349,7 +358,7 @@ export const OpenData: React.FC = () => {
 
   // Filter datasets
   const filteredDatasets = useMemo(() => {
-    return OPEN_DATASETS.filter((ds) => {
+    return activeDatasets.filter((ds) => {
       const matchCat = selectedCategory === 'all' || ds.category === selectedCategory;
       const matchSearch =
         !searchQuery.trim() ||
@@ -359,7 +368,7 @@ export const OpenData: React.FC = () => {
         ds.department.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCat && matchSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [activeDatasets, selectedCategory, searchQuery]);
 
   // Download CSV generator
   const downloadCsv = (dataset: DatasetItem) => {
@@ -405,7 +414,7 @@ export const OpenData: React.FC = () => {
             खुला तथ्याङ्क तथा सार्वजनिक प्रतिवेदन पोर्टल
           </h1>
           <p style={{ color: '#64748b', fontSize: '1rem', marginTop: '0.4rem', margin: 0, maxWidth: '850px', lineHeight: 1.5 }}>
-            नागरिक, अनुसन्धानकर्ता, सञ्चारकर्मी र विकास साझेदारहरूका लागि पाँचपोखरी थाङपाल गाउँपालिकाको आधिकारिक, मेसिनले पढ्न मिल्ने (Machine-Readable CSV, JSON) खुला तथ्याङ्क र वार्षिक सार्वजनिक प्रतिवेदनहरू।
+            नागरिक, अनुसन्धानकर्ता, सञ्चारकर्मी र विकास साझेदारहरूका लागि {palikaName}को आधिकारिक, मेसिनले पढ्न मिल्ने (Machine-Readable CSV, JSON) खुला तथ्याङ्क र वार्षिक सार्वजनिक प्रतिवेदनहरू।
           </p>
         </div>
 
@@ -438,7 +447,7 @@ export const OpenData: React.FC = () => {
             <Database size={22} color="#0284c7" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.1rem' }}>
-            १६+ <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>डेटासेट</span>
+            {isPanchpokhari ? '१६+' : '०'} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>डेटासेट</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#0284c7', fontWeight: 700 }}>
             ७ विषयगत क्षेत्र (CSV/JSON प्रत्यक्ष)
@@ -451,7 +460,7 @@ export const OpenData: React.FC = () => {
             <Layers size={22} color="#16a34a" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#16a34a', margin: '0.35rem 0 0.1rem' }}>
-            २२,४००+ <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>पङ्क्ति</span>
+            {isPanchpokhari ? '२२,४००+' : '०'} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>पङ्क्ति</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700 }}>
             जनगणना, कृषि, शिक्षा, सडक लगत
@@ -464,7 +473,7 @@ export const OpenData: React.FC = () => {
             <FileText size={22} color="#7c3aed" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#7c3aed', margin: '0.35rem 0 0.1rem' }}>
-            १२+ <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>दस्तावेज</span>
+            {isPanchpokhari ? '१२+' : '०'} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>दस्तावेज</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#6b21a8', fontWeight: 700 }}>
             नीति, समीक्षा, लेखापरीक्षण (PDF)
@@ -521,7 +530,7 @@ export const OpenData: React.FC = () => {
           <Database size={18} />
           <span>१. खुला डेटासेट सूची (Datasets & APIs)</span>
           <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'datasets' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'datasets' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {OPEN_DATASETS.length}
+            {activeDatasets.length}
           </span>
         </button>
 
@@ -549,7 +558,7 @@ export const OpenData: React.FC = () => {
           <FileText size={18} />
           <span>२. वार्षिक प्रगति तथा सार्वजनिक प्रतिवेदन</span>
           <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'reports' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'reports' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {PUBLIC_REPORTS.length}
+            {activeReports.length}
           </span>
         </button>
 
@@ -577,7 +586,7 @@ export const OpenData: React.FC = () => {
           <Target size={18} />
           <span>३. दिगो विकास लक्ष्य (SDG 2030)</span>
           <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'sdg' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'sdg' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            ६ लक्ष्य
+            {isPanchpokhari ? '६ लक्ष्य' : '० लक्ष्य'}
           </span>
         </button>
 
@@ -679,7 +688,11 @@ export const OpenData: React.FC = () => {
 
           {/* Dataset Cards Grid */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {filteredDatasets.map((ds) => {
+            {filteredDatasets.length === 0 ? (
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+                {palikaName}को खुला तथ्याङ्क सेटहरू प्रकाशन हुन बाँकी छ।
+              </div>
+            ) : filteredDatasets.map((ds) => {
               const IconComp = ds.categoryIcon;
               return (
                 <div
@@ -835,7 +848,11 @@ export const OpenData: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {PUBLIC_REPORTS.map((rep, i) => (
+              {activeReports.length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '12px' }}>
+                  {palikaName}को वार्षिक प्रतिवेदन तथा लेखापरीक्षण फाइलहरू अपलोड हुन बाँकी छ।
+                </div>
+              ) : activeReports.map((rep, i) => (
                 <div
                   key={i}
                   style={{
@@ -868,7 +885,7 @@ export const OpenData: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      alert(`📄 '${rep.title}' डाउनलोड हुँदैछ...\n\nढाँचा: ${rep.format} (${rep.size})\nप्रकाशक: पाँचपोखरी थाङपाल गाउँकार्यपालिकाको कार्यालय`);
+                      alert(`📄 '${rep.title}' डाउनलोड हुँदैछ...\n\nढाँचा: ${rep.format} (${rep.size})\nप्रकाशक: ${palikaName}`);
                     }}
                     style={{
                       padding: '0.55rem 1.1rem',
@@ -904,15 +921,20 @@ export const OpenData: React.FC = () => {
             <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.85rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Target size={22} color="#059669" />
-                <span>पाँचपोखरी थाङपाल स्थानीय दिगो विकास लक्ष्य (SDG 2030 Local Indicators)</span>
+                <span>{palikaName} स्थानीय दिगो विकास लक्ष्य (SDG 2030 Local Indicators)</span>
               </h3>
               <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
-                संयुक्त राष्ट्रसंघीय दिगो विकास लक्ष्यहरूको स्थानीयकरण तथा गाउँपालिकाको पञ्चवर्षीय आवधिक योजना (२०७९-२०८४) लक्ष्य सूचक
+                संयुक्त राष्ट्रसंघीय दिगो विकास लक्ष्यहरूको स्थानीयकरण तथा पालिकाको आवधिक योजना लक्ष्य सूचक
               </p>
             </div>
 
+            {activeSdgGoals.length === 0 ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '12px' }}>
+                {palikaName}को स्थानीय SDG सूचक डेटाबेस अद्यावधिक हुन बाँकी छ।
+              </div>
+            ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
-              {SDG_GOALS.map((g, i) => (
+              {activeSdgGoals.map((g, i) => (
                 <div
                   key={i}
                   style={{
@@ -961,6 +983,7 @@ export const OpenData: React.FC = () => {
                 </div>
               ))}
             </div>
+            )}
           </div>
         </div>
       )}
@@ -976,10 +999,15 @@ export const OpenData: React.FC = () => {
               <span>उत्कृष्ट स्थानीय अभ्यास तथा डिजिटल ट्विन रूपान्तरण (Best Practices)</span>
             </h3>
             <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
-              प्रविधि, सुशासन र नागरिक सेवा प्रवाहमा पाँचपोखरी थाङपाल गाउँपालिकाले हासिल गरेका प्रमुख उपलब्धिका केस-स्टडीहरू
+              प्रविधि, सुशासन र नागरिक सेवा प्रवाहमा {palikaName}ले हासिल गरेका प्रमुख उपलब्धिका केस-स्टडीहरू
             </p>
           </div>
 
+          {!isPanchpokhari ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '12px' }}>
+              {palikaName}का उत्कृष्ट अभ्यास र केस-स्टडीहरू प्रकाशित हुन बाँकी छन्।
+            </div>
+          ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
             <div style={{ backgroundColor: '#f0f9ff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #bae6fd' }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0369a1', marginBottom: '0.35rem' }}>केस स्टडी १ · विपद् पूर्वसूचना</div>
@@ -1011,6 +1039,7 @@ export const OpenData: React.FC = () => {
               </p>
             </div>
           </div>
+          )}
         </div>
       )}
 

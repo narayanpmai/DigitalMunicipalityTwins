@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { reportsApi, ProgressKpiData, GeneratedReportData } from '../../api/reports';
 import { revenueApi, RevenueStats } from '../../api/revenue';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 type ReportType = '1_year' | '5_year' | '10_year';
 
@@ -83,6 +85,9 @@ const LoadingSpinner = () => (
 );
 
 export const AnnualReport: React.FC = () => {
+  const { tenantId, settings } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [reportType, setReportType] = useState<ReportType>('1_year');
   const [fiscalYear, setFiscalYear] = useState('२०८१/०८२');
   const [kpis, setKpis] = useState<ProgressKpiData | null>(null);
@@ -166,7 +171,7 @@ export const AnnualReport: React.FC = () => {
           <div>
             <h1 style={{ margin: 0, fontSize: '1.9rem', fontWeight: 800 }}>वार्षिक प्रतिवेदन</h1>
             <p style={{ margin: 0, color: '#93c5fd', fontSize: '0.95rem' }}>
-              {report?.metadata?.municipalityName ?? 'पाँचपोखरी थाङपाल गाउँपालिका'}
+              {report?.metadata?.municipalityName ?? palikaName}
             </p>
           </div>
         </div>
@@ -252,9 +257,9 @@ export const AnnualReport: React.FC = () => {
                   {[
                     { label: 'आर्थिक वर्ष', value: report?.metadata?.fiscalYear ?? fiscalYear },
                     { label: 'प्रतिवेदन प्रकार', value: REPORT_TYPE_LABELS[reportType] },
-                    { label: 'पालिका', value: report?.metadata?.municipalityName ?? 'पाँचपोखरी थाङपाल' },
-                    { label: 'जिल्ला', value: report?.metadata?.district ?? 'सिन्धुपाल्चोक' },
-                    { label: 'प्रदेश', value: report?.metadata?.province ?? 'बागमती' },
+                    { label: 'पालिका', value: report?.metadata?.municipalityName ?? palikaName },
+                    { label: 'जिल्ला', value: report?.metadata?.district ?? settings?.district ?? (isPanchpokhari ? 'सिन्धुपाल्चोक' : '—') },
+                    { label: 'प्रदेश', value: report?.metadata?.province ?? settings?.province ?? '—' },
                     { label: 'प्रकाशन मिति', value: report?.metadata?.publishedDateNepali ?? '—' },
                   ].map(({ label, value }) => (
                     <div key={label} style={{ background: '#f8fafc', borderRadius: 10, padding: '0.75rem 1rem' }}>

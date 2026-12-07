@@ -1,28 +1,34 @@
 import React from 'react';
 import { Star, Award, ThumbsUp, Lightbulb } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
-export const GoodPractices: React.FC = () => (
+export const GoodPractices: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  return (
   <div style={{ padding: '2rem' }}>
     <div style={{ marginBottom: '2rem' }}>
       <h1 style={{ fontSize: '2rem', fontWeight: 700, color: '#0d1f3c', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <Award size={32} color="#d97706" /> असल अभ्यासहरू
       </h1>
-      <p style={{ color: '#64748b' }}>पालिकाले अवलम्बन गरेका उत्कृष्ट र अनुकरणीय अभ्यासहरू</p>
+      <p style={{ color: '#64748b' }}>{palikaName}ले अवलम्बन गरेका उत्कृष्ट र अनुकरणीय अभ्यासहरू</p>
     </div>
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {[
         {
           title: 'डिजिटल ट्विन प्रणाली',
           category: 'प्रविधि',
-          desc: 'नेपालमै पहिलोपटक GIS आधारित म्युनिसिपल डिजिटल ट्विन प्रणाली लागू गरी नागरिकलाई रियल-टाइम तथ्याङ्क उपलब्ध गराइयो।',
-          award: 'राष्ट्रिय उत्कृष्ट पालिका पुरस्कार २०७९',
+          desc: 'GIS आधारित म्युनिसिपल डिजिटल ट्विन प्रणाली लागू गरी नागरिकलाई रियल-टाइम तथ्याङ्क उपलब्ध गराइयो।',
+          award: 'राष्ट्रिय डिजिटल सुशासन अभ्यास',
           color: '#0284c7',
         },
         {
-          title: 'पाँचपोखरी संरक्षण अभियान',
+          title: isPanchpokhari ? 'पाँचपोखरी संरक्षण अभियान' : 'स्थानीय पर्यावरण तथा सम्पदा संरक्षण अभियान',
           category: 'वातावरण',
-          desc: 'समुदाय सहभागितामा हिमाली सिमसार क्षेत्रको संरक्षण गरी पर्यावरणीय पर्यटनको विकास गरिएको।',
-          award: 'हरित पालिका पुरस्कार २०८०',
+          desc: 'समुदाय सहभागितामा स्थानीय प्राकृतिक स्रोत तथा सम्पदा क्षेत्रको संरक्षण र पर्यावरणीय पर्यटन विकास गरिएको।',
+          award: 'हरित पालिका अभ्यास',
           color: '#16a34a',
         },
         {
@@ -49,4 +55,5 @@ export const GoodPractices: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};

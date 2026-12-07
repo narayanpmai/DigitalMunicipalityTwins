@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useTenant } from '../../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../../api/client';
 import {
   Home,
   Droplets,
@@ -44,10 +46,17 @@ const SAMPLE_HOUSEHOLDS = [
 ];
 
 export const HouseholdMatrixTab: React.FC = () => {
+  const { tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedWard, setSelectedWard] = useState<number>(0);
 
-  const filteredHouseholds = SAMPLE_HOUSEHOLDS.filter((h) => {
+  const housingTypes = isPanchpokhari ? HOUSING_TYPES : [];
+  const waterSources = isPanchpokhari ? WATER_SOURCES : [];
+  const fuelTypes = isPanchpokhari ? FUEL_TYPES : [];
+  const activeHouseholds = isPanchpokhari ? SAMPLE_HOUSEHOLDS : [];
+
+  const filteredHouseholds = activeHouseholds.filter((h) => {
     const matchesSearch =
       !searchTerm ||
       h.headName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -63,26 +72,26 @@ export const HouseholdMatrixTab: React.FC = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
         <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #0284c7' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>कुल गणना भएका घरधुरी</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0f172a', margin: '4px 0' }}>५,८०५ घर</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0f172a', margin: '4px 0' }}>{isPanchpokhari ? '५,८०५ घर' : '० घर'}</div>
           <div style={{ fontSize: '0.75rem', color: '#0284c7', fontWeight: 700 }}>डिजिटल म्याट्रिक्समा अभिलेखीकृत</div>
         </div>
 
         <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>सुरक्षित खानेपानी पहुँच</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#047857', margin: '4px 0' }}>८४.२%</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>४,८८८ घरधुरीमा धारा जडान</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#047857', margin: '4px 0' }}>{isPanchpokhari ? '८४.२%' : '—'}</div>
+          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{isPanchpokhari ? '४,८८८ घरधुरीमा धारा जडान' : 'तथ्याङ्क प्रविष्ट भएपछि देखिनेछ'}</div>
         </div>
 
         <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #f59e0b' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>विद्युत/उर्जा सुविधा</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#b45309', margin: '4px 0' }}>९६.४%</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#b45309', margin: '4px 0' }}>{isPanchpokhari ? '९६.४%' : '—'}</div>
           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>राष्ट्रिय ग्रिड + लघु-जलविद्युत</div>
         </div>
 
         <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #8b5cf6' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>शौचालय सुविधा (ODF)</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#6d28d9', margin: '4px 0' }}>९८%</div>
-          <div style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 600 }}>खुल्ला दिसामुक्त पालिका</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#6d28d9', margin: '4px 0' }}>{isPanchpokhari ? '९८%' : '—'}</div>
+          <div style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 600 }}>खुल्ला दिसामुक्त क्षेत्र</div>
         </div>
       </div>
 
@@ -96,7 +105,7 @@ export const HouseholdMatrixTab: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {HOUSING_TYPES.map((h, idx) => (
+            {housingTypes.map((h, idx) => (
               <div key={idx}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, marginBottom: '3px' }}>
                   <span style={{ color: '#334155' }}>{h.type}</span>
@@ -118,7 +127,7 @@ export const HouseholdMatrixTab: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {WATER_SOURCES.map((w, idx) => (
+            {waterSources.map((w, idx) => (
               <div key={idx}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, marginBottom: '3px' }}>
                   <span style={{ color: '#334155' }}>{w.source}</span>
@@ -140,7 +149,7 @@ export const HouseholdMatrixTab: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {FUEL_TYPES.map((f, idx) => (
+            {fuelTypes.map((f, idx) => (
               <div key={idx}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, marginBottom: '3px' }}>
                   <span style={{ color: '#334155' }}>{f.fuel}</span>
@@ -162,7 +171,7 @@ export const HouseholdMatrixTab: React.FC = () => {
             <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900, color: '#0f172a' }}>
               डिजिटल घरधुरी म्याट्रिक्स लगत (Household Matrix Registry)
             </h4>
-            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>वडा नं. १ देखि ८ सम्मका प्रमाणित घरधुरी विवरण</span>
+            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>वडागत प्रमाणित घरधुरी विवरण</span>
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -206,7 +215,13 @@ export const HouseholdMatrixTab: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredHouseholds.map((h, idx) => (
+              {filteredHouseholds.length === 0 ? (
+                <tr>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: '#64748b', fontWeight: 600 }}>
+                    यस पालिकाको घरधुरी म्याट्रिक्स लगत प्रविष्ट हुन बाँकी छ।
+                  </td>
+                </tr>
+              ) : filteredHouseholds.map((h, idx) => (
                 <tr key={idx}>
                   <td style={{ padding: '0.85rem 1.2rem', fontWeight: 800, color: '#0f4c81' }}>
                     {h.houseNo}

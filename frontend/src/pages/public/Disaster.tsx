@@ -35,6 +35,8 @@ import {
 } from 'lucide-react';
 import { municipalityApi, type SensorItem, type CameraItem } from '../../api/municipality';
 import { disasterApi, type Shelter, type EmergencyContact, type DisasterEvent } from '../../api/disaster';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 
 // Real-time Emergency Relief Materials Stock
 const RELIEF_SUPPLIES_STOCK = [
@@ -111,6 +113,9 @@ const LANDSLIDE_ZONES = [
 ];
 
 export const Disaster: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activePublicTab, setActivePublicTab] = useState<'river_twin' | 'landslide' | 'siren' | 'cameras' | 'shelters' | 'hotlines'>('river_twin');
   const [selectedRiverSensor, setSelectedRiverSensor] = useState<string>('SEN-MEL-01');
   const [isSirenTesting, setIsSirenTesting] = useState<boolean>(false);
@@ -147,8 +152,8 @@ export const Disaster: React.FC = () => {
 
   const activeAlerts = sensors.filter(s => s.status === 'Warning' || s.status === 'Critical');
 
-  // Find River Sensor & Bhotang Rain Gauge
-  const melamchiSensor = sensors.find(s => s.sensorId === 'SEN-MEL-01') || {
+  // Find River Sensor & Rain Gauge (only use Panchpokhari defaults for Panchpokhari)
+  const melamchiSensor = sensors.find(s => s.sensorId === 'SEN-MEL-01') || (isPanchpokhari ? {
     sensorId: 'SEN-MEL-01',
     name: 'मेलम्ची खोला जलसतह सेन्सर (थाङपालधाप)',
     lastValue: 3.2,
@@ -156,9 +161,17 @@ export const Disaster: React.FC = () => {
     dangerThreshold: 5.5,
     status: 'Normal',
     location: 'थाङपालधाप मेलम्ची पुल (Ward 3)',
-  };
+  } : (sensors[0] || {
+    sensorId: 'SEN-RIV-01',
+    name: 'नदी जलसतह सेन्सर',
+    lastValue: 0,
+    unit: 'm',
+    dangerThreshold: 5.0,
+    status: 'Normal',
+    location: palikaName,
+  }));
 
-  const gunsaSensor = sensors.find(s => s.sensorId === 'SEN-GUN-04') || {
+  const gunsaSensor = sensors.find(s => s.sensorId === 'SEN-GUN-04') || (isPanchpokhari ? {
     sensorId: 'SEN-GUN-04',
     name: 'गुन्सा बाढी सतर्कता साइरन तथा गेज',
     lastValue: 2.7,
@@ -166,9 +179,17 @@ export const Disaster: React.FC = () => {
     dangerThreshold: 4.8,
     status: 'Normal',
     location: 'गुन्सा तटीय क्षेत्र (Ward 5)',
-  };
+  } : (sensors[1] || {
+    sensorId: 'SEN-RIV-02',
+    name: 'सहायक नदी साइरन तथा गेज',
+    lastValue: 0,
+    unit: 'm',
+    dangerThreshold: 4.5,
+    status: 'Normal',
+    location: palikaName,
+  }));
 
-  const bhotangRainSensor = sensors.find(s => s.sensorId === 'SEN-BHO-02') || {
+  const bhotangRainSensor = sensors.find(s => s.sensorId === 'SEN-BHO-02') || (isPanchpokhari ? {
     sensorId: 'SEN-BHO-02',
     name: 'भोताङ स्वचालित वर्षा मापन केन्द्र',
     lastValue: 42.0,
@@ -176,9 +197,17 @@ export const Disaster: React.FC = () => {
     dangerThreshold: 80.0,
     status: 'Normal',
     location: 'भोताङ वडा कार्यालय (Ward 2)',
-  };
+  } : {
+    sensorId: 'SEN-RAIN-01',
+    name: 'स्वचालित वर्षा मापन केन्द्र',
+    lastValue: 0,
+    unit: 'mm',
+    dangerThreshold: 80.0,
+    status: 'Normal',
+    location: palikaName,
+  });
 
-  const manekharkaSensor = sensors.find(s => s.sensorId === 'SEN-MAN-03') || {
+  const manekharkaSensor = sensors.find(s => s.sensorId === 'SEN-MAN-03') || (isPanchpokhari ? {
     sensorId: 'SEN-MAN-03',
     name: 'मानेखर्क पहिरो इन्क्लिनोमिटर',
     lastValue: 1.1,
@@ -186,7 +215,15 @@ export const Disaster: React.FC = () => {
     dangerThreshold: 2.5,
     status: 'Normal',
     location: 'मानेखर्क भिरालो क्षेत्र (Ward 4)',
-  };
+  } : {
+    sensorId: 'SEN-LAND-01',
+    name: 'पहिरो जोखिम इन्क्लिनोमिटर',
+    lastValue: 0,
+    unit: 'mm/hr',
+    dangerThreshold: 2.5,
+    status: 'Normal',
+    location: palikaName,
+  });
 
   const activeGauge = selectedRiverSensor === 'SEN-GUN-04' ? gunsaSensor : melamchiSensor;
   const gaugeThreshold = activeGauge.dangerThreshold || 5.5;
@@ -297,15 +334,19 @@ export const Disaster: React.FC = () => {
             marginBottom: '1rem',
             border: '1px solid rgba(255, 255, 255, 0.25)',
           }}>
-            <ShieldAlert size={16} color="#ef4444" /> पाँचपोखरी थाङपाल गाउँपालिका — विपद् पूर्वसूचना तथा नदी जलसतह डिजिटल ट्विन
+            <ShieldAlert size={16} color="#ef4444" /> {palikaName} — विपद् पूर्वसूचना तथा नदी जलसतह डिजिटल ट्विन
           </div>
 
           <h1 style={{ fontSize: '2.3rem', fontWeight: 800, lineHeight: 1.25, margin: '0 0 0.85rem 0', letterSpacing: '-0.5px' }}>
-            मेलम्ची-इन्द्रावती बाढी पूर्वसूचना, पहिरो जोखिम तथा सुरक्षित आश्रयस्थल प्रणाली
+            {isPanchpokhari
+              ? 'मेलम्ची-इन्द्रावती बाढी पूर्वसूचना, पहिरो जोखिम तथा सुरक्षित आश्रयस्थल प्रणाली'
+              : `${palikaName} — बाढी पूर्वसूचना, पहिरो जोखिम तथा सुरक्षित आश्रयस्थल प्रणाली`}
           </h1>
           
           <p style={{ fontSize: '1.02rem', lineHeight: 1.65, opacity: 0.92, margin: '0 0 1.75rem 0' }}>
-            स्वचालित IoT नदी जलसतह गेज (थाङपालधाप र गुन्सा), भोताङ वर्षा सेन्सर, मानेखर्क इन्क्लिनोमिटर, २४/७ प्रत्यक्ष CCTV क्यामेरा सर्भिलेन्स, र वडास्तरीय सुरक्षित आश्रयस्थलहरूको एकीकृत डिजिटल नियन्त्रण कक्ष।
+            {isPanchpokhari
+              ? 'स्वचालित IoT नदी जलसतह गेज (थाङपालधाप र गुन्सा), भोताङ वर्षा सेन्सर, मानेखर्क इन्क्लिनोमिटर, २४/७ प्रत्यक्ष CCTV क्यामेरा सर्भिलेन्स, र वडास्तरीय सुरक्षित आश्रयस्थलहरूको एकीकृत डिजिटल नियन्त्रण कक्ष।'
+              : 'स्वचालित IoT नदी जलसतह गेज, वर्षा मापन सेन्सर, २४/७ प्रत्यक्ष निगरानी, र वडास्तरीय सुरक्षित आश्रयस्थलहरूको एकीकृत विपद् डिजिटल नियन्त्रण कक्ष।'}
           </p>
 
           <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
@@ -436,7 +477,9 @@ export const Disaster: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#16a34a', display: 'inline-block' }} />
             <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#166534' }}>
-              वर्तमान अवस्था सामान्य: मेलम्ची तथा गुन्सा जलसतह खतरा विन्दुभन्दा तल (सुरक्षित स्तर ३.२ मी.)
+              {isPanchpokhari
+                ? 'वर्तमान अवस्था सामान्य: मेलम्ची तथा गुन्सा जलसतह खतरा विन्दुभन्दा तल (सुरक्षित स्तर ३.२ मी.)'
+                : 'वर्तमान अवस्था सामान्य: स्थानीय जलसतह तथा विपद् अनुगमन सूचक सुरक्षित स्तरमा छन्'}
             </span>
           </div>
           <span style={{ fontSize: '0.8rem', color: '#15803d', fontWeight: 600 }}>
@@ -457,7 +500,7 @@ export const Disaster: React.FC = () => {
             <Waves size={26} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>मेलम्ची नदी जलसतह</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>{isPanchpokhari ? 'मेलम्ची नदी जलसतह' : 'नदी जलसतह स्टेशन १'}</div>
             <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0369a1', marginTop: '0.1rem' }}>
               {melamchiSensor.lastValue} मी.
             </div>
@@ -469,7 +512,7 @@ export const Disaster: React.FC = () => {
             <CloudRain size={26} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>भोताङ वर्षा (२४ घण्टा)</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>{isPanchpokhari ? 'भोताङ वर्षा (२४ घण्टा)' : 'वर्षा मापन (२४ घण्टा)'}</div>
             <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1e40af', marginTop: '0.1rem' }}>
               {bhotangRainSensor.lastValue} मि.मि.
             </div>
@@ -481,7 +524,7 @@ export const Disaster: React.FC = () => {
             <Mountain size={26} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>मानेखर्क पहिरो चाल</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>{isPanchpokhari ? 'मानेखर्क पहिरो चाल' : 'भू-गर्भ/पहिरो चाल'}</div>
             <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#b45309', marginTop: '0.1rem' }}>
               {manekharkaSensor.lastValue} mm/h
             </div>
@@ -575,9 +618,11 @@ export const Disaster: React.FC = () => {
                 <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0369a1' }}>खतरा: ५.५ मी.</span>
               </div>
               <h3 style={{ margin: '0 0 0.2rem', fontSize: '1.15rem', color: '#0f172a', fontWeight: 800 }}>
-                थाङपालधाप मेलम्ची पुल गेज (SEN-MEL-01)
+                {isPanchpokhari ? 'थाङपालधाप मेलम्ची पुल गेज (SEN-MEL-01)' : melamchiSensor.name}
               </h3>
-              <div style={{ fontSize: '0.82rem', color: '#64748b' }}>वडा नं. ३ • अक्षांश: २७.९६२०° N • देशान्तर: ८५.६२८०° E</div>
+              <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                {isPanchpokhari ? 'वडा नं. ३ • अक्षांश: २७.९६२०° N • देशान्तर: ८५.६२८०° E' : `${melamchiSensor.location}`}
+              </div>
               <div style={{ marginTop: '0.6rem', fontSize: '1.5rem', fontWeight: 800, color: '#0284c7' }}>
                 {melamchiSensor.lastValue} मिटर <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#16a34a' }}>● सुरक्षित प्रवाह</span>
               </div>
@@ -602,12 +647,14 @@ export const Disaster: React.FC = () => {
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, background: '#7c3aed', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '12px' }}>
                   स्टेशन २ (तटीय साइरन)
                 </span>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6d28d9' }}>खतरा: ४.८ मी.</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6d28d9' }}>खतरा: {gunsaSensor.dangerThreshold || 4.8} मी.</span>
               </div>
               <h3 style={{ margin: '0 0 0.2rem', fontSize: '1.15rem', color: '#0f172a', fontWeight: 800 }}>
-                गुन्सा बाढी सतर्कता साइरन तथा गेज (SEN-GUN-04)
+                {isPanchpokhari ? 'गुन्सा बाढी सतर्कता साइरन तथा गेज (SEN-GUN-04)' : gunsaSensor.name}
               </h3>
-              <div style={{ fontSize: '0.82rem', color: '#64748b' }}>वडा नं. ५ • अक्षांश: २७.९४५०° N • देशान्तर: ८५.६५१०° E</div>
+              <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                {isPanchpokhari ? 'वडा नं. ५ • अक्षांश: २७.९४५०° N • देशान्तर: ८५.६५१०° E' : `${gunsaSensor.location}`}
+              </div>
               <div style={{ marginTop: '0.6rem', fontSize: '1.5rem', fontWeight: 800, color: '#7c3aed' }}>
                 {gunsaSensor.lastValue} मिटर <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#16a34a' }}>● सामान्य जलसतह</span>
               </div>
@@ -753,7 +800,9 @@ export const Disaster: React.FC = () => {
                   <CloudRain size={20} color="#0284c7" /> माथिल्लो जलाधार वर्षा र बाढी प्रवाह समय (Lead Time)
                 </h3>
                 <p style={{ margin: '0 0 1.25rem', fontSize: '0.82rem', color: '#64748b' }}>
-                  भोताङ उच्च जलाधारमा वर्षा भएपछि मेलम्ची खोलामा जलसतह बढ्ने र तटीय बस्तीमा बाढी आइपुग्ने समय अन्तर:
+                  {isPanchpokhari
+                    ? 'भोताङ उच्च जलाधारमा वर्षा भएपछि मेलम्ची खोलामा जलसतह बढ्ने र तटीय बस्तीमा बाढी आइपुग्ने समय अन्तर:'
+                    : 'माथिल्लो जलाधारमा वर्षा भएपछि तल्लो तटीय बस्तीमा बाढी पूर्वसूचना प्रवाह अन्तर:'}
                 </p>
 
                 {/* Flow Step-by-Step */}
@@ -763,7 +812,9 @@ export const Disaster: React.FC = () => {
                       १
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#1e3a8a' }}>माथिल्लो भेग भोताङ वर्षा मापन (२,१०० मी.)</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#1e3a8a' }}>
+                        {isPanchpokhari ? 'माथिल्लो भेग भोताङ वर्षा मापन (२,१०० मी.)' : 'माथिल्लो जलाधार वर्षा मापन स्टेशन'}
+                      </div>
                       <div style={{ fontSize: '0.8rem', color: '#3b82f6' }}>हालको वर्षा: <strong>{bhotangRainSensor.lastValue} मि.मि.</strong> (खतरा स्तर: ८० मि.मि.)</div>
                     </div>
                   </div>
@@ -779,8 +830,10 @@ export const Disaster: React.FC = () => {
                       २
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#14532d' }}>थाङपालधाप मेलम्ची पुल जलसतह (१,४०० मी.)</div>
-                      <div style={{ fontSize: '0.8rem', color: '#15803d' }}>अनुमानित प्रवाह गति: <strong>१४५ घनमिटर/सेकेन्ड (m³/s)</strong></div>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#14532d' }}>
+                        {isPanchpokhari ? 'थाङपालधाप मेलम्ची पुल जलसतह (१,४०० मी.)' : 'मुख्य नदी जलसतह मापन स्टेशन'}
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: '#15803d' }}>अनुमानित प्रवाह स्तर: <strong>{melamchiSensor.lastValue} मी.</strong></div>
                     </div>
                   </div>
 
@@ -795,7 +848,9 @@ export const Disaster: React.FC = () => {
                       ३
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#581c87' }}>गुन्सा तथा तटीय बस्ती साइरन र SMS प्रसारण</div>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#581c87' }}>
+                        {isPanchpokhari ? 'गुन्सा तथा तटीय बस्ती साइरन र SMS प्रसारण' : 'तटीय बस्ती साइरन र SMS प्रसारण'}
+                      </div>
                       <div style={{ fontSize: '0.8rem', color: '#7c3aed' }}>नागरिकहरूलाई सुरक्षित आश्रयस्थल सर्न पर्याप्त समय उपलब्ध</div>
                     </div>
                   </div>
@@ -833,17 +888,24 @@ export const Disaster: React.FC = () => {
                 <Mountain size={15} color="#fde68a" /> भू-गर्भ तथा पहिरो जोखिम अनुगमन
               </div>
               <h2 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 0.65rem 0' }}>
-                पहिरो जोखिम नक्सांकन तथा मानेखर्क इन्क्लिनोमिटर सेन्सर ट्विन
+                {isPanchpokhari ? 'पहिरो जोखिम नक्सांकन तथा मानेखर्क इन्क्लिनोमिटर सेन्सर ट्विन' : `${palikaName} — पहिरो तथा विपद् जोखिम नक्सांकन`}
               </h2>
               <p style={{ fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.92, margin: 0 }}>
-                पाँचपोखरीका उच्च भिरालो भू-भागहरू (मानेखर्क डाँडागाउँ, थाङपालकोट सडक, भोताङ भिरालो) मा जडान गरिएका जमिन हलचल मापन इन्क्लिनोमिटर सेन्सर र वर्षा मापन केन्द्रहरूको प्रत्यक्ष अवस्था।
+                {isPanchpokhari
+                  ? 'पाँचपोखरीका उच्च भिरालो भू-भागहरू (मानेखर्क डाँडागाउँ, थाङपालकोट सडक, भोताङ भिरालो) मा जडान गरिएका जमिन हलचल मापन इन्क्लिनोमिटर सेन्सर र वर्षा मापन केन्द्रहरूको प्रत्यक्ष अवस्था।'
+                  : `${palikaName}भित्रका संवेदनशील भू-भाग, बाढी-पहिरो जोखिम क्षेत्र तथा पूर्वसूचना प्रणालीको विवरण।`}
               </p>
             </div>
           </div>
 
           {/* Landslide Risk Zones Grid */}
+          {!isPanchpokhari && events.length === 0 ? (
+            <div style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '2.5rem', textAlign: 'center', color: '#64748b', marginBottom: '2rem' }}>
+              {palikaName}को पहिरो जोखिम नक्सांकन लगत प्रविष्ट हुन बाँकी छ।
+            </div>
+          ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-            {LANDSLIDE_ZONES.map(z => (
+            {(isPanchpokhari ? LANDSLIDE_ZONES : []).map(z => (
               <div key={z.id} style={{
                 background: '#ffffff',
                 borderRadius: '14px',
@@ -898,6 +960,7 @@ export const Disaster: React.FC = () => {
               </div>
             ))}
           </div>
+          )}
         </div>
       )}
 
@@ -949,12 +1012,14 @@ export const Disaster: React.FC = () => {
 
             {/* Siren Tower Nodes */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-              {[
+              {(isPanchpokhari ? [
                 { name: 'गुन्सा तटीय साइरन टावर', loc: 'वडा नं. ५', status: 'सक्रिय (Online)', power: 'सोलार + ब्याट्री', coverage: '३ कि.मी. परिधि' },
                 { name: 'थाङपालधाप मेलम्ची पुल साइरन', loc: 'वडा नं. ३', status: 'सक्रिय (Online)', power: 'सोलार + मुख्य ग्रिड', coverage: '२.५ कि.मी. परिधि' },
                 { name: 'भोताङ गेट साइरन', loc: 'वडा नं. २', status: 'सक्रिय (Online)', power: 'सोलार ब्याकअप', coverage: '२ कि.मी. परिधि' },
                 { name: 'मानेखर्क पहिरो चेतावनी साइरन', loc: 'वडा नं. ४', status: 'सक्रिय (Online)', power: 'सोलार ब्याकअप', coverage: '२ कि.मी. परिधि' },
-              ].map((st, i) => (
+              ] : [
+                { name: `${palikaName} विपद् पूर्वसूचना टावर`, loc: 'पालिका केन्द्र', status: 'सक्रिय (Online)', power: 'सोलार + मुख्य ग्रिड', coverage: 'केन्द्रीय कभरेज' },
+              ]).map((st, i) => (
                 <div key={i} style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0284c7' }}>{st.loc}</span>
@@ -1038,7 +1103,7 @@ export const Disaster: React.FC = () => {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569' }}>वडा अनुसार आश्रयस्थल:</span>
-              {[
+              {(isPanchpokhari ? [
                 { label: 'सबै वडा', val: 'all' as const },
                 { label: 'वडा १ (बाँसखर्क)', val: 1 },
                 { label: 'वडा २ (भोताङ)', val: 2 },
@@ -1046,7 +1111,10 @@ export const Disaster: React.FC = () => {
                 { label: 'वडा ४ (मानेखर्क)', val: 4 },
                 { label: 'वडा ५ (गुन्सा)', val: 5 },
                 { label: 'वडा ६ (छिम्ती)', val: 6 },
-              ].map(w => (
+              ] : [
+                { label: 'सबै वडा', val: 'all' as const },
+                ...Array.from({ length: 8 }, (_, idx) => ({ label: `वडा नं. ${idx + 1}`, val: idx + 1 })),
+              ]).map(w => (
                 <button
                   key={String(w.val)}
                   onClick={() => setShelterWardFilter(w.val)}

@@ -29,6 +29,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { sectoralApi } from '../../api/sectoral';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import './Museum.css';
 
 export interface PublicMuseumAsset {
@@ -75,6 +77,9 @@ const getYouTubeEmbedUrl = (url?: string): string | null => {
 };
 
 export const Museum: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [searchParams, setSearchParams] = useSearchParams();
   const directAssetId = searchParams.get('assetId');
 
@@ -107,7 +112,7 @@ export const Museum: React.FC = () => {
       subCategory: item.subCategory || '',
       history: item.history || item.description || '',
       usage: item.usage || item.historicalSignificance || '',
-      origin: item.origin || 'पाँचपोखरी थाङपाल',
+      origin: item.origin || palikaName,
       estimatedPeriod: item.estimatedPeriod || item.era || 'प्राचीन काल',
       material: item.material || 'परम्परागत',
       condition: item.condition || 'सामान्य राम्रो',
@@ -121,7 +126,7 @@ export const Museum: React.FC = () => {
       verificationStatus: item.verificationStatus || 'Published',
       createdAt: item.createdAt,
     }));
-  }, [rawAssets]);
+  }, [rawAssets, palikaName]);
 
   // Deep linking: auto-open item if ?assetId=MUS-XXXX is present
   useEffect(() => {
@@ -214,7 +219,7 @@ export const Museum: React.FC = () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${item.nameNp} (${item.assetId}) - पाँचपोखरी थाङपाल सङ्ग्रहालय`,
+          title: `${item.nameNp} (${item.assetId}) - ${palikaName} सङ्ग्रहालय`,
           text: item.history || item.usage || item.nameNp,
           url,
         });
@@ -246,7 +251,7 @@ export const Museum: React.FC = () => {
         <div className="pub-museum-hero-content">
           <div className="pub-museum-badge-top">
             <Sparkles size={15} />
-            <span>पाँचपोखरी थाङपाल गाउँपालिका • डिजिटल सङ्ग्रहालय पोर्टल</span>
+            <span>{palikaName} • डिजिटल सङ्ग्रहालय पोर्टल</span>
           </div>
 
           <h1 className="pub-museum-hero-title">
@@ -255,7 +260,7 @@ export const Museum: React.FC = () => {
           </h1>
 
           <p className="pub-museum-hero-sub">
-            पाँचपोखरी थाङपालका प्राचीन मूर्ति, थाङ्का, हस्तलिखित पाण्डुलिपि, परम्परागत वेशभूषा तथा ऐतिहासिक
+            {palikaName}का प्राचीन मूर्ति, थाङ्का, हस्तलिखित पाण्डुलिपि, परम्परागत वेशभूषा तथा ऐतिहासिक
             सम्पदाहरूको प्रमाणीकृत डिजिटल अभिलेख। प्रत्येक सामग्रीको व्यक्तिगत QR कोड स्क्यान गरी डिजिटल
             अडियो-भिडियो गाइड तथा इतिहास अवलोकन गर्नुहोस्।
           </p>
@@ -503,7 +508,7 @@ export const Museum: React.FC = () => {
 
                   <div className="pub-museum-location-badge">
                     <MapPin size={14} />
-                    <span>{item.museumLocation || 'मुख्य सङ्ग्रह कक्ष'} ({item.origin || 'पाँचपोखरी'})</span>
+                    <span>{item.museumLocation || 'मुख्य सङ्ग्रह कक्ष'} ({item.origin || palikaName})</span>
                   </div>
 
                   {/* Read-Only Card Actions */}
@@ -566,13 +571,13 @@ export const Museum: React.FC = () => {
             <div id="pubMuseumExhibitTag" className="pub-museum-tag-card">
               <div className="pub-museum-tag-header">
                 <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#78350f', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिका
+                  {palikaName}
                 </div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 900, color: '#92400e', marginTop: '2px' }}>
                   सांस्कृतिक तथा ऐतिहासिक सङ्ग्रहालय
                 </div>
                 <div style={{ fontSize: '0.68rem', color: '#64748b', letterSpacing: '0.2px' }}>
-                  Panchpokhari Thangpal Heritage Museum • Digital Catalog
+                  {isPanchpokhari ? 'Panchpokhari Thangpal Heritage Museum • Digital Catalog' : `${settings?.palika_name_en || 'Municipal'} Heritage Museum • Digital Catalog`}
                 </div>
               </div>
 
@@ -593,7 +598,7 @@ export const Museum: React.FC = () => {
                   <div style={{ fontSize: '0.76rem', color: '#334155', lineHeight: 1.5 }}>
                     <div><strong>कालखण्ड:</strong> {qrModalItem.estimatedPeriod || 'प्राचीन'}</div>
                     <div><strong>निर्माण सामग्री:</strong> {qrModalItem.material || 'परम्परागत'}</div>
-                    <div><strong>उत्पत्ति:</strong> {qrModalItem.origin || 'पाँचपोखरी थाङपाल'}</div>
+                    <div><strong>उत्पत्ति:</strong> {qrModalItem.origin || palikaName}</div>
                     <div><strong>सङ्ग्रह स्थान:</strong> {qrModalItem.museumLocation || 'मुख्य सङ्ग्रह कक्ष'}</div>
                   </div>
                 </div>
@@ -830,7 +835,7 @@ export const Museum: React.FC = () => {
 
                 <div className="pub-museum-meta-item">
                   <div className="pub-museum-meta-label">प्राप्ति स्थल / उत्पत्ति</div>
-                  <div className="pub-museum-meta-value">{detailItem.origin || 'पाँचपोखरी थाङपाल'}</div>
+                  <div className="pub-museum-meta-value">{detailItem.origin || palikaName}</div>
                 </div>
 
                 <div className="pub-museum-meta-item">

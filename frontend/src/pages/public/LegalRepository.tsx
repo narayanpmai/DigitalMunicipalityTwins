@@ -131,15 +131,17 @@ const STATUS_CONFIG: Record<DocStatus, { label: string; bg: string; color: strin
 
 export const LegalRepository: React.FC = () => {
   const location = useLocation();
-  const { tenantId } = useTenant();
+  const { tenantId, settings } = useTenant();
+  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'panchpokhari_thangpal';
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
-  const [docs, setDocs] = useState(() => tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : DOCUMENTS);
+  const [docs, setDocs] = useState<LegalDocument[]>(() => tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : (isPanchpokhari ? DOCUMENTS : []));
 
   useEffect(() => {
-    setDocs(tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : DOCUMENTS);
-    setExpandedId(tenantId === 'ramechhap' ? 'rm-doc-001' : 'doc-001');
-  }, [tenantId]);
+    setDocs(tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : (isPanchpokhari ? DOCUMENTS : []));
+    setExpandedId(tenantId === 'ramechhap' ? 'rm-doc-001' : (isPanchpokhari ? 'doc-001' : null));
+  }, [tenantId, isPanchpokhari]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab]     = useState<DocCategory | 'all'>('all');
@@ -213,7 +215,7 @@ export const LegalRepository: React.FC = () => {
               </span>
             </div>
             <p style={{ color: '#64748B', fontSize: '0.95rem', margin: '6px 0 0 0' }}>
-              {tenantId === 'ramechhap' ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी थाङपाल गाउँपालिका'}द्वारा निर्मित ऐन, कानुन, कार्यविधि, नीति र निर्देशिकाहरूको आधिकारिक संग्रह
+              {palikaName}द्वारा निर्मित ऐन, कानुन, कार्यविधि, नीति र निर्देशिकाहरूको आधिकारिक संग्रह
             </p>
           </div>
           {isAdmin && (

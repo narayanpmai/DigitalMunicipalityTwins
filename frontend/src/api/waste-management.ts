@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, isPanchpokhariTenant, tenantStorageKey, getTenantId } from './client';
 
 export interface CollectionSchedule {
   id: string;
@@ -304,9 +304,10 @@ const INITIAL_VEHICLES: LiveVehicle[] = [
   { id: 'v3', licensePlate: 'बा ३ क ६१२०', driverName: 'सन्तोष विक', routeAssigned: 'थाङपालकोट रुट (वडा ४)', currentLat: 27.8280, currentLon: 85.5450 },
 ];
 
-function getStored<T>(key: string, fallback: T): T {
+function getStored<T>(key: string, panchFallback: T): T {
+  const fallback = (isPanchpokhariTenant() ? panchFallback : ([] as unknown as T));
   try {
-    const item = localStorage.getItem(key);
+    const item = localStorage.getItem(tenantStorageKey(key));
     return item ? JSON.parse(item) : fallback;
   } catch {
     return fallback;
@@ -315,7 +316,7 @@ function getStored<T>(key: string, fallback: T): T {
 
 function setStored<T>(key: string, value: T): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(tenantStorageKey(key), JSON.stringify(value));
   } catch {}
 }
 
@@ -324,8 +325,11 @@ export const wasteApi = {
   getDashboardStats: async (): Promise<DashboardStats> => {
     try {
       const res = await api.get<DashboardStats>('/waste-management/dashboard-stats');
-      if (res && res.totalCollectedKg) return res;
+      if (res && (typeof res.totalCollectedKg === 'number' || !isPanchpokhariTenant())) return res;
     } catch {}
+    if (!isPanchpokhariTenant()) {
+      return { totalCollectedKg: 0, recycledKg: 0, totalPayouts: 0, activeVehicles: 0, totalVehicles: 0 };
+    }
     return {
       totalCollectedKg: 28450,
       recycledKg: 19020,
@@ -340,7 +344,7 @@ export const wasteApi = {
     try {
       const res = await api.get<CollectionSchedule[]>('/waste-management/schedules');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<CollectionSchedule[]>('p5_waste_schedules', INITIAL_SCHEDULES);
   },
@@ -375,7 +379,7 @@ export const wasteApi = {
     try {
       const res = await api.get<DisposalSite[]>('/waste-management/disposal-sites');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<DisposalSite[]>('p5_waste_disposal_sites', INITIAL_DISPOSAL_SITES);
   },
@@ -409,15 +413,16 @@ export const wasteApi = {
     try {
       const res = await api.get<SanitationWorker[]>('/waste-management/workers');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<SanitationWorker[]>('p5_waste_workers', INITIAL_SANITATION_WORKERS);
   },
   createSanitationWorker: async (data: Partial<SanitationWorker>): Promise<SanitationWorker> => {
     const list = getStored<SanitationWorker[]>('p5_waste_workers', INITIAL_SANITATION_WORKERS);
+    const tidPrefix = isPanchpokhariTenant() ? 'P5' : getTenantId().slice(0, 4).toUpperCase();
     const newWorker: SanitationWorker = {
       id: `wrk-${Date.now()}`,
-      workerCode: data.workerCode || `P5-SAN-0${list.length + 1}`,
+      workerCode: data.workerCode || `${tidPrefix}-SAN-0${list.length + 1}`,
       fullName: data.fullName || '',
       wardNo: data.wardNo || 1,
       role: data.role || 'sweeper',
@@ -444,7 +449,7 @@ export const wasteApi = {
     try {
       const res = await api.get<WasteWallet[]>('/waste-management/wallets');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<WasteWallet[]>('p5_waste_wallets', INITIAL_WALLETS);
   },
@@ -452,15 +457,15 @@ export const wasteApi = {
     try {
       const res = await api.get<WasteRate[]>('/waste-management/rates');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
-    return INITIAL_RATES;
+    return isPanchpokhariTenant() ? INITIAL_RATES : [];
   },
   getAlerts: async (): Promise<WasteAlert[]> => {
     try {
       const res = await api.get<WasteAlert[]>('/waste-management/alerts');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<WasteAlert[]>('p5_waste_alerts', INITIAL_ALERTS);
   },
@@ -469,7 +474,7 @@ export const wasteApi = {
     const newAlert: WasteAlert = {
       id: `TKT-${Math.floor(Math.random() * 900 + 100)}`,
       issue: data.issue || 'नयाँ फोहोर गुनासो',
-      location: data.location || 'पाँचपोखरी',
+      location: data.location || 'वडा कार्यालय क्षेत्र',
       reporter: data.reporter || 'स्थानीय नागरिक',
       date: new Date().toISOString().split('T')[0],
       status: 'pending',
@@ -493,8 +498,8 @@ export const wasteApi = {
     try {
       const res = await api.get<LiveVehicle[]>('/waste-management/vehicles/live');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
-    return INITIAL_VEHICLES;
+    return isPanchpokhariTenant() ? INITIAL_VEHICLES : [];
   },
 };

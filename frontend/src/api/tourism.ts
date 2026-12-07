@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, isPanchpokhariTenant, tenantStorageKey, getTenantId } from './client';
 
 export interface Destination {
   id?: string;
@@ -239,9 +239,10 @@ const INITIAL_TOURIST_LOGS: TouristLog[] = [
   }
 ];
 
-function getStored<T>(key: string, fallback: T): T {
+function getStored<T>(key: string, panchFallback: T): T {
+  const fallback = (isPanchpokhariTenant() ? panchFallback : ([] as unknown as T));
   try {
-    const item = localStorage.getItem(key);
+    const item = localStorage.getItem(tenantStorageKey(key));
     return item ? JSON.parse(item) : fallback;
   } catch {
     return fallback;
@@ -250,7 +251,7 @@ function getStored<T>(key: string, fallback: T): T {
 
 function setStored<T>(key: string, value: T): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(tenantStorageKey(key), JSON.stringify(value));
   } catch {}
 }
 
@@ -260,8 +261,9 @@ export const tourismApi = {
     try {
       const res = await api.get<Destination[]>('/tourism/destinations');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
+    if (!isPanchpokhariTenant()) return getStored<Destination[]>('p5_tourism_destinations', []);
     return getStored('p5_tourism_destinations', [
       {
         id: 'dest-1',
@@ -319,24 +321,25 @@ export const tourismApi = {
     try {
       const res = await api.get<Hotel[]>('/tourism/hotels');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<Hotel[]>('p5_tourism_hotels', INITIAL_HOTELS);
   },
   createHotel: async (data: Partial<Hotel>): Promise<Hotel> => {
     const list = getStored<Hotel[]>('p5_tourism_hotels', INITIAL_HOTELS);
+    const tidPrefix = isPanchpokhariTenant() ? 'पाँच' : getTenantId().slice(0, 4).toUpperCase();
     const newHotel: Hotel = {
       id: `ht-${Date.now()}`,
       name: data.name || '',
       type: data.type || 'homestay',
       homestayType: data.homestayType || 'community_homestay',
       classification: data.classification || 'क',
-      wardNo: data.wardNo || 3,
+      wardNo: data.wardNo || 1,
       ownerName: data.ownerName || '',
       proprietorName: data.ownerName || '',
       contactNumber: data.contactNumber || data.phone || '',
       phone: data.contactNumber || data.phone || '',
-      palikaRegNo: data.palikaRegNo || `पाँच-पर्यटन-${data.wardNo || 1}/${new Date().getFullYear()}-${Math.floor(Math.random()*90+10)}`,
+      palikaRegNo: data.palikaRegNo || `${tidPrefix}-पर्यटन-${data.wardNo || 1}/${new Date().getFullYear()}-${Math.floor(Math.random()*90+10)}`,
       operatorPanOrCitizenship: data.operatorPanOrCitizenship || '',
       totalRooms: data.totalRooms || 5,
       bedCapacity: data.bedCapacity || data.capacity || 10,
@@ -361,7 +364,7 @@ export const tourismApi = {
     try {
       const res = await api.get<TouristLog[]>('/tourism/logs');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<TouristLog[]>('p5_tourism_logs', INITIAL_TOURIST_LOGS);
   },
@@ -376,7 +379,7 @@ export const tourismApi = {
       purpose: data.purpose || 'Trekking',
       entryDate: data.entryDate || new Date().toISOString().split('T')[0],
       exitDate: data.exitDate,
-      destination: data.destination || 'पाँचपोखरी ताल',
+      destination: data.destination || (isPanchpokhariTenant() ? 'पाँचपोखरी ताल' : 'स्थानीय पर्यटकीय गन्तव्य'),
       permitNumber: data.permitNumber,
       guideName: data.guideName,
       guideLicenseNo: data.guideLicenseNo,
@@ -401,8 +404,9 @@ export const tourismApi = {
     try {
       const res = await api.get<TourPackage[]>('/tourism/packages');
       const list = Array.isArray(res) ? res : (res as any)?.data || [];
-      if (list.length > 0) return list;
+      if (list.length > 0 || !isPanchpokhariTenant()) return list;
     } catch {}
+    if (!isPanchpokhariTenant()) return [];
     return [
       {
         id: 'pkg-1',
@@ -443,8 +447,9 @@ export const tourismApi = {
     try {
       const res = await api.get<LocalProduct[]>('/tourism/local-products');
       const list = Array.isArray(res) ? res : (res as any)?.data || [];
-      if (list.length > 0) return list;
+      if (list.length > 0 || !isPanchpokhariTenant()) return list;
     } catch {}
+    if (!isPanchpokhariTenant()) return [];
     return [
       {
         id: 'prod-1',
@@ -487,8 +492,11 @@ export const tourismApi = {
     try {
       const res = await api.get<TourismStats>('/tourism/stats');
       const data = (res as any)?.data || res;
-      if (data && data.totalDestinations) return data;
+      if (data && (typeof data.totalDestinations === 'number' || !isPanchpokhariTenant())) return data;
     } catch {}
+    if (!isPanchpokhariTenant()) {
+      return { totalDestinations: 0, totalHotels: 0, totalPackages: 0, totalProducts: 0, totalReservations: 0, totalTourists: 0 };
+    }
     const hotels = getStored<Hotel[]>('p5_tourism_hotels', INITIAL_HOTELS);
     const logs = getStored<TouristLog[]>('p5_tourism_logs', INITIAL_TOURIST_LOGS);
     return {

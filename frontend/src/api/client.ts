@@ -55,6 +55,16 @@ export const getTenantId = (): string => {
   return 'panchpokhari'; // Default tenant
 };
 
+export const isPanchpokhariTenant = (tid?: string): boolean => {
+  const eff = (tid || getTenantId() || '').trim().toLowerCase();
+  return !eff || eff === 'panchpokhari' || eff === 'f07c2bcc-81ad-4e27-aeff-1a65f04e9f06';
+};
+
+export const tenantStorageKey = (baseKey: string): string => {
+  const tid = getTenantId();
+  return isPanchpokhariTenant(tid) ? baseKey : `${tid}_${baseKey}`;
+};
+
 // Ensure raw window.fetch('/api/...') calls also carry X-Tenant-Id & Authorization
 export const installTenantFetchInterceptor = (): void => {
   if (typeof window === 'undefined' || (window as any).__tenantFetchInstalled) return;

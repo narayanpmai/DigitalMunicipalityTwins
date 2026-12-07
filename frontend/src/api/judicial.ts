@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, isPanchpokhariTenant, tenantStorageKey, getTenantId } from './client';
 
 export interface HearingRecord {
   id: string;
@@ -268,9 +268,10 @@ const INITIAL_CAUSE_LIST: CauseListItem[] = [
   }
 ];
 
-function getStored<T>(key: string, fallback: T): T {
+function getStored<T>(key: string, panchFallback: T): T {
+  const fallback = (isPanchpokhariTenant() ? panchFallback : ([] as unknown as T));
   try {
-    const item = localStorage.getItem(key);
+    const item = localStorage.getItem(tenantStorageKey(key));
     return item ? JSON.parse(item) : fallback;
   } catch {
     return fallback;
@@ -279,7 +280,7 @@ function getStored<T>(key: string, fallback: T): T {
 
 function setStored<T>(key: string, value: T): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(tenantStorageKey(key), JSON.stringify(value));
   } catch {}
 }
 
@@ -289,7 +290,7 @@ export const judicialApi = {
     try {
       const res = await api.get<any>('/judicial/cases');
       const list = res?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<JudicialCase[]>('p5_judicial_cases', INITIAL_CASES);
   },
@@ -392,7 +393,7 @@ export const judicialApi = {
     try {
       const res = await api.get<any>('/judicial/mediators');
       const list = res?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<Mediator[]>('p5_judicial_mediators', INITIAL_MEDIATORS);
   },
@@ -406,15 +407,16 @@ export const judicialApi = {
       console.warn('API mediator creation failed, using local storage fallback', e);
     }
     const list = getStored<Mediator[]>('p5_judicial_mediators', INITIAL_MEDIATORS);
+    const tidPrefix = isPanchpokhariTenant() ? 'P5' : getTenantId().slice(0, 4).toUpperCase();
     const newMed: Mediator = {
       id: `med-${Date.now()}`,
-      mediatorCode: data.mediatorCode || `MED-P5-0${list.length + 1}`,
+      mediatorCode: data.mediatorCode || `MED-${tidPrefix}-0${list.length + 1}`,
       fullName: data.fullName || '',
       wardNo: Number(data.wardNo) || 1,
       phone: data.phone || '',
       email: data.email,
       trainingInstitute: data.trainingInstitute || 'मेलमिलाप परिषद् नेपाल',
-      certificateNo: data.certificateNo || `MC-NP-२०८१-${Math.floor(Math.random()*800+100)}`,
+      certificateNo: data.certificateNo || `MC-NP-२०८२-${Math.floor(Math.random()*800+100)}`,
       specialization: data.specialization || 'सामान्य विवाद तथा साँधसिमाना',
       activeCasesCount: 0,
       resolvedCasesCount: 0,
@@ -430,7 +432,7 @@ export const judicialApi = {
     try {
       const res = await api.get<any>('/judicial/cause-list');
       const list = res?.data || res;
-      if (Array.isArray(list) && list.length > 0) return list;
+      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
     } catch {}
     return getStored<CauseListItem[]>('p5_judicial_cause_list', INITIAL_CAUSE_LIST);
   },
@@ -467,7 +469,7 @@ export const judicialApi = {
     try {
       const res = await api.get<any>('/judicial/stats');
       const data = res?.data || res;
-      if (data && data.totalCases) return data;
+      if (data && (typeof data.totalCases === 'number' || !isPanchpokhariTenant())) return data;
     } catch {}
     const cases = getStored<JudicialCase[]>('p5_judicial_cases', INITIAL_CASES);
     const mediators = getStored<Mediator[]>('p5_judicial_mediators', INITIAL_MEDIATORS);
@@ -478,8 +480,8 @@ export const judicialApi = {
     return {
       totalCases: cases.length,
       decidedCases: decided,
-      inHearing: inHearing || 1,
-      inReconciliation: inReconciliation || 1,
+      inHearing: inHearing || (isPanchpokhariTenant() ? 1 : 0),
+      inReconciliation: inReconciliation || (isPanchpokhariTenant() ? 1 : 0),
       newRegistered: cases.length - decided,
       resolutionRate: Math.round((decided / (cases.length || 1)) * 100),
       totalMediators: mediators.length,

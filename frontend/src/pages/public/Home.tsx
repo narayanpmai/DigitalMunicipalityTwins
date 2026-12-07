@@ -28,6 +28,7 @@ import {
 import { municipalityApi, type SensorItem } from '../../api/municipality';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import type { HeroSlide, HeroSliderConfig } from '../../types/tenant';
 import { api } from '../../api/client';
 import { GisMapPage } from '../../features/gis/GisMapPage';
@@ -107,9 +108,9 @@ export const Home: React.FC = () => {
   const safeSlideIndex = activeSlides.length > 0 ? slideIndex % activeSlides.length : 0;
   const currentSlide = activeSlides[safeSlideIndex] || null;
 
-  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
-  const isRamechhap = tenantId === 'ramechhap' || palikaName.includes('रामेछाप');
-  const isPanchpokhari = (!tenantId || tenantId === 'panchpokhari' || palikaName.includes('पाँचपोखरी')) && !isRamechhap;
+  const isRamechhap = tenantId === 'ramechhap' || (settings?.palika_name || '').includes('रामेछाप');
+  const isPanchpokhari = isPanchpokhariTenant(tenantId) && !isRamechhap;
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
 
   // Dynamic public datasets
   const { data: demoSummary } = useQuery<any>({

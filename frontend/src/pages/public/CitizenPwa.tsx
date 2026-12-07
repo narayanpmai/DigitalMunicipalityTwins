@@ -58,7 +58,8 @@ import { PalikaMap } from '../../components/maps/PalikaMap';
 import { SACRED_LAKES_DATA, PANCHPOKHARI_TRAIL_HOTELS, PANCHPOKHARI_WAYPOINTS } from '../../data/panchpokhariTrailData';
 import { AMA_YANGRI_WAYPOINTS, AMA_YANGRI_HOTELS } from '../../data/amaYangriTrailData';
 import { revenueApi, RevenueRecord } from '../../api/revenue';
-import { api } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 
 // --- Badapatra Service Interface ---
 interface BadapatraService {
@@ -158,10 +159,15 @@ const FALLBACK_SERVICES: BadapatraService[] = [
 ];
 
 export const CitizenPwa: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const palikaInitials = isPanchpokhari ? 'P5' : (tenantId || 'LG').toUpperCase().slice(0, 2);
+
   // Main 6-Dock Mobile Navigation
   const [activeTab, setActiveTab] = useState<'charter' | 'sifarish' | 'revenue' | 'trekking' | 'sos' | 'alerts_vault'>(() => {
     const urlTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
-    if (urlTab === 'trekking' || urlTab === 'trail' || urlTab === 'gis' || urlTab === 'map') return 'trekking';
+    if (isPanchpokhari && (urlTab === 'trekking' || urlTab === 'trail' || urlTab === 'gis' || urlTab === 'map')) return 'trekking';
     if (urlTab === 'sifarish') return 'sifarish';
     if (urlTab === 'revenue') return 'revenue';
     if (urlTab === 'sos') return 'sos';
@@ -488,11 +494,11 @@ export const CitizenPwa: React.FC = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #38bdf8, #0284c7)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '0.85rem' }}>
-              P5
+              {palikaInitials}
             </div>
             <div>
               <div style={{ fontSize: '0.72rem', color: '#93c5fd', fontWeight: 700, letterSpacing: '0.5px' }}>
-                पाँचपोखरी थाङपाल गाउँपालिका
+                {palikaName}
               </div>
               <h1 style={{ fontSize: '1.2rem', fontWeight: 900, margin: 0 }}>
                 नागरिक मोबाइल एप (Citizen PWA)
@@ -524,7 +530,7 @@ export const CitizenPwa: React.FC = () => {
       {/* 6-Tab Main Mobile Navigation Dock */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(6, 1fr)',
+        gridTemplateColumns: isPanchpokhari ? 'repeat(6, 1fr)' : 'repeat(5, 1fr)',
         gap: '0.25rem',
         background: '#ffffff',
         padding: '0.4rem 0.25rem',
@@ -538,7 +544,7 @@ export const CitizenPwa: React.FC = () => {
           { id: 'charter', label: 'बडापत्र', sub: '११० सेवा', icon: <FileText size={15} /> },
           { id: 'sifarish', label: 'ई-सिफारिस', sub: '३२+ ढाँचा', icon: <FileCheck2 size={15} /> },
           { id: 'revenue', label: 'डिजिटल कर', sub: 'ई-पेमेन्ट', icon: <Coins size={15} /> },
-          { id: 'trekking', label: 'पदमार्ग', sub: '५ कुण्ड र रुट', icon: <Compass size={15} /> },
+          ...(isPanchpokhari ? [{ id: 'trekking', label: 'पदमार्ग', sub: '५ कुण्ड र रुट', icon: <Compass size={15} /> }] : []),
           { id: 'sos', label: 'आपतकालीन', sub: 'SOS साइरन', icon: <AlertOctagon size={15} /> },
           { id: 'alerts_vault', label: 'सूचना/भल्ट', sub: 'अलर्ट र भल्ट', icon: <Bell size={15} /> }
         ].map(tab => {
@@ -1086,7 +1092,7 @@ export const CitizenPwa: React.FC = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               {revenueRecords.slice(0, 5).map((rec) => {
-                const rNo = rec.receiptNo || rec.receiptNumber || 'P5-REV-2081-00001';
+                const rNo = rec.receiptNo || rec.receiptNumber || `${(tenantId || 'PAL').toUpperCase().slice(0, 4)}-REV-2081-00001`;
                 const amt = Number(rec.amount || rec.totalAmount || 0);
 
                 return (
@@ -1155,7 +1161,7 @@ export const CitizenPwa: React.FC = () => {
       {/* ========================================================================= */}
       {/* TAB: TREKKING TRAIL, GIS MAP & 5 SACRED LAKES */}
       {/* ========================================================================= */}
-      {activeTab === 'trekking' && (
+      {activeTab === 'trekking' && isPanchpokhari && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* Segmented Multi-Route Selector: Panchpokhari vs Ama Yangri */}
           <div

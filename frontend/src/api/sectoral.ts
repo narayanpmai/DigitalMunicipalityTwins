@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, isPanchpokhariTenant, tenantStorageKey } from "./client";
 import type {
   AgricultureRecord,
   LivestockRecord,
@@ -371,14 +371,14 @@ export const sectoralApi = {
       const res: any = await api.get('/health/ambulances', { params: ward ? { ward } : {} });
       const data = res?.data || res;
       if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem('p5_ambulances_data', JSON.stringify(data));
+        localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(data));
         return data;
       }
     } catch (e) {
       // ignore and use fallback
     }
 
-    const cached = localStorage.getItem('p5_ambulances_data');
+    const cached = localStorage.getItem(tenantStorageKey('p5_ambulances_data'));
     if (cached) {
       try {
         const list = JSON.parse(cached);
@@ -387,6 +387,10 @@ export const sectoralApi = {
           return list;
         }
       } catch {}
+    }
+
+    if (!isPanchpokhariTenant()) {
+      return [];
     }
 
     const defaultList: AmbulanceContact[] = [
@@ -421,7 +425,7 @@ export const sectoralApi = {
         notes: "नियमित मर्मत सम्भारमा रहेको",
       },
     ];
-    localStorage.setItem('p5_ambulances_data', JSON.stringify(defaultList));
+    localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(defaultList));
     return defaultList;
   },
 
@@ -430,16 +434,16 @@ export const sectoralApi = {
       const res: any = await api.post('/health/ambulances', data);
       const item = res?.data || res;
       if (item && item.id) {
-        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
         current.push(item);
-        localStorage.setItem('p5_ambulances_data', JSON.stringify(current));
+        localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
         return item;
       }
     } catch (e) {
       // Local fallback
     }
 
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
     const newAmb: AmbulanceContact = {
       id: 'amb-' + Date.now(),
       driverName: data.driverName || '',
@@ -451,7 +455,7 @@ export const sectoralApi = {
       notes: data.notes || '',
     };
     current.push(newAmb);
-    localStorage.setItem('p5_ambulances_data', JSON.stringify(current));
+    localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
     return newAmb;
   },
 
@@ -460,11 +464,11 @@ export const sectoralApi = {
       const res: any = await api.put(`/health/ambulances/${id}`, data);
       const item = res?.data || res;
       if (item) {
-        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
         const idx = current.findIndex((a) => a.id === id);
         if (idx !== -1) {
           current[idx] = item;
-          localStorage.setItem('p5_ambulances_data', JSON.stringify(current));
+          localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
         }
         return item;
       }
@@ -472,11 +476,11 @@ export const sectoralApi = {
       // Local fallback
     }
 
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
     const idx = current.findIndex((a) => a.id === id);
     if (idx !== -1) {
       current[idx] = { ...current[idx], ...data };
-      localStorage.setItem('p5_ambulances_data', JSON.stringify(current));
+      localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
       return current[idx];
     }
     throw new Error('Ambulance not found');
@@ -487,11 +491,11 @@ export const sectoralApi = {
       const res: any = await api.patch(`/health/ambulances/${id}/toggle-status`);
       const item = res?.data || res;
       if (item) {
-        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
         const idx = current.findIndex((a) => a.id === id);
         if (idx !== -1) {
           current[idx] = item;
-          localStorage.setItem('p5_ambulances_data', JSON.stringify(current));
+          localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
         }
         return item;
       }
@@ -499,11 +503,11 @@ export const sectoralApi = {
       // Local fallback
     }
 
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
     const idx = current.findIndex((a) => a.id === id);
     if (idx !== -1) {
       current[idx].isAvailable = !current[idx].isAvailable;
-      localStorage.setItem('p5_ambulances_data', JSON.stringify(current));
+      localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
       return current[idx];
     }
     throw new Error('Ambulance not found');
@@ -516,9 +520,9 @@ export const sectoralApi = {
       // Local fallback
     }
 
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem('p5_ambulances_data') || '[]');
+    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
     const filtered = current.filter((a) => a.id !== id);
-    localStorage.setItem('p5_ambulances_data', JSON.stringify(filtered));
+    localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(filtered));
     return { success: true };
   },
 
@@ -550,7 +554,7 @@ export const sectoralApi = {
         vaccineName: "दादुरा-रुबेला (MR Second Dose)",
         targetGroup: "९ र १५ महिनाका शिशुहरू",
         scheduledDay: "प्रत्येक महिनाको २२ गते",
-        location: "थाङपालधाप, भोताङ र गुन्सा",
+        location: isPanchpokhariTenant() ? "थाङपालधाप, भोताङ र गुन्सा" : "स्थानीय स्वास्थ्य चौकी र खोप केन्द्र",
         wardNumber: 3,
       },
       {

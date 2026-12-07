@@ -910,8 +910,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
   };
   const location = useLocation();
   const { user } = useAuth();
-  const { settings, currentTenant, tenantId } = useTenant();
-  const palikaName = settings?.palika_name || currentTenant?.name_np || 'डिजिटल ट्विन';
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || 'डिजिटल ट्विन';
 
   // Load dynamic RBAC roles & permissions (from API & synced with localStorage)
   const { data: dbRoles = [] } = useQuery<ApiRole[]>({
@@ -939,7 +939,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
   });
 
   const tenantBadge = useMemo(() => {
-    const sub = (currentTenant?.subdomain || tenantId || '').toLowerCase();
+    const sub = (tenantId || '').toLowerCase();
     const name = (palikaName || '').toLowerCase();
     if (sub.includes('ramechhap') || name.includes('रामेछाप')) return 'RM';
     if (sub.includes('gaushala') || name.includes('गौशाला')) return 'GM';
@@ -949,8 +949,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
     if (sub.includes('melamchi') || name.includes('मेलम्ची')) return 'MM';
     if (sub.includes('indrawati') || name.includes('इन्द्रावती')) return 'IW';
     if (sub.includes('galchhi') || name.includes('गल्छी')) return 'GL';
-    return 'P5';
-  }, [currentTenant?.subdomain, tenantId, palikaName]);
+    if (!sub || sub.includes('panchpokhari')) return 'P5';
+    return sub.replace(/[^a-z0-9]/g, '').slice(0, 2).toUpperCase() || 'LG';
+  }, [tenantId, palikaName]);
 
   const currentSections = useMemo(() => {
     if (isPublic) return publicNavSections;
