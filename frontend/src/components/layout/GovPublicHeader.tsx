@@ -5,6 +5,7 @@ import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { api } from '../../api/client';
+import { municipalityApi } from '../../api/municipality';
 import { adToBs, isVacancyOpen } from '../../utils/nepaliCalendar';
 import {
   Search,
@@ -136,9 +137,16 @@ export const GovPublicHeader: React.FC = () => {
       : 'बागमती प्रदेश, नेपाल');
   const provinceText = `${settings?.local_gov_type || 'स्थानीय सरकार'} • ${settings?.province || 'बागमती प्रदेश'}`;
 
+  const { data: wardsData = [], isFetched: isWardsFetched } = useQuery<any[]>({
+    queryKey: ['public-header-wards-db', tenantId],
+    queryFn: () => municipalityApi.getWards().catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const { data: wardGeo } = useQuery<any>({
     queryKey: ['public-header-wards', tenantId],
     queryFn: () => api.get('/demographics/ward-boundaries').then((r: any) => r?.features ? r : r?.data || r),
+    enabled: isWardsFetched && (!Array.isArray(wardsData) || wardsData.length === 0),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -156,21 +164,57 @@ export const GovPublicHeader: React.FC = () => {
   });
 
   const wardsList = useMemo(() => {
+    const normalizeItems = (items: { wardNo: number; name: string; chairperson?: string; phone?: string }[]) => {
+      const seen = new Set<number>();
+      return items
+        .filter((item) => {
+          if (!Number.isInteger(item.wardNo) || item.wardNo <= 0 || seen.has(item.wardNo)) return false;
+          seen.add(item.wardNo);
+          return true;
+        })
+        .sort((a, b) => a.wardNo - b.wardNo);
+    };
+
+    if (Array.isArray(wardsData) && wardsData.length > 0) {
+      const dbWards = normalizeItems(
+        wardsData.map((w: any) => {
+          const wardNo = Number(w?.wardNo ?? w?.wardNumber ?? w?.ward_no ?? w?.ward_number ?? 0);
+          return {
+            wardNo,
+            name: w?.name || `वडा नं. ${wardNo}`,
+            chairperson: w?.wardChairName || w?.chairperson || '',
+            phone: w?.phone || '',
+          };
+        })
+      );
+      if (dbWards.length > 0) return dbWards;
+    }
+
     const feats = wardGeo?.features;
     if (Array.isArray(feats) && feats.length > 0) {
-      return [...feats]
-        .sort((a: any, b: any) => Number(a?.properties?.ward_no || 0) - Number(b?.properties?.ward_no || 0))
-        .map((f: any) => ({
-          wardNo: Number(f?.properties?.ward_no),
-          name: f?.properties?.ward_name || `वडा नं. ${f?.properties?.ward_no}`,
-        }));
+      const geoWards = normalizeItems(
+        feats.map((f: any) => {
+          const p = f?.properties || {};
+          const wardNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
+          return {
+            wardNo,
+            name: p.ward_name || p.name || `वडा नं. ${wardNo}`,
+            chairperson: p.chairperson || p.ward_chair_name || '',
+            phone: p.phone || '',
+          };
+        })
+      );
+      if (geoWards.length > 0) return geoWards;
     }
+
     const cnt = Number(settings?.total_wards) || 8;
     return Array.from({ length: cnt }, (_, i) => ({
       wardNo: i + 1,
       name: `वडा नं. ${i + 1}`,
+      chairperson: '',
+      phone: '',
     }));
-  }, [wardGeo, settings?.total_wards]);
+  }, [wardsData, wardGeo, settings?.total_wards]);
 
   // Nepali BS Date
   const nepaliDateStr = useMemo(() => {
@@ -746,17 +790,22 @@ export const GovPublicHeader: React.FC = () => {
                 वडा कार्यालय ({wardsList.length}) <ChevronDown size={13} />
               </button>
               {activeDropdown === 'wards' && (
-                <div style={{ position: 'absolute', top: '100%', left: 0, width: '240px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
+                <div style={{ position: 'absolute', top: '100%', left: 0, width: '280px', maxHeight: '360px', overflowY: 'auto', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
                   {wardsList.map((w) => (
                     <Link
                       key={w.wardNo}
                       to={`/gis-map?ward=${w.wardNo}`}
                       onClick={() => setActiveDropdown(null)}
-                      style={{ display: 'block', padding: '0.45rem 0.9rem', fontSize: '0.81rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none' }}
+                      style={{ display: 'block', padding: '0.48rem 0.9rem', fontSize: '0.81rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none', borderBottom: '1px solid #f1f5f9' }}
                       onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                     >
-                      {w.name}
+                      <div>{w.name}</div>
+                      {(w.chairperson || w.phone) && (
+                        <div style={{ fontSize: '0.7rem', fontWeight: 500, color: '#64748b', marginTop: '1px' }}>
+                          {w.chairperson}{w.chairperson && w.phone ? ' • ' : ''}{w.phone}
+                        </div>
+                      )}
                     </Link>
                   ))}
                 </div>

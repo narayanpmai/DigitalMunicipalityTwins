@@ -216,6 +216,12 @@ def get_ward_boundaries_geojson(
             })
         return {"type": "FeatureCollection", "features": features}
 
+    if ctx.tenant_subdomain and ctx.tenant_subdomain not in ("all", "default", "central", "panchpokhari"):
+        from api.routers.demographics import _load_tenant_ward_geojson
+        t_geo = _load_tenant_ward_geojson(db, ctx)
+        if t_geo.get("features"):
+            return t_geo
+
     cached = get_ward_geojson_data()
     if cached:
         return cached

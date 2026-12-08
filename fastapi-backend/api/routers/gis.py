@@ -118,44 +118,20 @@ def get_ward_boundaries(
     tenant: Tenant = Depends(get_current_tenant),
     db: Session = Depends(get_db)
 ):
-    from api.routers.demographics import _filter_ward_geojson_by_district, _lookup_753_municipality
+    from api.routers.demographics import _load_tenant_ward_geojson
     slug = resolve_boundary_slug(tenant.subdomain or tenant.name_en or str(tenant.id))
     prof = db.query(MunicipalityProfile).filter(
         (MunicipalityProfile.tenant_id == tenant.subdomain) | (MunicipalityProfile.tenant_id == str(tenant.id))
     ).first()
     dist_hint = (prof.district if prof and prof.district else "") or ""
 
-    ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
-    if os.path.exists(ward_path):
-        try:
-            with open(ward_path, "r", encoding="utf-8") as f:
-                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
-        except Exception:
-            pass
-
-    nepal_ward_path = os.path.join(DATA_DIR, "nepal_wards", f"{slug}_wards.json")
-    if os.path.exists(nepal_ward_path):
-        try:
-            with open(nepal_ward_path, "r", encoding="utf-8") as f:
-                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
-        except Exception:
-            pass
-
-    feat_753 = _lookup_753_municipality(slug, dist_hint)
-    if feat_753:
-        return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
-
-    if slug == "panchpokhari":
-        default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
-        if os.path.exists(default_path):
-            with open(default_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-
-    return {
-        "type": "FeatureCollection",
-        "tenant_id": slug,
-        "features": []
-    }
+    return _load_tenant_ward_geojson(
+        db=db,
+        ctx=None,
+        explicit_tenant=tenant.subdomain or str(tenant.id),
+        slug_override=slug,
+        dist_override=dist_hint,
+    )
 
 @router.get("/infrastructure", response_model=GeoJSONFeatureCollection)
 def get_infrastructure(
@@ -254,6 +230,45 @@ def get_facilities(
                 "lng": float(inf.lng),
                 "contact": "",
                 "categoryNepali": inf.condition or "सार्वजनिक पूर्वाधार",
+            })
+
+    if not facility_type or facility_type in ("all", "ward_office"):
+        from api.routers.demographics import _fetch_tenant_ward_map, _load_tenant_ward_geojson
+        ward_map = _fetch_tenant_ward_map(db, ctx)
+        geo_centers: Dict[int, List[float]] = {}
+        try:
+            geo = _load_tenant_ward_geojson(db, ctx)
+            for ft in geo.get("features") or []:
+                p = ft.get("properties") or {}
+                wno = p.get("ward_no")
+                ctr = p.get("center")
+                if wno and isinstance(ctr, list) and len(ctr) >= 2:
+                    geo_centers[int(wno)] = [float(ctr[0]), float(ctr[1])]
+        except Exception:
+            pass
+
+        for wno, w_dict in sorted(ward_map.items()):
+            if ward_no is not None and wno != ward_no:
+                continue
+            lat_val = w_dict.get("centerLat")
+            lng_val = w_dict.get("centerLng")
+            if (lat_val is None or lng_val is None) and wno in geo_centers:
+                lat_val, lng_val = geo_centers[wno][0], geo_centers[wno][1]
+            if lat_val is None or lng_val is None:
+                continue
+            results.append({
+                "id": f"w_{wno}",
+                "name": w_dict.get("name") or f"वडा नं. {wno} कार्यालय",
+                "nameEn": f"Ward {wno} Office",
+                "code": f"WARD-{wno:02d}",
+                "type": "ward_office",
+                "wardNo": wno,
+                "wardNumber": wno,
+                "lat": float(lat_val),
+                "lng": float(lng_val),
+                "contact": w_dict.get("phone") or "",
+                "chairperson": w_dict.get("wardChairName") or w_dict.get("chairperson") or "",
+                "categoryNepali": w_dict.get("officeLocation") or "वडा कार्यालय",
             })
 
     return results

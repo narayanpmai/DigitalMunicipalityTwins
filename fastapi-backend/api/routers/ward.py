@@ -144,23 +144,79 @@ def get_wards(
                         is_active=True
                     ))
             else:
-                for w_num in range(1, 9):
-                    w_id = uuid.uuid4()
+                import os as _os
+                import json as _json
+                from models.tenant import Tenant
+                from models.municipality import MunicipalityProfile
+                from models.setting import SystemSetting
+                from core.nepal_master import lookup_nepal_master, load_census_summary_for_slug, canonical_district_key
+
+                t_row = db.query(Tenant).filter((Tenant.subdomain == eff_tenant) | (Tenant.id == eff_tenant)).first()
+                prof = db.query(MunicipalityProfile).filter(MunicipalityProfile.tenant_id.in_([eff_tenant, str(t_row.id) if t_row else eff_tenant])).first()
+                tw_row = db.query(SystemSetting).filter(SystemSetting.tenant_id.in_([eff_tenant, str(t_row.id) if t_row else eff_tenant]), SystemSetting.key == "total_wards").first()
+
+                dist_hint = (prof.district if prof and prof.district else "") or ""
+                lookup_q = (t_row.name_np if t_row and t_row.name_np else None) or (t_row.subdomain if t_row else eff_tenant)
+                master_entry = lookup_nepal_master(lookup_q, dist_hint) or lookup_nepal_master(eff_tenant, dist_hint)
+
+                slug_for_files = (master_entry.get("slug") if master_entry else eff_tenant) or eff_tenant
+                dist_key = canonical_district_key((master_entry.get("districtEn") if master_entry else "") or dist_hint)
+
+                ward_geo_meta: Dict[int, Dict[str, Any]] = {}
+                ward_geo_path = _os.path.join(_os.path.dirname(__file__), "..", "..", "data", "nepal_wards", f"{slug_for_files}_wards.json")
+                if _os.path.exists(ward_geo_path):
+                    try:
+                        with open(ward_geo_path, "r", encoding="utf-8") as wf:
+                            wdata = _json.load(wf)
+                        for feat in wdata.get("features", []):
+                            wp = feat.get("properties") or {}
+                            if dist_key and wp.get("district") and canonical_district_key(str(wp.get("district"))) != dist_key:
+                                continue
+                            wno = int(wp.get("ward_number") or wp.get("WARD") or 0)
+                            if wno > 0:
+                                ward_geo_meta[wno] = wp
+                    except Exception:
+                        pass
+
+                ward_cnt = (
+                    (int(tw_row.value) if tw_row and str(tw_row.value).isdigit() else 0)
+                    or (int(prof.ward_count) if prof and prof.ward_count else 0)
+                    or (int(master_entry.get("wardCount")) if master_entry and master_entry.get("wardCount") else 0)
+                    or len(ward_geo_meta)
+                    or 7
+                )
+                census_data = load_census_summary_for_slug(slug_for_files, dist_hint)
+                c_wards = {
+                    int(w.get("ward_no") or 0): w
+                    for w in (census_data.get("wards") or [])
+                    if isinstance(w, dict) and w.get("ward_no")
+                } if isinstance(census_data, dict) else {}
+
+                for w_num in range(1, ward_cnt + 1):
+                    cw = c_wards.get(w_num) or {}
+                    wp = ward_geo_meta.get(w_num) or {}
+                    w_tot = int(cw.get("total") or 0)
+                    w_male = int(cw.get("male") or 0)
+                    w_female = int(cw.get("female") or 0)
+                    w_hh = int(cw.get("households") or 0)
+                    w_area = round(float(wp["area_km2"]), 2) if wp.get("area_km2") is not None else None
+                    w_name = f"वडा नं. {w_num} ({cw['name_np']})" if cw.get("name_np") else f"वडा नं. {w_num}"
                     new_w = Ward(
-                        id=w_id,
+                        id=uuid.uuid4(),
                         tenant_id=eff_tenant,
                         ward_number=w_num,
-                        name=f"वडा नं. {w_num}",
-                        ward_chair_name=f"वडाध्यक्ष (वडा नं. {w_num})",
-                        chairperson=f"वडाध्यक्ष (वडा नं. {w_num})",
-                        secretary="वडा सचिव",
-                        population=2800 + (w_num * 140),
-                        total_population=2800 + (w_num * 140),
-                        male_population=1380 + (w_num * 70),
-                        female_population=1420 + (w_num * 70),
-                        households=640 + (w_num * 30),
-                        schools=4,
-                        health_posts=1,
+                        name=w_name,
+                        area_sq_km=w_area,
+                        ward_chair_name=None,
+                        chairperson=None,
+                        secretary=None,
+                        population=w_tot,
+                        total_population=w_tot,
+                        male_population=w_male,
+                        female_population=w_female,
+                        households=w_hh,
+                        schools=0,
+                        health_posts=0,
                         is_active=True
                     )
                     db.add(new_w)
@@ -209,7 +265,7 @@ def get_ward_stats(
     total_schools = sum(int(w.schools or 0) for w in wards)
     total_hp = sum(int(w.health_posts or 0) for w in wards)
     total_area = sum(float(w.area_sq_km or 0) for w in wards)
-    avg_literacy = round(sum(float(w.literacy_rate or 72.0) for w in wards) / len(wards), 1) if wards else 72.5
+    avg_literacy = round(sum(float(w.literacy_rate or 0) for w in wards) / len(wards), 1) if wards else 0.0
 
     return {
         "totalWards": len(wards),

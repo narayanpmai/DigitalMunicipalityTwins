@@ -79,15 +79,66 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
     const s = `${tenantId || ''} ${settings?.palika_name || ''}`.toLowerCase();
     return s.includes('ramechhap') || s.includes('रामेछाप');
   }, [tenantId, settings?.palika_name]);
-  const totalWards = useMemo(() => {
-    return Number(settings?.total_wards) || (isRamechhap ? 9 : 8);
-  }, [settings?.total_wards, isRamechhap]);
+  const { data: wardsData = [] } = useQuery<any[]>({
+    queryKey: ['gis-wards-db', tenantId],
+    queryFn: () => municipalityApi.getWards().catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const wardOptions = useMemo(() => {
+    if (Array.isArray(wardsData) && wardsData.length > 0) {
+      const seen = new Set<number>();
+      const normalized = wardsData
+        .map((w: any) => {
+          const wardNo = Number(w?.wardNo ?? w?.wardNumber ?? w?.ward_no ?? 0);
+          return {
+            wardNo,
+            name: w?.name || `वडा नं. ${wardNo}`,
+            chairperson: w?.wardChairName || w?.chairperson || '',
+            secretary: w?.secretary || '',
+            phone: w?.phone || '',
+            officeLocation: w?.officeLocation || '',
+            population: Number(w?.totalPopulation || w?.population || 0),
+            households: Number(w?.households || 0),
+            areaSqKm: Number(w?.areaSqKm || 0),
+          };
+        })
+        .filter((w) => {
+          if (!Number.isInteger(w.wardNo) || w.wardNo <= 0 || seen.has(w.wardNo)) return false;
+          seen.add(w.wardNo);
+          return true;
+        })
+        .sort((a, b) => a.wardNo - b.wardNo);
+      if (normalized.length > 0) return normalized;
+    }
+    const fallbackCnt = Number(settings?.total_wards) || (isRamechhap ? 9 : 8);
+    return Array.from({ length: fallbackCnt }, (_, i) => ({
+      wardNo: i + 1,
+      name: `वडा नं. ${i + 1}`,
+      chairperson: '',
+      secretary: '',
+      phone: '',
+      officeLocation: '',
+      population: 0,
+      households: 0,
+      areaSqKm: 0,
+    }));
+  }, [wardsData, settings?.total_wards, isRamechhap]);
+
+  const totalWards = wardOptions.length;
   const palikaDefaultCenter = useMemo<[number, number]>(() => {
     if (isRamechhap) return [27.326, 86.135];
     return [27.9736, 85.6425];
   }, [isRamechhap]);
   const urlFilter = searchParams.get('filter');
   const urlWard = searchParams.get('ward');
+  const parseValidWard = (raw: string | null): number | 'all' => {
+    if (!raw) return 'all';
+    const trimmed = raw.trim();
+    if (!/^\d+$/.test(trimmed)) return 'all';
+    const parsed = Number(trimmed);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 'all';
+  };
   const initialType = (urlFilter === 'health' || urlFilter === 'health_post')
     ? 'health_post'
     : (urlFilter === 'ambulance'
@@ -114,7 +165,16 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
 
 
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
-  const [selectedWard, setSelectedWard] = useState<number | 'all'>(urlWard ? Number(urlWard) : 'all');
+  const [selectedWard, setSelectedWard] = useState<number | 'all'>(() => parseValidWard(urlWard));
+
+  useEffect(() => {
+    setSelectedWard(parseValidWard(urlWard));
+  }, [urlWard]);
+
+  const selectedWardInfo = useMemo(
+    () => (selectedWard === 'all' ? null : wardOptions.find((w) => w.wardNo === selectedWard) || null),
+    [selectedWard, wardOptions]
+  );
   const [selectedType, setSelectedType] = useState<string>(initialType);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeSideTab, setActiveSideTab] = useState<'facilities' | 'simulation' | 'sensors'>('facilities');
@@ -1622,9 +1682,9 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
               style={{ minWidth: '160px' }}
             >
               <option value="all">सबै वडाहरू (१ - {totalWards})</option>
-              {Array.from({ length: totalWards }, (_, i) => i + 1).map((w) => (
-                <option key={w} value={w}>
-                  वडा नं. {w}
+              {wardOptions.map((w) => (
+                <option key={w.wardNo} value={w.wardNo}>
+                  {w.name}
                 </option>
               ))}
             </select>
@@ -1678,6 +1738,78 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
           </button>
         </div>
       </div>
+
+      {/* Selected Ward Office Live Details Banner */}
+      {selectedWard !== 'all' && (
+        <div
+          className="dt-card"
+          style={{
+            marginBottom: '1rem',
+            padding: '0.85rem 1.15rem',
+            background: 'linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%)',
+            border: '1px solid #bfdbfe',
+            borderLeft: '4px solid #0284c7',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+            <div style={{ fontWeight: 800, fontSize: '1rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Building size={17} color="#0284c7" />
+              <span>{selectedWardInfo?.name || `वडा नं. ${selectedWard}`} — वडा कार्यालय विवरण</span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.9rem', fontSize: '0.8rem', color: '#334155' }}>
+              {selectedWardInfo?.chairperson && <span><strong>वडाध्यक्ष:</strong> {selectedWardInfo.chairperson}</span>}
+              {selectedWardInfo?.phone && <span><strong>सम्पर्क:</strong> {selectedWardInfo.phone}</span>}
+              {selectedWardInfo?.officeLocation && <span><strong>कार्यालय स्थान:</strong> {selectedWardInfo.officeLocation}</span>}
+              {selectedWardInfo && selectedWardInfo.population > 0 && (
+                <span><strong>जनसंख्या:</strong> {selectedWardInfo.population.toLocaleString()}</span>
+              )}
+              {selectedWardInfo && selectedWardInfo.households > 0 && (
+                <span><strong>घरधुरी:</strong> {selectedWardInfo.households.toLocaleString()}</span>
+              )}
+              {selectedWardInfo && selectedWardInfo.areaSqKm > 0 && (
+                <span><strong>क्षेत्रफल:</strong> {selectedWardInfo.areaSqKm} वर्ग कि.मि.</span>
+              )}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Link
+              to={`/facilities/ward_office/w_${selectedWard}`}
+              style={{
+                padding: '0.42rem 0.85rem',
+                borderRadius: '6px',
+                backgroundColor: '#0284c7',
+                color: '#ffffff',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              वडा प्रोफाइल पृष्ठ →
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSelectedWard('all')}
+              style={{
+                padding: '0.42rem 0.75rem',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#334155',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              सबै वडा देखाउनुहोस्
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Map + Side Panel Layout */}
       <div style={{ display: 'grid', gridTemplateColumns: isSidebarCollapsed ? '1fr' : 'minmax(0, 1.8fr) minmax(360px, 1.2fr)', gap: '1.25rem', transition: 'all 0.25s ease' }}>

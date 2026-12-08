@@ -119,6 +119,12 @@ export const Home: React.FC = () => {
     staleTime: 5 * 60 * 1000,
   });
 
+  const { data: wardsData = [] } = useQuery<any[]>({
+    queryKey: ['home-wards-db', tenantId],
+    queryFn: () => municipalityApi.getWards().catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const { data: wardBoundariesGeo } = useQuery<any>({
     queryKey: ['home-ward-boundaries', tenantId],
     queryFn: () => api.get('/demographics/ward-boundaries').then((r: any) => r?.features ? r : r?.data || r),
@@ -185,7 +191,15 @@ export const Home: React.FC = () => {
   });
 
   // Extract population metrics dynamically
-  const totalWards = Number(demoSummary?.population?.wards || wardBoundariesGeo?.features?.length || settings?.total_wards || (isRamechhap ? 9 : 8));
+  const validGeoWardsCount = useMemo(() => {
+    const feats = wardBoundariesGeo?.features;
+    if (!Array.isArray(feats)) return 0;
+    return feats.filter((f: any) => {
+      const n = Number(f?.properties?.ward_no ?? f?.properties?.ward_number ?? f?.properties?.WARD ?? 0);
+      return Number.isInteger(n) && n > 0;
+    }).length;
+  }, [wardBoundariesGeo]);
+  const totalWards = Number((Array.isArray(wardsData) && wardsData.length > 0 ? wardsData.length : 0) || demoSummary?.population?.wards || validGeoWardsCount || settings?.total_wards || (isRamechhap ? 9 : 8));
   const totalPop = Number(demoSummary?.population?.total || 0);
   const totalHouseholds = Number(demoSummary?.population?.households || 0);
   const areaSqKm = Number(demoSummary?.population?.areaSqKm || 0);
@@ -252,18 +266,51 @@ export const Home: React.FC = () => {
   }, [representatives, employees]);
 
   const wardList = useMemo(() => {
+    const cleanWards = (items: { wardNo: number; name: string; chairperson: string; phone: string; population: number }[]) => {
+      const seen = new Set<number>();
+      return items
+        .filter((item) => {
+          if (!Number.isInteger(item.wardNo) || item.wardNo <= 0 || seen.has(item.wardNo)) return false;
+          seen.add(item.wardNo);
+          return true;
+        })
+        .sort((a, b) => a.wardNo - b.wardNo);
+    };
+
+    if (Array.isArray(wardsData) && wardsData.length > 0) {
+      const dbList = cleanWards(
+        wardsData.map((w: any) => {
+          const wardNo = Number(w?.wardNo ?? w?.wardNumber ?? w?.ward_no ?? w?.ward_number ?? 0);
+          return {
+            wardNo,
+            name: w?.name || `वडा नं. ${toNepaliDigits(wardNo)}`,
+            chairperson: w?.wardChairName || w?.chairperson || '',
+            phone: w?.phone || '',
+            population: Number(w?.totalPopulation || w?.population || 0),
+          };
+        })
+      );
+      if (dbList.length > 0) return dbList;
+    }
+
     const feats = wardBoundariesGeo?.features;
     if (Array.isArray(feats) && feats.length > 0) {
-      return [...feats]
-        .sort((a: any, b: any) => Number(a?.properties?.ward_no || 0) - Number(b?.properties?.ward_no || 0))
-        .map((f: any) => ({
-          wardNo: Number(f?.properties?.ward_no),
-          name: f?.properties?.ward_name || `वडा नं. ${toNepaliDigits(f?.properties?.ward_no)}`,
-          chairperson: f?.properties?.chairperson || '',
-          phone: f?.properties?.phone || '',
-          population: f?.properties?.population || 0,
-        }));
+      const geoList = cleanWards(
+        feats.map((f: any) => {
+          const p = f?.properties || {};
+          const wardNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
+          return {
+            wardNo,
+            name: p.ward_name || p.name || `वडा नं. ${toNepaliDigits(wardNo)}`,
+            chairperson: p.chairperson || p.ward_chair_name || '',
+            phone: p.phone || '',
+            population: Number(p.population || 0),
+          };
+        })
+      );
+      if (geoList.length > 0) return geoList;
     }
+
     return Array.from({ length: totalWards }, (_, i) => ({
       wardNo: i + 1,
       name: `वडा नं. ${toNepaliDigits(i + 1)}`,
@@ -271,7 +318,7 @@ export const Home: React.FC = () => {
       phone: '',
       population: 0,
     }));
-  }, [wardBoundariesGeo, totalWards]);
+  }, [wardsData, wardBoundariesGeo, totalWards]);
 
   // Breaking news items built strictly from active tenant DB data
   const tickerItems = useMemo(() => {

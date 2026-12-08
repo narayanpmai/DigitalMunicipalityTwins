@@ -1852,14 +1852,22 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     let baseWards: { id: string; name: string }[] = [];
     if (wardBoundariesGeoJson?.features?.length) {
       baseWards = [...wardBoundariesGeoJson.features]
-        .sort((a: any, b: any) => Number(a?.properties?.ward_no || 0) - Number(b?.properties?.ward_no || 0))
-        .map((f: any) => ({
-          id: String(f?.properties?.ward_no),
-          name: f?.properties?.ward_name || `वडा नं. ${f?.properties?.ward_no}`,
-        }));
-    } else if (isPanchpokhari) {
+        .map((f: any) => {
+          const p = f?.properties || {};
+          const wNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
+          return {
+            wNo,
+            id: String(wNo),
+            name: p.ward_name || p.name || `वडा नं. ${wNo}`,
+          };
+        })
+        .filter((w) => Number.isInteger(w.wNo) && w.wNo > 0)
+        .sort((a, b) => a.wNo - b.wNo)
+        .map(({ id, name }) => ({ id, name }));
+    }
+    if (!baseWards.length && isPanchpokhari) {
       baseWards = WARD_METADATA;
-    } else {
+    } else if (!baseWards.length) {
       baseWards = Array.from({ length: totalWardsCount }, (_, i) => ({
         id: String(i + 1),
         name: `वडा नं. ${i + 1}`,
@@ -2339,7 +2347,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
     try {
       const layer = L.geoJSON(wardBoundariesGeoJson, {
         style: (feat: any) => {
-          const isSelected = selectedWard !== 'all' && Number(selectedWard) === feat?.properties?.ward_no;
+          const wNo = Number(feat?.properties?.ward_no ?? feat?.properties?.ward_number ?? feat?.properties?.WARD ?? 0);
+          const isSelected = selectedWard !== 'all' && wNo > 0 && Number(selectedWard) === wNo;
           return {
             color: isSelected ? '#f59e0b' : '#38bdf8',
             weight: isSelected ? 3.5 : 1.8,
@@ -2350,7 +2359,8 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
         },
         onEachFeature: (feat: any, l: any) => {
           const p = feat.properties || {};
-          const wardTitle = p.ward_name || `वडा नं. ${p.ward_no}`;
+          const wNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
+          const wardTitle = p.ward_name || p.name || (wNo > 0 ? `वडा नं. ${wNo}` : 'वडा');
 
           // Hover tooltip
           l.bindTooltip(`🏢 <strong>${wardTitle}</strong>`, {
@@ -2374,7 +2384,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
               </div>
               <button
                 type="button"
-                onclick="window.__handleSelectWardFilter('${p.ward_no}')"
+                onclick="window.__handleSelectWardFilter('${wNo}')"
                 style="margin-top: 10px; width: 100%; padding: 6px 10px; background: #0284c7; color: #ffffff; border: none; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(2,132,199,0.35);"
               >
                 🎯 यस वडाका घरधुरी मात्र फिल्टर गर्नुहोस्
@@ -2385,7 +2395,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
           // Hover highlight interactions
           l.on('mouseover', () => {
-            const isSelected = selectedWard !== 'all' && Number(selectedWard) === p.ward_no;
+            const isSelected = selectedWard !== 'all' && wNo > 0 && Number(selectedWard) === wNo;
             l.setStyle({
               weight: 3.5,
               color: isSelected ? '#f59e0b' : '#34d399',
@@ -2394,7 +2404,7 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
           });
 
           l.on('mouseout', () => {
-            const isSelected = selectedWard !== 'all' && Number(selectedWard) === p.ward_no;
+            const isSelected = selectedWard !== 'all' && wNo > 0 && Number(selectedWard) === wNo;
             l.setStyle({
               color: isSelected ? '#f59e0b' : '#38bdf8',
               weight: isSelected ? 3.5 : 1.8,
@@ -2420,7 +2430,9 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
 
     if (selectedWard !== 'all' && wardBoundariesGeoJson?.features?.length) {
       const wardNum = Number(selectedWard);
-      const targetFeat = wardBoundariesGeoJson.features.find((f: any) => f?.properties?.ward_no === wardNum);
+      const targetFeat = wardBoundariesGeoJson.features.find(
+        (f: any) => Number(f?.properties?.ward_no ?? f?.properties?.ward_number ?? f?.properties?.WARD ?? 0) === wardNum
+      );
       if (targetFeat) {
         try {
           const wardBounds = L.geoJSON(targetFeat).getBounds();

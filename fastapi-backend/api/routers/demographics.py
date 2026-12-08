@@ -1054,6 +1054,8 @@ def _resolve_palika_slug(ctx: TenantContext, explicit_tenant: Optional[str] = No
         return "melamchi"
     if any(k in raw for k in ("ramechhap", "ramechhapmun", "c65f1379")):
         return "ramechhap"
+    if any(k in raw for k in ("panchpokhari", "p5digital", "panchpokharimun", "f07c2bcc")):
+        return "panchpokhari"
 
     import re
     from core.nepal_master import lookup_nepal_master
@@ -1162,6 +1164,222 @@ def _filter_ward_geojson_by_district(wdata: Dict[str, Any], district_hint: str) 
     return wdata
 
 
+def _geom_center(geom: Optional[Dict[str, Any]]) -> Optional[List[float]]:
+    if not isinstance(geom, dict):
+        return None
+    coords = geom.get("coordinates")
+    if not coords:
+        return None
+    lons: List[float] = []
+    lats: List[float] = []
+
+    def _walk(node: Any) -> None:
+        if isinstance(node, (list, tuple)):
+            if len(node) >= 2 and isinstance(node[0], (int, float)) and isinstance(node[1], (int, float)):
+                lons.append(float(node[0]))
+                lats.append(float(node[1]))
+            else:
+                for child in node:
+                    _walk(child)
+
+    _walk(coords)
+    if not lons or not lats:
+        return None
+    return [round((min(lats) + max(lats)) / 2.0, 6), round((min(lons) + max(lons)) / 2.0, 6)]
+
+
+def _fetch_tenant_ward_map(
+    db: Optional[Session],
+    ctx: Optional[TenantContext] = None,
+    explicit_tenant: Optional[str] = None,
+) -> Dict[int, Dict[str, Any]]:
+    if db is None:
+        return {}
+    try:
+        from models.ward import Ward
+        from models.representative import Representative
+        from models.tenant import Tenant
+
+        keys: List[str] = []
+        if ctx is not None and getattr(ctx, "allowed_tenant_ids", None):
+            keys.extend([str(k) for k in ctx.allowed_tenant_ids if k])
+        if explicit_tenant:
+            t_key = str(explicit_tenant).strip()
+            if t_key:
+                keys.append(t_key)
+                t_row = db.query(Tenant).filter(
+                    (Tenant.subdomain == t_key) | (Tenant.id == t_key)
+                ).first()
+                if t_row:
+                    if t_row.subdomain:
+                        keys.append(str(t_row.subdomain))
+                    if t_row.id:
+                        keys.append(str(t_row.id))
+        elif ctx is not None:
+            for k in (ctx.tenant_subdomain, ctx.effective_tenant_id):
+                if k and k not in ("all", "*"):
+                    keys.append(str(k))
+
+        dedup_keys = list(dict.fromkeys([k for k in keys if k and k not in ("all", "*")]))
+        if dedup_keys:
+            wards = db.query(Ward).filter(Ward.tenant_id.in_(dedup_keys)).order_by(Ward.ward_number).all()
+            reps = db.query(Representative).filter(
+                Representative.tenant_id.in_(dedup_keys),
+                Representative.is_current == True
+            ).all()
+        elif ctx is not None:
+            wards = ctx.filter_query(db.query(Ward), Ward).order_by(Ward.ward_number).all()
+            reps = ctx.filter_query(db.query(Representative), Representative).filter(Representative.is_current == True).all()
+        else:
+            return {}
+
+        rep_map = {}
+        for r in reps:
+            if r.ward_no is not None:
+                rep_map[int(r.ward_no)] = r
+
+        ward_map: Dict[int, Dict[str, Any]] = {}
+        for w in wards:
+            if w.ward_number is None:
+                continue
+            wno = int(w.ward_number)
+            d = w.to_dict()
+            rep = rep_map.get(wno)
+            if rep:
+                d["wardChairName"] = rep.name
+                d["chairperson"] = rep.name
+                if rep.phone:
+                    d["phone"] = rep.phone
+                if rep.email:
+                    d["email"] = rep.email
+            d["wardNo"] = wno
+            ward_map[wno] = d
+        return ward_map
+    except Exception:
+        return {}
+
+
+def _normalize_ward_geojson(
+    wdata: Dict[str, Any],
+    slug: str,
+    db: Optional[Session] = None,
+    ctx: Optional[TenantContext] = None,
+    explicit_tenant: Optional[str] = None,
+    is_outer_fallback: bool = False,
+) -> Dict[str, Any]:
+    feats = wdata.get("features") or []
+    ward_map = _fetch_tenant_ward_map(db, ctx, explicit_tenant)
+    normalized: List[Dict[str, Any]] = []
+
+    for ft in feats:
+        if not isinstance(ft, dict):
+            continue
+        props = dict(ft.get("properties") or {})
+        raw_wno = props.get("ward_no") or props.get("ward_number") or props.get("WARD")
+        w_no: Optional[int] = None
+        if raw_wno is not None:
+            try:
+                parsed = int(float(str(raw_wno).strip()))
+                if parsed > 0:
+                    w_no = parsed
+            except (TypeError, ValueError):
+                w_no = None
+
+        if w_no is not None:
+            props["ward_no"] = w_no
+            props["ward_number"] = w_no
+            props["WARD"] = w_no
+            props["tenant_id"] = slug
+
+            db_w = ward_map.get(w_no)
+            if db_w:
+                resolved_name = db_w.get("name") or props.get("ward_name") or props.get("name") or f"वडा नं. {w_no}"
+                chair = db_w.get("wardChairName") or db_w.get("chairperson") or ""
+                props["ward_name"] = resolved_name
+                props["name"] = resolved_name
+                props["chairperson"] = chair
+                props["ward_chair_name"] = chair
+                props["secretary"] = db_w.get("secretary") or ""
+                props["phone"] = db_w.get("phone") or ""
+                props["email"] = db_w.get("email") or ""
+                props["office_location"] = db_w.get("officeLocation") or ""
+                props["population"] = int(db_w.get("totalPopulation") or db_w.get("population") or 0)
+                props["households"] = int(db_w.get("households") or 0)
+                if db_w.get("areaSqKm"):
+                    props["area_sqkm"] = round(float(db_w["areaSqKm"]), 2)
+                if db_w.get("centerLat") is not None and db_w.get("centerLng") is not None:
+                    props["center"] = [float(db_w["centerLat"]), float(db_w["centerLng"])]
+            else:
+                resolved_name = props.get("ward_name") or props.get("name") or f"वडा नं. {w_no}"
+                props["ward_name"] = resolved_name
+                props["name"] = resolved_name
+
+            if props.get("area_sqkm") is None and props.get("area_km2") is not None:
+                try:
+                    props["area_sqkm"] = round(float(props["area_km2"]), 2)
+                except (TypeError, ValueError):
+                    pass
+
+            if not props.get("center"):
+                center = _geom_center(ft.get("geometry"))
+                if center:
+                    props["center"] = center
+        elif is_outer_fallback:
+            props["is_outer_boundary"] = True
+            props["tenant_id"] = slug
+
+        normalized.append({**ft, "properties": props})
+
+    return {**wdata, "tenant_id": slug, "features": normalized}
+
+
+def _load_tenant_ward_geojson(
+    db: Optional[Session],
+    ctx: Optional[TenantContext],
+    explicit_tenant: Optional[str] = None,
+    slug_override: Optional[str] = None,
+    dist_override: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Load, filter by district, normalize, and enrich ward GeoJSON for any tenant."""
+    import re
+    slug = slug_override or (_resolve_palika_slug(ctx, explicit_tenant, db=db) if ctx is not None else (explicit_tenant or "panchpokhari"))
+    dist_hint = dist_override if dist_override is not None else (_get_tenant_district_hint(db, ctx, slug) if ctx is not None else "")
+
+    ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
+    if os.path.exists(ward_path):
+        try:
+            with open(ward_path, "r", encoding="utf-8") as f:
+                raw_geo = _filter_ward_geojson_by_district(json.load(f), dist_hint)
+                return _normalize_ward_geojson(raw_geo, slug, db=db, ctx=ctx, explicit_tenant=explicit_tenant)
+        except Exception:
+            pass
+
+    clean_slug = re.sub(r"[^a-z0-9]+", "", slug.lower())
+    nepal_ward_path = os.path.join(DATA_DIR, "nepal_wards", f"{clean_slug}_wards.json")
+    if os.path.exists(nepal_ward_path):
+        try:
+            with open(nepal_ward_path, "r", encoding="utf-8") as f:
+                raw_geo = _filter_ward_geojson_by_district(json.load(f), dist_hint)
+                return _normalize_ward_geojson(raw_geo, slug, db=db, ctx=ctx, explicit_tenant=explicit_tenant)
+        except Exception:
+            pass
+
+    feat_753 = _lookup_753_municipality(slug, dist_hint)
+    if feat_753:
+        return _normalize_ward_geojson(
+            {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]},
+            slug, db=db, ctx=ctx, explicit_tenant=explicit_tenant, is_outer_fallback=True
+        )
+
+    if slug == "panchpokhari":
+        default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
+        if os.path.exists(default_path):
+            with open(default_path, "r", encoding="utf-8") as f:
+                return _normalize_ward_geojson(json.load(f), slug, db=db, ctx=ctx, explicit_tenant=explicit_tenant)
+
+    return {"type": "FeatureCollection", "tenant_id": slug, "features": []}
+
+
 @router.get("/ward-boundaries")
 def get_ward_boundaries(
     tenant_id: Optional[str] = Query(None),
@@ -1169,37 +1387,8 @@ def get_ward_boundaries(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    slug = _resolve_palika_slug(ctx, tenant_id or x_tenant_id, db=db)
-    dist_hint = _get_tenant_district_hint(db, ctx, slug)
-    ward_path = os.path.join(BOUNDARIES_DIR, f"{slug}_wards.json")
-    if os.path.exists(ward_path):
-        try:
-            with open(ward_path, "r", encoding="utf-8") as f:
-                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
-        except Exception:
-            pass
-
-    import re
-    clean_slug = re.sub(r"[^a-z0-9]+", "", slug.lower())
-    nepal_ward_path = os.path.join(DATA_DIR, "nepal_wards", f"{clean_slug}_wards.json")
-    if os.path.exists(nepal_ward_path):
-        try:
-            with open(nepal_ward_path, "r", encoding="utf-8") as f:
-                return _filter_ward_geojson_by_district(json.load(f), dist_hint)
-        except Exception:
-            pass
-
-    feat_753 = _lookup_753_municipality(slug, dist_hint)
-    if feat_753:
-        return {"type": "FeatureCollection", "tenant_id": slug, "features": [feat_753]}
-
-    if slug == "panchpokhari":
-        default_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
-        if os.path.exists(default_path):
-            with open(default_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-
-    return {"type": "FeatureCollection", "tenant_id": slug, "features": []}
+    explicit = tenant_id or x_tenant_id
+    return _load_tenant_ward_geojson(db, ctx, explicit_tenant=explicit)
 
 
 @router.get("/municipality-boundary")

@@ -1314,7 +1314,8 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
     try {
       const layer = L.geoJSON(wardBoundariesGeoJson, {
         style: (feat: any) => {
-          const isSelected = selectedWard !== 'all' && Number(selectedWard) === Number(feat?.properties?.ward_no);
+          const wNo = Number(feat?.properties?.ward_no ?? feat?.properties?.ward_number ?? feat?.properties?.WARD ?? 0);
+          const isSelected = selectedWard !== 'all' && wNo > 0 && Number(selectedWard) === wNo;
           return {
             color: isSelected ? '#f59e0b' : '#38bdf8',
             weight: isSelected ? 3.5 : 2,
@@ -1325,7 +1326,8 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
         },
         onEachFeature: (feat: any, l: L.Layer) => {
           const p = feat?.properties || {};
-          const wName = p.ward_name || `वडा नं. ${p.ward_no || ''}`;
+          const wNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
+          const wName = p.ward_name || p.name || (wNo > 0 ? `वडा नं. ${wNo}` : 'वडा');
           l.bindTooltip(
             `<div style="font-weight:700;font-size:12px;">${wName}${p.area_sqkm ? ` • ${p.area_sqkm} वर्ग कि.मि.` : ''}</div>`,
             { sticky: true }
@@ -1358,7 +1360,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
     if (selectedWard !== 'all' && wardBoundariesGeoJson?.features?.length) {
       const targetFeat = wardBoundariesGeoJson.features.find(
-        (f: any) => Number(f?.properties?.ward_no) === Number(selectedWard)
+        (f: any) => Number(f?.properties?.ward_no ?? f?.properties?.ward_number ?? f?.properties?.WARD ?? 0) === Number(selectedWard)
       );
       if (targetFeat) {
         try {

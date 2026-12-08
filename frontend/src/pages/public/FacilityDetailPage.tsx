@@ -234,7 +234,8 @@ const getBaselineProfile = (
 
   // 3. WARD OFFICE
   if (facilityType === 'ward_office') {
-    const wardNum = facilityId.includes('0') ? Number(facilityId.replace(/\D/g, '')) || 4 : 4;
+    const numMatch = facilityId.match(/(\d+)/);
+    const wardNum = numMatch ? (Number(numMatch[1]) || 1) : 1;
     if (!isPanchpokhari) {
       return {
         id: facilityId,
@@ -266,31 +267,26 @@ const getBaselineProfile = (
     }
     return {
       id: facilityId,
-      name: `वडा नं. ${wardNum} कार्यालय (मानेखर्क / थाङपालकोट)`,
-      code: `WARD-0${wardNum}`,
+      name: `वडा नं. ${wardNum} कार्यालय`,
+      code: `WARD-${String(wardNum).padStart(2, '0')}`,
       type: 'ward_office',
       categoryNepali: 'वडा कार्यालय',
       wardNo: wardNum,
       municipality: palikaName,
       establishedDate: '२०७३ साल',
-      lat: 27.9640,
-      lng: 85.6005,
-      contact: '९८५११००००४',
-      email: `ward${wardNum}@panchpokharimun.gov.np`,
+      lat: tenantInfo?.lat || 27.9736,
+      lng: tenantInfo?.lng || 85.6425,
+      contact: '',
+      email: tenantInfo?.email || `ward${wardNum}@panchpokharimun.gov.np`,
       slogan: 'सुशासन, पारदर्शिता, जनसहभागिता र समृद्ध वडा निर्माण',
       aboutWard: {
-        overview: `वडा नं. ${wardNum} कार्यालय पाँचपोखरी थाङपाल गाउँपालिकाको प्रमुख प्रशासनिक इकाई हो। यस वडाले नागरिकहरूलाई व्यक्तिगत घटना दर्ता, विभिन्न सिफारिस, सामाजिक सुरक्षा भत्ता वितरण, विकास योजना तर्जुमा तथा स्थानीय विवाद समाधान सम्बन्धी सेवाहरू प्रवाह गर्दछ।`,
-        boundaries: {
-          east: 'जुगल गाउँपालिका सिमाना',
-          west: 'हेलम्बु गाउँपालिका सिमाना',
-          north: 'लाङटाङ राष्ट्रिय निकुञ्ज',
-          south: 'मेलम्ची नगरपालिका सिमाना'
-        },
-        mainSettlements: ['मानेखर्क बजार', 'थाङपालकोट', 'बेसीटोल', 'डाँडागाउँ'],
-        areaSqKm: 32.4,
-        chairpersonName: 'श्रीमान् वडा अध्यक्ष',
-        secretaryName: 'श्री वडा सचिव',
-        address: `वडा नं. ${wardNum} कार्यालय, पाँचपोखरी थाङपाल गाउँपालिका`
+        overview: `वडा नं. ${wardNum} कार्यालय ${palikaName}को स्थानीय प्रशासनिक इकाई हो।`,
+        boundaries: {},
+        mainSettlements: [],
+        areaSqKm: 0,
+        chairpersonName: '',
+        secretaryName: '',
+        address: `वडा नं. ${wardNum} कार्यालय, ${palikaName}`
       },
       kpis: {
         totalPopulation: 4250,
@@ -469,12 +465,43 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
             console.error('Failed to fetch projects', e);
           }
 
-          // Fetch ward details for panoramaUrl
+          // Fetch live ward details from DB
           try {
             const wards = await municipalityApi.getWards();
-            const wardDetails = wards.find((w: any) => w.wardNo === wardNum);
-            if (wardDetails && wardDetails.panoramaUrl) {
-              baseData = { ...baseData, panoramaUrl: wardDetails.panoramaUrl };
+            const wardDetails: any = wards.find((w: any) => Number(w.wardNo ?? w.wardNumber) === wardNum);
+            if (wardDetails) {
+              const chairName = wardDetails.wardChairName || wardDetails.chairperson || baseData.aboutWard?.chairpersonName || '';
+              const secName = wardDetails.secretary || baseData.aboutWard?.secretaryName || '';
+              const wardPop = Number(wardDetails.totalPopulation || wardDetails.population || 0);
+              const wardHh = Number(wardDetails.households || 0);
+              baseData = {
+                ...baseData,
+                name: wardDetails.name || baseData.name,
+                contact: wardDetails.phone || baseData.contact,
+                email: wardDetails.email || baseData.email,
+                lat: wardDetails.centerLat ?? baseData.lat,
+                lng: wardDetails.centerLng ?? baseData.lng,
+                panoramaUrl: wardDetails.panoramaUrl || baseData.panoramaUrl,
+                aboutWard: {
+                  ...baseData.aboutWard,
+                  areaSqKm: wardDetails.areaSqKm || baseData.aboutWard?.areaSqKm,
+                  chairpersonName: chairName,
+                  secretaryName: secName,
+                  address: wardDetails.officeLocation || baseData.aboutWard?.address,
+                  mainSettlements: wardDetails.mainSettlement
+                    ? String(wardDetails.mainSettlement).split(',').map((s: string) => s.trim()).filter(Boolean)
+                    : baseData.aboutWard?.mainSettlements || [],
+                },
+                kpis: {
+                  ...baseData.kpis,
+                  totalPopulation: wardPop || baseData.kpis?.totalPopulation,
+                  totalHouseholds: wardHh || baseData.kpis?.totalHouseholds,
+                },
+                representatives: [
+                  ...(chairName ? [{ name: chairName, designation: 'वडा अध्यक्ष', contact: wardDetails.phone || '' }] : []),
+                  ...(secName ? [{ name: secName, designation: 'वडा सचिव', contact: '' }] : []),
+                ],
+              };
             }
           } catch (e) {
             console.error('Failed to fetch wards', e);

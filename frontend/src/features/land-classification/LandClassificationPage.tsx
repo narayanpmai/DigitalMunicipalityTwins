@@ -277,7 +277,8 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
 
     const layer = L.geoJSON(wardGeojson, {
       style: (feature) => {
-        const isCurrent = selectedWard !== 'all' && feature?.properties?.ward_no === selectedWard;
+        const wNo = Number(feature?.properties?.ward_no ?? feature?.properties?.ward_number ?? feature?.properties?.WARD ?? 0);
+        const isCurrent = selectedWard !== 'all' && wNo > 0 && wNo === Number(selectedWard);
         return {
           color: isCurrent ? '#f59e0b' : '#38bdf8',
           weight: isCurrent ? 3.5 : 2,
@@ -287,9 +288,11 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
         };
       },
       onEachFeature: (feature, l) => {
-        const p = feature.properties;
+        const p = feature.properties || {};
+        const wNo = p.ward_no ?? p.ward_number ?? p.WARD ?? '';
+        const wName = p.ward_name || p.name || '';
         l.bindTooltip(
-          `<div style="font-weight:700;font-size:12px;color:#0f172a;">वडा नं. ${p.ward_no} (${p.ward_name || ''})</div>`,
+          `<div style="font-weight:700;font-size:12px;color:#0f172a;">वडा नं. ${wNo}${wName ? ` (${wName})` : ''}</div>`,
           { permanent: false, direction: 'center', className: 'ward-tooltip' }
         );
       },
