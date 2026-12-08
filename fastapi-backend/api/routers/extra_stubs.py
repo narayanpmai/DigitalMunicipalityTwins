@@ -1,7 +1,8 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from datetime import datetime
+from core.permissions import rate_limit_public, require_staff_access
 
 extra_router = APIRouter(
     tags=["Extra & Stubs (अन्य सुविधाहरू)"]
@@ -36,7 +37,7 @@ class AIReportRequest(BaseModel):
     type: str
     data: Dict[str, Any]
 
-@extra_router.post("/api/ai/chat")
+@extra_router.post("/api/ai/chat", dependencies=[Depends(rate_limit_public("extra_ai_chat", 30, 60))])
 def ai_chat(body: AIChatRequest):
     return {
         "answer": "AI सेवा हाल मर्मतमा छ वा AI Microservice मा जडान भएको छैन।",
@@ -45,7 +46,7 @@ def ai_chat(body: AIChatRequest):
         "isEstimate": True
     }
 
-@extra_router.post("/api/ai/report")
+@extra_router.post("/api/ai/report", dependencies=[Depends(require_staff_access)])
 def ai_report(body: AIReportRequest):
     return {
         "report": f"Generated generic report for {body.type}",
@@ -60,7 +61,7 @@ def ai_info():
         "demoMode": True
     }
 
-@extra_router.post("/api/ai/cad-analysis")
+@extra_router.post("/api/ai/cad-analysis", dependencies=[Depends(require_staff_access)])
 def ai_cad_analysis():
     return {
         "success": True,

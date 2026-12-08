@@ -6,6 +6,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.social_inclusion import SocialInclusionRecord
 import uuid
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/social-inclusion",
@@ -728,9 +729,9 @@ def get_record_by_id(
     raise HTTPException(status_code=404, detail="Social Inclusion Record not found (रेकर्ड फेला परेन)")
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-@router.post("/", status_code=status.HTTP_201_CREATED)
-@router.post("/records/", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
+@router.post("/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
+@router.post("/records/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_record(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -781,8 +782,8 @@ def create_record(
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.put("/{id}")
-@router.put("/records/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
+@router.put("/records/{id}", dependencies=[Depends(require_staff_access)])
 def update_record(
     id: str,
     data: Dict[str, Any],
@@ -828,8 +829,8 @@ def update_record(
     return {"message": "Updated successfully", "id": id}
 
 
-@router.delete("/{id}")
-@router.delete("/records/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
+@router.delete("/records/{id}", dependencies=[Depends(require_staff_access)])
 def delete_record(
     id: str,
     db: Session = Depends(get_db),
@@ -851,7 +852,7 @@ def delete_record(
     return {"success": True, "message": "Record deleted successfully", "id": id}
 
 
-@router.post("/bulk")
+@router.post("/bulk", dependencies=[Depends(require_staff_access)])
 def bulk_import_records(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),

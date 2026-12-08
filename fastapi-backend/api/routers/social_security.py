@@ -18,6 +18,7 @@ from schemas.social_security import (
     SocialSecurityBeneficiaryCreate,
     SocialSecurityBeneficiaryUpdate
 )
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/social-security",
@@ -99,10 +100,10 @@ def get_social_security_summary(
         "byWard": ward_counts
     }
 
-@router.post("", response_model=SocialSecurityBeneficiarySchema)
-@router.post("/", response_model=SocialSecurityBeneficiarySchema)
-@router.post("/beneficiaries", response_model=SocialSecurityBeneficiarySchema)
-@router.post("/beneficiaries/", response_model=SocialSecurityBeneficiarySchema)
+@router.post("", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
+@router.post("/", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
+@router.post("/beneficiaries", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
+@router.post("/beneficiaries/", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
 def create_beneficiary(
     beneficiary: SocialSecurityBeneficiaryCreate,
     db: Session = Depends(get_db),
@@ -148,8 +149,8 @@ def create_beneficiary(
     db.refresh(db_beneficiary)
     return db_beneficiary
 
-@router.put("/beneficiaries/{id}/renew", response_model=SocialSecurityBeneficiarySchema)
-@router.put("/{id}/renew", response_model=SocialSecurityBeneficiarySchema)
+@router.put("/beneficiaries/{id}/renew", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
+@router.put("/{id}/renew", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
 def renew_beneficiary(
     id: str,
     db: Session = Depends(get_db),
@@ -166,8 +167,8 @@ def renew_beneficiary(
     db.refresh(b)
     return b
 
-@router.put("/beneficiaries/{id}/cancel")
-@router.put("/{id}/cancel")
+@router.put("/beneficiaries/{id}/cancel", dependencies=[Depends(require_staff_access)])
+@router.put("/{id}/cancel", dependencies=[Depends(require_staff_access)])
 def cancel_beneficiary(
     id: str,
     db: Session = Depends(get_db),
@@ -183,7 +184,7 @@ def cancel_beneficiary(
     db.refresh(b)
     return {"message": "लाभग्राही लगत कट्टा गरियो"}
 
-@router.put("/beneficiaries/{id}", response_model=SocialSecurityBeneficiarySchema)
+@router.put("/beneficiaries/{id}", response_model=SocialSecurityBeneficiarySchema, dependencies=[Depends(require_staff_access)])
 def update_beneficiary(
     id: str,
     updates: SocialSecurityBeneficiaryUpdate,
@@ -207,7 +208,7 @@ def update_beneficiary(
     db.refresh(b)
     return b
 
-@router.delete("/beneficiaries/{id}")
+@router.delete("/beneficiaries/{id}", dependencies=[Depends(require_staff_access)])
 def delete_beneficiary(
     id: str,
     db: Session = Depends(get_db),

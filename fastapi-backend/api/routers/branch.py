@@ -8,6 +8,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.user import User, UserRole
 from api.routers.auth import require_roles
 import uuid
+from core.permissions import require_admin_access
 
 BRANCH_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
 
@@ -721,7 +722,7 @@ def get_branches(
         query = query.filter(Branch.type == type)
     return query.order_by(Branch.type.asc(), Branch.ward_number.asc(), Branch.name.asc()).all()
 
-@router.post("/seed-default", response_model=List[BranchSchema])
+@router.post("/seed-default", response_model=List[BranchSchema], dependencies=[Depends(require_admin_access)])
 def seed_default_branches_endpoint(
     force: bool = Query(False, description="If true, also reset existing defaults"),
     db: Session = Depends(get_db),

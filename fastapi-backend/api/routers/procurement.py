@@ -7,6 +7,7 @@ import uuid
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import rate_limit_public, require_staff_access
 from models.procurement import Procurement
 
 STATUS_MAP_IN = {
@@ -148,8 +149,8 @@ def get_procurement_stats(
     }
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_procurement(payload: Dict[str, Any], db: Session = Depends(get_db)):
     tid = uuid.uuid4()
     p_no = payload.get("procurementNo") or payload.get("tenderNumber")
@@ -226,7 +227,7 @@ def get_procurement(id: str, db: Session = Depends(get_db), ctx: TenantContext =
     return tender.to_dict()
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_procurement(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
@@ -259,7 +260,7 @@ def update_procurement(id: str, payload: Dict[str, Any], db: Session = Depends(g
     return tender.to_dict()
 
 
-@router.post("/{id}/advance-stage")
+@router.post("/{id}/advance-stage", dependencies=[Depends(require_staff_access)])
 def advance_procurement_stage(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
@@ -281,7 +282,7 @@ def advance_procurement_stage(id: str, payload: Dict[str, Any], db: Session = De
     return tender.to_dict()
 
 
-@router.post("/{id}/submit-bid")
+@router.post("/{id}/submit-bid", dependencies=[Depends(rate_limit_public("procurement_bid", 20, 300))])
 def submit_bid(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:
@@ -326,7 +327,7 @@ def submit_bid(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), 
     }
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_procurement(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     tender = _find_procurement_for_ctx(id, db, ctx)
     if not tender:

@@ -6,6 +6,7 @@ from core.tenant import TenantContext, get_tenant_context
 import models.weather as models
 import schemas.weather as schemas
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/weather",
@@ -52,7 +53,7 @@ def get_current_weather(db: Session = Depends(get_db), ctx: TenantContext = Depe
         ]
     return stations
 
-@router.post("/data", response_model=schemas.WeatherStationResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/data", response_model=schemas.WeatherStationResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def add_weather_data(data: schemas.WeatherStationCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     # Check if station exists within this tenant
     existing = ctx.filter_query(

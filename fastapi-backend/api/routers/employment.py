@@ -29,6 +29,7 @@ from schemas.employment import (
     EmploymentLabourDemandSchema,
     EmploymentLabourDemandCreate
 )
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/employment",
@@ -202,8 +203,8 @@ def get_projects(
     return q.order_by(EmploymentProject.ward_number, EmploymentProject.created_at.desc()).all()
 
 
-@router.post("/projects", response_model=EmploymentProjectSchema)
-@router.post("/projects/", response_model=EmploymentProjectSchema)
+@router.post("/projects", response_model=EmploymentProjectSchema, dependencies=[Depends(require_staff_access)])
+@router.post("/projects/", response_model=EmploymentProjectSchema, dependencies=[Depends(require_staff_access)])
 def create_project(
     data: EmploymentProjectCreate,
     db: Session = Depends(get_db),
@@ -240,7 +241,7 @@ def create_project(
     return proj
 
 
-@router.put("/projects/{id}", response_model=EmploymentProjectSchema)
+@router.put("/projects/{id}", response_model=EmploymentProjectSchema, dependencies=[Depends(require_staff_access)])
 def update_project(
     id: str,
     data: EmploymentProjectCreate,
@@ -262,7 +263,7 @@ def update_project(
     return proj
 
 
-@router.delete("/projects/{id}")
+@router.delete("/projects/{id}", dependencies=[Depends(require_staff_access)])
 def delete_project(
     id: str,
     db: Session = Depends(get_db),
@@ -297,8 +298,8 @@ def get_work_logs(
     return q.order_by(EmploymentWorkLog.created_at.desc()).all()
 
 
-@router.post("/work-logs", response_model=EmploymentWorkLogSchema)
-@router.post("/work-logs/", response_model=EmploymentWorkLogSchema)
+@router.post("/work-logs", response_model=EmploymentWorkLogSchema, dependencies=[Depends(require_staff_access)])
+@router.post("/work-logs/", response_model=EmploymentWorkLogSchema, dependencies=[Depends(require_staff_access)])
 def create_work_log(
     data: WorkLogCreate,
     db: Session = Depends(get_db),
@@ -335,7 +336,7 @@ def create_work_log(
     return log
 
 
-@router.put("/work-logs/{id}/disburse")
+@router.put("/work-logs/{id}/disburse", dependencies=[Depends(require_staff_access)])
 def disburse_work_log(
     id: str,
     voucher_no: Optional[str] = Query(None),
@@ -365,7 +366,7 @@ def get_demands(
     return ctx.filter_query(db.query(EmploymentLabourDemand), EmploymentLabourDemand).order_by(EmploymentLabourDemand.created_at.desc()).all()
 
 
-@router.post("/demands", response_model=EmploymentLabourDemandSchema)
+@router.post("/demands", response_model=EmploymentLabourDemandSchema, dependencies=[Depends(require_staff_access)])
 def create_demand(
     data: EmploymentLabourDemandCreate,
     db: Session = Depends(get_db),
@@ -390,7 +391,7 @@ def create_demand(
     return dem
 
 
-@router.put("/demands/{id}/status")
+@router.put("/demands/{id}/status", dependencies=[Depends(require_staff_access)])
 def update_demand_status(
     id: str,
     status: str = Query(...),
@@ -607,10 +608,10 @@ def get_workers(
     return [serialize_worker(w) for w in workers]
 
 
-@router.post("")
-@router.post("/")
-@router.post("/labour-bank")
-@router.post("/labour-bank/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
+@router.post("/labour-bank", dependencies=[Depends(require_staff_access)])
+@router.post("/labour-bank/", dependencies=[Depends(require_staff_access)])
 def create_worker(
     data: EmploymentLabourBankCreate,
     db: Session = Depends(get_db),
@@ -665,7 +666,7 @@ def get_worker_by_id(
     return serialize_worker(w)
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_worker(
     id: str,
     updates: EmploymentLabourBankUpdate,
@@ -686,7 +687,7 @@ def update_worker(
     return serialize_worker(w)
 
 
-@router.put("/{id}/allocate")
+@router.put("/{id}/allocate", dependencies=[Depends(require_staff_access)])
 def allocate_worker_to_project(
     id: str,
     req: ProjectAllocationRequest,
@@ -714,7 +715,7 @@ def allocate_worker_to_project(
     return serialize_worker(w)
 
 
-@router.put("/{id}/log-work")
+@router.put("/{id}/log-work", dependencies=[Depends(require_staff_access)])
 def log_worker_days(
     id: str,
     days: int = Query(..., description="थप कार्य दिन संख्या"),
@@ -765,7 +766,7 @@ def log_worker_days(
     return serialize_worker(w)
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_worker(
     id: str,
     db: Session = Depends(get_db),

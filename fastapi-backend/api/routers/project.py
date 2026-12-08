@@ -7,6 +7,7 @@ from models.project import Project
 import uuid
 import re
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/projects",
@@ -588,8 +589,8 @@ def get_project_by_id(id: str, db: Session = Depends(get_db), ctx: TenantContext
 
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
+@router.post("/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_project(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Register a new municipal project or agreement"""
     proj_id = str(uuid.uuid4())
@@ -667,7 +668,7 @@ def create_project(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
         return _to_camel_project(new_item)
 
 
-@router.post("/bulk-import")
+@router.post("/bulk-import", dependencies=[Depends(require_staff_access)])
 def bulk_import_projects(
     items: List[Dict[str, Any]],
     db: Session = Depends(get_db),
@@ -717,7 +718,7 @@ def bulk_import_projects(
     return {"success": True, "message": f"Successfully imported {imported} projects", "count": imported}
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_project(
     id: str, 
     data: Dict[str, Any], 
@@ -776,7 +777,7 @@ def update_project(
     raise HTTPException(status_code=404, detail="Project not found")
 
 
-@router.post("/{id}/time-extensions")
+@router.post("/{id}/time-extensions", dependencies=[Depends(require_staff_access)])
 def add_project_time_extension(
     id: str,
     payload: Dict[str, Any] = Body(...),
@@ -858,7 +859,7 @@ def add_project_time_extension(
     raise HTTPException(status_code=404, detail="Project not found")
 
 
-@router.post("/{id}/sms")
+@router.post("/{id}/sms", dependencies=[Depends(require_staff_access)])
 def send_project_sms(
     id: str, 
     payload: dict = Body(...), 
@@ -911,7 +912,7 @@ def send_project_sms(
     raise HTTPException(status_code=404, detail="Project not found")
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_project(
     id: str, 
     db: Session = Depends(get_db),

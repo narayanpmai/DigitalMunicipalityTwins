@@ -9,6 +9,7 @@ from models.demographics import Household, DemographicCategory, DemographicIndic
 from schemas.demographics import HouseholdResponse, DashboardStats
 from models.user import User, UserRole
 from api.routers.auth import require_roles, get_current_user
+from core.permissions import require_staff_access
 from utils.household_sync import (
     serialize_household,
     standardize_household_codes,
@@ -723,11 +724,11 @@ def get_baseline_indicator_stats(db: Session = Depends(get_db)):
 
 # ─── Upload survey ────────────────────────────────────────────────────────────
 
-@router.post("/upload-survey")
+@router.post("/upload-survey", dependencies=[Depends(require_staff_access)])
 def upload_survey():
     return {"message": "Survey upload received", "count": 0}
 
-@router.post("/import-google-sheet")
+@router.post("/import-google-sheet", dependencies=[Depends(require_staff_access)])
 def import_google_sheet(payload: Any = Body(...)):
     return {"message": "Google Sheet import queued", "count": 0}
 

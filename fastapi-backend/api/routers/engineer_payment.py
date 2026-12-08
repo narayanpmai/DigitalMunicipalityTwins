@@ -8,6 +8,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.engineer_payment import EngineerProfile, Payment, PaymentStatus, PaymentType
 from datetime import datetime
 import uuid
+from core.permissions import require_staff_access
 
 # ─── Engineers Router ─────────────────────────────────────────────────────────
 engineer_router = APIRouter(
@@ -68,7 +69,7 @@ def get_engineer(
     return eng
 
 
-@engineer_router.post("/", status_code=201)
+@engineer_router.post("/", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_engineer(
     body: EngineerCreate,
     db: Session = Depends(get_db),
@@ -87,7 +88,7 @@ def create_engineer(
     return eng
 
 
-@engineer_router.put("/{id}")
+@engineer_router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_engineer(
     id: str,
     body: EngineerUpdate,
@@ -105,7 +106,7 @@ def update_engineer(
     return eng
 
 
-@engineer_router.delete("/{id}")
+@engineer_router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_engineer(
     id: str,
     db: Session = Depends(get_db),
@@ -221,7 +222,7 @@ def get_payment(
     return p
 
 
-@payment_router.post("/verify-gateway")
+@payment_router.post("/verify-gateway", dependencies=[Depends(require_staff_access)])
 def verify_gateway_payment(body: dict):
     """eSewa / Khalti भुक्तानी Gateway प्रमाणीकरण (Mock)"""
     return {
@@ -234,7 +235,7 @@ def verify_gateway_payment(body: dict):
     }
 
 
-@payment_router.post("/", status_code=201)
+@payment_router.post("/", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_payment(
     body: PaymentCreate,
     db: Session = Depends(get_db),
@@ -264,7 +265,7 @@ def create_payment(
     return p
 
 
-@payment_router.put("/{id}")
+@payment_router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_payment(
     id: str,
     body: PaymentUpdate,
@@ -284,7 +285,7 @@ def update_payment(
     return p
 
 
-@payment_router.delete("/{id}")
+@payment_router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_payment(
     id: str,
     db: Session = Depends(get_db),

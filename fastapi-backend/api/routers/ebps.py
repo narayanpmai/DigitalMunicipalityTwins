@@ -5,13 +5,14 @@ from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 import models.ebps as models
 import schemas.ebps as schemas
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/ebps",
     tags=["Electronic Building Permit System (EBPS)"]
 )
 
-@router.post("/applications/", response_model=schemas.EBPSApplicationResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/applications/", response_model=schemas.EBPSApplicationResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_application(
     application: schemas.EBPSApplicationCreate,
     db: Session = Depends(get_db),
@@ -43,7 +44,7 @@ def read_applications(
 def read_inspections(skip: int = 0, limit: int = 100):
     return []
 
-@router.post("/inspections/")
+@router.post("/inspections/", dependencies=[Depends(require_staff_access)])
 def create_inspection(data: dict):
     return {"status": "success", "data": data}
 
@@ -52,6 +53,6 @@ def create_inspection(data: dict):
 def read_certificates(skip: int = 0, limit: int = 100):
     return []
 
-@router.post("/certificates/")
+@router.post("/certificates/", dependencies=[Depends(require_staff_access)])
 def create_certificate(data: dict):
     return {"status": "success", "data": data}

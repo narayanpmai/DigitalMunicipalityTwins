@@ -6,6 +6,7 @@ from core.tenant import TenantContext, get_tenant_context
 import models.calendar as models
 import schemas.calendar as schemas
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/calendar",
@@ -58,7 +59,7 @@ def get_events(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_t
         ]
     return events
 
-@router.post("/events", response_model=schemas.EventCalendarResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/events", response_model=schemas.EventCalendarResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_event(event: schemas.EventCalendarCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     payload = event.model_dump()
     payload["tenant_id"] = ctx.write_tenant_id

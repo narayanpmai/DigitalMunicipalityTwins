@@ -6,6 +6,7 @@ from core.tenant import TenantContext, get_tenant_context
 import models.project_lifecycle as models
 import uuid
 from datetime import datetime, date
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/projects",
@@ -13,7 +14,7 @@ router = APIRouter(
 )
 
 # --- PLAN PROPOSAL (योजना माग) ---
-@router.post("/proposals/", status_code=status.HTTP_201_CREATED)
+@router.post("/proposals/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_proposal(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     title = payload.get("project_name_np") or payload.get("title") or "नयाँ योजना माग"
     cost = payload.get("estimated_budget") or payload.get("estimated_cost") or 0
@@ -73,7 +74,7 @@ def read_proposals(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
 
 
 # --- BUDGET ALLOCATION (बजेट विनियोजन) ---
-@router.post("/budgets/", status_code=status.HTTP_201_CREATED)
+@router.post("/budgets/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_budget(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     p_id = payload.get("proposal_id") or payload.get("plan_id") or ""
     amount = float(payload.get("allocated_amount") or 0)
@@ -126,7 +127,7 @@ def read_budgets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db),
 
 
 # --- PROJECT CONTRACT (सम्झौता) ---
-@router.post("/contracts/", status_code=status.HTTP_201_CREATED)
+@router.post("/contracts/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_contract(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     proc_id = payload.get("procurement_id") or payload.get("project_id") or str(uuid.uuid4())
     c_type = payload.get("contractor_type") or "उपभोक्ता समिति"
@@ -179,7 +180,7 @@ def read_contracts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
 
 
 # --- PROJECT EXECUTION & PAYMENT (कार्यन्वयन) ---
-@router.post("/executions/", status_code=status.HTTP_201_CREATED)
+@router.post("/executions/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_execution(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     c_id = payload.get("contract_id") or payload.get("project_id") or str(uuid.uuid4())
     p_code = payload.get("project_code") or f"PRJ-2081-{uuid.uuid4().hex[:4].upper()}"

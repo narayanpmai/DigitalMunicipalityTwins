@@ -8,6 +8,7 @@ import uuid
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.organization import Organization
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/organizations",
@@ -85,8 +86,8 @@ def get_organizations_stats(
     }
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_organization(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -153,7 +154,7 @@ def get_organization(
     return org.to_dict()
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_organization(
     id: str,
     payload: Dict[str, Any],
@@ -187,7 +188,7 @@ def update_organization(
     return org.to_dict()
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_organization(
     id: str,
     db: Session = Depends(get_db),

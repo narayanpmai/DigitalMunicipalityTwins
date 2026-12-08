@@ -16,6 +16,7 @@ from sqlalchemy import func
 from typing import List, Optional, Dict, Any
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import require_staff_access
 from models.revenue import Revenue
 from schemas.revenue import (
     RevenueSchema,
@@ -571,9 +572,10 @@ def calculate_tax(req: TaxCalculationRequest):
     )
 
 
-@router.post("/verify-epayment")
+@router.post("/verify-epayment", dependencies=[Depends(require_staff_access)])
 def verify_epayment(
     req: EPaymentVerificationRequest,
+    ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
     """
@@ -658,7 +660,7 @@ def verify_epayment(
         }
 
 
-@router.post("", response_model=dict)
+@router.post("", response_model=dict, dependencies=[Depends(require_staff_access)])
 def create_revenue_record(
     data: RevenueCreate,
     db: Session = Depends(get_db),

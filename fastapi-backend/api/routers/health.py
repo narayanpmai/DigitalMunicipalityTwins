@@ -33,6 +33,7 @@ from models.health import (
     HealthSupplier, HealthPurchase, MedicineBatch, HealthPosSale,
     HealthInsuranceClaim, HealthStockTransfer, HealthPosReturn,
 )
+from core.permissions import require_staff_access
 
 router = APIRouter(prefix="/api/v1/health", tags=["Health"])
 
@@ -75,7 +76,7 @@ def get_facility(facility_id: str, db: Session = Depends(get_db), ctx: TenantCon
     return f
 
 
-@router.post("/facilities", status_code=201)
+@router.post("/facilities", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_health_facility(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     facility = HealthFacility(
         tenant_id=ctx.effective_tenant_id,
@@ -102,7 +103,7 @@ def create_health_facility(data: Dict[str, Any], db: Session = Depends(get_db), 
     return facility
 
 
-@router.put("/facilities/{facility_id}")
+@router.put("/facilities/{facility_id}", dependencies=[Depends(require_staff_access)])
 def update_health_facility(facility_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     f = ctx.filter_query(db.query(HealthFacility), HealthFacility).filter(HealthFacility.id == facility_id).first()
     if not f:
@@ -124,7 +125,7 @@ def update_health_facility(facility_id: str, data: Dict[str, Any], db: Session =
     return f
 
 
-@router.delete("/facilities/{facility_id}")
+@router.delete("/facilities/{facility_id}", dependencies=[Depends(require_staff_access)])
 def delete_health_facility(facility_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     f = ctx.filter_query(db.query(HealthFacility), HealthFacility).filter(HealthFacility.id == facility_id).first()
     if not f:
@@ -146,7 +147,7 @@ def get_ambulances(ward: Optional[int] = Query(None), db: Session = Depends(get_
     return q.order_by(AmbulanceContact.created_at.desc()).all()
 
 
-@router.post("/ambulances", status_code=201)
+@router.post("/ambulances", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_ambulance(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     amb = AmbulanceContact(
         tenant_id=ctx.effective_tenant_id,
@@ -165,7 +166,7 @@ def create_ambulance(data: Dict[str, Any], db: Session = Depends(get_db), ctx: T
     return amb
 
 
-@router.put("/ambulances/{amb_id}")
+@router.put("/ambulances/{amb_id}", dependencies=[Depends(require_staff_access)])
 def update_ambulance(amb_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     amb = ctx.filter_query(db.query(AmbulanceContact), AmbulanceContact).filter(AmbulanceContact.id == amb_id).first()
     if not amb:
@@ -185,7 +186,7 @@ def update_ambulance(amb_id: str, data: Dict[str, Any], db: Session = Depends(ge
     return amb
 
 
-@router.patch("/ambulances/{amb_id}/toggle-status")
+@router.patch("/ambulances/{amb_id}/toggle-status", dependencies=[Depends(require_staff_access)])
 def toggle_ambulance_status(amb_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     amb = ctx.filter_query(db.query(AmbulanceContact), AmbulanceContact).filter(AmbulanceContact.id == amb_id).first()
     if not amb:
@@ -197,7 +198,7 @@ def toggle_ambulance_status(amb_id: str, db: Session = Depends(get_db), ctx: Ten
     return amb
 
 
-@router.delete("/ambulances/{amb_id}")
+@router.delete("/ambulances/{amb_id}", dependencies=[Depends(require_staff_access)])
 def delete_ambulance(amb_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     amb = ctx.filter_query(db.query(AmbulanceContact), AmbulanceContact).filter(AmbulanceContact.id == amb_id).first()
     if not amb:
@@ -259,7 +260,7 @@ def get_patient_full_history(patient_no: str, db: Session = Depends(get_db), ctx
     }
 
 
-@router.post("/patients", status_code=201)
+@router.post("/patients", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_patient(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     count = db.query(func.count(PatientRecord.id)).scalar() or 0
     patient_no = f"PPK-{datetime.utcnow().strftime('%y%m%d')}-{str(count + 1).zfill(4)}"
@@ -297,7 +298,7 @@ def create_patient(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
     return patient
 
 
-@router.put("/patients/{patient_id}")
+@router.put("/patients/{patient_id}", dependencies=[Depends(require_staff_access)])
 def update_patient(patient_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     p = ctx.filter_query(db.query(PatientRecord), PatientRecord).filter(PatientRecord.id == patient_id).first()
     if not p:
@@ -341,7 +342,7 @@ def get_ipd_admissions(
     return q.order_by(IpdAdmission.created_at.desc()).all()
 
 
-@router.post("/ipd/admissions", status_code=201)
+@router.post("/ipd/admissions", status_code=201, dependencies=[Depends(require_staff_access)])
 def admit_patient(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     admission = IpdAdmission(
         tenant_id=ctx.effective_tenant_id,
@@ -363,7 +364,7 @@ def admit_patient(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Tena
     return admission
 
 
-@router.put("/ipd/admissions/{admission_id}/discharge")
+@router.put("/ipd/admissions/{admission_id}/discharge", dependencies=[Depends(require_staff_access)])
 def discharge_patient(admission_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     admission = ctx.filter_query(db.query(IpdAdmission), IpdAdmission).filter(IpdAdmission.id == admission_id).first()
     if not admission:
@@ -377,7 +378,7 @@ def discharge_patient(admission_id: str, data: Dict[str, Any], db: Session = Dep
     return admission
 
 
-@router.post("/ipd/discharge-summary", status_code=201)
+@router.post("/ipd/discharge-summary", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_discharge_summary(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     ds = HealthDischargeSummary(
         tenant_id=ctx.effective_tenant_id,
@@ -429,7 +430,7 @@ def get_lab_tests(
     return q.order_by(LabTestRecord.created_at.desc()).limit(200).all()
 
 
-@router.post("/lab/tests", status_code=201)
+@router.post("/lab/tests", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_lab_test(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     lab = LabTestRecord(
         tenant_id=ctx.effective_tenant_id,
@@ -451,7 +452,7 @@ def create_lab_test(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Te
     return lab
 
 
-@router.put("/lab/tests/{test_id}")
+@router.put("/lab/tests/{test_id}", dependencies=[Depends(require_staff_access)])
 def update_lab_test(test_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     lab = ctx.filter_query(db.query(LabTestRecord), LabTestRecord).filter(LabTestRecord.id == test_id).first()
     if not lab:
@@ -491,7 +492,7 @@ def get_prescriptions(
     return q.order_by(HealthPrescription.created_at.desc()).limit(200).all()
 
 
-@router.post("/prescriptions", status_code=201)
+@router.post("/prescriptions", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_prescription(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     rx = HealthPrescription(
         tenant_id=ctx.effective_tenant_id,
@@ -510,7 +511,7 @@ def create_prescription(data: Dict[str, Any], db: Session = Depends(get_db), ctx
     return rx
 
 
-@router.post("/prescriptions/{rx_id}/dispense")
+@router.post("/prescriptions/{rx_id}/dispense", dependencies=[Depends(require_staff_access)])
 def dispense_prescription(rx_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     rx = ctx.filter_query(db.query(HealthPrescription), HealthPrescription).filter(HealthPrescription.id == rx_id).first()
     if not rx:
@@ -598,7 +599,7 @@ def auto_calculate_dhis2(
     }
 
 
-@router.post("/dhis2/reports", status_code=201)
+@router.post("/dhis2/reports", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_dhis2_report(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     report = HealthDhis2Report(
         tenant_id=ctx.effective_tenant_id,
@@ -631,7 +632,7 @@ def create_dhis2_report(data: Dict[str, Any], db: Session = Depends(get_db), ctx
     return report
 
 
-@router.put("/dhis2/reports/{report_id}")
+@router.put("/dhis2/reports/{report_id}", dependencies=[Depends(require_staff_access)])
 def update_dhis2_report(report_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     report = ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).filter(HealthDhis2Report.id == report_id).first()
     if not report:
@@ -647,7 +648,7 @@ def update_dhis2_report(report_id: str, data: Dict[str, Any], db: Session = Depe
     return report
 
 
-@router.post("/dhis2/reports/{report_id}/sync")
+@router.post("/dhis2/reports/{report_id}/sync", dependencies=[Depends(require_staff_access)])
 def sync_dhis2_report(report_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     report = ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).filter(HealthDhis2Report.id == report_id).first()
     if not report:
@@ -660,7 +661,7 @@ def sync_dhis2_report(report_id: str, db: Session = Depends(get_db), ctx: Tenant
     return report
 
 
-@router.delete("/dhis2/reports/{report_id}")
+@router.delete("/dhis2/reports/{report_id}", dependencies=[Depends(require_staff_access)])
 def delete_dhis2_report(report_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     report = ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).filter(HealthDhis2Report.id == report_id).first()
     if not report:
@@ -719,7 +720,7 @@ def get_medicine_stock(
     return results
 
 
-@router.post("/medicines", status_code=201)
+@router.post("/medicines", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_medicine(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     med = MedicineStockItem(
         tenant_id=ctx.effective_tenant_id,
@@ -742,7 +743,7 @@ def create_medicine(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Te
     return med
 
 
-@router.put("/medicines/{med_id}")
+@router.put("/medicines/{med_id}", dependencies=[Depends(require_staff_access)])
 def update_medicine(med_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     med = ctx.filter_query(db.query(MedicineStockItem), MedicineStockItem).filter(MedicineStockItem.id == med_id).first()
     if not med:
@@ -763,7 +764,7 @@ def update_medicine(med_id: str, data: Dict[str, Any], db: Session = Depends(get
     return med
 
 
-@router.delete("/medicines/{med_id}")
+@router.delete("/medicines/{med_id}", dependencies=[Depends(require_staff_access)])
 def delete_medicine(med_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     med = ctx.filter_query(db.query(MedicineStockItem), MedicineStockItem).filter(MedicineStockItem.id == med_id).first()
     if not med:
@@ -785,7 +786,7 @@ def get_suppliers(search: Optional[str] = Query(None), db: Session = Depends(get
     return q.order_by(HealthSupplier.supplier_name).all()
 
 
-@router.post("/suppliers", status_code=201)
+@router.post("/suppliers", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_supplier(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     supplier = HealthSupplier(
         tenant_id=ctx.effective_tenant_id,
@@ -804,7 +805,7 @@ def create_supplier(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Te
     return supplier
 
 
-@router.put("/suppliers/{sup_id}")
+@router.put("/suppliers/{sup_id}", dependencies=[Depends(require_staff_access)])
 def update_supplier(sup_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     supplier = ctx.filter_query(db.query(HealthSupplier), HealthSupplier).filter(HealthSupplier.id == sup_id).first()
     if not supplier:
@@ -822,7 +823,7 @@ def update_supplier(sup_id: str, data: Dict[str, Any], db: Session = Depends(get
     return supplier
 
 
-@router.delete("/suppliers/{sup_id}")
+@router.delete("/suppliers/{sup_id}", dependencies=[Depends(require_staff_access)])
 def delete_supplier(sup_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     supplier = ctx.filter_query(db.query(HealthSupplier), HealthSupplier).filter(HealthSupplier.id == sup_id).first()
     if not supplier:
@@ -849,7 +850,7 @@ def get_purchase_by_id(purchase_id: str, db: Session = Depends(get_db), ctx: Ten
     return p
 
 
-@router.post("/purchases", status_code=201)
+@router.post("/purchases", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_purchase(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     purchase = HealthPurchase(
         tenant_id=ctx.effective_tenant_id,
@@ -1004,7 +1005,7 @@ def get_pos_sale_by_id(sale_id: str, db: Session = Depends(get_db), ctx: TenantC
     return s
 
 
-@router.post("/pos/sales", status_code=201)
+@router.post("/pos/sales", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_pos_sale(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     bill_no = data.get("billNumber") or data.get("billNo") or f"BILL-{datetime.utcnow().strftime('%y%m%d%H%M%S')}"
     total = float(data.get("totalAmount") or data.get("netAmount") or 0)
@@ -1045,7 +1046,7 @@ def get_pos_returns(
     return q.order_by(HealthPosReturn.created_at.desc()).limit(100).all()
 
 
-@router.post("/pos/returns", status_code=201)
+@router.post("/pos/returns", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_pos_return(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     orig_bill = str(data.get("originalBillNo", "")).strip()
     if not orig_bill:
@@ -1134,7 +1135,7 @@ def get_insurance_summary(db: Session = Depends(get_db), ctx: TenantContext = De
     }
 
 
-@router.post("/insurance/claims", status_code=201)
+@router.post("/insurance/claims", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_insurance_claim(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     claim = HealthInsuranceClaim(
         tenant_id=ctx.effective_tenant_id,
@@ -1156,7 +1157,7 @@ def create_insurance_claim(data: Dict[str, Any], db: Session = Depends(get_db), 
     return claim
 
 
-@router.put("/insurance/claims/{claim_id}")
+@router.put("/insurance/claims/{claim_id}", dependencies=[Depends(require_staff_access)])
 def update_insurance_claim(claim_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     claim = ctx.filter_query(db.query(HealthInsuranceClaim), HealthInsuranceClaim).filter(HealthInsuranceClaim.id == claim_id).first()
     if not claim:
@@ -1241,7 +1242,7 @@ def get_stock_transfer_by_id(transfer_id: str, db: Session = Depends(get_db), ct
     return transfer.to_dict()
 
 
-@router.post("/stock/transfers", status_code=201)
+@router.post("/stock/transfers", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_stock_transfer(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     transfer_no = (
         data.get("transferNo") or 

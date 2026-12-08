@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Panchpokhari Thangpal Rural Municipality (पाँचपोखरी थाङपाल गाउँपालिका)
 # PostGIS Database Restore Utility
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/restore_db.ps1 [-BackupFile <file>] [-Force]

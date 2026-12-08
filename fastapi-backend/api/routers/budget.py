@@ -8,6 +8,7 @@ import uuid
 from core.database import get_db
 from core.tenant import get_tenant_context, TenantContext
 from models.budget import Budget, BudgetSource
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/budgets",
@@ -149,8 +150,8 @@ def get_budget_stats(
 
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_budget(
     payload: Dict[str, Any], 
     db: Session = Depends(get_db),
@@ -187,7 +188,7 @@ def create_budget(
     return new_budget.to_dict()
 
 
-@router.post("/bulk-import")
+@router.post("/bulk-import", dependencies=[Depends(require_staff_access)])
 def bulk_import_budgets(
     items: List[Dict[str, Any]],
     db: Session = Depends(get_db),
@@ -249,7 +250,7 @@ def get_budget_sources(
     return [s.to_dict() for s in records]
 
 
-@router.post("/sources")
+@router.post("/sources", dependencies=[Depends(require_staff_access)])
 def create_budget_source(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -287,7 +288,7 @@ def create_budget_source(
     return src.to_dict()
 
 
-@router.patch("/sources/{id}/status")
+@router.patch("/sources/{id}/status", dependencies=[Depends(require_staff_access)])
 def toggle_budget_source_status(
     id: str,
     payload: Optional[Dict[str, Any]] = None,
@@ -315,7 +316,7 @@ def toggle_budget_source_status(
     return src.to_dict()
 
 
-@router.put("/sources/{id}")
+@router.put("/sources/{id}", dependencies=[Depends(require_staff_access)])
 def update_budget_source(
     id: str,
     payload: Dict[str, Any],
@@ -345,7 +346,7 @@ def update_budget_source(
     return src.to_dict()
 
 
-@router.delete("/sources/{id}")
+@router.delete("/sources/{id}", dependencies=[Depends(require_staff_access)])
 def delete_budget_source(
     id: str,
     db: Session = Depends(get_db),
@@ -411,7 +412,7 @@ def get_budget_sub_heads(
     return [b.to_dict() for b in records]
 
 
-@router.post("/sub-heads")
+@router.post("/sub-heads", dependencies=[Depends(require_staff_access)])
 def create_budget_sub_head(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -482,7 +483,7 @@ def get_budget(
     return b.to_dict()
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_budget(
     id: str, 
     payload: Dict[str, Any], 
@@ -522,7 +523,7 @@ def update_budget(
     return b.to_dict()
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_budget(
     id: str, 
     db: Session = Depends(get_db),

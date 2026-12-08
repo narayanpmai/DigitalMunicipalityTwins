@@ -8,6 +8,7 @@ import uuid
 from core.database import get_db
 from models.asset import PublicAsset
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/assets",
@@ -80,8 +81,8 @@ def get_assets_summary(
     }
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_asset(
     payload: Dict[str, Any], 
     db: Session = Depends(get_db),
@@ -145,7 +146,7 @@ def get_asset(
     return asset.to_dict()
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_asset(
     id: str, 
     payload: Dict[str, Any], 
@@ -179,7 +180,7 @@ def update_asset(
     return asset.to_dict()
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_asset(
     id: str, 
     db: Session = Depends(get_db),
@@ -194,7 +195,7 @@ def delete_asset(
     return {"deleted": True, "id": str(asset.id)}
 
 
-@router.post("/{id}/inspect")
+@router.post("/{id}/inspect", dependencies=[Depends(require_staff_access)])
 def inspect_asset(
     id: str, 
     payload: Dict[str, Any], 

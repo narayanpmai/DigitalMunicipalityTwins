@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional, Any, Dict
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import rate_limit_public, require_staff_access
 from models.tourism import Destination, Hotel, TouristLog, TourPackage, LocalProduct, Reservation
 import uuid
 from datetime import datetime
@@ -551,7 +552,7 @@ def get_destination_by_id(id: str, db: Session = Depends(get_db), ctx: TenantCon
     raise HTTPException(status_code=404, detail="Destination not found")
 
 
-@router.post("/destinations", status_code=status.HTTP_201_CREATED)
+@router.post("/destinations", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_destination(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Register a new tourist destination"""
     dest_id = data.get("id") or f"dest-{int(datetime.utcnow().timestamp())}"
@@ -582,7 +583,7 @@ def create_destination(data: Dict[str, Any], db: Session = Depends(get_db), ctx:
         return new_item
 
 
-@router.put("/destinations/{id}")
+@router.put("/destinations/{id}", dependencies=[Depends(require_staff_access)])
 def update_destination(id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Update destination details"""
     try:
@@ -618,7 +619,7 @@ def update_destination(id: str, data: Dict[str, Any], db: Session = Depends(get_
     return {"message": "Updated successfully", "id": id}
 
 
-@router.delete("/destinations/{id}")
+@router.delete("/destinations/{id}", dependencies=[Depends(require_staff_access)])
 def delete_destination(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Delete a destination"""
     try:
@@ -658,7 +659,7 @@ def get_hotels(wardNo: Optional[int] = None, homestayType: Optional[str] = None,
     return []
 
 
-@router.post("/hotels", status_code=status.HTTP_201_CREATED)
+@router.post("/hotels", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_hotel(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Register a new hotel or community homestay"""
     ht_id = data.get("id") or f"ht-{int(datetime.utcnow().timestamp())}"
@@ -695,7 +696,7 @@ def create_hotel(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Tenan
         return new_item
 
 
-@router.put("/hotels/{id}")
+@router.put("/hotels/{id}", dependencies=[Depends(require_staff_access)])
 def update_hotel(id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Update hotel / homestay information"""
     try:
@@ -715,7 +716,7 @@ def update_hotel(id: str, data: Dict[str, Any], db: Session = Depends(get_db), c
     return {"message": "Updated successfully", "id": id}
 
 
-@router.delete("/hotels/{id}")
+@router.delete("/hotels/{id}", dependencies=[Depends(require_staff_access)])
 def delete_hotel(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Delete hotel record"""
     try:
@@ -753,7 +754,7 @@ def get_tourist_logs(country: Optional[str] = None, db: Session = Depends(get_db
     return []
 
 
-@router.post("/logs", status_code=status.HTTP_201_CREATED)
+@router.post("/logs", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_tourist_log(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Issue a tourist permit and register trek safety entry"""
     log_id = data.get("id") or f"log-{int(datetime.utcnow().timestamp())}"
@@ -790,7 +791,7 @@ def create_tourist_log(data: Dict[str, Any], db: Session = Depends(get_db), ctx:
         return new_item
 
 
-@router.put("/logs/{id}")
+@router.put("/logs/{id}", dependencies=[Depends(require_staff_access)])
 def update_tourist_log(id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Update tourist log details"""
     try:
@@ -810,7 +811,7 @@ def update_tourist_log(id: str, data: Dict[str, Any], db: Session = Depends(get_
     return {"message": "Updated successfully", "id": id}
 
 
-@router.delete("/logs/{id}")
+@router.delete("/logs/{id}", dependencies=[Depends(require_staff_access)])
 def delete_tourist_log(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Delete tourist log"""
     try:
@@ -855,7 +856,7 @@ def get_packages(db: Session = Depends(get_db), ctx: TenantContext = Depends(get
     return []
 
 
-@router.post("/packages", status_code=status.HTTP_201_CREATED)
+@router.post("/packages", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_package(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Create a new tour package"""
     pkg_id = data.get("id") or f"pkg-{int(datetime.utcnow().timestamp())}"
@@ -917,7 +918,7 @@ def get_local_products(db: Session = Depends(get_db), ctx: TenantContext = Depen
     return []
 
 
-@router.post("/local-products", status_code=status.HTTP_201_CREATED)
+@router.post("/local-products", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_local_product(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Register a local souvenir or agro product"""
     prod_id = data.get("id") or f"prod-{int(datetime.utcnow().timestamp())}"
@@ -979,7 +980,7 @@ def get_reservations(db: Session = Depends(get_db), ctx: TenantContext = Depends
     return []
 
 
-@router.post("/reservations", status_code=status.HTTP_201_CREATED)
+@router.post("/reservations", status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit_public("tourism_reservation", 25, 300))])
 def create_reservation(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Create a new hotel or package reservation"""
     res_id = data.get("id") or f"res-{int(datetime.utcnow().timestamp())}"
@@ -1012,7 +1013,7 @@ def create_reservation(data: Dict[str, Any], db: Session = Depends(get_db), ctx:
         return new_item
 
 
-@router.patch("/reservations/{id}/status")
+@router.patch("/reservations/{id}/status", dependencies=[Depends(require_staff_access)])
 def update_reservation_status(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Update reservation booking status"""
     new_status = payload.get("status", "confirmed")

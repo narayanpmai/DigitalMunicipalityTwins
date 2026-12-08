@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List, Dict, Any, Optional
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import rate_limit_public, require_admin_access
 from models.notification import EmergencyBroadcast
 from models.ward import Ward
 from schemas.notification import (
@@ -78,7 +79,7 @@ def get_gateway_status(db: Session = Depends(get_db), ctx: TenantContext = Depen
         channelsSupported=["bulk_sms_ntc_ncell", "whatsapp_business_api", "sparrow_sms", "aakash_sms"]
     )
 
-@router.post("/broadcast", response_model=BroadcastRecord)
+@router.post("/broadcast", response_model=BroadcastRecord, dependencies=[Depends(require_admin_access)])
 def send_broadcast(payload: EmergencyBroadcastPayload, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     # Calculate recipient count dynamically from tenant's Ward table when available
     tenant_wards = ctx.filter_query(db.query(Ward), Ward).all()
@@ -192,7 +193,7 @@ def get_broadcast_stats(db: Session = Depends(get_db), ctx: TenantContext = Depe
         ]
     )
 
-@router.post("/send-sms")
+@router.post("/send-sms", dependencies=[Depends(require_admin_access)])
 def send_direct_sms(payload: DirectSmsPayload):
     clean_phone = re.sub(r'[^0-9]', '', payload.phone or '')
     if len(clean_phone) < 10:
@@ -207,7 +208,7 @@ def send_direct_sms(payload: DirectSmsPayload):
         "deliveredAt": datetime.utcnow().isoformat()
     }
 
-@router.post("/register-token")
+@router.post("/register-token", dependencies=[Depends(rate_limit_public("push_token", 30, 300))])
 def register_push_token(payload: dict = Body(...), db: Session = Depends(get_db)):
     token = payload.get("token")
     if not token:

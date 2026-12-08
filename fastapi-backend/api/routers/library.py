@@ -7,6 +7,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.library import DigitalBook, BorrowRecord
 from datetime import datetime
 import uuid
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/library",
@@ -135,9 +136,9 @@ def get_book(
     return book.to_dict()
 
 
-@router.post("")
-@router.post("/")
-@router.post("/books")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
+@router.post("/books", dependencies=[Depends(require_staff_access)])
 def create_book(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -188,8 +189,8 @@ def create_book(
     return db_book.to_dict()
 
 
-@router.put("/books/{book_id}")
-@router.put("/{book_id}")
+@router.put("/books/{book_id}", dependencies=[Depends(require_staff_access)])
+@router.put("/{book_id}", dependencies=[Depends(require_staff_access)])
 def update_book(
     book_id: str,
     data: Dict[str, Any] = Body(...),
@@ -249,8 +250,8 @@ def update_book(
     return book.to_dict()
 
 
-@router.delete("/books/{book_id}")
-@router.delete("/{book_id}")
+@router.delete("/books/{book_id}", dependencies=[Depends(require_staff_access)])
+@router.delete("/{book_id}", dependencies=[Depends(require_staff_access)])
 def delete_book(
     book_id: str,
     db: Session = Depends(get_db),
@@ -273,7 +274,7 @@ def delete_book(
     return {"success": True, "message": "Book deleted successfully"}
 
 
-@router.post("/borrows")
+@router.post("/borrows", dependencies=[Depends(require_staff_access)])
 def issue_book(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -323,7 +324,7 @@ def issue_book(
     return db_borrow.to_dict(book_title=book.title if book else "पालिका पुस्तक")
 
 
-@router.put("/borrows/{borrow_id}/return")
+@router.put("/borrows/{borrow_id}/return", dependencies=[Depends(require_staff_access)])
 def return_book(
     borrow_id: str,
     data: Dict[str, Any] = Body(...),

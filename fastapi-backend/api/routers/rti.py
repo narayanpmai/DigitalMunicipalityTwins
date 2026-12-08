@@ -7,6 +7,7 @@ import uuid
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import rate_limit_public, require_staff_access
 from models.rti import RtiRequest
 
 router = APIRouter(
@@ -69,10 +70,10 @@ def track_rti(query: str, db: Session = Depends(get_db), ctx: TenantContext = De
     return req.to_dict()
 
 
-@router.post("")
-@router.post("/")
-@router.post("/requests")
-@router.post("/requests/")
+@router.post("", dependencies=[Depends(rate_limit_public("rti_create", 25, 300))])
+@router.post("/", dependencies=[Depends(rate_limit_public("rti_create", 25, 300))])
+@router.post("/requests", dependencies=[Depends(rate_limit_public("rti_create", 25, 300))])
+@router.post("/requests/", dependencies=[Depends(rate_limit_public("rti_create", 25, 300))])
 def create_rti_request(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     rid = uuid.uuid4()
     eff_tid = ctx.write_tenant_id
@@ -122,8 +123,8 @@ def get_rti_request(id: str, db: Session = Depends(get_db), ctx: TenantContext =
     return req.to_dict()
 
 
-@router.put("/{id}")
-@router.put("/requests/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
+@router.put("/requests/{id}", dependencies=[Depends(require_staff_access)])
 def update_rti_request(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     req = find_rti(id, db, ctx)
     if not req:

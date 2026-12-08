@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import require_admin_access
 
 router = APIRouter(
     prefix="/api/v1/it-branch",
@@ -358,14 +359,14 @@ def get_asset(asset_id: str, ctx: TenantContext = Depends(get_tenant_context)):
         raise HTTPException(status_code=404, detail="Asset not found")
     return asset
 
-@router.post("/assets")
+@router.post("/assets", dependencies=[Depends(require_admin_access)])
 def create_asset(data: ITAssetCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["assets"].append(record)
     return record
 
-@router.put("/assets/{asset_id}")
+@router.put("/assets/{asset_id}", dependencies=[Depends(require_admin_access)])
 def update_asset(asset_id: str, data: ITAssetCreate, ctx: TenantContext = Depends(get_tenant_context)):
     assets = _get_store(ctx)["assets"]
     for i, a in enumerate(assets):
@@ -374,7 +375,7 @@ def update_asset(asset_id: str, data: ITAssetCreate, ctx: TenantContext = Depend
             return assets[i]
     raise HTTPException(status_code=404, detail="Asset not found")
 
-@router.delete("/assets/{asset_id}")
+@router.delete("/assets/{asset_id}", dependencies=[Depends(require_admin_access)])
 def delete_asset(asset_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["assets"][:] = [a for a in st["assets"] if a["id"] != asset_id]
@@ -390,14 +391,14 @@ def get_licenses(status: Optional[str] = Query(None), ctx: TenantContext = Depen
         result = [l for l in result if status in l.get("status", "")]
     return result
 
-@router.post("/licenses")
+@router.post("/licenses", dependencies=[Depends(require_admin_access)])
 def create_license(data: SoftwareLicenseCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["licenses"].append(record)
     return record
 
-@router.put("/licenses/{license_id}")
+@router.put("/licenses/{license_id}", dependencies=[Depends(require_admin_access)])
 def update_license(license_id: str, data: SoftwareLicenseCreate, ctx: TenantContext = Depends(get_tenant_context)):
     licenses = _get_store(ctx)["licenses"]
     for i, l in enumerate(licenses):
@@ -406,7 +407,7 @@ def update_license(license_id: str, data: SoftwareLicenseCreate, ctx: TenantCont
             return licenses[i]
     raise HTTPException(status_code=404, detail="License not found")
 
-@router.delete("/licenses/{license_id}")
+@router.delete("/licenses/{license_id}", dependencies=[Depends(require_admin_access)])
 def delete_license(license_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["licenses"][:] = [l for l in st["licenses"] if l["id"] != license_id]
@@ -426,7 +427,7 @@ def get_tickets(status: Optional[str] = Query(None), priority: Optional[str] = Q
         result = [t for t in result if category.lower() in t["category"].lower()]
     return result
 
-@router.post("/tickets")
+@router.post("/tickets", dependencies=[Depends(require_admin_access)])
 def create_ticket(data: SupportTicketCreate, ctx: TenantContext = Depends(get_tenant_context)):
     tickets = _get_store(ctx)["tickets"]
     new_id = str(uuid.uuid4())[:8]
@@ -436,7 +437,7 @@ def create_ticket(data: SupportTicketCreate, ctx: TenantContext = Depends(get_te
     tickets.append(record)
     return record
 
-@router.put("/tickets/{ticket_id}")
+@router.put("/tickets/{ticket_id}", dependencies=[Depends(require_admin_access)])
 def update_ticket(ticket_id: str, data: SupportTicketCreate, ctx: TenantContext = Depends(get_tenant_context)):
     tickets = _get_store(ctx)["tickets"]
     for i, t in enumerate(tickets):
@@ -446,7 +447,7 @@ def update_ticket(ticket_id: str, data: SupportTicketCreate, ctx: TenantContext 
             return tickets[i]
     raise HTTPException(status_code=404, detail="Ticket not found")
 
-@router.put("/tickets/{ticket_id}/resolve")
+@router.put("/tickets/{ticket_id}/resolve", dependencies=[Depends(require_admin_access)])
 def resolve_ticket(ticket_id: str, resolution: dict, ctx: TenantContext = Depends(get_tenant_context)):
     for t in _get_store(ctx)["tickets"]:
         if t["id"] == ticket_id:
@@ -456,7 +457,7 @@ def resolve_ticket(ticket_id: str, resolution: dict, ctx: TenantContext = Depend
             return t
     raise HTTPException(status_code=404, detail="Ticket not found")
 
-@router.delete("/tickets/{ticket_id}")
+@router.delete("/tickets/{ticket_id}", dependencies=[Depends(require_admin_access)])
 def delete_ticket(ticket_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["tickets"][:] = [t for t in st["tickets"] if t["id"] != ticket_id]
@@ -472,14 +473,14 @@ def get_network_devices(status: Optional[str] = Query(None), ctx: TenantContext 
         result = [n for n in result if status in n["status"]]
     return result
 
-@router.post("/network")
+@router.post("/network", dependencies=[Depends(require_admin_access)])
 def create_network_device(data: NetworkDeviceCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["network_devices"].append(record)
     return record
 
-@router.put("/network/{device_id}")
+@router.put("/network/{device_id}", dependencies=[Depends(require_admin_access)])
 def update_network_device(device_id: str, data: NetworkDeviceCreate, ctx: TenantContext = Depends(get_tenant_context)):
     devs = _get_store(ctx)["network_devices"]
     for i, n in enumerate(devs):
@@ -488,7 +489,7 @@ def update_network_device(device_id: str, data: NetworkDeviceCreate, ctx: Tenant
             return devs[i]
     raise HTTPException(status_code=404, detail="Device not found")
 
-@router.delete("/network/{device_id}")
+@router.delete("/network/{device_id}", dependencies=[Depends(require_admin_access)])
 def delete_network_device(device_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["network_devices"][:] = [n for n in st["network_devices"] if n["id"] != device_id]
@@ -501,14 +502,14 @@ def delete_network_device(device_id: str, ctx: TenantContext = Depends(get_tenan
 def get_digital_services(ctx: TenantContext = Depends(get_tenant_context)):
     return _get_store(ctx)["digital_services"]
 
-@router.post("/services")
+@router.post("/services", dependencies=[Depends(require_admin_access)])
 def create_digital_service(data: DigitalServiceCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["digital_services"].append(record)
     return record
 
-@router.put("/services/{service_id}")
+@router.put("/services/{service_id}", dependencies=[Depends(require_admin_access)])
 def update_digital_service(service_id: str, data: DigitalServiceCreate, ctx: TenantContext = Depends(get_tenant_context)):
     svcs = _get_store(ctx)["digital_services"]
     for i, s in enumerate(svcs):
@@ -517,7 +518,7 @@ def update_digital_service(service_id: str, data: DigitalServiceCreate, ctx: Ten
             return svcs[i]
     raise HTTPException(status_code=404, detail="Service not found")
 
-@router.delete("/services/{service_id}")
+@router.delete("/services/{service_id}", dependencies=[Depends(require_admin_access)])
 def delete_digital_service(service_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["digital_services"][:] = [s for s in st["digital_services"] if s["id"] != service_id]
@@ -533,14 +534,14 @@ def get_cyber_logs(resolved: Optional[bool] = Query(None), ctx: TenantContext = 
         result = [c for c in result if c["resolved"] == resolved]
     return result
 
-@router.post("/cyber-logs")
+@router.post("/cyber-logs", dependencies=[Depends(require_admin_access)])
 def create_cyber_log(data: CyberLogCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["cyber_logs"].append(record)
     return record
 
-@router.put("/cyber-logs/{log_id}")
+@router.put("/cyber-logs/{log_id}", dependencies=[Depends(require_admin_access)])
 def update_cyber_log(log_id: str, data: CyberLogCreate, ctx: TenantContext = Depends(get_tenant_context)):
     logs = _get_store(ctx)["cyber_logs"]
     for i, c in enumerate(logs):
@@ -549,7 +550,7 @@ def update_cyber_log(log_id: str, data: CyberLogCreate, ctx: TenantContext = Dep
             return logs[i]
     raise HTTPException(status_code=404, detail="Log not found")
 
-@router.put("/cyber-logs/{log_id}/resolve")
+@router.put("/cyber-logs/{log_id}/resolve", dependencies=[Depends(require_admin_access)])
 def resolve_cyber_incident(log_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     for c in _get_store(ctx)["cyber_logs"]:
         if c["id"] == log_id:
@@ -557,7 +558,7 @@ def resolve_cyber_incident(log_id: str, ctx: TenantContext = Depends(get_tenant_
             return c
     raise HTTPException(status_code=404, detail="Log not found")
 
-@router.delete("/cyber-logs/{log_id}")
+@router.delete("/cyber-logs/{log_id}", dependencies=[Depends(require_admin_access)])
 def delete_cyber_log(log_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["cyber_logs"][:] = [c for c in st["cyber_logs"] if c["id"] != log_id]
@@ -573,14 +574,14 @@ def get_it_budget(fiscal_year: Optional[str] = Query(None), ctx: TenantContext =
         result = [b for b in result if b["fiscal_year"] == fiscal_year]
     return result
 
-@router.post("/budget")
+@router.post("/budget", dependencies=[Depends(require_admin_access)])
 def create_budget_item(data: ITBudgetCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["budget_items"].append(record)
     return record
 
-@router.put("/budget/{budget_id}")
+@router.put("/budget/{budget_id}", dependencies=[Depends(require_admin_access)])
 def update_budget_item(budget_id: str, data: ITBudgetCreate, ctx: TenantContext = Depends(get_tenant_context)):
     items = _get_store(ctx)["budget_items"]
     for i, b in enumerate(items):
@@ -589,7 +590,7 @@ def update_budget_item(budget_id: str, data: ITBudgetCreate, ctx: TenantContext 
             return items[i]
     raise HTTPException(status_code=404, detail="Budget item not found")
 
-@router.delete("/budget/{budget_id}")
+@router.delete("/budget/{budget_id}", dependencies=[Depends(require_admin_access)])
 def delete_budget_item(budget_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["budget_items"][:] = [b for b in st["budget_items"] if b["id"] != budget_id]
@@ -602,14 +603,14 @@ def delete_budget_item(budget_id: str, ctx: TenantContext = Depends(get_tenant_c
 def get_it_staff(ctx: TenantContext = Depends(get_tenant_context)):
     return _get_store(ctx)["staff"]
 
-@router.post("/staff")
+@router.post("/staff", dependencies=[Depends(require_admin_access)])
 def create_it_staff(data: ITStaffCreate, ctx: TenantContext = Depends(get_tenant_context)):
     new_id = str(uuid.uuid4())[:8]
     record = {"id": new_id, **data.dict()}
     _get_store(ctx)["staff"].append(record)
     return record
 
-@router.put("/staff/{staff_id}")
+@router.put("/staff/{staff_id}", dependencies=[Depends(require_admin_access)])
 def update_it_staff(staff_id: str, data: ITStaffCreate, ctx: TenantContext = Depends(get_tenant_context)):
     staff = _get_store(ctx)["staff"]
     for i, s in enumerate(staff):
@@ -618,7 +619,7 @@ def update_it_staff(staff_id: str, data: ITStaffCreate, ctx: TenantContext = Dep
             return staff[i]
     raise HTTPException(status_code=404, detail="Staff not found")
 
-@router.delete("/staff/{staff_id}")
+@router.delete("/staff/{staff_id}", dependencies=[Depends(require_admin_access)])
 def delete_it_staff(staff_id: str, ctx: TenantContext = Depends(get_tenant_context)):
     st = _get_store(ctx)
     st["staff"][:] = [s for s in st["staff"] if s["id"] != staff_id]

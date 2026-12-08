@@ -8,6 +8,7 @@ from core.security import hash_password
 from models.citizen import Citizen
 from models.user import User, UserRole
 from api.routers.auth import get_current_user, get_optional_current_user, _issue_user_tokens_response
+from core.permissions import rate_limit_public, require_staff_access
 from schemas.citizen import (
     CitizenCreate,
     CitizenPublicRegister,
@@ -224,7 +225,7 @@ def get_stats(
     return CitizenStats(total=total, by_ward=by_ward, by_gender=by_gender)
 
 
-@router.post("/quick-activate")
+@router.post("/quick-activate", dependencies=[Depends(rate_limit_public("citizen_activate", 20, 300))])
 def quick_activate_citizen(
     data: CitizenQuickActivate,
     request: Request,
@@ -447,7 +448,7 @@ def update_my_citizen_profile(
     return serialize_citizen(matched)
 
 
-@router.post("/public-register")
+@router.post("/public-register", dependencies=[Depends(rate_limit_public("citizen_register", 20, 300))])
 def public_register(
     data: CitizenPublicRegister,
     db: Session = Depends(get_db),
@@ -552,7 +553,7 @@ def get_citizen(
 @router.post("")
 def create_citizen(
     data: CitizenCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -607,7 +608,7 @@ def create_citizen(
 def verify_citizen(
     id: str,
     verify_data: CitizenVerify,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -646,6 +647,7 @@ def verify_citizen(
 def update_citizen(
     id: str,
     data: CitizenCreate,
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -689,6 +691,7 @@ def update_citizen(
 @router.delete("/{id}")
 def delete_citizen(
     id: str,
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):

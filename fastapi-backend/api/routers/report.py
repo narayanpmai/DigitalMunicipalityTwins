@@ -8,6 +8,7 @@ from models.report import ProgressIndicatorRecord
 import uuid
 import math
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/reports",
@@ -398,8 +399,8 @@ def generate_report(
         "records": record_items
     }
 
-@router.post("", status_code=201)
-@router.post("/thematic-records", status_code=201)
+@router.post("", status_code=201, dependencies=[Depends(require_staff_access)])
+@router.post("/thematic-records", status_code=201, dependencies=[Depends(require_staff_access)])
 def create_report(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -451,8 +452,8 @@ def get_report(
         raise HTTPException(status_code=404, detail="Indicator report record not found")
     return report.to_dict()
 
-@router.put("/{id}")
-@router.put("/thematic-records/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
+@router.put("/thematic-records/{id}", dependencies=[Depends(require_staff_access)])
 def update_report(
     id: str,
     payload: Dict[str, Any],
@@ -479,8 +480,8 @@ def update_report(
     db.refresh(record)
     return record.to_dict()
 
-@router.delete("/{id}")
-@router.delete("/thematic-records/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
+@router.delete("/thematic-records/{id}", dependencies=[Depends(require_staff_access)])
 def delete_report(
     id: str,
     db: Session = Depends(get_db),

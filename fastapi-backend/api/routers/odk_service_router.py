@@ -11,6 +11,7 @@ from typing import Optional, Any, Dict, List, Tuple
 from pydantic import BaseModel
 from core.database import get_db
 from core.security import verify_password, decode_access_token
+from core.permissions import require_staff_access
 from models.user import User, UserRole
 from models.demographics import Household
 from api.routers.auth import require_roles, get_current_user
@@ -494,7 +495,7 @@ class ServiceRequestBody(BaseModel):
     data: Optional[Any] = None
 
 
-@service_router_api.post("/submit")
+@service_router_api.post("/submit", dependencies=[Depends(require_staff_access)])
 def submit_service_request(body: ServiceRequestBody, db: Session = Depends(get_db)):
     """
     एकीकृत सेवा अनुरोध — serviceType अनुसार सही domain module मा route गर्दछ।

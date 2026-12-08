@@ -8,6 +8,7 @@ from models.heritage import HeritageSite, MuseumAsset, CulturalRecord
 from models.library import DigitalBook, BorrowRecord
 from datetime import datetime
 import uuid
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/heritage",
@@ -103,8 +104,8 @@ def get_heritage_site(
     return site.to_dict()
 
 
-@router.post("/sites")
-@router.post("/sites/")
+@router.post("/sites", dependencies=[Depends(require_staff_access)])
+@router.post("/sites/", dependencies=[Depends(require_staff_access)])
 def create_heritage_site(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -143,7 +144,7 @@ def create_heritage_site(
     return db_site.to_dict()
 
 
-@router.put("/sites/{site_id}")
+@router.put("/sites/{site_id}", dependencies=[Depends(require_staff_access)])
 def update_heritage_site(
     site_id: str,
     data: Dict[str, Any] = Body(...),
@@ -194,7 +195,7 @@ def update_heritage_site(
     return site.to_dict()
 
 
-@router.delete("/sites/{site_id}")
+@router.delete("/sites/{site_id}", dependencies=[Depends(require_staff_access)])
 def delete_heritage_site(
     site_id: str,
     db: Session = Depends(get_db),
@@ -321,8 +322,8 @@ def get_museum_asset(
     return asset.to_dict()
 
 
-@router.post("/museum")
-@router.post("/museum/")
+@router.post("/museum", dependencies=[Depends(require_staff_access)])
+@router.post("/museum/", dependencies=[Depends(require_staff_access)])
 def create_museum_asset(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -362,7 +363,7 @@ def create_museum_asset(
     return db_asset.to_dict()
 
 
-@router.put("/museum/{asset_id}")
+@router.put("/museum/{asset_id}", dependencies=[Depends(require_staff_access)])
 def update_museum_asset(
     asset_id: str,
     data: Dict[str, Any] = Body(...),
@@ -413,7 +414,7 @@ def update_museum_asset(
     return asset.to_dict()
 
 
-@router.delete("/museum/{asset_id}")
+@router.delete("/museum/{asset_id}", dependencies=[Depends(require_staff_access)])
 def delete_museum_asset(
     asset_id: str,
     db: Session = Depends(get_db),
@@ -550,7 +551,7 @@ def get_heritage_library_book(
     return book.to_dict()
 
 
-@router.post("/library")
+@router.post("/library", dependencies=[Depends(require_staff_access)])
 def create_heritage_library_book(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -602,7 +603,7 @@ def create_heritage_library_book(
     return db_book.to_dict()
 
 
-@router.put("/library/{book_id}")
+@router.put("/library/{book_id}", dependencies=[Depends(require_staff_access)])
 def update_heritage_library_book(
     book_id: str,
     data: Dict[str, Any] = Body(...),
@@ -662,7 +663,7 @@ def update_heritage_library_book(
     return book.to_dict()
 
 
-@router.delete("/library/{book_id}")
+@router.delete("/library/{book_id}", dependencies=[Depends(require_staff_access)])
 def delete_heritage_library_book(
     book_id: str,
     db: Session = Depends(get_db),
@@ -685,7 +686,7 @@ def delete_heritage_library_book(
     return {"success": True, "message": "Book deleted successfully"}
 
 
-@router.post("/library/borrows")
+@router.post("/library/borrows", dependencies=[Depends(require_staff_access)])
 def issue_heritage_library_borrow(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -735,7 +736,7 @@ def issue_heritage_library_borrow(
     return db_borrow.to_dict(book_title=book.title if book else "पालिका पुस्तक")
 
 
-@router.put("/library/borrows/{borrow_id}/return")
+@router.put("/library/borrows/{borrow_id}/return", dependencies=[Depends(require_staff_access)])
 def return_heritage_library_borrow(
     borrow_id: str,
     data: Dict[str, Any] = Body(...),
@@ -851,8 +852,8 @@ def get_cultural_record(
     return rec.to_dict()
 
 
-@router.post("/cultural-records")
-@router.post("/cultural-records/")
+@router.post("/cultural-records", dependencies=[Depends(require_staff_access)])
+@router.post("/cultural-records/", dependencies=[Depends(require_staff_access)])
 def create_cultural_record(
     data: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
@@ -892,7 +893,7 @@ def create_cultural_record(
     return new_rec.to_dict()
 
 
-@router.put("/cultural-records/{record_id}")
+@router.put("/cultural-records/{record_id}", dependencies=[Depends(require_staff_access)])
 def update_cultural_record(
     record_id: str,
     data: Dict[str, Any] = Body(...),
@@ -934,7 +935,7 @@ def update_cultural_record(
     return rec.to_dict()
 
 
-@router.delete("/cultural-records/{record_id}")
+@router.delete("/cultural-records/{record_id}", dependencies=[Depends(require_staff_access)])
 def delete_cultural_record(
     record_id: str,
     db: Session = Depends(get_db),

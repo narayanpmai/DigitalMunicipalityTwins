@@ -21,6 +21,7 @@ from schemas.badapatra import (
     BadapatraDepartmentsResponse,
     BadapatraOfficialsResponse
 )
+from core.permissions import require_admin_access
 
 router = APIRouter(
     prefix="/api/v1/badapatra",
@@ -329,7 +330,7 @@ def get_service_by_id(id: str):
             return {"success": True, "data": s, "result": s}
     raise HTTPException(status_code=404, detail=f"Service with id {id} not found in citizen charter")
 
-@router.post("/services")
+@router.post("/services", dependencies=[Depends(require_admin_access)])
 def create_service(body: Dict[str, Any] = Body(...)):
     data = get_data_bundle()
     is_ward = body.get("isWardLevel", body.get("type") == "ward" or body.get("sourceType") == "ward")
@@ -344,7 +345,7 @@ def create_service(body: Dict[str, Any] = Body(...)):
     persist_to_disk()
     return {"success": True, "message": "नागरिक वडापत्र सेवा सफलतापूर्वक थप गरियो", "data": item, "result": item}
 
-@router.put("/services/{id}")
+@router.put("/services/{id}", dependencies=[Depends(require_admin_access)])
 def update_service(id: str, body: Dict[str, Any] = Body(...)):
     data = get_data_bundle()
     found = False
@@ -381,7 +382,7 @@ def update_service(id: str, body: Dict[str, Any] = Body(...)):
     persist_to_disk()
     return {"success": True, "message": "नागरिक वडापत्र सेवा सफलतापूर्वक अद्यावधिक गरियो", "data": updated_item, "result": updated_item}
 
-@router.delete("/services/{id}")
+@router.delete("/services/{id}", dependencies=[Depends(require_admin_access)])
 def delete_service(id: str):
     data = get_data_bundle()
     prev_ward = len(data["wardServices"])

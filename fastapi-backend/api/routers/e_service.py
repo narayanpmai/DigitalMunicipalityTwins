@@ -8,6 +8,7 @@ from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 import models.e_service as models
 import schemas.e_service as schemas
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/e-services",
@@ -15,7 +16,7 @@ router = APIRouter(
 )
 
 # --- SERVICE TEMPLATES ---
-@router.post("/templates/", response_model=schemas.ServiceTemplateResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/templates/", response_model=schemas.ServiceTemplateResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_template(
     template: schemas.ServiceTemplateCreate,
     db: Session = Depends(get_db),
@@ -44,7 +45,7 @@ def read_templates(
 
 
 # --- SERVICE APPLICATIONS ---
-@router.post("/applications/", response_model=schemas.ServiceApplicationResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/applications/", response_model=schemas.ServiceApplicationResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_application(
     application: schemas.ServiceApplicationCreate,
     db: Session = Depends(get_db),
@@ -154,7 +155,7 @@ def read_payment_by_id(
     return p.to_dict()
 
 
-@router.post("/payments/", status_code=status.HTTP_201_CREATED)
+@router.post("/payments/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_payment(
     payment: schemas.ServicePaymentCreate,
     db: Session = Depends(get_db),
@@ -195,7 +196,7 @@ def create_payment(
 
 
 # --- ISSUED CERTIFICATES ---
-@router.post("/certificates/", response_model=schemas.IssuedCertificateResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/certificates/", response_model=schemas.IssuedCertificateResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def issue_certificate(
     certificate: schemas.IssuedCertificateCreate,
     db: Session = Depends(get_db),

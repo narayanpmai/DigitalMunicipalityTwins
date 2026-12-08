@@ -15,6 +15,7 @@ from models.waste_management import (
 )
 import uuid
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/waste-management",
@@ -420,7 +421,7 @@ def get_schedules(wardNo: Optional[int] = None, db: Session = Depends(get_db), c
     return results
 
 
-@router.post("/schedules", status_code=status.HTTP_201_CREATED)
+@router.post("/schedules", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_schedule(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Create a new collection schedule"""
     sch_id = data.get("id") or f"sch-{int(datetime.utcnow().timestamp())}"
@@ -468,7 +469,7 @@ def get_disposal_sites(db: Session = Depends(get_db), ctx: TenantContext = Depen
     return INITIAL_DISPOSAL_SITES
 
 
-@router.post("/disposal-sites", status_code=status.HTTP_201_CREATED)
+@router.post("/disposal-sites", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_disposal_site(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Register a new waste processing or disposal facility"""
     site_id = data.get("id") or f"site-{int(datetime.utcnow().timestamp())}"
@@ -529,7 +530,7 @@ def get_sanitation_workers(wardNo: Optional[int] = None, role: Optional[str] = N
     return results
 
 
-@router.post("/workers", status_code=status.HTTP_201_CREATED)
+@router.post("/workers", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_sanitation_worker(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Register a new sanitation personnel record"""
     wrk_id = data.get("id") or f"wrk-{int(datetime.utcnow().timestamp())}"
@@ -612,7 +613,7 @@ def get_waste_alerts(status_filter: Optional[str] = Query(None, alias="status"),
     return results
 
 
-@router.post("/alerts", status_code=status.HTTP_201_CREATED)
+@router.post("/alerts", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_waste_alert(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Submit a community waste alert or grievance"""
     alert_uuid = uuid.uuid4()
@@ -645,7 +646,7 @@ def create_waste_alert(data: Dict[str, Any], db: Session = Depends(get_db), ctx:
         return new_item
 
 
-@router.patch("/alerts/{id}/status")
+@router.patch("/alerts/{id}/status", dependencies=[Depends(require_staff_access)])
 def update_alert_status(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Update status of a waste grievance ticket (pending, in-progress, resolved)"""
     new_status = payload.get("status", "resolved")
@@ -713,7 +714,7 @@ def get_waste_transactions(db: Session = Depends(get_db), ctx: TenantContext = D
     ]
 
 
-@router.post("/transactions", status_code=status.HTTP_201_CREATED)
+@router.post("/transactions", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_waste_transaction(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Create a new waste buyback transaction"""
     tx_id = str(uuid.uuid4())

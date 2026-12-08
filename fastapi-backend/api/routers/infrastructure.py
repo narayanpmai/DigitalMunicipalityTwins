@@ -8,6 +8,7 @@ import uuid
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.infrastructure import Infrastructure
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/infrastructure",
@@ -121,8 +122,8 @@ def get_infrastructure_stats(db: Session = Depends(get_db), ctx: TenantContext =
     }
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_infrastructure(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     iid = uuid.uuid4()
     t = normalize_infra_type(payload.get("type"))
@@ -165,7 +166,7 @@ def get_infrastructure(id: str, db: Session = Depends(get_db), ctx: TenantContex
     return infra.to_dict()
 
 
-@router.put("/{id}")
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_infrastructure(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     infra = find_infra(id, db, ctx)
     if not infra:
@@ -186,7 +187,7 @@ def update_infrastructure(id: str, payload: Dict[str, Any], db: Session = Depend
     return infra.to_dict()
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_infrastructure(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     infra = find_infra(id, db, ctx)
     if not infra:

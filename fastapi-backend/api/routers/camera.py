@@ -13,6 +13,7 @@ from schemas.camera import (
 )
 from datetime import datetime
 import uuid
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/cameras",
@@ -118,7 +119,7 @@ def get_camera(
         raise HTTPException(status_code=404, detail="Camera not found")
     return cam
 
-@router.post("", response_model=AiCameraSchema)
+@router.post("", response_model=AiCameraSchema, dependencies=[Depends(require_staff_access)])
 def create_camera(
     data: AiCameraCreate,
     db: Session = Depends(get_db),
@@ -135,7 +136,7 @@ def create_camera(
     db.refresh(db_cam)
     return db_cam
 
-@router.put("/{id}", response_model=AiCameraSchema)
+@router.put("/{id}", response_model=AiCameraSchema, dependencies=[Depends(require_staff_access)])
 def update_camera(
     id: str,
     data: AiCameraUpdate,
@@ -154,7 +155,7 @@ def update_camera(
     db.refresh(cam)
     return cam
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_camera(
     id: str,
     db: Session = Depends(get_db),
@@ -168,7 +169,7 @@ def delete_camera(
     db.commit()
     return {"success": True, "message": "Camera deleted successfully"}
 
-@router.post("/ping", response_model=AiCameraSchema)
+@router.post("/ping", response_model=AiCameraSchema, dependencies=[Depends(require_staff_access)])
 def mock_camera_ping(
     payload: CameraPingPayload,
     db: Session = Depends(get_db),

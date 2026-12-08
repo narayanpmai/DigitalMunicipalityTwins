@@ -18,6 +18,7 @@ from models.disaster_risk import (
 )
 import uuid
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/disaster",
@@ -133,8 +134,8 @@ def get_disaster_event(
     return event.to_dict()
 
 
-@router.post("/events", status_code=status.HTTP_201_CREATED)
-@router.post("/events/", status_code=status.HTTP_201_CREATED)
+@router.post("/events", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
+@router.post("/events/", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_disaster_event(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -183,7 +184,7 @@ def create_disaster_event(
         raise HTTPException(status_code=500, detail=f"विपद् घटना सुरक्षित गर्न सकिएन: {str(e)}")
 
 
-@router.put("/events/{event_id}")
+@router.put("/events/{event_id}", dependencies=[Depends(require_staff_access)])
 def update_disaster_event(
     event_id: str,
     data: Dict[str, Any],
@@ -239,7 +240,7 @@ def update_disaster_event(
         raise HTTPException(status_code=500, detail=f"विपद् घटना अद्यावधिक गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/events/{event_id}")
+@router.delete("/events/{event_id}", dependencies=[Depends(require_staff_access)])
 def delete_disaster_event(
     event_id: str,
     db: Session = Depends(get_db),
@@ -273,7 +274,7 @@ def get_shelters(
     return [s.to_dict() for s in shelters]
 
 
-@router.post("/shelters", status_code=status.HTTP_201_CREATED)
+@router.post("/shelters", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_shelter(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -309,7 +310,7 @@ def create_shelter(
         raise HTTPException(status_code=500, detail=f"आश्रयस्थल सुरक्षित गर्न सकिएन: {str(e)}")
 
 
-@router.put("/shelters/{shelter_id}")
+@router.put("/shelters/{shelter_id}", dependencies=[Depends(require_staff_access)])
 def update_shelter(
     shelter_id: str,
     data: Dict[str, Any],
@@ -348,7 +349,7 @@ def update_shelter(
         raise HTTPException(status_code=500, detail=f"आश्रयस्थल अद्यावधिक गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/shelters/{shelter_id}")
+@router.delete("/shelters/{shelter_id}", dependencies=[Depends(require_staff_access)])
 def delete_shelter(
     shelter_id: str,
     db: Session = Depends(get_db),
@@ -397,7 +398,7 @@ def get_contacts(
     return [c.to_dict() for c in contacts]
 
 
-@router.post("/contacts", status_code=status.HTTP_201_CREATED)
+@router.post("/contacts", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_contact(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -429,7 +430,7 @@ def create_contact(
         raise HTTPException(status_code=500, detail=f"सम्पर्क दर्ता गर्न सकिएन: {str(e)}")
 
 
-@router.put("/contacts/{contact_id}")
+@router.put("/contacts/{contact_id}", dependencies=[Depends(require_staff_access)])
 def update_contact(
     contact_id: str,
     data: Dict[str, Any],
@@ -463,7 +464,7 @@ def update_contact(
         raise HTTPException(status_code=500, detail=f"सम्पर्क अद्यावधिक गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/contacts/{contact_id}")
+@router.delete("/contacts/{contact_id}", dependencies=[Depends(require_staff_access)])
 def delete_contact(
     contact_id: str,
     db: Session = Depends(get_db),
@@ -497,7 +498,7 @@ def get_relief_inventory(
     return [i.to_dict() for i in items]
 
 
-@router.post("/inventory", status_code=status.HTTP_201_CREATED)
+@router.post("/inventory", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_relief_inventory_item(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -536,7 +537,7 @@ def get_relief_funds(
     return [f.to_dict() for f in funds]
 
 
-@router.post("/funds", status_code=status.HTTP_201_CREATED)
+@router.post("/funds", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_relief_fund(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -577,7 +578,7 @@ def get_vulnerable_settlements(
     return [s.to_dict() for s in settlements]
 
 
-@router.post("/settlements", status_code=status.HTTP_201_CREATED)
+@router.post("/settlements", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_vulnerable_settlement(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -734,7 +735,7 @@ def get_recovery_projects(
     return [p.to_dict() for p in projects]
 
 
-@router.post("/recovery-projects", status_code=status.HTTP_201_CREATED)
+@router.post("/recovery-projects", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_recovery_project(
     data: Dict[str, Any],
     db: Session = Depends(get_db),
@@ -779,7 +780,7 @@ def create_recovery_project(
         raise HTTPException(status_code=500, detail=f"पुनर्निर्माण आयोजना सिर्जना गर्न सकिएन: {str(e)}")
 
 
-@router.put("/recovery-projects/{project_id}/status")
+@router.put("/recovery-projects/{project_id}/status", dependencies=[Depends(require_staff_access)])
 def update_recovery_project_status(
     project_id: str,
     data: Dict[str, Any],
@@ -806,7 +807,7 @@ def update_recovery_project_status(
         raise HTTPException(status_code=500, detail=f"आयोजना स्थिति अद्यावधिक गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/recovery-projects/{project_id}")
+@router.delete("/recovery-projects/{project_id}", dependencies=[Depends(require_staff_access)])
 def delete_recovery_project(
     project_id: str,
     db: Session = Depends(get_db),
@@ -841,7 +842,7 @@ def get_damage_reports(
     return [r.to_dict() for r in reports]
 
 
-@router.post("/damage-reports", status_code=status.HTTP_201_CREATED)
+@router.post("/damage-reports", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_damage_report(
     data: Dict[str, Any],
     db: Session = Depends(get_db),

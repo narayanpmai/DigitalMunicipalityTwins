@@ -9,7 +9,7 @@ from core.database import get_db
 from models.business import Business, BusinessRenewal, BusinessInspection, calculate_annual_fee
 from models.master_data import BusinessMaster
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user
+from core.permissions import require_staff_access
 from models.user import User
 
 router = APIRouter(
@@ -137,10 +137,10 @@ def get_mdm_businesses(db: Session = Depends(get_db)):
     return [b.to_dict() for b in records]
 
 
-@router.post("")
-@router.post("/")
-@singular_router.post("")
-@singular_router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
+@singular_router.post("", dependencies=[Depends(require_staff_access)])
+@singular_router.post("/", dependencies=[Depends(require_staff_access)])
 def create_business(
     payload: Dict[str, Any], 
     db: Session = Depends(get_db),
@@ -229,7 +229,7 @@ def get_business(
 def update_business(
     id: str, 
     payload: Dict[str, Any], 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -270,7 +270,7 @@ def update_business(
 def renew_business(
     id: str, 
     payload: Dict[str, Any], 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -334,7 +334,7 @@ def renew_business(
 @singular_router.post("/inspections")
 def add_inspection(
     payload: Dict[str, Any], 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -387,7 +387,7 @@ def add_inspection(
 def update_business_status(
     id: str, 
     payload: Dict[str, Any], 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -410,7 +410,7 @@ def update_business_status(
 @singular_router.delete("/{id}")
 def delete_business(
     id: str, 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

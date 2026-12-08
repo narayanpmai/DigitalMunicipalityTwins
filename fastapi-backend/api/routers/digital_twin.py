@@ -5,6 +5,7 @@ from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 import models.digital_twin_assets as asset_models
 import schemas.digital_twin_assets as asset_schemas
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/digital-twin",
@@ -12,7 +13,7 @@ router = APIRouter(
 )
 
 # --- DIGITAL TWIN ASSETS ---
-@router.post("/assets/", response_model=asset_schemas.UnifiedAssetResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/assets/", response_model=asset_schemas.UnifiedAssetResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_asset(asset: asset_schemas.UnifiedAssetCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     payload = asset.model_dump()
     payload["tenant_id"] = ctx.write_tenant_id
@@ -35,7 +36,7 @@ def read_assets(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), 
 def read_maintenance(skip: int = 0, limit: int = 100):
     return []
 
-@router.post("/maintenance/")
+@router.post("/maintenance/", dependencies=[Depends(require_staff_access)])
 def create_maintenance(data: dict):
     return {"status": "success", "data": data}
 
@@ -44,6 +45,6 @@ def create_maintenance(data: dict):
 def read_gis_features(skip: int = 0, limit: int = 100):
     return []
 
-@router.post("/gis-features/")
+@router.post("/gis-features/", dependencies=[Depends(require_staff_access)])
 def create_gis_feature(data: dict):
     return {"status": "success", "data": data}

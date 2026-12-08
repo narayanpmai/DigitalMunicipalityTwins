@@ -20,6 +20,7 @@ from schemas.cooperative import (
     CooperativeNoticeOut,
     DualBorrowerCrossCheckResponse
 )
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/cooperatives",
@@ -206,7 +207,7 @@ def export_copomis_standard(
     }
 
 
-@router.post("", response_model=CooperativeOut)
+@router.post("", response_model=CooperativeOut, dependencies=[Depends(require_staff_access)])
 def register_cooperative(
     coop_in: CooperativeCreate,
     db: Session = Depends(get_db),
@@ -276,7 +277,7 @@ def get_cooperative(
     return coop
 
 
-@router.put("/{id}", response_model=CooperativeOut)
+@router.put("/{id}", response_model=CooperativeOut, dependencies=[Depends(require_staff_access)])
 def update_cooperative(
     id: str,
     coop_in: CooperativeUpdate,
@@ -296,7 +297,7 @@ def update_cooperative(
     return coop
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_cooperative(
     id: str,
     db: Session = Depends(get_db),
@@ -310,7 +311,7 @@ def delete_cooperative(
     return {"message": "Cooperative deleted successfully"}
 
 
-@router.post("/{id}/financial-reports")
+@router.post("/{id}/financial-reports", dependencies=[Depends(require_staff_access)])
 def submit_financial_report(
     id: str,
     report_in: CooperativeFinancialReportCreate,
@@ -388,7 +389,7 @@ def get_cooperative_financial_reports(id: str, db: Session = Depends(get_db)):
     return db.query(CooperativeFinancialReport).filter(CooperativeFinancialReport.cooperative_id == id).order_by(CooperativeFinancialReport.created_at.desc()).all()
 
 
-@router.post("/{id}/inspections")
+@router.post("/{id}/inspections", dependencies=[Depends(require_staff_access)])
 def submit_cooperative_inspection(
     id: str,
     insp_in: CooperativeInspectionCreate,
@@ -443,7 +444,7 @@ def get_cooperative_members(
     return db.query(CooperativeMember).filter(CooperativeMember.cooperative_id == id).all()
 
 
-@router.post("/{id}/members", response_model=CooperativeMemberOut)
+@router.post("/{id}/members", response_model=CooperativeMemberOut, dependencies=[Depends(require_staff_access)])
 def add_cooperative_member(
     id: str,
     member_in: CooperativeMemberCreate,
@@ -656,7 +657,7 @@ def get_cooperative_notices(
     return db.query(CooperativeRegulatoryNotice).filter(CooperativeRegulatoryNotice.cooperative_id == id).order_by(CooperativeRegulatoryNotice.created_at.desc()).all()
 
 
-@router.post("/{id}/notices", response_model=CooperativeNoticeOut)
+@router.post("/{id}/notices", response_model=CooperativeNoticeOut, dependencies=[Depends(require_staff_access)])
 def issue_regulatory_notice(
     id: str,
     notice_in: CooperativeNoticeCreate,

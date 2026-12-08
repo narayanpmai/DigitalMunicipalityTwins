@@ -6,6 +6,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.livestock import LivestockRecord
 from schemas.livestock import LivestockSchema, LivestockCreate
 import uuid
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/livestock",
@@ -21,8 +22,8 @@ def get_all_livestock(ward: Optional[int] = None, db: Session = Depends(get_db),
     records = query.order_by(LivestockRecord.ward_number.asc()).all()
     return [r.to_dict() for r in records]
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_livestock(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     rec_id = payload.get("id") or str(uuid.uuid4())
     db_record = LivestockRecord(
@@ -52,7 +53,7 @@ def create_livestock(payload: Dict[str, Any], db: Session = Depends(get_db), ctx
 def get_livestock_records(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     return ctx.filter_query(db.query(LivestockRecord), LivestockRecord).all()
 
-@router.post("/records/", response_model=LivestockSchema)
+@router.post("/records/", response_model=LivestockSchema, dependencies=[Depends(require_staff_access)])
 def create_livestock_record(record: LivestockCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_record = LivestockRecord(
         id=str(uuid.uuid4()),

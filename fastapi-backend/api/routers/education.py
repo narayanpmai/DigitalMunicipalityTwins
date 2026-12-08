@@ -12,6 +12,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.education import School, Student, Teacher, EducationAttendance, EducationNutrition, Assessment
 import uuid
 from datetime import datetime
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/education",
@@ -176,7 +177,7 @@ def get_school_by_id(school_id: str, db: Session = Depends(get_db), ctx: TenantC
     return school.to_dict()
 
 
-@router.post("/schools", status_code=status.HTTP_201_CREATED)
+@router.post("/schools", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_school(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
         name = data.get("name") or data.get("nameNepali")
@@ -223,7 +224,7 @@ def create_school(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Tena
         raise HTTPException(status_code=500, detail=f"विद्यालय दर्ता गर्न सकिएन: {str(e)}")
 
 
-@router.put("/schools/{school_id}")
+@router.put("/schools/{school_id}", dependencies=[Depends(require_staff_access)])
 def update_school(school_id: str, data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     school = None
     try:
@@ -298,7 +299,7 @@ def update_school(school_id: str, data: Dict[str, Any], db: Session = Depends(ge
         raise HTTPException(status_code=500, detail=f"विद्यालय अद्यावधिक गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/schools/{school_id}")
+@router.delete("/schools/{school_id}", dependencies=[Depends(require_staff_access)])
 def delete_school(school_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     school = None
     try:
@@ -361,7 +362,7 @@ def get_school_students_nested(school_id: str, db: Session = Depends(get_db), ct
     return [st.to_dict(school_map.get(school_id, "")) for st in students]
 
 
-@router.post("/students", status_code=status.HTTP_201_CREATED)
+@router.post("/students", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_student(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     full_name = data.get("fullName") or data.get("full_name")
     if not full_name:
@@ -394,7 +395,7 @@ def create_student(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
         raise HTTPException(status_code=500, detail=f"विद्यार्थी दर्ता गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/students/{student_id}")
+@router.delete("/students/{student_id}", dependencies=[Depends(require_staff_access)])
 def delete_student(student_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
         u_id = uuid.UUID(student_id)
@@ -436,7 +437,7 @@ def get_teachers(
     return [t.to_dict(school_map.get(str(t.school_id), "गाउँपालिका विद्यालय")) for t in teachers]
 
 
-@router.post("/teachers", status_code=status.HTTP_201_CREATED)
+@router.post("/teachers", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_teacher(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     full_name = data.get("fullName") or data.get("full_name")
     if not full_name:
@@ -466,7 +467,7 @@ def create_teacher(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
         raise HTTPException(status_code=500, detail=f"शिक्षक दर्ता गर्न सकिएन: {str(e)}")
 
 
-@router.delete("/teachers/{teacher_id}")
+@router.delete("/teachers/{teacher_id}", dependencies=[Depends(require_staff_access)])
 def delete_teacher(teacher_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
         u_id = uuid.UUID(teacher_id)
@@ -510,7 +511,7 @@ def get_nutrition_records(db: Session = Depends(get_db), ctx: TenantContext = De
     return [r.to_dict() for r in records]
 
 
-@router.post("/nutrition", status_code=status.HTTP_201_CREATED)
+@router.post("/nutrition", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_nutrition_record(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     school_name = data.get("schoolName") or data.get("school_name")
     if not school_name:
@@ -552,7 +553,7 @@ def get_attendance_records(
     return [r.to_dict() for r in records]
 
 
-@router.post("/attendance", status_code=status.HTTP_201_CREATED)
+@router.post("/attendance", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def record_attendance(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
         attendance = EducationAttendance(
@@ -708,7 +709,7 @@ def get_assessments(
     return [a.to_dict() for a in results]
 
 
-@router.post("/assessments", status_code=status.HTTP_201_CREATED)
+@router.post("/assessments", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_assessment(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     student_name = data.get("studentName") or data.get("student_name")
     if not student_name:
@@ -754,7 +755,7 @@ def get_assessment(assessment_id: str, db: Session = Depends(get_db), ctx: Tenan
     return assessment.to_dict()
 
 
-@router.delete("/assessments/{assessment_id}")
+@router.delete("/assessments/{assessment_id}", dependencies=[Depends(require_staff_access)])
 def delete_assessment(assessment_id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     try:
         u_id = uuid.UUID(assessment_id)

@@ -8,7 +8,7 @@ import uuid
 from core.database import get_db
 from models.citizen_services import CitizenService
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user
+from core.permissions import rate_limit_public, require_staff_access
 from models.user import User
 
 router = APIRouter(
@@ -149,7 +149,7 @@ def get_services(
     search: Optional[str] = None,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     query = ctx.filter_query(db.query(CitizenService), CitizenService)
     
@@ -242,8 +242,8 @@ def track_service_application(
     return data
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(rate_limit_public("citizen_service_apply", 25, 300))])
+@router.post("/", dependencies=[Depends(rate_limit_public("citizen_service_apply", 25, 300))])
 def create_service_application(
     payload: Dict[str, Any], 
     db: Session = Depends(get_db),
@@ -294,7 +294,7 @@ def get_service_application(
     id: str, 
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     service = find_service(id, db, ctx)
     if not service:
@@ -310,7 +310,7 @@ def update_service_application(
     payload: Dict[str, Any], 
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     service = find_service(id, db, ctx)
     if not service:
@@ -345,7 +345,7 @@ def delete_service_application(
     id: str, 
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     service = find_service(id, db, ctx)
     if not service:

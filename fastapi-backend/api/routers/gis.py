@@ -7,7 +7,7 @@ from core.tenant import get_current_tenant, get_tenant_context, TenantContext
 from models.tenant import Tenant
 from models.municipality import MunicipalityProfile
 from models.gis_resources import NaturalResourceMaster, EnvironmentalRiskZone, TourismHeritageMaster, PublicLandMaster
-from core.permissions import require_tenant_access
+from core.permissions import require_staff_access
 from models.infrastructure import Infrastructure
 from models.education import School
 from models.health import HealthFacility
@@ -434,7 +434,7 @@ def update_facility_location(
     request: Coordinate,
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
-    _user=Depends(require_tenant_access)
+    _user=Depends(require_staff_access)
 ):
     import re
     if not (-90.0 <= float(request.lat) <= 90.0 and -180.0 <= float(request.lng) <= 180.0):
@@ -685,7 +685,7 @@ def get_environmental_risk(
     return record.to_dict()
 
 
-@router.post("/environmental-risks")
+@router.post("/environmental-risks", dependencies=[Depends(require_staff_access)])
 def create_environmental_risk(
     data: Dict[str, Any] = Body(...),
     ctx: TenantContext = Depends(get_tenant_context),
@@ -706,7 +706,7 @@ def create_environmental_risk(
     return new_rec.to_dict()
 
 
-@router.put("/environmental-risks/{id}")
+@router.put("/environmental-risks/{id}", dependencies=[Depends(require_staff_access)])
 def update_environmental_risk(
     id: str,
     data: Dict[str, Any] = Body(...),
@@ -732,7 +732,7 @@ def update_environmental_risk(
     return record.to_dict()
 
 
-@router.delete("/environmental-risks/{id}")
+@router.delete("/environmental-risks/{id}", dependencies=[Depends(require_staff_access)])
 def delete_environmental_risk(
     id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -822,7 +822,7 @@ def get_natural_resource(
     return record.to_dict()
 
 
-@router.post("/natural-resources")
+@router.post("/natural-resources", dependencies=[Depends(require_staff_access)])
 def create_natural_resource(
     data: Dict[str, Any] = Body(...),
     ctx: TenantContext = Depends(get_tenant_context),
@@ -846,7 +846,7 @@ def create_natural_resource(
     return new_rec.to_dict()
 
 
-@router.put("/natural-resources/{id}")
+@router.put("/natural-resources/{id}", dependencies=[Depends(require_staff_access)])
 def update_natural_resource(
     id: str,
     data: Dict[str, Any] = Body(...),
@@ -878,7 +878,7 @@ def update_natural_resource(
     return record.to_dict()
 
 
-@router.delete("/natural-resources/{id}")
+@router.delete("/natural-resources/{id}", dependencies=[Depends(require_staff_access)])
 def delete_natural_resource(
     id: str,
     ctx: TenantContext = Depends(get_tenant_context),

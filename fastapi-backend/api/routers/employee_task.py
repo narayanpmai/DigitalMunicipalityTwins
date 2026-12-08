@@ -7,6 +7,7 @@ from models.employee_task import EmployeeTask
 from schemas.employee_task import EmployeeTaskSchema, EmployeeTaskCreate
 import uuid
 import json
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/employee-tasks",
@@ -20,7 +21,7 @@ def get_employee_tasks(
 ):
     return ctx.filter_query(db.query(EmployeeTask), EmployeeTask).all()
 
-@router.post("", response_model=EmployeeTaskSchema)
+@router.post("", response_model=EmployeeTaskSchema, dependencies=[Depends(require_staff_access)])
 def create_employee_task(
     task: EmployeeTaskCreate,
     db: Session = Depends(get_db),
@@ -48,7 +49,7 @@ def get_employee_task(
         raise HTTPException(status_code=404, detail="Task not found")
     return task
 
-@router.put("/{id}", response_model=EmployeeTaskSchema)
+@router.put("/{id}", response_model=EmployeeTaskSchema, dependencies=[Depends(require_staff_access)])
 def update_employee_task(
     id: str,
     task_update: EmployeeTaskCreate,
@@ -67,7 +68,7 @@ def update_employee_task(
     db.refresh(db_task)
     return db_task
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_employee_task(
     id: str,
     db: Session = Depends(get_db),

@@ -5,6 +5,7 @@ from sqlalchemy import func, or_
 from typing import List, Optional, Any, Dict
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import rate_limit_public, require_staff_access
 from models.open_data import OpenDataRecord, MunicipalIndicator, CitizenDataRequest
 from models.dashboard_analytics import OpenDataPublication, DashboardAnalyticsCache
 from schemas.open_data import (
@@ -170,7 +171,7 @@ def get_record(
         raise HTTPException(status_code=404, detail="Open data record not found")
     return record
 
-@router.post("", response_model=OpenDataSchema)
+@router.post("", response_model=OpenDataSchema, dependencies=[Depends(require_staff_access)])
 def create_record(
     data: OpenDataCreate,
     db: Session = Depends(get_db),
@@ -187,7 +188,7 @@ def create_record(
     db.refresh(db_record)
     return db_record
 
-@router.put("/{id}", response_model=OpenDataSchema)
+@router.put("/{id}", response_model=OpenDataSchema, dependencies=[Depends(require_staff_access)])
 def update_record(
     id: str,
     data: OpenDataUpdate,
@@ -206,7 +207,7 @@ def update_record(
     db.refresh(record)
     return record
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_record(
     id: str,
     db: Session = Depends(get_db),
@@ -220,7 +221,7 @@ def delete_record(
     db.commit()
     return {"success": True, "message": "Record deleted successfully"}
 
-@router.post("/{id}/download")
+@router.post("/{id}/download", dependencies=[Depends(rate_limit_public("opendata_download", 60, 300))])
 def increment_download(
     id: str,
     db: Session = Depends(get_db),
@@ -295,7 +296,7 @@ def export_dataset(
         return export_payload
 
 
-@router.post("/bulk", response_model=List[OpenDataSchema])
+@router.post("/bulk", response_model=List[OpenDataSchema], dependencies=[Depends(require_staff_access)])
 def bulk_create(
     records: List[OpenDataCreate],
     db: Session = Depends(get_db),
@@ -333,7 +334,7 @@ def get_indicators(
         query = query.filter(MunicipalIndicator.sdg_goal.contains(sdg_goal))
     return query.order_by(MunicipalIndicator.indicator_code.asc()).all()
 
-@router.post("/indicators", response_model=MunicipalIndicatorSchema)
+@router.post("/indicators", response_model=MunicipalIndicatorSchema, dependencies=[Depends(require_staff_access)])
 def create_indicator(
     data: MunicipalIndicatorCreate,
     db: Session = Depends(get_db),
@@ -353,7 +354,7 @@ def create_indicator(
     db.refresh(db_indicator)
     return db_indicator
 
-@router.put("/indicators/{id}", response_model=MunicipalIndicatorSchema)
+@router.put("/indicators/{id}", response_model=MunicipalIndicatorSchema, dependencies=[Depends(require_staff_access)])
 def update_indicator(
     id: str,
     data: MunicipalIndicatorUpdate,
@@ -370,7 +371,7 @@ def update_indicator(
     db.refresh(indicator)
     return indicator
 
-@router.delete("/indicators/{id}")
+@router.delete("/indicators/{id}", dependencies=[Depends(require_staff_access)])
 def delete_indicator(
     id: str,
     db: Session = Depends(get_db),
@@ -475,7 +476,7 @@ def get_data_requests(
         query = query.filter(CitizenDataRequest.status == status)
     return query.order_by(CitizenDataRequest.created_at.desc()).all()
 
-@router.post("/requests", response_model=CitizenDataRequestSchema)
+@router.post("/requests", response_model=CitizenDataRequestSchema, dependencies=[Depends(rate_limit_public("opendata_request", 25, 300))])
 def submit_data_request(
     data: CitizenDataRequestCreate,
     db: Session = Depends(get_db),
@@ -492,7 +493,7 @@ def submit_data_request(
     db.refresh(db_req)
     return db_req
 
-@router.put("/requests/{id}/status", response_model=CitizenDataRequestSchema)
+@router.put("/requests/{id}/status", response_model=CitizenDataRequestSchema, dependencies=[Depends(require_staff_access)])
 def update_data_request_status(
     id: str,
     data: CitizenDataRequestUpdate,
@@ -519,7 +520,7 @@ def list_publications(
     publications = ctx.filter_query(db.query(OpenDataPublication), OpenDataPublication).order_by(OpenDataPublication.created_at.desc()).all()
     return publications
 
-@router.post("/publications/toggle/{id}")
+@router.post("/publications/toggle/{id}", dependencies=[Depends(require_staff_access)])
 def toggle_publication(
     id: str,
     db: Session = Depends(get_db),

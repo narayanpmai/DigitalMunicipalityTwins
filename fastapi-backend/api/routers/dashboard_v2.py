@@ -6,13 +6,14 @@ from core.tenant import TenantContext, get_tenant_context
 import models.dashboard_analytics as models
 import schemas.dashboard_analytics as schemas
 import json
+from core.permissions import require_admin_access
 
 router = APIRouter(
     prefix="/api/v1/dashboard-v2",
     tags=["Analytics and Executive Dashboard"]
 )
 
-@router.post("/cache/", response_model=schemas.DashboardAnalyticsCacheResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/cache/", response_model=schemas.DashboardAnalyticsCacheResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_access)])
 def create_cache(cache_data: schemas.DashboardAnalyticsCacheCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     payload = cache_data.model_dump()
     payload["tenant_id"] = ctx.write_tenant_id
@@ -31,7 +32,7 @@ def read_cache(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), c
     return ctx.filter_query(db.query(models.DashboardAnalyticsCache), models.DashboardAnalyticsCache).offset(skip).limit(limit).all()
 
 # --- Open Data ---
-@router.post("/open-data/", response_model=schemas.OpenDataPublicationResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/open-data/", response_model=schemas.OpenDataPublicationResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_access)])
 def create_open_data(data: schemas.OpenDataPublicationCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     payload = data.model_dump()
     payload["tenant_id"] = ctx.write_tenant_id
@@ -71,7 +72,7 @@ def get_kpis(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_ten
         pass
     return default_kpis
 
-@router.post("/kpis/")
+@router.post("/kpis/", dependencies=[Depends(require_admin_access)])
 def save_kpi(data: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     key = data.get("metric_key")
     val = data.get("metric_value")

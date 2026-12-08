@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import rate_limit_public, require_staff_access
 from models.building_permit import BuildingPermit
 from schemas.building_permit import (
     BuildingPermitSchema,
@@ -669,7 +670,7 @@ def get_building_permit_stats(
     }
 
 
-@router.post("", response_model=dict)
+@router.post("", response_model=dict, dependencies=[Depends(rate_limit_public("building_permit_apply", 25, 300))])
 def create_building_permit(
     permit: BuildingPermitCreate,
     db: Session = Depends(get_db),
@@ -856,7 +857,7 @@ def get_building_permit(
     raise HTTPException(status_code=404, detail=f"भवन अनुमति '{id}' फेला परेन।")
 
 
-@router.post("/{id}/advance-stage")
+@router.post("/{id}/advance-stage", dependencies=[Depends(require_staff_access)])
 def advance_permit_stage(
     id: str,
     body: dict = Body(...),
@@ -913,7 +914,7 @@ def advance_permit_stage(
     return {"id": id, "status": next_status, "message": f"'{next_status}' मा अग्रसर।"}
 
 
-@router.post("/{id}/etabs-scrutiny")
+@router.post("/{id}/etabs-scrutiny", dependencies=[Depends(require_staff_access)])
 def perform_etabs_scrutiny(
     id: str,
     req: EtabsScrutinyRequest,
@@ -972,7 +973,7 @@ def perform_etabs_scrutiny(
     return {"permitId": id, "etabsChecks": check_results, "message": "जाँच सम्पन्न।"}
 
 
-@router.post("/{id}/issue-partial-completion")
+@router.post("/{id}/issue-partial-completion", dependencies=[Depends(require_staff_access)])
 def issue_partial_completion(
     id: str,
     req: PartialCompletionRequest,
@@ -1037,7 +1038,7 @@ def issue_partial_completion(
     return {"permitId": id, "partialCompletionDetails": partial_data, "message": "आंशिक प्रमाणपत्र जारी।"}
 
 
-@router.post("/{id}/documents")
+@router.post("/{id}/documents", dependencies=[Depends(require_staff_access)])
 def add_permit_document(
     id: str,
     body: dict = Body(...),
@@ -1082,7 +1083,7 @@ def add_permit_document(
     return {"permitId": id, "document": new_doc, "message": "कागजात थपियो।"}
 
 
-@router.put("/{permit_id}/documents/{doc_id}/status")
+@router.put("/{permit_id}/documents/{doc_id}/status", dependencies=[Depends(require_staff_access)])
 def update_document_status(
     permit_id: str,
     doc_id: str,
@@ -1105,7 +1106,7 @@ def update_document_status(
     return {"permitId": permit_id, "docId": doc_id, "status": status, "message": "स्थिति अद्यावधिक गरियो।"}
 
 
-@router.post("/{id}/verify-epayment")
+@router.post("/{id}/verify-epayment", dependencies=[Depends(require_staff_access)])
 def verify_permit_epayment(
     id: str,
     body: dict = Body(...),
@@ -1138,7 +1139,7 @@ def verify_permit_epayment(
     return {"id": id, "paymentStatus": "भुक्तानी भएको", "receiptNo": receipt_no, "message": "भुक्तानी प्रमाणित।"}
 
 
-@router.post("/{id}/cad-analysis")
+@router.post("/{id}/cad-analysis", dependencies=[Depends(require_staff_access)])
 def cad_analysis(id: str, body: dict = Body(default={})):
     """
     AI-सहायक नक्सा विश्लेषण — Simulated CAD drawing compliance analysis per NBC 105:2020.

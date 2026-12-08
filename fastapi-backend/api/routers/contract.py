@@ -6,6 +6,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.contract import Contract
 from schemas.contract import ContractSchema, ContractCreate
 import uuid
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/contracts",
@@ -29,7 +30,7 @@ def get_contracts(db: Session = Depends(get_db), ctx: TenantContext = Depends(ge
         for c in contracts
     ]
 
-@router.post("", response_model=ContractSchema)
+@router.post("", response_model=ContractSchema, dependencies=[Depends(require_staff_access)])
 def create_contract(contract: ContractCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_contract = Contract(
         id=str(uuid.uuid4()),

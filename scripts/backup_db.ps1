@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Panchpokhari Thangpal Rural Municipality (पाँचपोखरी थाङपाल गाउँपालिका)
 # Production PostGIS Database & Uploads Backup Utility
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/backup_db.ps1

@@ -37,6 +37,7 @@ from schemas.agriculture import (
     VetVaccinationRecordCreate,
     VetDiagnosisRecordCreate
 )
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/agriculture",
@@ -71,8 +72,8 @@ def get_crop_records(
     return [c.to_dict() for c in crops]
 
 
-@router.post("")
-@router.post("/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
 def create_crop_record(
     payload: Dict[str, Any],
     ctx: TenantContext = Depends(get_tenant_context),
@@ -97,7 +98,7 @@ def create_crop_record(
     return new_crop.to_dict()
 
 
-@router.put("/{crop_id}")
+@router.put("/{crop_id}", dependencies=[Depends(require_staff_access)])
 def update_crop_record(
     crop_id: str,
     payload: Dict[str, Any],
@@ -130,7 +131,7 @@ def update_crop_record(
     return crop.to_dict()
 
 
-@router.delete("/{crop_id}")
+@router.delete("/{crop_id}", dependencies=[Depends(require_staff_access)])
 def delete_crop_record(
     crop_id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -150,7 +151,7 @@ def delete_crop_record(
     return {"deleted": True, "id": crop_id}
 
 
-@router.post("/forecast")
+@router.post("/forecast", dependencies=[Depends(require_staff_access)])
 def forecast_crop_yield(payload: Dict[str, Any]):
     crop_name = payload.get("crop_name", "आलु")
     area_ha = float(payload.get("area_hectares", 1.0))
@@ -308,7 +309,7 @@ def get_farmer_by_id(
     return farmer.to_dict()
 
 
-@router.post("/farmers")
+@router.post("/farmers", dependencies=[Depends(require_staff_access)])
 def register_farmer(
     payload: Dict[str, Any],
     ctx: TenantContext = Depends(get_tenant_context),
@@ -355,7 +356,7 @@ def register_farmer(
     return db_farmer.to_dict()
 
 
-@router.put("/farmers/{farmer_id}")
+@router.put("/farmers/{farmer_id}", dependencies=[Depends(require_staff_access)])
 def update_farmer(
     farmer_id: str,
     payload: Dict[str, Any],
@@ -400,7 +401,7 @@ def update_farmer(
     return farmer.to_dict()
 
 
-@router.delete("/farmers/{farmer_id}")
+@router.delete("/farmers/{farmer_id}", dependencies=[Depends(require_staff_access)])
 def delete_farmer(
     farmer_id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -422,7 +423,7 @@ def delete_farmer(
     return {"deleted": True, "id": str(farmer.id)}
 
 
-@router.put("/farmers/{farmer_id}/subsidy")
+@router.put("/farmers/{farmer_id}/subsidy", dependencies=[Depends(require_staff_access)])
 def disburse_farmer_subsidy(
     farmer_id: str,
     payload: Dict[str, Any],
@@ -468,7 +469,7 @@ def disburse_farmer_subsidy(
     return farmer.to_dict()
 
 
-@router.put("/farmers/{farmer_id}/soil-card")
+@router.put("/farmers/{farmer_id}/soil-card", dependencies=[Depends(require_staff_access)])
 def update_farmer_soil_card(farmer_id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
     farmer = None
     try:
@@ -901,7 +902,7 @@ def calculate_fertilizer_quota(
     }
 
 
-@router.post("/fertilizer/distributions")
+@router.post("/fertilizer/distributions", dependencies=[Depends(require_staff_access)])
 def disburse_fertilizer_distribution(payload: Dict[str, Any], db: Session = Depends(get_db)):
     qty_kg = float(payload.get("quantityKg") or 50)
     ftype = payload.get("fertilizerType", "UREA")
@@ -961,7 +962,7 @@ def get_vet_medicines(
     return [m.to_dict() for m in medicines]
 
 
-@router.post("/vet-medicines")
+@router.post("/vet-medicines", dependencies=[Depends(require_staff_access)])
 def create_vet_medicine(
     payload: VetMedicineCreate,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -985,7 +986,7 @@ def create_vet_medicine(
     return new_med.to_dict()
 
 
-@router.put("/vet-medicines/{medicine_id}/stock")
+@router.put("/vet-medicines/{medicine_id}/stock", dependencies=[Depends(require_staff_access)])
 def adjust_vet_medicine_stock(
     medicine_id: str,
     payload: VetStockAdjust,
@@ -1014,7 +1015,7 @@ def adjust_vet_medicine_stock(
     return med.to_dict()
 
 
-@router.delete("/vet-medicines/{medicine_id}")
+@router.delete("/vet-medicines/{medicine_id}", dependencies=[Depends(require_staff_access)])
 def delete_vet_medicine(
     medicine_id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1056,7 +1057,7 @@ def get_vet_distributions(
     return results
 
 
-@router.post("/vet-distributions")
+@router.post("/vet-distributions", dependencies=[Depends(require_staff_access)])
 def distribute_vet_medicine(
     payload: VetDistributionCreate,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1124,7 +1125,7 @@ def get_vet_ai_records(
         return []
 
 
-@router.post("/vet-ai-records")
+@router.post("/vet-ai-records", dependencies=[Depends(require_staff_access)])
 def create_vet_ai_record(
     payload: VetAiRecordCreate,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1153,7 +1154,7 @@ def create_vet_ai_record(
     return new_rec.to_dict()
 
 
-@router.put("/vet-ai-records/{id}")
+@router.put("/vet-ai-records/{id}", dependencies=[Depends(require_staff_access)])
 def update_vet_ai_record(
     id: str,
     payload: Dict[str, Any],
@@ -1189,7 +1190,7 @@ def update_vet_ai_record(
     return rec.to_dict()
 
 
-@router.delete("/vet-ai-records/{id}")
+@router.delete("/vet-ai-records/{id}", dependencies=[Depends(require_staff_access)])
 def delete_vet_ai_record(
     id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1234,7 +1235,7 @@ def get_vet_vaccinations(
         return []
 
 
-@router.post("/vet-vaccinations")
+@router.post("/vet-vaccinations", dependencies=[Depends(require_staff_access)])
 def create_vet_vaccination(
     payload: VetVaccinationRecordCreate,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1262,7 +1263,7 @@ def create_vet_vaccination(
     return new_rec.to_dict()
 
 
-@router.put("/vet-vaccinations/{id}")
+@router.put("/vet-vaccinations/{id}", dependencies=[Depends(require_staff_access)])
 def update_vet_vaccination(
     id: str,
     payload: Dict[str, Any],
@@ -1300,7 +1301,7 @@ def update_vet_vaccination(
     return rec.to_dict()
 
 
-@router.delete("/vet-vaccinations/{id}")
+@router.delete("/vet-vaccinations/{id}", dependencies=[Depends(require_staff_access)])
 def delete_vet_vaccination(
     id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1343,7 +1344,7 @@ def get_vet_diagnoses(
         return []
 
 
-@router.post("/vet-diagnoses")
+@router.post("/vet-diagnoses", dependencies=[Depends(require_staff_access)])
 def create_vet_diagnosis(
     payload: VetDiagnosisRecordCreate,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1372,7 +1373,7 @@ def create_vet_diagnosis(
     return new_rec.to_dict()
 
 
-@router.put("/vet-diagnoses/{id}")
+@router.put("/vet-diagnoses/{id}", dependencies=[Depends(require_staff_access)])
 def update_vet_diagnosis(
     id: str,
     payload: Dict[str, Any],
@@ -1410,7 +1411,7 @@ def update_vet_diagnosis(
     return rec.to_dict()
 
 
-@router.delete("/vet-diagnoses/{id}")
+@router.delete("/vet-diagnoses/{id}", dependencies=[Depends(require_staff_access)])
 def delete_vet_diagnosis(
     id: str,
     ctx: TenantContext = Depends(get_tenant_context),
@@ -1472,7 +1473,7 @@ def get_market_items(db: Session = Depends(get_db)):
     return [i.to_dict() for i in items]
 
 
-@router.post("/market-items")
+@router.post("/market-items", dependencies=[Depends(require_staff_access)])
 def create_market_item(payload: Dict[str, Any], db: Session = Depends(get_db)):
     new_item = AgricultureMarketItem(
         id=uuid.uuid4(),
@@ -1510,7 +1511,7 @@ def get_market_prices(date: Optional[str] = None, db: Session = Depends(get_db))
     return [p.to_dict(item_dict=item_map.get(p.item_id)) for p in prices]
 
 
-@router.post("/market-prices")
+@router.post("/market-prices", dependencies=[Depends(require_staff_access)])
 def record_market_price(payload: Dict[str, Any], db: Session = Depends(get_db)):
     try:
         item_uuid = uuid.UUID(payload.get("itemId"))
@@ -1568,7 +1569,7 @@ def get_agri_advisories(activeOnly: Optional[bool] = False, db: Session = Depend
     return [a.to_dict() for a in advisories]
 
 
-@router.post("/advisories")
+@router.post("/advisories", dependencies=[Depends(require_staff_access)])
 def create_agri_advisory(payload: Dict[str, Any], db: Session = Depends(get_db)):
     new_adv = AgricultureAdvisory(
         id=uuid.uuid4(),
@@ -1586,7 +1587,7 @@ def create_agri_advisory(payload: Dict[str, Any], db: Session = Depends(get_db))
     return new_adv.to_dict()
 
 
-@router.put("/advisories/{advisory_id}")
+@router.put("/advisories/{advisory_id}", dependencies=[Depends(require_staff_access)])
 def update_agri_advisory(advisory_id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
     try:
         aid = uuid.UUID(advisory_id)
@@ -1609,7 +1610,7 @@ def update_agri_advisory(advisory_id: str, payload: Dict[str, Any], db: Session 
     return adv.to_dict()
 
 
-@router.delete("/advisories/{advisory_id}")
+@router.delete("/advisories/{advisory_id}", dependencies=[Depends(require_staff_access)])
 def delete_agri_advisory(advisory_id: str, db: Session = Depends(get_db)):
     try:
         aid = uuid.UUID(advisory_id)

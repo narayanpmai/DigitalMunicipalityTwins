@@ -7,6 +7,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.visitor import VisitorRecord
 from schemas.visitor import VisitorSchema, VisitorCreate, VisitorUpdate, VisitorSummaryItem
 import uuid
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/visitors",
@@ -67,7 +68,7 @@ def get_visitor(id: str, db: Session = Depends(get_db), ctx: TenantContext = Dep
         raise HTTPException(status_code=404, detail="Visitor record not found")
     return record
 
-@router.post("", response_model=VisitorSchema)
+@router.post("", response_model=VisitorSchema, dependencies=[Depends(require_staff_access)])
 def create_visitor(data: VisitorCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_record = VisitorRecord(
         id=uuid.uuid4(),
@@ -79,7 +80,7 @@ def create_visitor(data: VisitorCreate, db: Session = Depends(get_db), ctx: Tena
     db.refresh(db_record)
     return db_record
 
-@router.put("/{id}", response_model=VisitorSchema)
+@router.put("/{id}", response_model=VisitorSchema, dependencies=[Depends(require_staff_access)])
 def update_visitor(id: str, data: VisitorUpdate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     record = _find_visitor(id, db, ctx)
     if not record:
@@ -93,7 +94,7 @@ def update_visitor(id: str, data: VisitorUpdate, db: Session = Depends(get_db), 
     db.refresh(record)
     return record
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_visitor(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     record = _find_visitor(id, db, ctx)
     if not record:

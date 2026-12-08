@@ -9,6 +9,7 @@ else:
     load_dotenv()
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from core.db_init import init_and_sync_db
@@ -61,13 +62,22 @@ async def tenant_middleware(request: Request, call_next):
     return await call_next(request)
 
 
+_BLOCKED_UPLOAD_EXTS = (".svg", ".html", ".htm", ".js", ".mjs", ".xhtml", ".xml", ".exe", ".bat", ".ps1", ".php")
+
+
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
+    path_lower = request.url.path.lower()
+    if path_lower.startswith("/uploads"):
+        if ".." in path_lower or any(path_lower.endswith(ext) for ext in _BLOCKED_UPLOAD_EXTS):
+            return JSONResponse({"detail": "File type not permitted"}, status_code=403)
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
+    if path_lower.startswith("/uploads"):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
     if request.url.path.startswith("/api/v1/auth"):
         response.headers["Cache-Control"] = "no-store"
     if is_prod and request.url.scheme == "https":

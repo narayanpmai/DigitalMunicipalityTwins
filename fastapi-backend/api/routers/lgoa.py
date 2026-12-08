@@ -15,6 +15,7 @@ from models.judicial import JudicialCase
 from models.darta_chalani import Darta, Chalani
 from models.circular import OfficialCircular, CircularDeliveryReceipt, SubordinateUnit
 from models.setting import SystemSetting
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/lgoa",
@@ -130,7 +131,7 @@ def get_lgoa_compliance_summary(
     }
 
 
-@router.post("/checklist")
+@router.post("/checklist", dependencies=[Depends(require_staff_access)])
 def update_lgoa_checklist(
     payload: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),

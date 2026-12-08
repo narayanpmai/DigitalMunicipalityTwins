@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 import uuid
 import httpx
 import asyncio
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/sensors",
@@ -165,7 +166,7 @@ def get_sensor(
         raise HTTPException(status_code=404, detail="Sensor not found")
     return sensor
 
-@router.post("", response_model=SensorSchema)
+@router.post("", response_model=SensorSchema, dependencies=[Depends(require_staff_access)])
 def create_sensor(
     data: SensorCreate,
     db: Session = Depends(get_db),
@@ -182,7 +183,7 @@ def create_sensor(
     db.refresh(db_s)
     return db_s
 
-@router.put("/{id}", response_model=SensorSchema)
+@router.put("/{id}", response_model=SensorSchema, dependencies=[Depends(require_staff_access)])
 def update_sensor(
     id: str,
     data: SensorUpdate,
@@ -201,7 +202,7 @@ def update_sensor(
     db.refresh(sensor)
     return sensor
 
-@router.delete("/{id}")
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_sensor(
     id: str,
     db: Session = Depends(get_db),
@@ -215,7 +216,7 @@ def delete_sensor(
     db.commit()
     return {"success": True, "message": "Sensor deleted successfully"}
 
-@router.post("/telemetry", response_model=SensorSchema)
+@router.post("/telemetry", response_model=SensorSchema, dependencies=[Depends(require_staff_access)])
 def push_telemetry(
     payload: TelemetryPayload,
     db: Session = Depends(get_db),

@@ -5,7 +5,7 @@ import re
 import time
 import base64
 from models.user import User
-from api.routers.auth import get_current_user
+from core.permissions import require_staff_access
 from schemas.media import (
     FileUploadResponse,
     Base64UploadPayload,
@@ -18,13 +18,12 @@ router = APIRouter(
     tags=["Media & File Uploads"]
 )
 
-ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.pdf', '.xlsx', '.xls', '.csv', '.doc', '.docx'}
+ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.pdf', '.xlsx', '.xls', '.csv', '.doc', '.docx'}
 ALLOWED_MIME_TYPES = {
     'image/jpeg',
     'image/png',
     'image/webp',
     'image/gif',
-    'image/svg+xml',
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'application/vnd.ms-excel',
@@ -50,7 +49,7 @@ def get_media_status():
 @router.post("/upload", response_model=FileUploadResponse)
 async def upload_file(
     file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     raw_name = file.filename or "media.jpg"
     _, ext = os.path.splitext(raw_name)
@@ -83,7 +82,7 @@ async def upload_file(
 @router.post("/upload-base64", response_model=Base64UploadResponse)
 def upload_base64(
     payload: Base64UploadPayload,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     if not payload.image:
         raise HTTPException(status_code=400, detail="तस्बिर डेटा प्राप्त भएन")
@@ -105,12 +104,14 @@ def upload_base64(
         raise HTTPException(status_code=400, detail="तस्बिर आकार १५ MB भन्दा बढी हुन सक्दैन।")
         
     ext = ".png" if "png" in mime_type else (".webp" if "webp" in mime_type else ".jpg")
-    unique_name = f"scan-{int(time.time() * 1000)}-{os.urandom(3).hex()}{ext}"
+    prefix = f"scan-{int(time.time() * 1000)}-{os.urandom(3).hex()}"
     safe_base = os.path.basename(payload.filename or "").strip()
     if safe_base and re.match(r"^[A-Za-z0-9_.-]+$", safe_base):
-        filename = safe_base
+        stem, orig_ext = os.path.splitext(safe_base)
+        final_ext = orig_ext.lower() if orig_ext.lower() in (".jpg", ".jpeg", ".png", ".webp") else ext
+        filename = f"{prefix}-{stem[:40]}{final_ext}"
     else:
-        filename = unique_name
+        filename = f"{prefix}{ext}"
     file_path = os.path.join(UPLOAD_DIR, filename)
     
     with open(file_path, "wb") as f:

@@ -8,6 +8,7 @@ import uuid
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.planning import Plan
+from core.permissions import require_staff_access
 
 router = APIRouter(
     prefix="/api/v1/planning",
@@ -133,10 +134,10 @@ def get_planning_stats(
     }
 
 
-@router.post("")
-@router.post("/")
-@router.post("/plans")
-@router.post("/plans/")
+@router.post("", dependencies=[Depends(require_staff_access)])
+@router.post("/", dependencies=[Depends(require_staff_access)])
+@router.post("/plans", dependencies=[Depends(require_staff_access)])
+@router.post("/plans/", dependencies=[Depends(require_staff_access)])
 def create_plan(payload: Dict[str, Any], db: Session = Depends(get_db)):
     pid = uuid.uuid4()
     est = float(payload.get("estimatedBudget") or payload.get("budget") or 0)
@@ -176,8 +177,8 @@ def get_plan(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depend
     return plan.to_dict()
 
 
-@router.put("/plans/{id}")
-@router.put("/{id}")
+@router.put("/plans/{id}", dependencies=[Depends(require_staff_access)])
+@router.put("/{id}", dependencies=[Depends(require_staff_access)])
 def update_plan(id: str, payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     plan = find_plan(id, db, ctx)
     if not plan:
@@ -202,8 +203,8 @@ def update_plan(id: str, payload: Dict[str, Any], db: Session = Depends(get_db),
     return plan.to_dict()
 
 
-@router.delete("/plans/{id}")
-@router.delete("/{id}")
+@router.delete("/plans/{id}", dependencies=[Depends(require_staff_access)])
+@router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_plan(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     plan = find_plan(id, db, ctx)
     if not plan:
