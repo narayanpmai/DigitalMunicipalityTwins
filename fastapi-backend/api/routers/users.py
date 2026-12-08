@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import List, Optional
 from core.database import get_db
 from core.security import hash_password
@@ -164,7 +165,8 @@ def create_user(
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     """नयाँ प्रयोगकर्ता सिर्जना गर्नुहोस् (एडमिन मात्र - सम्बन्धित पालिका अनुसार)"""
-    existing = db.query(User).filter(User.email == body.email, User.deleted_at == None).first()
+    clean_email = body.email.strip().lower()
+    existing = db.query(User).filter(func.lower(User.email) == clean_email, User.deleted_at == None).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
@@ -179,7 +181,7 @@ def create_user(
 
     user = User(
         id=str(uuid.uuid4()),
-        email=body.email.strip().lower(),
+        email=clean_email,
         password=hash_password(body.password),
         full_name=body.full_name,
         phone=body.phone,
@@ -221,6 +223,8 @@ def update_user(
             )
 
     update_data = body.model_dump(exclude_unset=True)
+    if "email" in update_data and update_data["email"]:
+        update_data["email"] = str(update_data["email"]).strip().lower()
     if "password" in update_data and update_data["password"]:
         update_data["password"] = hash_password(update_data["password"])
     else:

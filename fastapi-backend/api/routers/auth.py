@@ -175,26 +175,67 @@ def require_roles(*roles: UserRole):
 
 # ─── Auth endpoints ───────────────────────────────────────────────────────────
 
+def _find_login_user(
+    db: Session,
+    email: str,
+    tenant_obj: Optional[Tenant],
+) -> Optional[User]:
+    """Resolve user by exact email first (tenant-preferring); only fall back to legacy demo alias if absent."""
+    import re
+    from sqlalchemy import func
+
+    def _pick_match(candidates: list[User]) -> Optional[User]:
+        if not candidates:
+            return None
+        if tenant_obj and len(candidates) > 1:
+            t_uuid = str(tenant_obj.id)
+            t_sub = str(tenant_obj.subdomain or "").lower()
+            for cand in candidates:
+                ct = (cand.tenant_id or "").strip()
+                if cand.role in ("super_admin", "it_admin") or ct in ("all", "*", "") or ct == t_uuid or ct.lower() == t_sub:
+                    return cand
+        return candidates[0]
+
+    exact_matches = db.query(User).filter(
+        func.lower(func.trim(User.email)) == email,
+        User.deleted_at == None,
+    ).all()
+    user = _pick_match(exact_matches)
+    if user:
+        return user
+
+    # Legacy demo alias fallback only when the exact email doesn't exist anywhere
+    if re.match(r".*@[a-z0-9-]+\.gov\.np$", email):
+        is_demo_scope = (
+            tenant_obj is None
+            or str(tenant_obj.subdomain or "").lower() in ("panchpokhari", "all", "default", "central")
+        )
+        if is_demo_scope:
+            alias_email = re.sub(r"@[^@]+$", "@p5digital.local", email)
+            alias_matches = db.query(User).filter(
+                func.lower(func.trim(User.email)) == alias_email,
+                User.deleted_at == None,
+            ).all()
+            return _pick_match(alias_matches)
+
+    return None
+
+
 @router.post("/login")
 def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     """Email र password प्रयोग गरी लगइन गर्नुहोस् (Multi-tenant safe & isolated)"""
+    from sqlalchemy import func
     email = body.email.strip().lower()
     raw_subdomain = (body.tenant_subdomain or "").strip().lower()
 
     # Normalize "all", "central", empty to None
     tenant_subdomain = raw_subdomain if raw_subdomain not in ("all", "default", "central", "") else None
 
-    # Normalize gov.np emails → @p5digital.local
-    lookup_email = email
-    import re
-    if re.match(r".*@[a-z0-9]+\.gov\.np$", email):
-        lookup_email = re.sub(r"@[^@]+$", "@p5digital.local", email)
-
     # 1. Resolve targeted tenant if specified
     tenant_obj: Optional[Tenant] = None
     if tenant_subdomain:
         tenant_obj = db.query(Tenant).filter(
-            (Tenant.subdomain == tenant_subdomain) | (Tenant.id == tenant_subdomain)
+            (func.lower(Tenant.subdomain) == tenant_subdomain) | (Tenant.id == tenant_subdomain)
         ).first()
         if not tenant_obj:
             raise HTTPException(
@@ -202,25 +243,17 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
                 detail="तोकिएको पालिका प्रणालीमा फेला परेन। कृपया मान्य पालिका छान्नुहोस्।"
             )
 
-    # 2. Look up user by email
-    user: Optional[User] = db.query(User).filter(
-        User.email == lookup_email,
-        User.deleted_at == None
-    ).first()
-    if not user and lookup_email != email:
-        user = db.query(User).filter(
-            User.email == email,
-            User.deleted_at == None
-        ).first()
+    # 2. Look up user by exact email first (never hijack real .gov.np users onto @p5digital.local)
+    user = _find_login_user(db, email, tenant_obj)
 
     # Development auto-seed fallback for demo admin credentials if user doesn't exist yet
     if not user:
         is_dev = os.getenv("ENVIRONMENT", "").lower() != "production"
-        if is_dev and lookup_email in ("admin@p5digital.local", "super_admin@p5digital.local"):
-            is_super = "super" in lookup_email
+        if is_dev and email in ("admin@p5digital.local", "super_admin@p5digital.local"):
+            is_super = "super" in email
             user = User(
                 id=str(uuid.uuid4()),
-                email=lookup_email,
+                email=email,
                 password=hash_password("Admin@P5Digital2024!"),
                 full_name="Super Admin" if is_super else "पाँचपोखरी थाङपाल प्रशासक",
                 role=UserRole.SUPER_ADMIN if is_super else UserRole.ADMIN,

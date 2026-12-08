@@ -421,14 +421,19 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     # ──────────────────────────────────────────────────────────────────────────
     # 4. AUTOMATIC ADMIN USER SEEDING (पालिका प्रशासक खाता सिर्जना)
     # ──────────────────────────────────────────────────────────────────────────
-    if admin_email:
-        existing_u = db.query(User).filter(User.email == admin_email, User.tenant_id == subdomain).first()
+    admin_email_clean = admin_email.strip().lower()
+    if admin_email_clean:
+        from sqlalchemy import func as _sa_func
+        existing_u = db.query(User).filter(
+            _sa_func.lower(User.email) == admin_email_clean,
+            User.tenant_id == subdomain,
+        ).first()
         if not existing_u:
             hashed_pwd = hash_password("Admin@123")
             admin_user = User(
                 id=str(uuid.uuid4()),
                 tenant_id=subdomain,
-                email=admin_email,
+                email=admin_email_clean,
                 password=hashed_pwd,
                 full_name=f"{clean_name_np} प्रशासक",
                 role=UserRole.ADMIN,
