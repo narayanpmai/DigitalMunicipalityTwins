@@ -76,16 +76,16 @@ def get_dashboard_stats(
     total_gps_houses = _scoped_count(db, 'household_registries', ctx, '"deletedAt" IS NULL')
     high_risk_houses = _scoped_count(db, 'household_registries', ctx, '"isRiverbankHouse"=true AND "deletedAt" IS NULL')
 
-    # Fallback to MunicipalityProfile for the specific tenant if wards table is not populated
+    # Look up MunicipalityProfile & Tenant strictly scoped to the active tenant
     profile = None
     if not ctx.is_all:
-        profile = db.query(MunicipalityProfile).filter(MunicipalityProfile.tenant_id.in_(ctx.allowed_tenant_ids)).first()
-    if not profile:
-        profile = db.query(MunicipalityProfile).filter(MunicipalityProfile.tenant_id == 'panchpokhari').first()
+        profile = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
 
     if total_population == 0:
-        total_population = profile.total_population if (profile and profile.total_population) else 20997
-    total_households = total_households_wards or (profile.total_households if (profile and profile.total_households) else 5234)
+        total_population = int(profile.total_population) if (profile and profile.total_population) else 0
+    total_households = total_households_wards or (
+        int(profile.total_households) if (profile and profile.total_households) else 0
+    )
 
     total_citizens = _scoped_count(db, 'citizens', ctx, '"deletedAt" IS NULL')
     total_users = _scoped_count(db, 'users', ctx, '"isActive"=true AND "deletedAt" IS NULL')
@@ -197,20 +197,35 @@ def get_dashboard_stats(
     total_hotels = _scoped_count(db, 'tourism_hotels', ctx)
     total_tourists = _scoped_count(db, 'tourism_tourist_logs', ctx)
 
-    palika_name = profile.name_np if (profile and profile.name_np) else ("गौशाला नगरपालिका" if "gaushala" in (ctx.tenant_id or "").lower() else ("मेलम्ची नगरपालिका" if "melamchi" in (ctx.tenant_id or "").lower() else "पाँचपोखरी थाङपाल गाउँपालिका"))
-    palika_name_en = profile.name_en if (profile and profile.name_en) else ("Gaushala Municipality" if "gaushala" in (ctx.tenant_id or "").lower() else ("Melamchi Municipality" if "melamchi" in (ctx.tenant_id or "").lower() else "Panchpokhari Thangpal Rural Municipality"))
+    t_obj = ctx.tenant
+    if not t_obj and not ctx.is_all and ctx.tenant_subdomain:
+        from core.tenant import resolve_tenant_record
+        t_obj = resolve_tenant_record(db, ctx.tenant_subdomain)
+
+    palika_name = (
+        profile.name_np if (profile and profile.name_np)
+        else (t_obj.name_np if t_obj else "स्थानीय तह")
+    )
+    palika_name_en = (
+        profile.name_en if (profile and profile.name_en)
+        else (t_obj.name_en if t_obj else "Local Government")
+    )
+    demo_dict = profile.demographics if (profile and isinstance(profile.demographics, dict)) else {}
+    literacy_rate = float(demo_dict.get("literacyRate") or 0.0)
+    male_pop = int(demo_dict.get("male") or (total_population // 2))
+    female_pop = int(demo_dict.get("female") or (total_population - (total_population // 2)))
 
     return {
         # जनसांख्यिकी
         "palikaName": palika_name,
         "palikaNameEn": palika_name_en,
         "totalPopulation": total_population,
-        "malePopulation": total_population // 2,
-        "femalePopulation": total_population - (total_population // 2),
+        "malePopulation": male_pop,
+        "femalePopulation": female_pop,
         "totalHouseholds": total_households,
         "totalGpsHouses": total_gps_houses or total_households,
         "highRiskHouses": high_risk_houses,
-        "literacyRate": 73.2,
+        "literacyRate": literacy_rate,
         "totalCitizens": total_citizens,
         "totalUsers": total_users,
 

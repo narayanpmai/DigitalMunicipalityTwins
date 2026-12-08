@@ -11,15 +11,15 @@ class MunicipalityProfile(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     tenant_id = Column(String, nullable=True, name='tenant_id')
 
-    name_np = Column(String, default='पाँचपोखरी थाङपाल गाउँपालिका', name='nameNp')
-    name_en = Column(String, default='Panchpokhari Thangpal Rural Municipality', name='nameEn')
-    district = Column(String, default='सिन्धुपाल्चोक')
-    province = Column(String, default='बागमती प्रदेश')
+    name_np = Column(String, default='', name='nameNp')
+    name_en = Column(String, default='', name='nameEn')
+    district = Column(String, default='')
+    province = Column(String, default='')
     type = Column(String, default='गाउँपालिका')
-    headquarters = Column(String, default='थाङपालधाप')
-    elevation_meters = Column(String, default='१,१०० - ४,१०० मी.', name='elevationMeters')
+    headquarters = Column(String, default='')
+    elevation_meters = Column(String, default='', name='elevationMeters')
     area_sq_km = Column(Float, nullable=True, name='areaSqKm')
-    ward_count = Column(Integer, default=8, name='wardCount')
+    ward_count = Column(Integer, default=0, name='wardCount')
     introduction = Column(Text, nullable=True)
 
     # Quick Stats
@@ -39,8 +39,8 @@ class MunicipalityProfile(Base):
     panorama_url = Column(Text, nullable=True, name='panoramaUrl')
 
     # Financials
-    annual_budget = Column(String, default='रु. ५८.४५ करोड', name='annualBudget')
-    internal_revenue = Column(String, default='रु. २.८ करोड', name='internalRevenue')
+    annual_budget = Column(String, default='', name='annualBudget')
+    internal_revenue = Column(String, default='', name='internalRevenue')
 
     # JSON fields
     boundaries = Column(JSONB, nullable=True)

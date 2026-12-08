@@ -37,39 +37,35 @@ def get_summary(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    """Comprehensive demographic summary for public portal, synced with MunicipalityProfile Single Source of Truth."""
-    from models.municipality import MunicipalityProfile
-    from api.routers.municipality import seed_profile_if_empty, DEFAULT_DEMOGRAPHICS
+    """Comprehensive demographic summary for public portal, synced directly from Postgres DB tables."""
+    from api.routers.municipality import seed_profile_if_empty
 
     eff_tenant = tenant_id or x_tenant_id or (ctx.tenant_subdomain if not ctx.is_all else None)
     profile = seed_profile_if_empty(db, eff_tenant)
-    is_default_pp = (profile.tenant_id or "").lower() in ("", "panchpokhari")
-    demo = dict(DEFAULT_DEMOGRAPHICS) if is_default_pp else {}
-    if profile.demographics and isinstance(profile.demographics, dict):
-        demo.update(profile.demographics)
+    demo = dict(profile.demographics) if (profile and isinstance(profile.demographics, dict)) else {}
 
     hh_q = ctx.filter_query(db.query(Household), Household)
     total_hh_survey = hh_q.count()
     at_risk_survey = hh_q.filter(Household.is_at_risk == True).count()
     disability_count = int(hh_q.with_entities(func.sum(Household.disability_count)).scalar() or 0)
 
-    total_pop = profile.total_population if profile.total_population is not None else (demo.get("totalPopulation") or (20540 if is_default_pp else 0))
-    total_hh = profile.total_households if profile.total_households is not None else (demo.get("households") or (5805 if is_default_pp else 0))
-    male_sum = demo.get("male") or (9950 if is_default_pp else 0)
-    female_sum = demo.get("female") or (10590 if is_default_pp else 0)
-    area = profile.area_sq_km if profile.area_sq_km is not None else (187.29 if is_default_pp else 0.0)
-    wards_cnt = profile.ward_count if profile.ward_count is not None else (8 if is_default_pp else 0)
+    total_pop = int(profile.total_population) if (profile and profile.total_population is not None) else int(demo.get("totalPopulation") or 0)
+    total_hh = int(profile.total_households) if (profile and profile.total_households is not None) else int(demo.get("households") or 0)
+    male_sum = int(demo.get("male") or 0)
+    female_sum = int(demo.get("female") or 0)
+    area = float(profile.area_sq_km) if (profile and profile.area_sq_km is not None) else 0.0
+    wards_cnt = int(profile.ward_count) if (profile and profile.ward_count is not None) else 0
 
-    avg_fam = demo.get("averageFamilySize") or (round(total_pop / total_hh, 2) if total_hh else (3.54 if is_default_pp else 0.0))
-    sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 1) if female_sum else (93.5 if is_default_pp else 0.0))
-    density = demo.get("density") or (round(total_pop / area, 1) if area else (109.7 if is_default_pp else 0.0))
+    avg_fam = demo.get("averageFamilySize") or (round(total_pop / total_hh, 2) if total_hh else 0.0)
+    sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 1) if female_sum else 0.0)
+    density = demo.get("density") or (round(total_pop / area, 1) if area else 0.0)
 
     return {
-        "municipalityName": profile.name_np or "स्थानीय तह",
+        "municipalityName": (profile.name_np if profile and profile.name_np else "स्थानीय तह"),
         "population": {
             "total": total_pop,
-            "male": int(male_sum),
-            "female": int(female_sum),
+            "male": male_sum,
+            "female": female_sum,
             "households": total_hh,
             "avgHouseholdSize": avg_fam,
             "sexRatio": sex_ratio,
@@ -78,38 +74,38 @@ def get_summary(
             "wards": wards_cnt,
         },
         "ageStructure": {
-            "under15": 28 if is_default_pp else 0,
-            "workingAge": 62 if is_default_pp else 0,
-            "elderly65Plus": 10 if is_default_pp else 0,
-            "dependencyRatio": 61 if is_default_pp else 0,
+            "under15": demo.get("ageUnder15Pct", 0),
+            "workingAge": demo.get("workingAgePct", 0),
+            "elderly65Plus": demo.get("elderly65PlusPct", 0),
+            "dependencyRatio": demo.get("dependencyRatio", 0),
         },
         "literacy": {
-            "totalRate": demo.get("literacyRate") or (72.4 if is_default_pp else 0.0),
-            "maleRate": demo.get("maleLiteracyRate") or (78.5 if is_default_pp else 0.0),
-            "femaleRate": demo.get("femaleLiteracyRate") or (66.2 if is_default_pp else 0.0),
-            "higherEdu": 8 if is_default_pp else 0,
-            "slcPassed": 34 if is_default_pp else 0,
-            "noEdu": 18 if is_default_pp else 0,
+            "totalRate": demo.get("literacyRate") or 0.0,
+            "maleRate": demo.get("maleLiteracyRate") or 0.0,
+            "femaleRate": demo.get("femaleLiteracyRate") or 0.0,
+            "higherEdu": demo.get("higherEduPct", 0),
+            "slcPassed": demo.get("slcPassedPct", 0),
+            "noEdu": demo.get("noEduPct", 0),
         },
         "housing": {
             "privateHouses": total_hh,
-            "permanent": 42 if is_default_pp else 0,
-            "semiPermanent": 38 if is_default_pp else 0,
-            "temporary": 20 if is_default_pp else 0,
-            "pipedWater": 74 if is_default_pp else 0,
-            "electricity": 89 if is_default_pp else 0,
-            "toilet": 87 if is_default_pp else 0,
-            "internet": 61 if is_default_pp else 0,
+            "permanent": demo.get("permanentHousingPct", 0),
+            "semiPermanent": demo.get("semiPermanentHousingPct", 0),
+            "temporary": demo.get("temporaryHousingPct", 0),
+            "pipedWater": demo.get("pipedWaterPct", 0),
+            "electricity": demo.get("electricityPct", 0),
+            "toilet": demo.get("toiletPct", 0),
+            "internet": demo.get("internetPct", 0),
         },
         "disability": {
             "total": disability_count,
-            "rate": 1.8 if is_default_pp else (round((disability_count / total_pop * 100), 1) if total_pop else 0.0),
+            "rate": demo.get("disabilityRatePct") if (demo.get("disabilityRatePct") is not None and disability_count == 0) else (round((disability_count / total_pop * 100), 1) if total_pop else 0.0),
         },
         "economic": {
-            "active": demo.get("economicallyActive") or (8200 if is_default_pp else 0),
-            "agriculture": 74 if is_default_pp else 0,
-            "participationRate": demo.get("participationRate") or (68.0 if is_default_pp else 0.0),
-            "abroad": demo.get("abroad") or (1840 if is_default_pp else 0),
+            "active": demo.get("economicallyActive") or 0,
+            "agriculture": demo.get("agriculturePct", 0),
+            "participationRate": demo.get("participationRate") or 0.0,
+            "abroad": demo.get("abroad") or 0,
         },
         "householdRegistry": {
             "registeredCount": total_hh_survey,
@@ -123,26 +119,17 @@ def get_summary(
 @router.get("/census-2021")
 def get_nso_census_2021(
     tenant_id: Optional[str] = Query(None),
-    x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id")
+    x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    db: Session = Depends(get_db),
 ):
     """Returns official National Statistics Office (NSO Nepal) Census 2021 demographic dataset."""
-    import os, json
-    eff_tenant = (tenant_id or x_tenant_id or "panchpokhari").strip().lower()
+    from core.nepal_master import load_census_summary_for_slug
+    from core.tenant import resolve_canonical_subdomain
 
-    filename = "panchpokhari_nso_census_2021.json"
-    if eff_tenant in ["benighatrorang", "benighat", "benighat_rorang"]:
-        filename = "benighat_nso_census_2021.json"
-    elif eff_tenant in ["khadadevi", "khandadevi", "khada_devi", "khanda_devi"]:
-        filename = "khadadevi_nso_census_2021.json"
-    elif eff_tenant in ["gaushala", "gaushalamun", "gaushala_municipality"]:
-        filename = "gaushala_nso_census_2021.json"
-    elif eff_tenant in ["ramechhap", "ramechhapmun", "ramechhap_municipality", "c65f1379-25f3-4056-a04d-0374b0f6cf81"]:
-        filename = "ramechhap_nso_census_2021.json"
-
-    json_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", filename)
-    if os.path.exists(json_path):
-        with open(json_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+    eff_sub = resolve_canonical_subdomain(db, tenant_id or x_tenant_id)
+    data = load_census_summary_for_slug(eff_sub)
+    if data:
+        return data
     raise HTTPException(status_code=404, detail="Census 2021 dataset not found")
 
 # ─── Dashboard stats (legacy) ────────────────────────────────────────────────
@@ -153,20 +140,17 @@ def get_dashboard_stats(
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
     db: Session = Depends(get_db)
 ):
-    from models.municipality import MunicipalityProfile
-    from api.routers.municipality import seed_profile_if_empty, DEFAULT_DEMOGRAPHICS
+    from api.routers.municipality import seed_profile_if_empty
 
     eff_tenant = tenant_id or x_tenant_id
     profile = seed_profile_if_empty(db, eff_tenant)
-    demo = dict(DEFAULT_DEMOGRAPHICS)
-    if profile.demographics and isinstance(profile.demographics, dict):
-        demo.update(profile.demographics)
+    demo = dict(profile.demographics) if (profile and isinstance(profile.demographics, dict)) else {}
 
-    total_households = profile.total_households or demo.get("households") or 5805
-    total_population = profile.total_population or demo.get("totalPopulation") or 20540
-    male_count = demo.get("male") or 9950
-    female_count = demo.get("female") or 10590
-    at_risk = demo.get("highRiskHouses") or 142
+    total_households = int(profile.total_households or demo.get("households") or 0) if profile else 0
+    total_population = int(profile.total_population or demo.get("totalPopulation") or 0) if profile else 0
+    male_count = int(demo.get("male") or 0)
+    female_count = int(demo.get("female") or 0)
+    at_risk = int(demo.get("highRiskHouses") or 0)
 
     return DashboardStats(
         total_households=total_households,

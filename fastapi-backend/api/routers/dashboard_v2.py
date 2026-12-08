@@ -53,13 +53,53 @@ def read_open_data(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
 # --- Executive KPIs ---
 @router.get("/kpis/")
 def get_kpis(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+    from sqlalchemy import text
+
+    def _cnt(tbl: str, extra: str = "") -> int:
+        try:
+            parts = []
+            p: Dict[str, Any] = {}
+            if not ctx.is_all:
+                if ctx.is_panchpokhari:
+                    parts.append("(tenant_id = ANY(:t_ids) OR tenant_id IS NULL)")
+                else:
+                    parts.append("tenant_id = ANY(:t_ids)")
+                p["t_ids"] = list(ctx.allowed_tenant_ids)
+            if extra:
+                parts.append(f"({extra})")
+            where_sql = ("WHERE " + " AND ".join(parts)) if parts else ""
+            row = db.execute(text(f"SELECT COUNT(*) FROM {tbl} {where_sql}"), p).fetchone()
+            return int(row[0]) if row else 0
+        except Exception:
+            db.rollback()
+            return 0
+
+    def _sum(tbl: str, col_expr: str, extra: str = "") -> float:
+        try:
+            parts = []
+            p: Dict[str, Any] = {}
+            if not ctx.is_all:
+                if ctx.is_panchpokhari:
+                    parts.append("(tenant_id = ANY(:t_ids) OR tenant_id IS NULL)")
+                else:
+                    parts.append("tenant_id = ANY(:t_ids)")
+                p["t_ids"] = list(ctx.allowed_tenant_ids)
+            if extra:
+                parts.append(f"({extra})")
+            where_sql = ("WHERE " + " AND ".join(parts)) if parts else ""
+            row = db.execute(text(f"SELECT COALESCE(SUM({col_expr}), 0) FROM {tbl} {where_sql}"), p).fetchone()
+            return float(row[0]) if row and row[0] is not None else 0.0
+        except Exception:
+            db.rollback()
+            return 0.0
+
     default_kpis = [
-        {"id": "1", "metric_key": "total_citizens", "metric_value": 45230 if ctx.is_panchpokhari else 0, "trend_percentage": 2.5 if ctx.is_panchpokhari else 0.0, "last_updated": "२०८२/०१/०१"},
-        {"id": "2", "metric_key": "total_households", "metric_value": 9840 if ctx.is_panchpokhari else 0, "trend_percentage": 1.8 if ctx.is_panchpokhari else 0.0, "last_updated": "२०८२/०१/०१"},
-        {"id": "3", "metric_key": "active_projects", "metric_value": 124 if ctx.is_panchpokhari else 0, "trend_percentage": 15.2 if ctx.is_panchpokhari else 0.0, "last_updated": "२०८२/०१/०१"},
-        {"id": "4", "metric_key": "budget_utilization", "metric_value": 850000000 if ctx.is_panchpokhari else 0, "trend_percentage": -1.2 if ctx.is_panchpokhari else 0.0, "last_updated": "२०८२/०१/०१"},
-        {"id": "5", "metric_key": "sifaris_issued", "metric_value": 3450 if ctx.is_panchpokhari else 0, "trend_percentage": 8.4 if ctx.is_panchpokhari else 0.0, "last_updated": "२०८२/०१/०१"},
-        {"id": "6", "metric_key": "ebps_applications", "metric_value": 286 if ctx.is_panchpokhari else 0, "trend_percentage": 12.0 if ctx.is_panchpokhari else 0.0, "last_updated": "२०८२/०१/०१"},
+        {"id": "1", "metric_key": "total_citizens", "metric_value": _cnt("citizens", '"deletedAt" IS NULL'), "trend_percentage": 0.0, "last_updated": ""},
+        {"id": "2", "metric_key": "total_households", "metric_value": int(_sum("wards", "households")), "trend_percentage": 0.0, "last_updated": ""},
+        {"id": "3", "metric_key": "active_projects", "metric_value": _cnt("projects", '"deletedAt" IS NULL'), "trend_percentage": 0.0, "last_updated": ""},
+        {"id": "4", "metric_key": "budget_utilization", "metric_value": _sum("budgets", '"spentAmount"', '"deletedAt" IS NULL'), "trend_percentage": 0.0, "last_updated": ""},
+        {"id": "5", "metric_key": "sifaris_issued", "metric_value": _cnt("citizen_service_applications"), "trend_percentage": 0.0, "last_updated": ""},
+        {"id": "6", "metric_key": "ebps_applications", "metric_value": _cnt("building_permits", '"deletedAt" IS NULL'), "trend_percentage": 0.0, "last_updated": ""},
     ]
     try:
         cached = ctx.filter_query(db.query(models.DashboardAnalyticsCache), models.DashboardAnalyticsCache).all()
@@ -68,6 +108,10 @@ def get_kpis(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_ten
                 for item in default_kpis:
                     if item["metric_key"] == c.metric_key:
                         item["metric_value"] = c.metric_value
+                        if getattr(c, "trend_percentage", None) is not None:
+                            item["trend_percentage"] = c.trend_percentage
+                        if getattr(c, "updated_at", None):
+                            item["last_updated"] = c.updated_at.strftime("%Y-%m-%d")
     except Exception:
         pass
     return default_kpis

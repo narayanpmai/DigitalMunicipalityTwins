@@ -93,6 +93,22 @@ def get_stats(
     active_indicators = ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator).count()
     pending_requests = ctx.filter_query(db.query(CitizenDataRequest), CitizenDataRequest).filter(CitizenDataRequest.status == "दर्ता भएको").count()
     
+    transparency_score = (
+        round(
+            min(
+                100.0,
+                len(datasets) * 8.0
+                + len(reports) * 6.0
+                + len(strategic) * 5.0
+                + len(practices) * 4.0
+                + active_indicators * 4.0,
+            ),
+            1,
+        )
+        if records or active_indicators
+        else 0.0
+    )
+
     return OpenDataStats(
         totalDatasets=len(datasets),
         totalReports=len(reports),
@@ -100,7 +116,7 @@ def get_stats(
         goodPractices=len(practices),
         totalRecordsIndexed=total_records_indexed,
         totalDownloads=total_downloads,
-        transparencyScore=91.2 if ctx.tenant_subdomain == "ramechhap" else 88.5,
+        transparencyScore=transparency_score,
         activeIndicatorsCount=active_indicators,
         pendingRequestsCount=pending_requests
     )
@@ -276,6 +292,10 @@ def export_dataset(
             headers={"Content-Disposition": f'attachment; filename="{filename}"'}
         )
     else:
+        from core.tenant import resolve_tenant_record
+
+        t_rec = resolve_tenant_record(db, ctx.tenant_subdomain)
+        palika_label = f"{t_rec.name_np} ({t_rec.name_en})" if t_rec else (ctx.tenant_subdomain or "स्थानीय तह")
         export_payload = {
             "metadata": {
                 "id": record.id,
@@ -288,7 +308,7 @@ def export_dataset(
                 "records_count": record.records_count,
                 "license": record.license or "CC-BY-SA 4.0",
                 "exported_at": datetime.utcnow().isoformat(),
-                "palika": "रामेछाप नगरपालिका (Ramechhap Municipality)" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका (Panchpokhari Thangpal Rural Municipality)"
+                "palika": palika_label
             },
             "columns": record.columns_schema or [],
             "records": sample

@@ -455,8 +455,22 @@ def register_tenant(
             )
             db.add(admin_user)
 
+    # Seed initial tenant_aliases mapping in DB system_settings
+    import json as _aliases_json
+    db.add(SystemSetting(
+        id=str(uuid.uuid4()),
+        tenant_id=subdomain,
+        key="tenant_aliases",
+        value=_aliases_json.dumps([subdomain, tenant_id], ensure_ascii=False),
+    ))
+
     db.commit()
     db.refresh(db_tenant)
+    try:
+        from core.tenant import invalidate_tenant_alias_cache
+        invalidate_tenant_alias_cache()
+    except Exception:
+        pass
 
     # Seed neutral municipal branches & ward offices immediately for the new tenant
     try:
@@ -504,6 +518,11 @@ def update_tenant(
         
     db.commit()
     db.refresh(tenant)
+    try:
+        from core.tenant import invalidate_tenant_alias_cache
+        invalidate_tenant_alias_cache()
+    except Exception:
+        pass
     return enrich_tenant_dict(tenant, db)
 
 @router.post("/{id}/toggle-status", response_model=TenantSchema)
@@ -521,5 +540,10 @@ def toggle_tenant_status(
     tenant.status = "inactive" if tenant.status == "active" else "active"
     db.commit()
     db.refresh(tenant)
+    try:
+        from core.tenant import invalidate_tenant_alias_cache
+        invalidate_tenant_alias_cache()
+    except Exception:
+        pass
     return enrich_tenant_dict(tenant, db)
 

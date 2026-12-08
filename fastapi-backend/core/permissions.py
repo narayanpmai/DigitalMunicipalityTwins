@@ -95,10 +95,10 @@ def require_tenant_access(
 
     user_tenant = (current_user.tenant_id or "").strip().lower()
     allowed_lower = {str(x).lower() for x in (ctx.allowed_tenant_ids or []) if x}
-    if not user_tenant or not allowed_lower:
+    if not user_tenant or not allowed_lower or (not ctx.is_all and user_tenant not in allowed_lower):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="तपाईंको खाता कुनै मान्य पालिकासँग आबद्ध छैन।"
+            detail="अर्को पालिकाको विवरण परिमार्जन गर्न अनुमति छैन।"
         )
 
     explicit_req = (tenant_id or x_tenant_id or "").strip().lower()

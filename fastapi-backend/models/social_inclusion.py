@@ -29,7 +29,7 @@ class SocialInclusionRecord(Base):
     coordinator_phone = Column(String, nullable=True, name='coordinatorPhone')
     
     location = Column(String, nullable=True)
-    address = Column(String, default='पाँचपोखरी थाङपाल गा.पा.')
+    address = Column(String, default='')
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
     
