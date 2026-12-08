@@ -19,6 +19,7 @@ import {
 import { api } from '../../../api/client';
 import { representativesApi } from '../../../api/representatives';
 import { municipalityApi } from '../../../api/municipality';
+import { useAuth } from '../../../context/AuthContext';
 import { MunicipalityProfile } from '../../../types/profile';
 
 interface PalikaProfileEditModalProps {
@@ -35,6 +36,7 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
   initialTab = 'admin',
 }) => {
   const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<'admin' | 'boundaries' | 'heritage' | 'leadership' | 'stats'>(initialTab);
 
   useEffect(() => {
@@ -46,13 +48,14 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
   // Dynamic Lookups from HRMS (Employees) and Representatives (SSOT)
   const { data: hrmsEmployees = [] } = useQuery<any[]>({
     queryKey: ['employees', 'lookup'],
-    queryFn: () => api.get<any[]>('/employees'),
-    enabled: isOpen,
+    queryFn: () =>
+      api.get<any>('/employees').then((r: any) => (Array.isArray(r) ? r : r?.data || r?.items || [])).catch(() => []),
+    enabled: isOpen && isAuthenticated,
   });
 
   const { data: allRepresentatives = [] } = useQuery<any[]>({
     queryKey: ['representatives', 'lookup'],
-    queryFn: () => representativesApi.getAll(),
+    queryFn: () => representativesApi.getAll().catch(() => []),
     enabled: isOpen,
   });
 
@@ -692,7 +695,7 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
                 >
                   <Link2 size={20} color="#38bdf8" style={{ flexShrink: 0 }} />
                   <div>
-                    <strong>🔗 एकीकृत तथ्याङ्क सिङ्क (Single Source of Truth):</strong> अब प्रत्येक पदमा <strong>"जनप्रतिनिधि व्यवस्थापन"</strong> र <strong>"कर्मचारी अभिलेख (HRMS)"</strong> बाट सिधै Dropdown मार्फत छनोट गर्न सकिन्छ (नाम, फोन र इमेल स्वतः भरिन्छ तथा सम्पादन गर्दा सिङ्क पनि हुन्छ)।
+                    <strong>🔗 एकीकृत तथ्याङ्क सिङ्क (Single Source of Truth):</strong> अध्यक्ष, उपाध्यक्ष र प्रमुख प्रशासकीय अधिकृतमा <strong>"जनप्रतिनिधि व्यवस्थापन"</strong> बाट तथा पालिका प्रवक्तामा <strong>"कर्मचारी अभिलेख (HRMS)"</strong> बाट सिधै Dropdown मार्फत छनोट गर्न सकिन्छ (नाम, फोन र इमेल स्वतः भरिन्छ तथा सम्पादन गर्दा सिङ्क पनि हुन्छ)।
                   </div>
                 </div>
 
@@ -828,61 +831,29 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
                     </span>
                     <div style={{ marginTop: '0.65rem' }}>
                       <label style={{ display: 'block', fontSize: '0.72rem', color: '#fbbf24', fontWeight: 700, marginBottom: '0.2rem' }}>
-                        कर्मचारी (HRMS) / पदाधिकारी छान्नुहोस्
+                        जनप्रतिनिधिबाट छान्नुहोस् (Dropdown)
                       </label>
                       <select
-                        value={
-                          hrmsEmployees.find(e => e.fullName?.trim() === formData.caoName?.trim())
-                            ? `emp:${hrmsEmployees.find(e => e.fullName?.trim() === formData.caoName?.trim()).id}`
-                            : allRepresentatives.find(r => r.name?.trim() === formData.caoName?.trim())
-                            ? `rep:${allRepresentatives.find(r => r.name?.trim() === formData.caoName?.trim()).id}`
-                            : ''
-                        }
+                        value={allRepresentatives.find(r => r.name?.trim() === formData.caoName?.trim())?.id || ''}
                         onChange={(e) => {
-                          const val = e.target.value;
-                          if (val.startsWith('emp:')) {
-                            const emp = hrmsEmployees.find(x => x.id === val.slice(4));
-                            if (emp) {
-                              setFormData({
-                                ...formData,
-                                caoName: emp.fullName || formData.caoName,
-                                caoPhone: emp.contactPhone || formData.caoPhone,
-                                caoEmail: emp.email || formData.caoEmail,
-                              });
-                            }
-                          } else if (val.startsWith('rep:')) {
-                            const rep = allRepresentatives.find(x => x.id === val.slice(4));
-                            if (rep) {
-                              setFormData({
-                                ...formData,
-                                caoName: rep.name || formData.caoName,
-                                caoPhone: rep.phone || formData.caoPhone,
-                                caoEmail: rep.email || formData.caoEmail,
-                              });
-                            }
+                          const rep = allRepresentatives.find(r => r.id === e.target.value);
+                          if (rep) {
+                            setFormData({
+                              ...formData,
+                              caoName: rep.name || formData.caoName,
+                              caoPhone: rep.phone || formData.caoPhone,
+                              caoEmail: rep.email || formData.caoEmail,
+                            });
                           }
                         }}
                         style={{ width: '100%', padding: '0.45rem', backgroundColor: '#251b0e', border: '1px solid #d97706', borderRadius: '6px', color: '#fef3c7', fontSize: '0.8rem', fontWeight: 600 }}
                       >
-                        <option value="">-- कर्मचारी (HRMS) वा सूचीबाट छान्नुहोस् --</option>
-                        {hrmsEmployees.length > 0 && (
-                          <optgroup label="कर्मचारी अभिलेख (HRMS)">
-                            {hrmsEmployees.map((emp: any) => (
-                              <option key={`emp-${emp.id}`} value={`emp:${emp.id}`}>
-                                {emp.fullName} ({emp.designation || emp.department || 'कर्मचारी'})
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                        {allRepresentatives.length > 0 && (
-                          <optgroup label="जनप्रतिनिधि / अधिकारी सूची">
-                            {allRepresentatives.map((r: any) => (
-                              <option key={`rep-${r.id}`} value={`rep:${r.id}`}>
-                                {r.name} ({r.designation})
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
+                        <option value="">-- जनप्रतिनिधि सूचीबाट छान्नुहोस् --</option>
+                        {allRepresentatives.map((r: any) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name} ({r.designation}{r.wardNo ? ` - वडा ${r.wardNo}` : ''})
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div style={{ marginTop: '0.6rem' }}>
@@ -922,65 +893,34 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
                     </span>
                     <div style={{ marginTop: '0.65rem' }}>
                       <label style={{ display: 'block', fontSize: '0.72rem', color: '#c4b5fd', fontWeight: 700, marginBottom: '0.2rem' }}>
-                        जनप्रतिनिधि वा कर्मचारी (HRMS) छान्नुहोस्
+                        कर्मचारी (HRMS) बाट छान्नुहोस् (Dropdown)
                       </label>
                       <select
                         value={
-                          allRepresentatives.find(r => r.name?.trim() === formData.spokespersonName?.trim())
-                            ? `rep:${allRepresentatives.find(r => r.name?.trim() === formData.spokespersonName?.trim()).id}`
-                            : hrmsEmployees.find(e => e.fullName?.trim() === formData.spokespersonName?.trim())
-                            ? `emp:${hrmsEmployees.find(e => e.fullName?.trim() === formData.spokespersonName?.trim()).id}`
-                            : ''
+                          hrmsEmployees.find(
+                            (e) => (e.fullName || e.full_name)?.trim() === formData.spokespersonName?.trim()
+                          )?.id || ''
                         }
                         onChange={(e) => {
-                          const val = e.target.value;
-                          if (val.startsWith('rep:')) {
-                            const rep = allRepresentatives.find(x => x.id === val.slice(4));
-                            if (rep) {
-                              setFormData({
-                                ...formData,
-                                spokespersonName: rep.name || formData.spokespersonName,
-                                spokespersonRole: rep.wardNo
-                                  ? `प्रवक्ता तथा वडा अध्यक्ष (वडा ${rep.wardNo})`
-                                  : `प्रवक्ता (${rep.designation || 'जनप्रतिनिधि'})`,
-                                spokespersonPhone: rep.phone || formData.spokespersonPhone,
-                                spokespersonEmail: rep.email || formData.spokespersonEmail,
-                              });
-                            }
-                          } else if (val.startsWith('emp:')) {
-                            const emp = hrmsEmployees.find(x => x.id === val.slice(4));
-                            if (emp) {
-                              setFormData({
-                                ...formData,
-                                spokespersonName: emp.fullName || formData.spokespersonName,
-                                spokespersonRole: `प्रवक्ता (${emp.department || emp.designation || 'सूचना अधिकारी'})`,
-                                spokespersonPhone: emp.contactPhone || formData.spokespersonPhone,
-                                spokespersonEmail: emp.email || formData.spokespersonEmail,
-                              });
-                            }
+                          const emp = hrmsEmployees.find((x) => x.id === e.target.value);
+                          if (emp) {
+                            setFormData({
+                              ...formData,
+                              spokespersonName: emp.fullName || emp.full_name || formData.spokespersonName,
+                              spokespersonRole: `प्रवक्ता (${emp.designation || emp.department || 'सूचना अधिकारी'})`,
+                              spokespersonPhone: emp.contactPhone || emp.contact_phone || formData.spokespersonPhone,
+                              spokespersonEmail: emp.email || formData.spokespersonEmail,
+                            });
                           }
                         }}
                         style={{ width: '100%', padding: '0.45rem', backgroundColor: '#1e1633', border: '1px solid #8b5cf6', borderRadius: '6px', color: '#ede9fe', fontSize: '0.8rem', fontWeight: 600 }}
                       >
-                        <option value="">-- जनप्रतिनिधि वा कर्मचारी सूचीबाट छान्नुहोस् --</option>
-                        {allRepresentatives.length > 0 && (
-                          <optgroup label="जनप्रतिनिधि व्यवस्थापन">
-                            {allRepresentatives.map((r: any) => (
-                              <option key={`srep-${r.id}`} value={`rep:${r.id}`}>
-                                {r.name} ({r.designation}{r.wardNo ? ` - वडा ${r.wardNo}` : ''})
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                        {hrmsEmployees.length > 0 && (
-                          <optgroup label="कर्मचारी अभिलेख (HRMS)">
-                            {hrmsEmployees.map((emp: any) => (
-                              <option key={`semp-${emp.id}`} value={`emp:${emp.id}`}>
-                                {emp.fullName} ({emp.designation || emp.department || 'कर्मचारी'})
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
+                        <option value="">-- कर्मचारी (HRMS) सूचीबाट छान्नुहोस् --</option>
+                        {hrmsEmployees.map((emp: any) => (
+                          <option key={emp.id} value={emp.id}>
+                            {emp.fullName || emp.full_name} ({emp.designation || emp.department || 'कर्मचारी'})
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div style={{ marginTop: '0.6rem' }}>

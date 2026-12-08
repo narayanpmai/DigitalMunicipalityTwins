@@ -109,6 +109,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+export const PALIKA_ADMIN_ROLES = ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer'] as const;
+
+export const isPalikaAdminRole = (role?: string | null): boolean =>
+  PALIKA_ADMIN_ROLES.includes(String(role || '').toLowerCase() as (typeof PALIKA_ADMIN_ROLES)[number]);
+
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used within AuthProvider');

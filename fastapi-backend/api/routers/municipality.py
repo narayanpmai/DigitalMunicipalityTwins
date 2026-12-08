@@ -863,22 +863,24 @@ def update_profile(
                     "अधिकृत" in r.designation or "CAO" in r.designation or "प्रशासकीय" in r.designation
                 )), None
             )
-            # Also sync CAO into HRMS Employee record if present
-            try:
-                from models.employee import Employee
-                emp_q = db.query(Employee).filter(Employee.designation.ilike("%प्रमुख प्रशासकीय%"))
-                if emp_q_tenant and emp_q_tenant not in ["panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]:
-                    emp_q = emp_q.filter(Employee.tenant_id == emp_q_tenant)
-                cao_emp = emp_q.first()
-                if cao_emp:
-                    cao_emp.full_name = info["name"]
-                    if info.get("phone"):
-                        cao_emp.contact_phone = info["phone"]
-                    if info.get("email"):
-                        cao_emp.email = info["email"]
-                    db.add(cao_emp)
-            except Exception:
-                pass
+            # Only sync into HRMS Employee if the name isn't already an elected Representative
+            is_rep_match = any((r.name or "").strip() == info["name"].strip() for r in reps)
+            if not is_rep_match:
+                try:
+                    from models.employee import Employee
+                    emp_q = db.query(Employee).filter(Employee.designation.ilike("%प्रमुख प्रशासकीय%"))
+                    if emp_q_tenant and emp_q_tenant not in ["panchpokhari", "default", "all", "digitaltwin", "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06"]:
+                        emp_q = emp_q.filter(Employee.tenant_id == emp_q_tenant)
+                    cao_emp = emp_q.first()
+                    if cao_emp:
+                        cao_emp.full_name = info["name"]
+                        if info.get("phone"):
+                            cao_emp.contact_phone = info["phone"]
+                        if info.get("email"):
+                            cao_emp.email = info["email"]
+                        db.add(cao_emp)
+                except Exception:
+                    pass
         elif role_type == "spokesperson":
             # Only sync into a dedicated spokesperson representative row; never overwrite Ward 3 chairperson
             target = next(

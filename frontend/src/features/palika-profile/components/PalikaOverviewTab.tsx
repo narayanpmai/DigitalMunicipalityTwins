@@ -24,6 +24,7 @@ import {
   ScrollText
 } from 'lucide-react';
 import { useTenant } from '../../../context/TenantContext';
+import { useAuth, isPalikaAdminRole } from '../../../context/AuthContext';
 import { api } from '../../../api/client';
 import { municipalityApi } from '../../../api/municipality';
 import { representativesApi, Representative } from '../../../api/representatives';
@@ -37,6 +38,8 @@ const HERO_ICON_MAP: Record<string, string> = {
 
 export const PalikaOverviewTab: React.FC = () => {
   const { settings, tenantId } = useTenant();
+  const { isAuthenticated, user } = useAuth();
+  const canEditProfile = isAuthenticated && isPalikaAdminRole(user?.role);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editInitialTab, setEditInitialTab] = useState<'admin' | 'boundaries' | 'heritage' | 'leadership' | 'stats'>('admin');
   const [syncingOfficial, setSyncingOfficial] = useState(false);
@@ -60,7 +63,9 @@ export const PalikaOverviewTab: React.FC = () => {
 
   const { data: hrmsEmployees = [] } = useQuery<any[]>({
     queryKey: ['employees', tenantId],
-    queryFn: () => api.get<any[]>('/employees'),
+    queryFn: () =>
+      api.get<any>('/employees').then((r: any) => (Array.isArray(r) ? r : r?.data || r?.items || [])).catch(() => []),
+    enabled: isAuthenticated,
   });
 
   const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
@@ -284,28 +289,30 @@ export const PalikaOverviewTab: React.FC = () => {
           </a>
 
           {/* EDIT BUTTON (PRIMARY ACTION) */}
-          <button
-            type="button"
-            onClick={() => setIsEditModalOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.5rem 1.15rem',
-              borderRadius: '8px',
-              backgroundColor: '#0284c7',
-              color: '#ffffff',
-              border: 'none',
-              fontWeight: 800,
-              fontSize: '0.84rem',
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
-              transition: 'all 0.2s',
-            }}
-          >
-            <Edit3 size={15} />
-            <span>✏️ पालिका विवरण सम्पादन गर्नुहोस्</span>
-          </button>
+          {canEditProfile && (
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.5rem 1.15rem',
+                borderRadius: '8px',
+                backgroundColor: '#0284c7',
+                color: '#ffffff',
+                border: 'none',
+                fontWeight: 800,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
+                transition: 'all 0.2s',
+              }}
+            >
+              <Edit3 size={15} />
+              <span>✏️ पालिका विवरण सम्पादन गर्नुहोस्</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -325,21 +332,23 @@ export const PalikaOverviewTab: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openEditOnTab('admin')}
-              title="यो विवरण सम्पादन गर्नुहोस्"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#0284c7',
-                cursor: 'pointer',
-                padding: '4px',
-                borderRadius: '6px',
-              }}
-            >
-              <Edit3 size={16} />
-            </button>
+            {canEditProfile && (
+              <button
+                type="button"
+                onClick={() => openEditOnTab('admin')}
+                title="यो विवरण सम्पादन गर्नुहोस्"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#0284c7',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  borderRadius: '6px',
+                }}
+              >
+                <Edit3 size={16} />
+              </button>
+            )}
           </div>
 
           <p style={{ fontSize: '0.88rem', color: '#475569', lineHeight: 1.7, margin: '0 0 1.25rem' }}>
@@ -387,21 +396,23 @@ export const PalikaOverviewTab: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openEditOnTab('boundaries')}
-              title="सिमाना सम्पादन गर्नुहोस्"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#d97706',
-                cursor: 'pointer',
-                padding: '4px',
-                borderRadius: '6px',
-              }}
-            >
-              <Edit3 size={16} />
-            </button>
+            {canEditProfile && (
+              <button
+                type="button"
+                onClick={() => openEditOnTab('boundaries')}
+                title="सिमाना सम्पादन गर्नुहोस्"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#d97706',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  borderRadius: '6px',
+                }}
+              >
+                <Edit3 size={16} />
+              </button>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
@@ -442,21 +453,23 @@ export const PalikaOverviewTab: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openEditOnTab('heritage')}
-              title="पहिचान सम्पादन गर्नुहोस्"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#059669',
-                cursor: 'pointer',
-                padding: '4px',
-                borderRadius: '6px',
-              }}
-            >
-              <Edit3 size={16} />
-            </button>
+            {canEditProfile && (
+              <button
+                type="button"
+                onClick={() => openEditOnTab('heritage')}
+                title="पहिचान सम्पादन गर्नुहोस्"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#059669',
+                  cursor: 'pointer',
+                  padding: '4px',
+                  borderRadius: '6px',
+                }}
+              >
+                <Edit3 size={16} />
+              </button>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.86rem', color: '#475569', lineHeight: 1.6 }}>
@@ -495,75 +508,79 @@ export const PalikaOverviewTab: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Link
-              to="/app/representatives"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                backgroundColor: 'rgba(2, 132, 199, 0.1)',
-                color: '#0284c7',
-                border: '1px solid rgba(2, 132, 199, 0.3)',
-                borderRadius: '6px',
-                padding: '0.35rem 0.75rem',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                textDecoration: 'none',
-              }}
-            >
-              <Link2 size={13} />
-              <span>जनप्रतिनिधि हब खोल्नुहोस्</span>
-            </Link>
+            {canEditProfile && (
+              <>
+                <Link
+                  to="/app/representatives"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                    color: '#0284c7',
+                    border: '1px solid rgba(2, 132, 199, 0.3)',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.75rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                  }}
+                >
+                  <Link2 size={13} />
+                  <span>जनप्रतिनिधि हब खोल्नुहोस्</span>
+                </Link>
 
-            <button
-              type="button"
-              disabled={syncingOfficial}
-              onClick={async () => {
-                setSyncingOfficial(true);
-                try {
-                  await api.post('/municipality/sync-official-profile', {});
-                  await refetch();
-                } catch {}
-                setSyncingOfficial(false);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                backgroundColor: '#ecfdf5',
-                color: '#047857',
-                border: '1px solid #a7f3d0',
-                borderRadius: '6px',
-                padding: '0.35rem 0.75rem',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: syncingOfficial ? 'wait' : 'pointer',
-              }}
-            >
-              <RefreshCw size={13} />
-              <span>{syncingOfficial ? 'सिङ्क हुँदै...' : 'आधिकारिक डाटा सिङ्क'}</span>
-            </button>
+                <button
+                  type="button"
+                  disabled={syncingOfficial}
+                  onClick={async () => {
+                    setSyncingOfficial(true);
+                    try {
+                      await api.post('/municipality/sync-official-profile', {});
+                      await refetch();
+                    } catch {}
+                    setSyncingOfficial(false);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    backgroundColor: '#ecfdf5',
+                    color: '#047857',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.75rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: syncingOfficial ? 'wait' : 'pointer',
+                  }}
+                >
+                  <RefreshCw size={13} />
+                  <span>{syncingOfficial ? 'सिङ्क हुँदै...' : 'आधिकारिक डाटा सिङ्क'}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => openEditOnTab('leadership')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                backgroundColor: '#0f172a',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '0.35rem 0.85rem',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <Edit3 size={13} />
-              <span>नेतृत्व सम्पादन</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => openEditOnTab('leadership')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    backgroundColor: '#0f172a',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.85rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Edit3 size={13} />
+                  <span>नेतृत्व सम्पादन</span>
+                </button>
+              </>
+            )}
 
             <span className="agri-badge agri-badge-success">कार्यकाल: २०७९ - २०८४</span>
           </div>
@@ -639,12 +656,14 @@ export const PalikaOverviewTab: React.FC = () => {
       </div>
 
       {/* ── EDIT MODAL ──────────────────────────────────────────────────────── */}
-      <PalikaProfileEditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        initialData={profile}
-        initialTab={editInitialTab}
-      />
+      {canEditProfile && (
+        <PalikaProfileEditModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          initialData={profile}
+          initialTab={editInitialTab}
+        />
+      )}
     </div>
   );
 };

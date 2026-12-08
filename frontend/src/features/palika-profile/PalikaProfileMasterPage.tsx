@@ -22,6 +22,7 @@ import {
   Edit3
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
+import { useAuth, isPalikaAdminRole } from '../../context/AuthContext';
 import { municipalityApi } from '../../api/municipality';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import { PalikaOverviewTab } from './components/PalikaOverviewTab';
@@ -35,8 +36,12 @@ import './palika-profile.css';
 
 export const PalikaProfileMasterPage: React.FC = () => {
   const { settings, tenantId } = useTenant();
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
-  const isAdmin = location.pathname.startsWith('/app');
+  const isAdmin =
+    location.pathname.startsWith('/app') &&
+    isAuthenticated &&
+    isPalikaAdminRole(user?.role);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
 
@@ -346,11 +351,13 @@ export const PalikaProfileMasterPage: React.FC = () => {
       />
 
       {/* ── PALIKA PROFILE EDIT MODAL ──────────────────────────────────────── */}
-      <PalikaProfileEditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        initialData={profile}
-      />
+      {isAdmin && (
+        <PalikaProfileEditModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          initialData={profile}
+        />
+      )}
     </div>
   );
 };
