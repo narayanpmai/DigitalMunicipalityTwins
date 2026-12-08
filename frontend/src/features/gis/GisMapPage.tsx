@@ -297,6 +297,12 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
     queryFn: () => api.get('/gis/environmental-risks').then((r: any) => Array.isArray(r) ? r : r.data || []),
   });
 
+  const { data: locationOverrides = {} } = useQuery<Record<string, { lat: number; lng: number }>>({
+    queryKey: ['gis-location-overrides', tenantId],
+    queryFn: () => api.get('/gis/location-overrides').then((r: any) => (r && typeof r === 'object' ? (r.data || r) : {})).catch(() => ({})),
+    staleTime: 60 * 1000,
+  });
+
   const allFacilities = useMemo(() => {
     const list = [...facilities];
 
@@ -872,8 +878,15 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       } as any);
     });
 
-    return list;
-  }, [facilities, businesses, assets, destinations, hotels, shelters, complaints, citizenServices, ambulances, projects, buildingPermits, coops, schools, naturalResources, envRisks, isPanchpokhari, isRamechhap, totalWards, palikaDefaultCenter, settings?.palika_name]);
+    const ovMap = locationOverrides || {};
+    return list.map((item: any) => {
+      const ov = ovMap[item.id];
+      if (ov && Number.isFinite(Number(ov.lat)) && Number.isFinite(Number(ov.lng))) {
+        return { ...item, lat: Number(ov.lat), lng: Number(ov.lng) };
+      }
+      return item;
+    });
+  }, [facilities, businesses, assets, destinations, hotels, shelters, complaints, citizenServices, ambulances, projects, buildingPermits, coops, schools, naturalResources, envRisks, locationOverrides, isPanchpokhari, isRamechhap, totalWards, palikaDefaultCenter, settings?.palika_name]);
 
 
   // IoT Sensors Query
@@ -881,6 +894,17 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
     queryKey: ['iot-sensors'],
     queryFn: () => municipalityApi.getSensors(),
   });
+
+  const effectiveSensors = useMemo(() => {
+    const ovMap = locationOverrides || {};
+    return sensors.map((s) => {
+      const ov = ovMap[`sensor-${s.sensorId || s.id}`] || ovMap[s.id];
+      if (ov && Number.isFinite(Number(ov.lat)) && Number.isFinite(Number(ov.lng))) {
+        return { ...s, latitude: Number(ov.lat), longitude: Number(ov.lng) };
+      }
+      return s;
+    });
+  }, [sensors, locationOverrides]);
 
   useEffect(() => {
     const socket = getSensorsSocket();
@@ -930,18 +954,70 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
   });
 
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const [editingPoint, setEditingPoint] = useState<{
+    id: string;
+    name: string;
+    categoryNepali?: string;
+    oldLat: number;
+    oldLng: number;
+    lat: number;
+    lng: number;
+    pickOnMap: boolean;
+  } | null>(null);
+
+  const handleStartEditPoint = (point: { id: string; name: string; categoryNepali?: string; lat: number; lng: number }) => {
+    if (isPublic) return;
+    setEditingPoint({
+      id: point.id,
+      name: point.name,
+      categoryNepali: point.categoryNepali,
+      oldLat: point.lat,
+      oldLng: point.lng,
+      lat: point.lat,
+      lng: point.lng,
+      pickOnMap: true,
+    });
+    setSelectedLocation({ lat: point.lat, lng: point.lng, name: point.name });
+  };
+
+  const handlePickEditCoordinates = (lat: number, lng: number) => {
+    setEditingPoint((prev) => (prev ? { ...prev, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) } : prev));
+    setSelectedLocation((prev) => ({
+      ...prev,
+      lat: Number(lat.toFixed(6)),
+      lng: Number(lng.toFixed(6)),
+    }));
+  };
 
   const updateLocationMutation = useMutation({
     mutationFn: (data: { id: string; lat: number; lng: number }) =>
-      api.put(`/gis/facilities/${data.id}/location`, { lat: data.lat, lng: data.lng }),
+      api.put(`/gis/facilities/${encodeURIComponent(data.id)}/location`, { lat: data.lat, lng: data.lng }),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['gis-facilities'] });
+      queryClient.setQueryData<Record<string, { lat: number; lng: number }>>(
+        ['gis-location-overrides', tenantId],
+        (prev = {}) => ({ ...prev, [variables.id]: { lat: variables.lat, lng: variables.lng } })
+      );
+      [
+        ['gis-facilities'],
+        ['gis-location-overrides', tenantId],
+        ['iot-sensors'],
+        ['gis-wards-db', tenantId],
+        ['tourism-destinations'],
+        ['gis-shelters'],
+        ['gis-schools'],
+        ['gis-natural-resources'],
+        ['gis-cooperatives'],
+        ['gis-projects'],
+        ['gis-building-permits'],
+        ['gis-complaints'],
+      ].forEach((qk) => queryClient.invalidateQueries({ queryKey: qk }));
+      setEditingPoint(null);
       setSelectedLocation((prev) => ({
         ...prev,
         lat: variables.lat,
         lng: variables.lng,
       }));
-      setSaveSuccessMessage(`✅ पूर्वाधारको नयाँ GPS स्थान (${variables.lat.toFixed(5)}° N, ${variables.lng.toFixed(5)}° E) डेटाबेसमा सुरक्षित भयो!`);
+      setSaveSuccessMessage(`✅ GPS स्थान (${variables.lat.toFixed(5)}° N, ${variables.lng.toFixed(5)}° E) डेटाबेसमा स्थायी रूपमा सुरक्षित भयो!`);
       setTimeout(() => setSaveSuccessMessage(null), 6000);
     },
     onError: () => {
@@ -1811,6 +1887,120 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         </div>
       )}
 
+      {/* Interactive 2D/3D Point Coordinate & Move Editor Bar */}
+      {editingPoint && !isPublic && (
+        <div
+          className="dt-card"
+          style={{
+            marginBottom: '0.25rem',
+            padding: '0.85rem 1.1rem',
+            background: 'linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%)',
+            border: '2px solid #f59e0b',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.85rem',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', minWidth: '220px' }}>
+            <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#78350f', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <MapPin size={16} color="#d97706" />
+              <span>{editingPoint.name}</span>
+              <span style={{ fontSize: '0.7rem', padding: '1px 7px', borderRadius: '999px', backgroundColor: '#fde68a', color: '#92400e' }}>
+                {viewMode === '3d' ? '३D स्थान सम्पादन' : '2D स्थान सम्पादन'}
+              </span>
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#92400e' }}>
+              {editingPoint.pickOnMap
+                ? `🎯 नक्सा/${viewMode === '3d' ? '३D भू-धरातल' : 'नक्सा'} मा क्लिक गरी वा सिधै अक्षांश/देशान्तर बदलेर सुरक्षित गर्नुहोस्`
+                : 'अक्षांश/देशान्तर प्रविष्ट गर्नुहोस् वा "नक्सामा क्लिक गरी सार्नुहोस्" सक्रिय गर्नुहोस्'}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.55rem' }}>
+            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#78350f', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              Lat:
+              <input
+                type="number"
+                step="0.00001"
+                value={editingPoint.lat}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  if (Number.isFinite(val)) handlePickEditCoordinates(val, editingPoint.lng);
+                }}
+                style={{ width: '112px', padding: '0.36rem 0.5rem', borderRadius: '6px', border: '1px solid #d97706', fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 700 }}
+              />
+            </label>
+            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#78350f', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              Lng:
+              <input
+                type="number"
+                step="0.00001"
+                value={editingPoint.lng}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  if (Number.isFinite(val)) handlePickEditCoordinates(editingPoint.lat, val);
+                }}
+                style={{ width: '112px', padding: '0.36rem 0.5rem', borderRadius: '6px', border: '1px solid #d97706', fontFamily: 'monospace', fontSize: '0.8rem', fontWeight: 700 }}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setEditingPoint((prev) => (prev ? { ...prev, pickOnMap: !prev.pickOnMap } : prev))}
+              style={{
+                padding: '0.4rem 0.75rem',
+                borderRadius: '6px',
+                border: '1px solid #d97706',
+                backgroundColor: editingPoint.pickOnMap ? '#d97706' : '#ffffff',
+                color: editingPoint.pickOnMap ? '#ffffff' : '#92400e',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {editingPoint.pickOnMap ? '🎯 क्लिक/ड्र्याग सक्रिय' : '🎯 नक्सामा क्लिक गरी सार्नुहोस्'}
+            </button>
+
+            <button
+              type="button"
+              disabled={updateLocationMutation.isPending}
+              onClick={() => handleUpdateLocation(editingPoint.id, editingPoint.lat, editingPoint.lng)}
+              style={{
+                padding: '0.42rem 0.9rem',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: '#059669',
+                color: '#ffffff',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              {updateLocationMutation.isPending ? 'सुरक्षित हुँदै...' : '💾 सुरक्षित गर्नुहोस्'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEditingPoint(null)}
+              style={{
+                padding: '0.42rem 0.7rem',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#334155',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              ✕ रद्द
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Map + Side Panel Layout */}
       <div style={{ display: 'grid', gridTemplateColumns: isSidebarCollapsed ? '1fr' : 'minmax(0, 1.8fr) minmax(360px, 1.2fr)', gap: '1.25rem', transition: 'all 0.25s ease' }}>
         {/* Map / 3D Canvas Container */}
@@ -1866,14 +2056,17 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
           {viewMode === '2d' ? (
             <PalikaMap
               facilities={filteredFacilities}
-              sensors={sensors}
+              sensors={effectiveSensors}
               center={palikaDefaultCenter}
               selectedWard={selectedWard}
               selectedLocation={selectedLocation}
+              editingPoint={editingPoint}
               isPublic={isPublic}
               baseLayer={currentBaseLayer}
               onBaseLayerChange={setCurrentBaseLayer}
               onUpdateLocation={isPublic ? undefined : handleUpdateLocation}
+              onStartEditPoint={isPublic ? undefined : handleStartEditPoint}
+              onPickEditCoordinates={isPublic ? undefined : handlePickEditCoordinates}
               height={isSidebarCollapsed ? '780px' : '650px'}
               bufferData={bufferMutation.data}
               onSelectLocation={(lat, lng, name) => {
@@ -1884,7 +2077,17 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
             />
           ) : (
             <Terrain3DView
-              sensors={sensors}
+              facilities={filteredFacilities}
+              sensors={effectiveSensors}
+              center={palikaDefaultCenter}
+              isPanchpokhari={isPanchpokhari}
+              isPublic={isPublic}
+              editingPoint={editingPoint}
+              onStartEditPoint={isPublic ? undefined : handleStartEditPoint}
+              onPickEditCoordinates={isPublic ? undefined : handlePickEditCoordinates}
+              onSelectLocation={(lat, lng, name) => {
+                setSelectedLocation({ lat, lng, name });
+              }}
               height={isSidebarCollapsed ? '780px' : '650px'}
             />
           )}
@@ -2155,7 +2358,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                         </div>
 
                         {/* Quick action footer */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.15rem', paddingTop: '0.35rem', borderTop: '1px dashed #f1f5f9' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.15rem', paddingTop: '0.35rem', borderTop: '1px dashed #f1f5f9' }}>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -2177,6 +2380,36 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                             <Eye size={12} />
                             <span>नक्सामा हेर्नुहोस्</span>
                           </button>
+
+                          {!isPublic && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStartEditPoint({
+                                  id: fac.id,
+                                  name: fac.name,
+                                  categoryNepali: fac.categoryNepali,
+                                  lat: fac.lat,
+                                  lng: fac.lng,
+                                });
+                              }}
+                              style={{
+                                background: '#fef3c7',
+                                border: '1px solid #f59e0b',
+                                color: '#92400e',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                borderRadius: '4px',
+                                padding: '0.2rem 0.48rem',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.2rem',
+                              }}
+                            >
+                              <span>✏️ स्थान सार्नुहोस्</span>
+                            </button>
+                          )}
 
                           <button
                             onClick={(e) => {
@@ -2412,7 +2645,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
               </div>
 
               {/* Sensor Cards List */}
-              {sensors.map((s) => {
+              {effectiveSensors.map((s) => {
                 const isCritical = s.status === 'Critical';
                 const isWarning = s.status === 'Warning';
                 const statusColor = isCritical ? '#ef4444' : isWarning ? '#f59e0b' : '#10b981';
@@ -2472,6 +2705,36 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                     {s.dangerThreshold && (
                       <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
                         खतरा थ्रेसहोल्ड: {s.dangerThreshold} {s.unit}
+                      </div>
+                    )}
+
+                    {!isPublic && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.25rem', borderTop: '1px dashed #e2e8f0' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleStartEditPoint({
+                              id: `sensor-${s.sensorId || s.id}`,
+                              name: s.name,
+                              categoryNepali: `IoT सेन्सर (${s.type})`,
+                              lat: s.latitude,
+                              lng: s.longitude,
+                            });
+                          }}
+                          style={{
+                            background: '#fef3c7',
+                            border: '1px solid #f59e0b',
+                            color: '#92400e',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            borderRadius: '4px',
+                            padding: '0.2rem 0.48rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ✏️ स्थान सार्नुहोस्
+                        </button>
                       </div>
                     )}
                   </div>

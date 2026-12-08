@@ -47,8 +47,11 @@ interface PalikaMapProps {
   selectedWard?: number | 'all';
   bufferData?: any;
   selectedLocation?: { lat: number; lng: number; name?: string };
+  editingPoint?: { id: string; name: string; lat: number; lng: number; pickOnMap?: boolean } | null;
   onSelectLocation?: (lat: number, lng: number, name?: string) => void;
   onUpdateLocation?: (id: string, lat: number, lng: number) => void;
+  onStartEditPoint?: (point: { id: string; name: string; categoryNepali?: string; lat: number; lng: number }) => void;
+  onPickEditCoordinates?: (lat: number, lng: number) => void;
   isPublic?: boolean;
   baseLayer?: 'satellite' | 'streets' | 'topo';
   onBaseLayerChange?: (layer: 'satellite' | 'streets' | 'topo') => void;
@@ -112,8 +115,11 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
   selectedWard = 'all',
   bufferData,
   selectedLocation,
+  editingPoint = null,
   onSelectLocation,
   onUpdateLocation,
+  onStartEditPoint,
+  onPickEditCoordinates,
   isPublic = false,
   baseLayer = 'satellite',
   onBaseLayerChange,
@@ -125,10 +131,18 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
   const facilitiesLayerRef = useRef<L.LayerGroup | null>(null);
   const sensorsLayerRef = useRef<L.LayerGroup | null>(null);
   const trekkingLayerRef = useRef<L.LayerGroup | null>(null);
+  const editPreviewLayerRef = useRef<L.LayerGroup | null>(null);
   const palikaBoundaryLayerRef = useRef<L.GeoJSON | null>(null);
   const wardBoundaryLayerRef = useRef<L.GeoJSON | null>(null);
   const bufferLayerRef = useRef<L.GeoJSON | null>(null);
   const facilityMarkersMapRef = useRef<Map<string, L.Marker>>(new Map());
+
+  const editingPointRef = useRef(editingPoint);
+  const onPickEditRef = useRef(onPickEditCoordinates);
+  const onSelectLocRef = useRef(onSelectLocation);
+  editingPointRef.current = editingPoint;
+  onPickEditRef.current = onPickEditCoordinates;
+  onSelectLocRef.current = onSelectLocation;
 
   const { tenantId, settings } = useTenant();
   const isPanchpokhari = useMemo(() => {
@@ -153,6 +167,21 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
   // Store user-dragged coordinates in memory so re-renders NEVER snap markers back
   const movedCoordsRef = useRef<Map<string, { lat: number; lng: number }>>(new Map());
+
+  useEffect(() => {
+    facilities.forEach((f) => {
+      const m = movedCoordsRef.current.get(f.id);
+      if (m && Math.abs(m.lat - f.lat) < 0.00001 && Math.abs(m.lng - f.lng) < 0.00001) {
+        movedCoordsRef.current.delete(f.id);
+      }
+    });
+  }, [facilities]);
+
+  useEffect(() => {
+    if (editingPoint?.id) {
+      movedCoordsRef.current.delete(editingPoint.id);
+    }
+  }, [editingPoint?.id, editingPoint?.lat, editingPoint?.lng]);
 
   // State for active dragged facility pending save
   const [pendingMove, setPendingMove] = useState<PendingMoveInfo | null>(null);
@@ -263,6 +292,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
 
     facilitiesLayerRef.current = L.layerGroup().addTo(map);
     sensorsLayerRef.current = L.layerGroup().addTo(map);
+    editPreviewLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
     if (mapContainerRef.current) {
       (mapContainerRef.current as any)._leafletMap = map;
@@ -271,7 +301,11 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
     setIsMapReady(true);
 
     map.on('click', (e: L.LeafletMouseEvent) => {
-      onSelectLocation?.(e.latlng.lat, e.latlng.lng, 'नक्सामा छानिएको GPS बिन्दु');
+      if (editingPointRef.current?.pickOnMap && onPickEditRef.current) {
+        onPickEditRef.current(e.latlng.lat, e.latlng.lng);
+        return;
+      }
+      onSelectLocRef.current?.(e.latlng.lat, e.latlng.lng, 'नक्सामा छानिएको GPS बिन्दु');
     });
 
     const timer = setTimeout(() => {
@@ -607,6 +641,24 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             ">
               <span>🎯 Shapely बफर तथा जोखिम विश्लेषण</span>
             </button>
+            ${!isPublic ? `
+            <button class="gis-edit-loc-btn" style="
+              width: 100%;
+              background: #f59e0b;
+              color: #0f172a;
+              border: none;
+              padding: 6px 10px;
+              border-radius: 6px;
+              font-size: 11.5px;
+              font-weight: 700;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 4px;
+            ">
+              <span>✏️ स्थान सार्नुहोस् / Edit GPS</span>
+            </button>` : ''}
             <button class="gis-save-btn" style="
               width: 100%;
               background: #10b981;
@@ -641,6 +693,22 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             e.stopPropagation();
             const currentPos = marker.getLatLng();
             onSelectLocation?.(currentPos.lat, currentPos.lng, fac.name);
+            marker.closePopup();
+          });
+        }
+
+        const editLocBtn = popupEl.querySelector('.gis-edit-loc-btn');
+        if (editLocBtn) {
+          editLocBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const currentPos = marker.getLatLng();
+            onStartEditPoint?.({
+              id: fac.id,
+              name: fac.name,
+              categoryNepali: fac.categoryNepali || typeNepali,
+              lat: currentPos.lat,
+              lng: currentPos.lng,
+            });
             marker.closePopup();
           });
         }
@@ -732,43 +800,112 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
       const isCritical = s.status === 'Critical';
       const isWarning = s.status === 'Warning';
       const color = isCritical ? '#ef4444' : isWarning ? '#f59e0b' : '#10b981';
+      const sPointId = `sensor-${s.sensorId || s.id}`;
+      const activePos = movedCoordsRef.current.get(sPointId) || { lat: s.latitude, lng: s.longitude };
 
       const sensorIcon = createTeardropPinIcon(color, { pulse: true });
 
-      const sMarker = L.marker([s.latitude, s.longitude], { icon: sensorIcon });
+      const sMarker = L.marker([activePos.lat, activePos.lng], {
+        icon: sensorIcon,
+        draggable: !isPublic,
+      });
       attachHoverBehavior(
         sMarker,
         `<span>📡 <strong>${s.name}</strong> <span style="opacity:0.85;font-size:10.5px;">(${s.lastValue} ${s.unit})</span></span>`
       );
 
-      const sPopup = `
-        <div style="font-family: inherit; padding: 4px; min-width: 220px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <span style="font-size: 11px; font-weight: 700; color: ${color}; background: ${color}20; padding: 2px 6px; border-radius: 4px;">
-              ${s.status.toUpperCase()}
-            </span>
-            <span style="font-size: 11px; color: #64748b;">${s.sensorId}</span>
-          </div>
-          <h4 style="margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #0f172a;">${s.name}</h4>
-          <div style="font-size: 12px; color: #334155; margin: 4px 0;">स्थान: <strong>${s.location || 'पाँचपोखरी'}</strong></div>
-          <div style="background: #f1f5f9; padding: 6px; border-radius: 6px; margin: 6px 0; display: flex; justify-content: space-between;">
-            <span style="font-size: 12px; color: #64748b;">हालको मापन:</span>
-            <strong style="font-size: 13px; color: ${color};">${s.lastValue} ${s.unit}</strong>
-          </div>
-          ${s.dangerThreshold ? `<div style="font-size: 11px; color: #64748b;">खतरा सीमा: ${s.dangerThreshold} ${s.unit}</div>` : ''}
-          <div style="margin-top: 6px; font-size: 11px; color: #0284c7; font-weight: 600;">➔ बफर तथा जोखिम सिमुलेसनका लागि क्लिक भयो</div>
+      const sPopupEl = document.createElement('div');
+      sPopupEl.style.fontFamily = 'inherit';
+      sPopupEl.style.padding = '4px';
+      sPopupEl.style.minWidth = '230px';
+      sPopupEl.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <span style="font-size: 11px; font-weight: 700; color: ${color}; background: ${color}20; padding: 2px 6px; border-radius: 4px;">
+            ${s.status.toUpperCase()}
+          </span>
+          <span style="font-size: 11px; color: #64748b;">${s.sensorId}</span>
         </div>
+        <h4 style="margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #0f172a;">${s.name}</h4>
+        <div style="font-size: 12px; color: #334155; margin: 4px 0;">स्थान: <strong>${s.location || 'सक्रिय क्षेत्र'}</strong></div>
+        <div style="background: #f1f5f9; padding: 6px; border-radius: 6px; margin: 6px 0; display: flex; justify-content: space-between;">
+          <span style="font-size: 12px; color: #64748b;">हालको मापन:</span>
+          <strong style="font-size: 13px; color: ${color};">${s.lastValue} ${s.unit}</strong>
+        </div>
+        <div style="font-size: 11px; color: #475569; font-family: monospace; margin-bottom: 6px;">
+          GPS: ${activePos.lat.toFixed(5)}° N, ${activePos.lng.toFixed(5)}° E
+        </div>
+        ${!isPublic ? `
+        <button class="gis-edit-sensor-btn" style="width: 100%; background: #f59e0b; color: #0f172a; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; margin-bottom: 4px;">
+          ✏️ सेन्सर स्थान सार्नुहोस् / Edit GPS
+        </button>` : ''}
+        <div style="font-size: 11px; color: #0284c7; font-weight: 600;">➔ बफर तथा जोखिम सिमुलेसनका लागि क्लिक भयो</div>
       `;
 
-      sMarker.bindPopup(sPopup);
+      const editSensorBtn = sPopupEl.querySelector('.gis-edit-sensor-btn');
+      if (editSensorBtn) {
+        editSensorBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cur = sMarker.getLatLng();
+          onStartEditPoint?.({
+            id: sPointId,
+            name: s.name,
+            categoryNepali: `IoT सेन्सर (${s.type})`,
+            lat: cur.lat,
+            lng: cur.lng,
+          });
+          sMarker.closePopup();
+        });
+      }
+
+      sMarker.bindPopup(sPopupEl);
       sMarker.on('click', () => {
-        onSelectLocation?.(s.latitude, s.longitude, s.name);
+        const cur = sMarker.getLatLng();
+        onSelectLocation?.(cur.lat, cur.lng, s.name);
+      });
+      sMarker.on('dragend', (e: L.LeafletEvent) => {
+        const newPos = (e.target as L.Marker).getLatLng();
+        movedCoordsRef.current.set(sPointId, { lat: newPos.lat, lng: newPos.lng });
+        onSelectLocation?.(newPos.lat, newPos.lng, `${s.name} (नयाँ स्थान)`);
+        setPendingMove({
+          id: sPointId,
+          name: s.name,
+          typeNepali: 'IoT सेन्सर',
+          iconEmoji: '📡',
+          iconColor: color,
+          oldLat: activePos.lat,
+          oldLng: activePos.lng,
+          newLat: newPos.lat,
+          newLng: newPos.lng,
+        });
       });
 
       sensorsLayerRef.current?.addLayer(sMarker);
+      facilityMarkersMapRef.current.set(sPointId, sMarker);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sensors]);
+  }, [sensors, isPublic]);
+
+  // Live Target Preview Layer while editing a point's GPS coordinates
+  useEffect(() => {
+    if (!mapInstanceRef.current || !editPreviewLayerRef.current) return;
+    editPreviewLayerRef.current.clearLayers();
+    if (!editingPoint || !Number.isFinite(editingPoint.lat) || !Number.isFinite(editingPoint.lng)) return;
+
+    const previewCircle = L.circleMarker([editingPoint.lat, editingPoint.lng], {
+      radius: 14,
+      color: '#dc2626',
+      weight: 3,
+      dashArray: '5, 4',
+      fillColor: '#f59e0b',
+      fillOpacity: 0.35,
+    });
+    previewCircle.bindTooltip(`🎯 ${editingPoint.name} (${editingPoint.lat.toFixed(5)}, ${editingPoint.lng.toFixed(5)})`, {
+      permanent: true,
+      direction: 'top',
+      offset: [0, -14],
+    });
+    editPreviewLayerRef.current.addLayer(previewCircle);
+  }, [editingPoint]);
 
   // Render Kathmandu-to-Panchpokhari Route (Motor Road + Alpine Trail)
   useEffect(() => {
@@ -1506,7 +1643,8 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           width: '100%',
           height: '100%',
           borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--border)',
+          border: editingPoint?.pickOnMap ? '2px solid #f59e0b' : '1px solid var(--border)',
+          cursor: editingPoint?.pickOnMap ? 'crosshair' : undefined,
           zIndex: 1,
         }}
       />

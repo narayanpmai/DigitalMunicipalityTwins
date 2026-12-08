@@ -271,7 +271,97 @@ def get_facilities(
                 "categoryNepali": w_dict.get("officeLocation") or "वडा कार्यालय",
             })
 
+    overrides = _load_point_overrides(db, ctx)
+    if overrides:
+        for item in results:
+            ov = overrides.get(item.get("id"))
+            if isinstance(ov, dict) and ov.get("lat") is not None and ov.get("lng") is not None:
+                item["lat"] = float(ov["lat"])
+                item["lng"] = float(ov["lng"])
+
     return results
+
+
+_GIS_OVERRIDES_KEY = "gis_point_overrides"
+
+
+def _load_point_overrides(db: Session, ctx: TenantContext) -> Dict[str, Dict[str, Any]]:
+    from models.setting import SystemSetting
+    row = (
+        ctx.filter_query(db.query(SystemSetting), SystemSetting)
+        .filter(SystemSetting.key == _GIS_OVERRIDES_KEY)
+        .first()
+    )
+    if not row or not row.value:
+        return {}
+    try:
+        parsed = json.loads(row.value)
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        return {}
+
+
+def _set_point_override(
+    db: Session,
+    ctx: TenantContext,
+    point_id: str,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+    remove: bool = False,
+) -> None:
+    from models.setting import SystemSetting
+    row = (
+        ctx.filter_query(db.query(SystemSetting), SystemSetting)
+        .filter(SystemSetting.key == _GIS_OVERRIDES_KEY)
+        .first()
+    )
+    overrides: Dict[str, Any] = {}
+    if row and row.value:
+        try:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, dict):
+                overrides = parsed
+        except Exception:
+            overrides = {}
+
+    if remove:
+        if point_id not in overrides:
+            return
+        overrides.pop(point_id, None)
+    else:
+        overrides[point_id] = {
+            "lat": round(float(lat), 6),
+            "lng": round(float(lng), 6),
+            "updatedAt": datetime.utcnow().isoformat(),
+        }
+
+    serialized = json.dumps(overrides, ensure_ascii=False)
+    if row:
+        row.value = serialized
+        row.updated_at = datetime.utcnow()
+        db.add(row)
+    else:
+        eff_tid = ctx.effective_tenant_id
+        if eff_tid in ("all", "*"):
+            eff_tid = ctx.tenant_subdomain or "panchpokhari"
+        db.add(
+            SystemSetting(
+                id=str(uuid.uuid4()),
+                tenant_id=eff_tid,
+                key=_GIS_OVERRIDES_KEY,
+                value=serialized,
+                description="Tenant-isolated GIS 2D & 3D point location overrides",
+            )
+        )
+
+
+@router.get("/location-overrides")
+def get_location_overrides(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """सक्रिय पालिकाका सम्पादित 2D/3D GIS बिन्दु स्थानहरू प्राप्त गर्नुहोस्"""
+    return _load_point_overrides(db, ctx)
 
 @router.post("/buffer-analysis")
 def calculate_buffer(request: BufferRequest):
@@ -331,6 +421,13 @@ def analyze_risk(
         "risk_zones_count": len(zones)
     }
 
+def _parse_uuid_safe(val: str) -> Optional[uuid.UUID]:
+    try:
+        return uuid.UUID(str(val).strip())
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 @router.put("/facilities/{id}/location")
 def update_facility_location(
     id: str,
@@ -339,46 +436,177 @@ def update_facility_location(
     db: Session = Depends(get_db),
     _user=Depends(require_tenant_access)
 ):
+    import re
+    if not (-90.0 <= float(request.lat) <= 90.0 and -180.0 <= float(request.lng) <= 180.0):
+        raise HTTPException(status_code=400, detail="अमान्य अक्षांश/देशान्तर (Invalid GPS coordinates)")
+
+    lat_val = round(float(request.lat), 6)
+    lng_val = round(float(request.lng), 6)
+    point_id = str(id or "").strip()
+    if not point_id:
+        raise HTTPException(status_code=400, detail="बिन्दुको ID आवश्यक छ।")
+
+    def _finish(ftype: str, storage: str = "database") -> Dict[str, Any]:
+        if storage == "database":
+            _set_point_override(db, ctx, point_id, remove=True)
+        db.commit()
+        return {
+            "message": "Location updated successfully",
+            "id": point_id,
+            "lat": lat_val,
+            "lng": lng_val,
+            "facility_type": ftype,
+            "storage": storage,
+        }
+
+    # 1. Ward offices (w_1 .. w_33)
+    ward_match = re.match(r"^w_(\d+)$", point_id)
+    if ward_match:
+        from models.ward import Ward
+        w_no = int(ward_match.group(1))
+        ward_row = ctx.filter_query(db.query(Ward), Ward).filter(Ward.ward_number == w_no).first()
+        if ward_row:
+            ward_row.center_lat = lat_val
+            ward_row.center_lng = lng_val
+            ward_row.updated_at = datetime.utcnow()
+            db.add(ward_row)
+            return _finish("ward_office")
+
+    # 2. Sensors (sensor-<id/sensorId> or direct sensor id)
+    if point_id.startswith("sensor-") or point_id.startswith("SNS"):
+        from models.sensor import Sensor
+        raw_sid = point_id[len("sensor-"):] if point_id.startswith("sensor-") else point_id
+        sensor_row = (
+            ctx.filter_query(db.query(Sensor), Sensor)
+            .filter(or_(Sensor.id == raw_sid, Sensor.sensor_id == raw_sid))
+            .first()
+        )
+        if sensor_row:
+            sensor_row.latitude = lat_val
+            sensor_row.longitude = lng_val
+            sensor_row.updated_at = datetime.utcnow()
+            db.add(sensor_row)
+            return _finish("sensor")
+
+    # 3. Direct String-PK domain models by prefix
+    if point_id.startswith("dest-"):
+        from models.tourism import Destination
+        dest_row = ctx.filter_query(db.query(Destination), Destination).filter(Destination.id == point_id[5:]).first()
+        if dest_row:
+            dest_row.lat = lat_val
+            dest_row.lng = lng_val
+            db.add(dest_row)
+            return _finish("viewpoint")
+
+    if point_id.startswith("coop-"):
+        from models.cooperative import Cooperative
+        coop_row = ctx.filter_query(db.query(Cooperative), Cooperative).filter(Cooperative.id == point_id[5:]).first()
+        if coop_row:
+            coop_row.latitude = lat_val
+            coop_row.longitude = lng_val
+            db.add(coop_row)
+            return _finish("cooperative")
+
+    if point_id.startswith("prj-"):
+        from models.project import Project
+        prj_row = ctx.filter_query(db.query(Project), Project).filter(Project.id == point_id[4:]).first()
+        if prj_row:
+            prj_row.latitude = lat_val
+            prj_row.longitude = lng_val
+            db.add(prj_row)
+            return _finish("project")
+
+    if point_id.startswith("bps-"):
+        from models.building_permit import BuildingPermit
+        bps_row = ctx.filter_query(db.query(BuildingPermit), BuildingPermit).filter(BuildingPermit.id == point_id[4:]).first()
+        if bps_row:
+            bps_row.gps_lat = lat_val
+            bps_row.gps_lon = lng_val
+            db.add(bps_row)
+            return _finish("building_permit")
+
+    if point_id.startswith("nat-"):
+        nat_row = ctx.filter_query(db.query(NaturalResourceMaster), NaturalResourceMaster).filter(NaturalResourceMaster.id == point_id[4:]).first()
+        if nat_row:
+            geom = nat_row.gis_geometry if isinstance(nat_row.gis_geometry, dict) else {}
+            if not geom or geom.get("type") == "Point":
+                nat_row.gis_geometry = {"type": "Point", "coordinates": [lng_val, lat_val]}
+                db.add(nat_row)
+                return _finish("natural_resource")
+
+    # 4. Shelters (UUID PK with shelter- prefix)
+    if point_id.startswith("shelter-"):
+        from models.disaster import Shelter
+        s_uuid = _parse_uuid_safe(point_id[8:])
+        if s_uuid is not None:
+            sh_row = ctx.filter_query(db.query(Shelter), Shelter).filter(Shelter.id == s_uuid).first()
+            if sh_row:
+                sh_row.lat = lat_val
+                sh_row.lng = lng_val
+                db.add(sh_row)
+                return _finish("shelter")
+
+    # 5. Complaints (by complaint_no or UUID)
+    from models.complaint import Complaint
+    comp_uuid = _parse_uuid_safe(point_id[4:] if point_id.startswith("CMP-") else point_id)
+    comp_q = ctx.filter_query(db.query(Complaint), Complaint)
+    comp_row = (
+        comp_q.filter(or_(Complaint.complaint_no == point_id, Complaint.id == comp_uuid)).first()
+        if comp_uuid is not None
+        else comp_q.filter(Complaint.complaint_no == point_id).first()
+    )
+    if comp_row:
+        comp_row.latitude = lat_val
+        comp_row.longitude = lng_val
+        db.add(comp_row)
+        return _finish("complaint")
+
+    # 6. HealthFacility (String PK)
+    raw_health_id = point_id[7:] if point_id.startswith("health-") else point_id
     health = ctx.filter_query(
-        db.query(HealthFacility).filter(HealthFacility.id == id, HealthFacility.deleted_at.is_(None)),
+        db.query(HealthFacility).filter(HealthFacility.id.in_([point_id, raw_health_id]), HealthFacility.deleted_at.is_(None)),
         HealthFacility
     ).first()
     if health:
-        health.latitude = request.lat
-        health.longitude = request.lng
+        health.latitude = lat_val
+        health.longitude = lng_val
         health.updated_at = datetime.utcnow()
-        db.commit()
-        return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng, "facility_type": "health_post"}
+        db.add(health)
+        return _finish("health_post")
 
-    try:
-        parsed_uuid = uuid.UUID(id)
-    except ValueError:
-        parsed_uuid = None
-
+    # 7. School & Infrastructure (UUID PK with optional school-/infra- prefix)
+    raw_uuid_str = point_id
+    for pref in ("school-", "infra-"):
+        if raw_uuid_str.startswith(pref):
+            raw_uuid_str = raw_uuid_str[len(pref):]
+            break
+    parsed_uuid = _parse_uuid_safe(raw_uuid_str)
     if parsed_uuid is not None:
         school = ctx.filter_query(
             db.query(School).filter(School.id == parsed_uuid, School.deleted_at.is_(None)),
             School
         ).first()
         if school:
-            school.latitude = request.lat
-            school.longitude = request.lng
+            school.latitude = lat_val
+            school.longitude = lng_val
             school.updated_at = datetime.utcnow()
-            db.commit()
-            return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng, "facility_type": "school"}
+            db.add(school)
+            return _finish("school")
 
         infra = ctx.filter_query(
             db.query(Infrastructure).filter(Infrastructure.id == parsed_uuid, Infrastructure.deleted_at.is_(None)),
             Infrastructure
         ).first()
         if infra:
-            infra.lat = request.lat
-            infra.lng = request.lng
+            infra.lat = lat_val
+            infra.lng = lng_val
             infra.updated_at = datetime.utcnow()
-            db.commit()
-            return {"message": "Location updated successfully", "id": id, "lat": request.lat, "lng": request.lng, "facility_type": "infrastructure"}
+            db.add(infra)
+            return _finish("infrastructure")
 
-    raise HTTPException(status_code=404, detail="Facility not found for this municipality")
+    # 8. Universal tenant-scoped override fallback for hotels, agri, trail, waypoints, risk polygons, landmarks, etc.
+    _set_point_override(db, ctx, point_id, lat=lat_val, lng=lng_val, remove=False)
+    return _finish("custom_override", storage="override")
 
 
 # ==========================================
