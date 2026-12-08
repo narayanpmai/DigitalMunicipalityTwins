@@ -449,6 +449,31 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         lambda r: (r.designation and "प्रवक्ता" in r.designation) or (r.ward_no == (7 if is_ramechhap else (5 if is_gaushala else (6 if is_khadadevi else (2 if is_benighat else 3)))))
     )
 
+    # Tenant-scoped HRMS lookup (for CAO / photo resolution on public profile without requiring /employees auth)
+    tenant_emps = []
+    try:
+        from models.employee import Employee
+        from sqlalchemy import or_ as _sa_or
+        emp_q = db.query(Employee)
+        if rep_tenant_keys:
+            emp_q = emp_q.filter(Employee.tenant_id.in_(rep_tenant_keys))
+        else:
+            emp_q = emp_q.filter(
+                (Employee.tenant_id == "panchpokhari")
+                | (Employee.tenant_id == None)
+                | (Employee.tenant_id == "f07c2bcc-81ad-4e27-aeff-1a65f04e9f06")
+            )
+        tenant_emps = emp_q.filter(
+            _sa_or(Employee.photo_url != None, Employee.designation.ilike("%प्रमुख प्रशासकीय%"))
+        ).all()
+    except Exception:
+        tenant_emps = []
+
+    cao_emp = next(
+        (e for e in tenant_emps if e.designation and "प्रमुख प्रशासकीय" in e.designation),
+        None,
+    )
+
     saved_ld = profile.leadership if isinstance(profile.leadership, dict) else {}
     saved_mayor = saved_ld.get("mayor") or {}
     saved_deputy = saved_ld.get("deputyMayor") or {}
@@ -574,18 +599,6 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
         def_deputy_phone = ""
         def_deputy_email = f"{labels['deputyEmailPrefix']}@{domain}"
 
-        # Check tenant-scoped HRMS Employee CAO if available
-        cao_emp = None
-        if rep_tenant_keys:
-            try:
-                from models.employee import Employee
-                cao_emp = db.query(Employee).filter(
-                    Employee.tenant_id.in_(rep_tenant_keys),
-                    Employee.designation.ilike("%प्रमुख प्रशासकीय%")
-                ).first()
-            except Exception:
-                cao_emp = None
-
         def_cao_name = cao_emp.full_name if cao_emp else "प्रमुख प्रशासकीय अधिकृत"
         def_cao_role = cao_emp.designation if cao_emp and cao_emp.designation else "प्रमुख प्रशासकीय अधिकृत"
         def_cao_phone = cao_emp.contact_phone if cao_emp and cao_emp.contact_phone else ""
@@ -616,6 +629,31 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
     spokesperson_phone = saved_spokesperson.get("phone") or (spokesperson_rep.phone if spokesperson_rep else None) or def_spokesperson_phone
     spokesperson_email = saved_spokesperson.get("email") or (spokesperson_rep.email if spokesperson_rep else None) or def_spokesperson_email
 
+    def _norm_name(val: Optional[str]) -> str:
+        return (val or "").strip().rstrip("ा")
+
+    def resolve_leader_photo(person_name: Optional[str], primary_rep: Any = None, saved_obj: Optional[dict] = None, emp_fallback: Any = None) -> Optional[str]:
+        target = _norm_name(person_name)
+        if target:
+            for r in reps:
+                if r.photo_url and _norm_name(r.name) == target:
+                    return r.photo_url
+            for e in tenant_emps:
+                if e.photo_url and _norm_name(e.full_name) == target:
+                    return e.photo_url
+        if saved_obj and saved_obj.get("photoUrl"):
+            return saved_obj.get("photoUrl")
+        if primary_rep and getattr(primary_rep, "photo_url", None):
+            return primary_rep.photo_url
+        if emp_fallback and getattr(emp_fallback, "photo_url", None):
+            return emp_fallback.photo_url
+        return None
+
+    mayor_photo = resolve_leader_photo(mayor_name, mayor_rep, saved_mayor)
+    deputy_photo = resolve_leader_photo(deputy_name, deputy_rep, saved_deputy)
+    cao_photo = resolve_leader_photo(cao_name, cao_rep, saved_cao, cao_emp)
+    spokesperson_photo = resolve_leader_photo(spokesperson_name, spokesperson_rep, saved_spokesperson)
+
     leaders = [
         {
             "name": mayor_name,
@@ -625,6 +663,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
             "badge": "कार्यकारी प्रमुख",
             "color": "#0f4c81",
             "initials": get_initials(mayor_name),
+            "photoUrl": mayor_photo,
         },
         {
             "name": deputy_name,
@@ -634,6 +673,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
             "badge": "न्यायिक समिति संयोजक",
             "color": "#047857",
             "initials": get_initials(deputy_name),
+            "photoUrl": deputy_photo,
         },
         {
             "name": cao_name,
@@ -643,6 +683,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
             "badge": "प्रशासनिक प्रमुख",
             "color": "#b45309",
             "initials": get_initials(cao_name),
+            "photoUrl": cao_photo,
         },
         {
             "name": spokesperson_name,
@@ -652,6 +693,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
             "badge": "सञ्चार तथा समन्वय",
             "color": "#6d28d9",
             "initials": get_initials(spokesperson_name),
+            "photoUrl": spokesperson_photo,
         },
     ]
 
@@ -724,10 +766,10 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
             "fiscalYear": "२०८१/८२",
         },
         "leadership": {
-            "mayor": {"name": mayor_name, "designation": mayor_role, "phone": mayor_phone, "email": mayor_email},
-            "deputyMayor": {"name": deputy_name, "designation": deputy_role, "phone": deputy_phone, "email": deputy_email},
-            "chiefOfficer": {"name": cao_name, "designation": cao_role, "phone": cao_phone, "email": cao_email},
-            "spokesperson": {"name": spokesperson_name, "designation": spokesperson_role, "phone": spokesperson_phone, "email": spokesperson_email},
+            "mayor": {"name": mayor_name, "designation": mayor_role, "phone": mayor_phone, "email": mayor_email, "photoUrl": mayor_photo},
+            "deputyMayor": {"name": deputy_name, "designation": deputy_role, "phone": deputy_phone, "email": deputy_email, "photoUrl": deputy_photo},
+            "chiefOfficer": {"name": cao_name, "designation": cao_role, "phone": cao_phone, "email": cao_email, "photoUrl": cao_photo},
+            "spokesperson": {"name": spokesperson_name, "designation": spokesperson_role, "phone": spokesperson_phone, "email": spokesperson_email, "photoUrl": spokesperson_photo},
         },
         "leaders": leaders,
     }

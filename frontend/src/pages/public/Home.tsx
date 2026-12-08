@@ -140,6 +140,13 @@ export const Home: React.FC = () => {
   const { data: employees = [] } = useQuery<any[]>({
     queryKey: ['home-employees', tenantId],
     queryFn: () => api.get('/employees').then((r: any) => Array.isArray(r) ? r : r?.data || r?.items || []).catch(() => []),
+    enabled: isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: homeProfile } = useQuery<any>({
+    queryKey: ['municipality-profile', tenantId],
+    queryFn: () => municipalityApi.getProfile().catch(() => null),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -210,6 +217,9 @@ export const Home: React.FC = () => {
     const cards: { name: string; role: string; phone?: string; photo?: string; accent: string }[] = [];
     const reps = Array.isArray(representatives) ? representatives : [];
     const emps = Array.isArray(employees) ? employees : [];
+    const profileLeaders: any[] = Array.isArray(homeProfile?.leaders) ? homeProfile.leaders : [];
+    const savedCao = (homeProfile as any)?.leadership?.chiefOfficer || profileLeaders[2];
+    const savedSpokes = (homeProfile as any)?.leadership?.spokesperson || profileLeaders[3];
 
     const mayor = reps.find((r) => {
       const d = (r.designation || '').toLowerCase();
@@ -223,7 +233,7 @@ export const Home: React.FC = () => {
       const d = (e.designation || '').toLowerCase();
       return d.includes('प्रमुख प्रशासकीय') || d.includes('cao');
     });
-    const caoName = cao ? (cao.fullName || cao.name) : '';
+    const caoName = (cao ? (cao.fullName || cao.name) : '') || savedCao?.name || '';
     const infoOfficer = emps.find((e) => {
       const n = e.fullName || e.name;
       if (cao && (e === cao || n === caoName)) return false;
@@ -237,24 +247,39 @@ export const Home: React.FC = () => {
       return !cao || (e !== cao && n !== caoName);
     });
 
-    if (mayor) cards.push({ name: mayor.name, role: mayor.designation, phone: mayor.phone, photo: mayor.photoUrl, accent: GOV.crimson });
-    if (deputy) cards.push({ name: deputy.name, role: deputy.designation, phone: deputy.phone, photo: deputy.photoUrl, accent: GOV.navy });
-    if (cao) cards.push({ name: caoName, role: cao.designation || 'प्रमुख प्रशासकीय अधिकृत', phone: cao.phone, photo: cao.photoUrl, accent: '#047857' });
-    if (infoOfficer) {
-      const ioName = infoOfficer.fullName || infoOfficer.name;
-      if (ioName && !cards.some((c) => c.name === ioName)) {
-        cards.push({
-          name: ioName,
-          role: infoOfficer.designation || 'सूचना अधिकारी / प्रवक्ता',
-          phone: infoOfficer.phone,
-          photo: infoOfficer.photoUrl,
-          accent: '#0284c7',
-        });
-      }
+    if (mayor) {
+      cards.push({ name: mayor.name, role: mayor.designation, phone: mayor.phone, photo: mayor.photoUrl || profileLeaders[0]?.photoUrl, accent: GOV.crimson });
+    } else if (profileLeaders[0]?.name) {
+      cards.push({ name: profileLeaders[0].name, role: profileLeaders[0].role || 'अध्यक्ष', phone: profileLeaders[0].phone, photo: profileLeaders[0].photoUrl, accent: GOV.crimson });
+    }
+    if (deputy) {
+      cards.push({ name: deputy.name, role: deputy.designation, phone: deputy.phone, photo: deputy.photoUrl || profileLeaders[1]?.photoUrl, accent: GOV.navy });
+    } else if (profileLeaders[1]?.name) {
+      cards.push({ name: profileLeaders[1].name, role: profileLeaders[1].role || 'उपाध्यक्ष', phone: profileLeaders[1].phone, photo: profileLeaders[1].photoUrl, accent: GOV.navy });
+    }
+    if (caoName) {
+      cards.push({
+        name: caoName,
+        role: cao?.designation || savedCao?.designation || savedCao?.role || 'प्रमुख प्रशासकीय अधिकृत',
+        phone: cao?.contactPhone || cao?.phone || savedCao?.phone,
+        photo: cao?.photoUrl || savedCao?.photoUrl,
+        accent: '#047857',
+      });
+    }
+    const spokesName = (infoOfficer ? (infoOfficer.fullName || infoOfficer.name) : '') || savedSpokes?.name || '';
+    const matchedSpokesRep = spokesName ? reps.find((r) => r.name?.trim() === spokesName.trim()) : null;
+    if (spokesName && !cards.some((c) => c.name === spokesName)) {
+      cards.push({
+        name: spokesName,
+        role: infoOfficer?.designation || savedSpokes?.designation || savedSpokes?.role || 'सूचना अधिकारी / प्रवक्ता',
+        phone: infoOfficer?.contactPhone || infoOfficer?.phone || savedSpokes?.phone,
+        photo: infoOfficer?.photoUrl || matchedSpokesRep?.photoUrl || savedSpokes?.photoUrl,
+        accent: '#0284c7',
+      });
     }
 
     // Fallback to top reps/employees if designated roles weren't matched explicitly
-    if (cards.length < 3) {
+    if (cards.length < 4) {
       for (const r of reps) {
         if (cards.length >= 4) break;
         if (!cards.some((c) => c.name === r.name)) {
@@ -263,7 +288,7 @@ export const Home: React.FC = () => {
       }
     }
     return cards.slice(0, 4);
-  }, [representatives, employees]);
+  }, [representatives, employees, homeProfile]);
 
   const wardList = useMemo(() => {
     const cleanWards = (items: { wardNo: number; name: string; chairperson: string; phone: string; population: number }[]) => {

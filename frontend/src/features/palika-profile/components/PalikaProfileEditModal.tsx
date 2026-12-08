@@ -217,24 +217,36 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
             phone: formData.mayorPhone,
             email: formData.mayorEmail,
             designation: 'गाउँपालिका अध्यक्ष',
+            photoUrl:
+              allRepresentatives.find((r) => r.name?.trim() === formData.mayorName?.trim())?.photoUrl ||
+              initialData?.leadership?.mayor?.photoUrl,
           },
           deputyMayor: {
             name: formData.deputyMayorName,
             phone: formData.deputyMayorPhone,
             email: formData.deputyMayorEmail,
             designation: 'गाउँपालिका उपाध्यक्ष',
+            photoUrl:
+              allRepresentatives.find((r) => r.name?.trim() === formData.deputyMayorName?.trim())?.photoUrl ||
+              initialData?.leadership?.deputyMayor?.photoUrl,
           },
           chiefOfficer: {
             name: formData.caoName,
             phone: formData.caoPhone,
             email: formData.caoEmail,
             designation: 'प्रमुख प्रशासकीय अधिकृत',
+            photoUrl:
+              hrmsEmployees.find((e) => (e.fullName || e.full_name)?.trim() === formData.caoName?.trim())?.photoUrl ||
+              initialData?.leadership?.chiefOfficer?.photoUrl,
           },
           spokesperson: {
             name: formData.spokespersonName,
             designation: formData.spokespersonRole,
             phone: formData.spokespersonPhone,
             email: formData.spokespersonEmail,
+            photoUrl:
+              allRepresentatives.find((r) => r.name?.trim() === formData.spokespersonName?.trim())?.photoUrl ||
+              initialData?.leadership?.spokesperson?.photoUrl,
           },
         },
         totalPopulation: Number(formData.totalPopulation),

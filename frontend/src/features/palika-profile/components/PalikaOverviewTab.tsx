@@ -92,11 +92,18 @@ export const PalikaOverviewTab: React.FC = () => {
   const leaders = React.useMemo(() => {
     const findPhotoUrl = (personName?: string, fallbackUrl?: string) => {
       const clean = personName?.trim();
+      const norm = clean?.replace(/ा+$/g, '');
       if (!clean) return fallbackUrl;
-      const repMatch = representatives.find((r: Representative) => r.name?.trim() === clean && r.photoUrl);
+      const repMatch = representatives.find(
+        (r: Representative) =>
+          (r.name?.trim() === clean || (norm && r.name?.trim().replace(/ा+$/g, '') === norm)) && r.photoUrl
+      );
       if (repMatch?.photoUrl) return repMatch.photoUrl;
       const empMatch = hrmsEmployees.find(
-        (e: any) => (e.fullName || e.full_name)?.trim() === clean && (e.photoUrl || e.photo_url)
+        (e: any) =>
+          ((e.fullName || e.full_name)?.trim() === clean ||
+            (norm && (e.fullName || e.full_name)?.trim().replace(/ा+$/g, '') === norm)) &&
+          (e.photoUrl || e.photo_url)
       );
       if (empMatch) return empMatch.photoUrl || empMatch.photo_url;
       return fallbackUrl;
@@ -145,7 +152,7 @@ export const PalikaOverviewTab: React.FC = () => {
         badge: 'कार्यकारी प्रमुख',
         color: '#0f4c81',
         initials: mayorName.slice(0, 2) || 'PM',
-        photoUrl: findPhotoUrl(mayorName, repChair?.photoUrl),
+        photoUrl: findPhotoUrl(mayorName, apiLeaders[0]?.photoUrl || savedLd.mayor?.photoUrl || repChair?.photoUrl),
       },
       {
         name: deputyName,
@@ -155,7 +162,7 @@ export const PalikaOverviewTab: React.FC = () => {
         badge: 'न्यायिक समिति संयोजक',
         color: '#047857',
         initials: deputyName.slice(0, 2) || 'DM',
-        photoUrl: findPhotoUrl(deputyName, repVice?.photoUrl),
+        photoUrl: findPhotoUrl(deputyName, apiLeaders[1]?.photoUrl || savedLd.deputyMayor?.photoUrl || repVice?.photoUrl),
       },
       {
         name: caoName,
@@ -165,7 +172,7 @@ export const PalikaOverviewTab: React.FC = () => {
         badge: 'प्रशासनिक प्रमुख',
         color: '#b45309',
         initials: caoName.slice(0, 2) || 'CA',
-        photoUrl: findPhotoUrl(caoName, empCao?.photoUrl || repCao?.photoUrl),
+        photoUrl: findPhotoUrl(caoName, apiLeaders[2]?.photoUrl || savedLd.chiefOfficer?.photoUrl || empCao?.photoUrl || repCao?.photoUrl),
       },
       {
         name: spokesName,
@@ -175,7 +182,7 @@ export const PalikaOverviewTab: React.FC = () => {
         badge: 'सञ्चार तथा समन्वय',
         color: '#6d28d9',
         initials: spokesName.slice(0, 2) || 'SP',
-        photoUrl: findPhotoUrl(spokesName, repSpokesperson?.photoUrl),
+        photoUrl: findPhotoUrl(spokesName, apiLeaders[3]?.photoUrl || savedLd.spokesperson?.photoUrl || repSpokesperson?.photoUrl),
       },
     ];
   }, [profile, representatives, hrmsEmployees, palikaName, settings]);
