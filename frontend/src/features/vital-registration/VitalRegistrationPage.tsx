@@ -5,6 +5,8 @@ import { api } from '../../api/client';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import * as XLSX from 'xlsx';
 import { exportVitalEventsData } from '../../utils/exportUtils';
+import { useTenant } from '../../context/TenantContext';
+import { isPanchpokhariTenant } from '../../api/client';
 import ssisFallbackData from '../../data/ssis_vital_report.json';
 import {
   Users,
@@ -124,6 +126,25 @@ const EVENT_TYPES = [
 export const VitalRegistrationPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
+  const palikaOfficeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const totalWardsCount = Math.max(1, Number(settings?.total_wards || 8));
+  const emptySsisReport = {
+    source_file: '',
+    wards: [],
+    summary: {
+      total_events: 0,
+      birth: { male: 0, female: 0, third_gender: 0, total: 0 },
+      death: { male: 0, female: 0, third_gender: 0, total: 0 },
+      marriage: 0,
+      divorce: 0,
+      unclaimed: 0,
+      migration_in: { cases: 0, members: 0 },
+      migration_out: { cases: 0, members: 0 },
+    },
+  };
   const tabParam = searchParams.get('tab');
 
   const [activeTab, setActiveTab] = useState<'ssis_report' | 'beneficiaries' | 'registry'>(() => {
@@ -201,22 +222,26 @@ export const VitalRegistrationPage: React.FC = () => {
   });
 
   // 1. Fetch SSIS Ward-wise Report
-  const { data: ssisReport = ssisFallbackData, isLoading: isReportLoading, refetch: refetchReport } = useQuery({
-    queryKey: ['ssis-vital-report'],
+  const { data: ssisReport = (isPanchpokhari ? ssisFallbackData : emptySsisReport), isLoading: isReportLoading, refetch: refetchReport } = useQuery({
+    queryKey: ['ssis-vital-report', tenantId],
     queryFn: async () => {
       try {
         const res: any = await api.get('/vital-events/ssis-report');
-        return res?.data || res || ssisFallbackData;
+        const payload = res?.data || res;
+        if (payload && ((Array.isArray(payload.wards) && payload.wards.length > 0) || (payload.summary?.total_events || 0) > 0)) {
+          return payload;
+        }
+        return isPanchpokhari ? ssisFallbackData : emptySsisReport;
       } catch (err) {
-        console.warn('Backend API fallback to bundled SSIS data', err);
-        return ssisFallbackData;
+        console.warn('Backend API fallback for SSIS data', err);
+        return isPanchpokhari ? ssisFallbackData : emptySsisReport;
       }
     },
   });
 
   // 2. Fetch Beneficiaries List
   const { data: beneficiaries = [], isLoading: isBenLoading } = useQuery<Beneficiary[]>({
-    queryKey: ['social-security-beneficiaries'],
+    queryKey: ['social-security-beneficiaries', tenantId],
     queryFn: async () => {
       try {
         const res: any = await api.get('/social-security/beneficiaries');
@@ -229,7 +254,7 @@ export const VitalRegistrationPage: React.FC = () => {
 
   // 3. Fetch Beneficiaries Summary
   const { data: benSummary } = useQuery({
-    queryKey: ['social-security-summary'],
+    queryKey: ['social-security-summary', tenantId],
     queryFn: async () => {
       try {
         const res: any = await api.get('/social-security/summary');
@@ -242,7 +267,7 @@ export const VitalRegistrationPage: React.FC = () => {
 
   // 4. Fetch Events Registry
   const { data: events = [], isLoading: isEventsLoading } = useQuery<VitalEvent[]>({
-    queryKey: ['vital-events'],
+    queryKey: ['vital-events', tenantId],
     queryFn: async () => {
       try {
         const res: any = await api.get('/vital-events');
@@ -255,13 +280,13 @@ export const VitalRegistrationPage: React.FC = () => {
 
   // 5. Fetch Vital Stats
   const { data: stats } = useQuery({
-    queryKey: ['vital-events-stats'],
+    queryKey: ['vital-events-stats', tenantId],
     queryFn: async () => {
       try {
         const res: any = await api.get('/vital-events/stats');
         return res?.data || res || {};
       } catch {
-        return ssisFallbackData.summary;
+        return isPanchpokhari ? ssisFallbackData.summary : emptySsisReport.summary;
       }
     },
   });
@@ -533,7 +558,7 @@ export const VitalRegistrationPage: React.FC = () => {
               fontSize: '0.72rem',
               fontWeight: 600
             }}>
-              पाँचपोखरी थाङपाल गाउँपालिका
+              {palikaName}
             </span>
           </div>
           <h1 style={{ fontSize: '1.65rem', fontWeight: 800, margin: '0 0 0.4rem 0', lineHeight: 1.25 }}>
@@ -797,7 +822,7 @@ export const VitalRegistrationPage: React.FC = () => {
                 SSIS वडागत प्रतिवेदन
               </div>
               <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.2rem' }}>
-                ८ वटै वडाको पञ्जीकरण लगत
+                सबै वडाको पञ्जीकरण लगत
               </div>
             </div>
           </div>
@@ -811,7 +836,7 @@ export const VitalRegistrationPage: React.FC = () => {
             whiteSpace: 'nowrap',
             boxShadow: activeTab === 'ssis_report' ? '0 2px 6px rgba(15, 118, 110, 0.3)' : 'none'
           }}>
-            १,६१० दर्ता
+            {(summaryData?.total_events || 0).toLocaleString('ne-NP')} दर्ता
           </span>
         </button>
 
@@ -1164,7 +1189,7 @@ export const VitalRegistrationPage: React.FC = () => {
                   सामाजिक सुरक्षा भत्ता प्राप्त गर्ने लाभग्राही व्यक्तिहरूको सूची
                 </h3>
                 <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिकाका ८ वटै वडाका लाभग्राहीहरूको बैंक खाता तथा निकासा विवरण
+                  {palikaName}का सबै वडाका लाभग्राहीहरूको बैंक खाता तथा निकासा विवरण
                 </p>
               </div>
               <span style={{ fontSize: '0.78rem', color: '#1e40af', fontWeight: 600, background: '#dbeafe', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
@@ -1384,15 +1409,15 @@ export const VitalRegistrationPage: React.FC = () => {
                   cursor: 'pointer'
                 }}
               >
-                <option value="all">सबै वडाहरू (वडा १ देखि ८ सम्म)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                <option value="all">सबै वडाहरू (वडा १ देखि {totalWardsCount} सम्म)</option>
+                {Array.from({ length: totalWardsCount }, (_, i) => i + 1).map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
             </div>
 
             <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span>स्रोत फाइल: <strong>{ssisReport?.source_file || 'GenderEventAndEventRegristrationReportParam (2).xls'}</strong></span>
+              <span>स्रोत: <strong>{ssisReport?.source_file || 'डाटाबेस / SSIS आयात'}</strong></span>
               <button
                 onClick={() => refetchReport()}
                 title="रिफ्रेस गर्नुहोस्"
@@ -1424,11 +1449,11 @@ export const VitalRegistrationPage: React.FC = () => {
                   वडागत व्यक्तिगत घटना दर्ता तालिका (DoNIDCR / SSIS Standard)
                 </h3>
                 <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिकाका ८ वटै वडाको लैङ्गिक तथा घटना विवरण
+                  {palikaName}का सबै वडाको लैङ्गिक तथा घटना विवरण
                 </p>
               </div>
               <span style={{ fontSize: '0.78rem', color: '#0f766e', fontWeight: 600, background: '#ccfbf1', padding: '0.25rem 0.6rem', borderRadius: '6px' }}>
-                कुल दर्ता: {summaryData?.total_events || 1610}
+                कुल दर्ता: {summaryData?.total_events || 0}
               </span>
             </div>
 
@@ -2132,9 +2157,9 @@ export const VitalRegistrationPage: React.FC = () => {
                 <div style={{ fontSize: '0.8rem', color: '#dc2626', fontWeight: 700 }}>नेपाल सरकार</div>
                 <div style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 700 }}>गृह मन्त्रालय, राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग</div>
                 <div style={{ fontSize: '1rem', color: '#1e40af', fontWeight: 800, marginTop: '0.15rem' }}>
-                  पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय
+                  {palikaName} · {palikaOfficeTitle}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: '#475569' }}>वडा नं. {viewBeneficiary.ward_number} कार्यालय, सिन्धुपाल्चोक</div>
+                <div style={{ fontSize: '0.8rem', color: '#475569' }}>वडा नं. {viewBeneficiary.ward_number} कार्यालय{settings?.district ? `, ${settings.district}` : ''}</div>
                 <div style={{
                   display: 'inline-block',
                   background: '#1e40af',
@@ -2154,7 +2179,7 @@ export const VitalRegistrationPage: React.FC = () => {
                   <div><strong>लाभग्राही नं:</strong> <span style={{ color: '#1e40af', fontWeight: 800 }}>{viewBeneficiary.beneficiary_id}</span></div>
                   <div><strong>नाम:</strong> <span style={{ fontWeight: 700 }}>{viewBeneficiary.full_name}</span> {viewBeneficiary.full_name_en && `(${viewBeneficiary.full_name_en})`}</div>
                   <div><strong>नागरिकता / NID:</strong> {viewBeneficiary.citizenship_or_nid_no || '-'}</div>
-                  <div><strong>ठेगाना:</strong> वडा नं. {viewBeneficiary.ward_number}, {viewBeneficiary.tole_village || 'पाँचपोखरी थाङपाल'}</div>
+                  <div><strong>ठेगाना:</strong> वडा नं. {viewBeneficiary.ward_number}, {viewBeneficiary.tole_village || palikaName}</div>
                   <div><strong>बैंकको नाम:</strong> {viewBeneficiary.bank_name || '-'}</div>
                   <div><strong>खाता नम्बर:</strong> <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{viewBeneficiary.bank_account_no || '-'}</span></div>
                   <div><strong>मासिक भत्ता:</strong> <span style={{ color: '#0f766e', fontWeight: 800 }}>रु. {(viewBeneficiary.monthly_allowance_npr || 0).toLocaleString('ne-NP')}</span> (त्रैमासिक रु. {((viewBeneficiary.monthly_allowance_npr || 0) * 3).toLocaleString('ne-NP')})</div>
@@ -2562,7 +2587,7 @@ export const VitalRegistrationPage: React.FC = () => {
                 <div style={{ fontSize: '0.8rem', color: '#dc2626', fontWeight: 700 }}>नेपाल सरकार</div>
                 <div style={{ fontSize: '0.8rem', color: '#1e293b', fontWeight: 600 }}>गृह मन्त्रालय, राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग</div>
                 <div style={{ fontSize: '1rem', color: '#0369a1', fontWeight: 700, marginTop: '0.2rem' }}>
-                  पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय
+                  {palikaName} · {palikaOfficeTitle}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#475569' }}>वडा नं. {certModalData.wardNumber} को कार्यालय</div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#047857', marginTop: '0.25rem' }}>

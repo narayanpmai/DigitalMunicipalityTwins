@@ -1079,7 +1079,7 @@ export const HealthPage: React.FC = () => {
                 >
                   <Droplet size={14} />
                   <span>रक्त सञ्चार केन्द्र</span>
-                  <span className="ehr-subpill-tag">{bloodStock?.length || 8}</span>
+                  <span className="ehr-subpill-tag">{bloodStock?.length ?? 0}</span>
                 </button>
 
                 <button
@@ -4226,7 +4226,11 @@ export const HealthPage: React.FC = () => {
             रक्त सञ्चार सेवा तथा आकस्मिक मौज्दात स्थिति
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem' }}>
-            {bloodStock.map((b) => (
+            {bloodStock.length === 0 ? (
+              <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '1.75rem', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '10px' }}>
+                रक्त सञ्चार केन्द्रको हालको मौज्दात विवरण प्रविष्ट हुन बाँकी छ।
+              </div>
+            ) : bloodStock.map((b) => (
               <div
                 key={b.bloodGroup}
                 style={{

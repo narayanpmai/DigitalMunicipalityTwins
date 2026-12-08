@@ -143,51 +143,12 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
     queryFn: () => representativesApi.getAll(),
   });
 
-  // Fallback authentic data aligned with authoritative representatives
-  const defaultWards = useMemo(() => [
-    { wardNo: 1, name: 'बाँसखर्क (Baskharka)', chairperson: 'आलोक स्याङ्वो', secretary: 'प्रदीप तामाङ', phone: '9749326601', officeLocation: 'बाँसखर्क बजार', households: 615, malePopulation: 1280, femalePopulation: 1365, totalPopulation: 2645, areaSqKm: 24.12, literacyRate: 71.5, mainSettlement: 'बाँसखर्क, सिङ्गाचे' },
-    { wardNo: 2, name: 'बरुवा (Baruwa)', chairperson: 'बाबुलाल स्याङवो', secretary: 'सङ्गीता घिसिङ', phone: '9749326602', officeLocation: 'बरुवा देउराली', households: 540, malePopulation: 1120, femalePopulation: 1210, totalPopulation: 2330, areaSqKm: 34.50, literacyRate: 69.2, mainSettlement: 'बरुवा, तेम्बाथाङ' },
-    { wardNo: 3, name: 'भोताङ (Bhotang)', chairperson: 'नारायण भट्टराई', secretary: 'रमेश तामाङ', phone: '9864165366', officeLocation: 'भोताङ मानेडाँडा', households: 630, malePopulation: 1310, femalePopulation: 1395, totalPopulation: 2705, areaSqKm: 28.30, literacyRate: 74.0, mainSettlement: 'भोताङ, छिम्ती' },
-    { wardNo: 4, name: 'थाङपालकोट (Thangpalkot)', chairperson: 'कुल बाहादुर बस्नेत', secretary: 'सुमित्रा श्रेष्ठ', phone: '9749326604', officeLocation: 'थाङपालकोट गढी', households: 490, malePopulation: 1010, femalePopulation: 1090, totalPopulation: 2100, areaSqKm: 38.60, literacyRate: 72.8, mainSettlement: 'थाङपालकोट, मानेखर्क' },
-    { wardNo: 5, name: 'गुन्सा (Gunsa)', chairperson: 'काले गोले', secretary: 'दिपक तिमल्सिना', phone: '9749326605', officeLocation: 'गुन्सा डाँडा', households: 580, malePopulation: 1190, femalePopulation: 1270, totalPopulation: 2460, areaSqKm: 26.80, literacyRate: 75.4, mainSettlement: 'गुन्सा, काउले' },
-    { wardNo: 6, name: 'थाङपालधाप (Thangpaldhap)', chairperson: 'नारायण भट्टराई', secretary: 'सरिता खड्का', phone: '9864165366', officeLocation: 'थाङपालधाप बजार', households: 460, malePopulation: 980, femalePopulation: 1060, totalPopulation: 2040, areaSqKm: 21.40, literacyRate: 79.1, mainSettlement: 'थाङपालधाप, रातोमाटो' },
-    { wardNo: 7, name: 'भोटेनाम्लाङ (Bhotenamlang)', chairperson: 'सुके तामाङ', secretary: 'कमल श्रेष्ठ', phone: '9749326607', officeLocation: 'भोटेनाम्लाङ बजार', households: 520, malePopulation: 1090, femalePopulation: 1160, totalPopulation: 2250, areaSqKm: 22.90, literacyRate: 70.8, mainSettlement: 'भोटेनाम्लाङ, लप्सीफेदी' },
-    { wardNo: 8, name: 'लागर्चे (Lagarche)', chairperson: 'विष्णु बहादुर खड्का', secretary: 'सुरेश लामा', phone: '9749326608', officeLocation: 'लागर्चे भञ्ज्याङ', households: 480, malePopulation: 1020, femalePopulation: 1080, totalPopulation: 2100, areaSqKm: 19.80, literacyRate: 71.0, mainSettlement: 'लागर्चे, काभ्रे' },
-  ], []);
-
   const wards: (WardProfile & { literacyRate?: number; mainSettlement?: string; secretary?: string; phone?: string; photoUrl?: string })[] = useMemo(() => {
-    if (Array.isArray(rawWards) && rawWards.length > 0) {
-      return (rawWards as any[]).map((w: any) => {
-        const wardNumber = Number(w.wardNo || w.wardNumber || w.ward_number || 1);
-        const rep = (representatives as Representative[]).find(
-          (r: Representative) =>
-            r.isCurrent !== false &&
-            (Number(r.wardNo) === wardNumber ||
-              (r.designation && r.designation.includes(`वडा नं. ${wardNumber}`)))
-        );
-        const fallback = defaultWards.find(d => d.wardNo === wardNumber) || {};
-
-        return {
-          wardNo: wardNumber,
-          name: w.name || fallback.name || `वडा नं. ${wardNumber}`,
-          chairperson: rep?.name || w.chairperson || w.wardChairName || w.ward_chair_name || fallback.chairperson || '',
-          secretary: w.secretary || fallback.secretary || 'वडा सचिव',
-          phone: rep?.phone || w.phone || fallback.phone || '',
-          officeLocation: w.officeLocation || fallback.officeLocation || '',
-          households: Number(w.households || fallback.households || 0),
-          totalPopulation: Number(w.totalPopulation || w.population || w.total_population || fallback.totalPopulation || 0),
-          malePopulation: Number(w.malePopulation || w.male_population || fallback.malePopulation || 0),
-          femalePopulation: Number(w.femalePopulation || w.female_population || fallback.femalePopulation || 0),
-          areaSqKm: Number(w.areaSqKm || w.area_sq_km || fallback.areaSqKm || 0),
-          literacyRate: Number(w.literacyRate || fallback.literacyRate || 72),
-          mainSettlement: w.mainSettlement || fallback.mainSettlement || '',
-          photoUrl: rep?.photoUrl,
-        };
-      }).sort((a, b) => a.wardNo - b.wardNo);
+    if (!Array.isArray(rawWards) || rawWards.length === 0) {
+      return [];
     }
-
-    return defaultWards.map((fallback, idx) => {
-      const wardNumber = idx + 1;
+    return (rawWards as any[]).map((w: any) => {
+      const wardNumber = Number(w.wardNo || w.wardNumber || w.ward_number || 1);
       const rep = (representatives as Representative[]).find(
         (r: Representative) =>
           r.isCurrent !== false &&
@@ -197,22 +158,22 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
 
       return {
         wardNo: wardNumber,
-        name: fallback.name,
-        chairperson: rep?.name || fallback.chairperson,
-        secretary: fallback.secretary,
-        phone: rep?.phone || fallback.phone,
-        officeLocation: fallback.officeLocation,
-        households: Number(fallback.households || 0),
-        totalPopulation: Number(fallback.totalPopulation || 0),
-        malePopulation: Number(fallback.malePopulation || 0),
-        femalePopulation: Number(fallback.femalePopulation || 0),
-        areaSqKm: Number(fallback.areaSqKm || 0),
-        literacyRate: Number(fallback.literacyRate || 72),
-        mainSettlement: fallback.mainSettlement,
+        name: w.name || `वडा नं. ${wardNumber}`,
+        chairperson: rep?.name || w.chairperson || w.wardChairName || w.ward_chair_name || '',
+        secretary: w.secretary || w.secretaryName || '',
+        phone: rep?.phone || w.phone || w.contactPhone || '',
+        officeLocation: w.officeLocation || w.office_location || '',
+        households: Number(w.households || 0),
+        totalPopulation: Number(w.totalPopulation || w.population || w.total_population || 0),
+        malePopulation: Number(w.malePopulation || w.male_population || 0),
+        femalePopulation: Number(w.femalePopulation || w.female_population || 0),
+        areaSqKm: Number(w.areaSqKm || w.area_sq_km || 0),
+        literacyRate: Number(w.literacyRate || w.literacy_rate || 0),
+        mainSettlement: w.mainSettlement || w.main_settlement || '',
         photoUrl: rep?.photoUrl,
       };
-    });
-  }, [rawWards, defaultWards, representatives]);
+    }).sort((a, b) => a.wardNo - b.wardNo);
+  }, [rawWards, representatives]);
 
   // Totals calculations
   const totals = useMemo(() => {

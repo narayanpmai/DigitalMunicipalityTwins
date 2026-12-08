@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -47,145 +48,6 @@ import {
   Trash2
 } from 'lucide-react';
 
-const FALLBACK_COOPERATIVES: Cooperative[] = [
-  {
-    id: 'coop-1',
-    registration_no: 'PPK-COOP-2068-01',
-    copomis_code: 'COP-301-001',
-    name: 'पाँचपोखरी बचत तथा ऋण सहकारी संस्था लि.',
-    name_en: 'Panchpokhari Saving & Credit Coop Ltd.',
-    coop_type: 'बचत तथा ऋण',
-    status: 'सञ्चालनमा',
-    ward_number: 3,
-    tole_address: 'भोताङ बजार',
-    working_area: 'वडा नं १, २, ३, ४',
-    registration_date_bs: '२०६८/०५/१५',
-    pan_number: '301458921',
-    phone: '011-692011',
-    latitude: 27.9421,
-    longitude: 85.6415,
-    chairperson_name: 'सोम बहादुर तामाङ',
-    chairperson_phone: '9841234567',
-    manager_name: 'राजेन्द्र श्रेष्ठ',
-    manager_phone: '9851122334',
-    total_members_male: 420,
-    total_members_female: 580,
-    total_members: 1000,
-    share_capital: 8500000,
-    total_deposit: 45000000,
-    total_loan_outstanding: 41000000,
-    reserve_fund: 3200000,
-    risk_level: 'सामान्य (Low Risk)',
-    liquidity_ratio: 16.8,
-    npl_ratio: 2.1,
-    last_agm_date_bs: '२०८१/०६/१२',
-    last_audit_fiscal_year: '२०८०/८१',
-    copomis_sync_status: 'सिंक भएको'
-  },
-  {
-    id: 'coop-2',
-    registration_no: 'PPK-COOP-2072-02',
-    copomis_code: 'COP-301-002',
-    name: 'थाङपालधाप कृषि सहकारी संस्था लि.',
-    name_en: 'Thangpaldhap Agriculture Cooperative Ltd.',
-    coop_type: 'कृषि',
-    status: 'सञ्चालनमा',
-    ward_number: 5,
-    tole_address: 'थाङपालधाप',
-    working_area: 'वडा नं ५ र ६',
-    registration_date_bs: '२०७२/०८/२०',
-    pan_number: '302559812',
-    phone: '011-692044',
-    latitude: 27.9150,
-    longitude: 85.6200,
-    chairperson_name: 'पेम्बा छिरिङ लामा',
-    chairperson_phone: '9841987654',
-    manager_name: 'सुनिता थापा',
-    manager_phone: '9860112244',
-    total_members_male: 210,
-    total_members_female: 340,
-    total_members: 550,
-    share_capital: 3200000,
-    total_deposit: 12500000,
-    total_loan_outstanding: 11200000,
-    reserve_fund: 950000,
-    risk_level: 'सामान्य (Low Risk)',
-    liquidity_ratio: 18.2,
-    npl_ratio: 3.4,
-    last_agm_date_bs: '२०८१/०५/२८',
-    last_audit_fiscal_year: '२०८०/८१',
-    copomis_sync_status: 'सिंक भएको'
-  },
-  {
-    id: 'coop-3',
-    registration_no: 'PPK-COOP-2074-03',
-    copomis_code: 'COP-301-003',
-    name: 'इन्द्रायणी दुग्ध उत्पादक सहकारी संस्था लि.',
-    name_en: 'Indrayani Dairy Producers Cooperative Ltd.',
-    coop_type: 'दुग्ध',
-    status: 'सञ्चालनमा',
-    ward_number: 2,
-    tole_address: 'बरुवा',
-    working_area: 'वडा नं २',
-    registration_date_bs: '२०७४/०२/१०',
-    pan_number: '303667123',
-    phone: '011-692078',
-    latitude: 27.9620,
-    longitude: 85.6120,
-    chairperson_name: 'रामकृष्ण खड्का',
-    chairperson_phone: '9849123890',
-    manager_name: 'दीपक अधिकारी',
-    manager_phone: '9803124567',
-    total_members_male: 140,
-    total_members_female: 180,
-    total_members: 320,
-    share_capital: 1800000,
-    total_deposit: 6400000,
-    total_loan_outstanding: 5800000,
-    reserve_fund: 450000,
-    risk_level: 'मध्यम जोखिम (Moderate Risk)',
-    liquidity_ratio: 13.5,
-    npl_ratio: 5.8,
-    last_agm_date_bs: '२०८१/०४/१५',
-    last_audit_fiscal_year: '२०८०/८१',
-    copomis_sync_status: 'प्रमाणीकरण बाँकी'
-  },
-  {
-    id: 'coop-4',
-    registration_no: 'PPK-COOP-2070-04',
-    copomis_code: 'COP-301-004',
-    name: 'हिमशिखर बहुउद्देश्यीय सहकारी संस्था लि.',
-    name_en: 'Himshikhar Multipurpose Cooperative Ltd.',
-    coop_type: 'बहुउद्देश्यीय',
-    status: 'सञ्चालनमा',
-    ward_number: 6,
-    tole_address: 'थाङपालकोट',
-    working_area: 'वडा नं ६ र ७',
-    registration_date_bs: '२०७०/११/०५',
-    pan_number: '301998877',
-    phone: '011-692099',
-    latitude: 27.9280,
-    longitude: 85.6650,
-    chairperson_name: 'माया घले',
-    chairperson_phone: '9843556677',
-    manager_name: 'नवराज सापकोटा',
-    manager_phone: '9818223344',
-    total_members_male: 310,
-    total_members_female: 410,
-    total_members: 720,
-    share_capital: 5400000,
-    total_deposit: 28000000,
-    total_loan_outstanding: 26500000,
-    reserve_fund: 1600000,
-    risk_level: 'उच्च जोखिम (High Risk / Alert)',
-    liquidity_ratio: 8.9,
-    npl_ratio: 11.2,
-    last_agm_date_bs: '२०८०/०९/२५',
-    last_audit_fiscal_year: '२०७९/८०',
-    copomis_sync_status: 'पेन्डिङ'
-  }
-];
-
 interface CooperativesPageProps {
   isPublic?: boolean;
 }
@@ -193,6 +55,11 @@ interface CooperativesPageProps {
 export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: propIsPublic }) => {
   const location = useLocation();
   const { user } = useAuth();
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
+  const palikaOfficeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const palikaAddress = settings?.address || `${settings?.headquarters ? settings.headquarters + ', ' : ''}${settings?.district || ''}${settings?.province ? ', ' + settings.province : ''}`.trim() || 'नेपाल';
+  const totalWardsCount = Math.max(1, Number(settings?.total_wards || 8));
 
   // Determine if viewing in Public Transparency mode or Admin Regulatory mode
   const isPublic = propIsPublic !== undefined
@@ -275,19 +142,19 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
   });
 
   // Query cooperatives
-  const { data: coopsData, refetch } = useQuery({
-    queryKey: ['cooperatives'],
+  const { data: coopsData = [], refetch } = useQuery({
+    queryKey: ['cooperatives', tenantId],
     queryFn: async () => {
       try {
         const res = await cooperativesApi.list();
-        return res && res.length > 0 ? res : FALLBACK_COOPERATIVES;
-      } catch (err) {
-        return FALLBACK_COOPERATIVES;
+        return Array.isArray(res) ? res : [];
+      } catch {
+        return [];
       }
     }
   });
 
-  const cooperatives = coopsData || FALLBACK_COOPERATIVES;
+  const cooperatives = coopsData;
 
   // Query Cross-Check
   const { data: crossCheckData } = useQuery({
@@ -456,7 +323,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(cooperatives, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `copomis_panchpokhari_export_${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute('download', `copomis_${tenantId || 'palika'}_export_${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -518,7 +385,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                 </span>
               </div>
               <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#64748b' }}>
-                पाँचपोखरी थाङपाल गाउँपालिका | स्थानीय सरकार सञ्चालन ऐन, २०७४ र सहकारी ऐन बमोजिम नियमन, PEARLS अनुगमन तथा GIS नक्साङ्कन
+                {palikaName} | स्थानीय सरकार सञ्चालन ऐन, २०७४ र सहकारी ऐन बमोजिम नियमन, PEARLS अनुगमन तथा GIS नक्साङ्कन
               </p>
             </div>
           </div>
@@ -1298,7 +1165,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '16px', color: '#0f172a' }}>
-                  पाँचपोखरी पालिका सहकारी स्थानिक नक्सा (GIS Spatial Twin)
+                  {palikaName} सहकारी स्थानिक नक्सा (GIS Spatial Twin)
                 </h3>
                 <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#64748b' }}>
                   प्रत्येक सहकारीको कार्यालय, सेवा पहुँच क्षेत्र र वित्तीय स्वास्थ्य अनुसार रङ्गीन संकेत (हरा = सुरक्षित, पहेँलो = मध्यम, रातो = उच्च जोखिम)
@@ -1434,7 +1301,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                   {
                     header: {
                       schema_version: "2.4-NEPAL",
-                      local_body: "पाँचपोखरी थाङपाल गाउँपालिका (Panchpokhari Thangpal)",
+                      local_body: palikaName,
                       total_records: cooperatives.length,
                       export_timestamp: new Date().toISOString()
                     },
@@ -1516,7 +1383,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                   onChange={(e) => setNewCoopForm({ ...newCoopForm, ward_number: Number(e.target.value) })}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {Array.from({ length: totalWardsCount }, (_, i) => i + 1).map((w) => (
                     <option key={w} value={w}>वडा नं {w}</option>
                   ))}
                 </select>
@@ -1526,7 +1393,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                 <label style={{ display: 'block', fontWeight: 600, marginBottom: '4px' }}>टोल तथा ठेगाना</label>
                 <input
                   type="text"
-                  placeholder="उदा. थाङपालकोट, पाँचपोखरी"
+                  placeholder="उदा. मुख्य बजार टोल"
                   value={newCoopForm.tole_address}
                   onChange={(e) => setNewCoopForm({ ...newCoopForm, tole_address: e.target.value })}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
@@ -1931,9 +1798,9 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
             {/* Header Letterhead */}
             <div style={{ textAlign: 'center', borderBottom: '2px solid #b91c1c', paddingBottom: '16px', marginBottom: '20px' }}>
               <div style={{ fontSize: '13px', color: '#b91c1c', fontWeight: 600 }}>नेपाल सरकार</div>
-              <div style={{ fontSize: '20px', fontWeight: 800, color: '#b91c1c' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1e3a8a' }}>गाउँ कार्यपालिकाको कार्यालय</div>
-              <div style={{ fontSize: '12px', color: '#475569' }}>थाङपालधाप, सिन्धुपाल्चोक, बागमती प्रदेश, नेपाल</div>
+              <div style={{ fontSize: '20px', fontWeight: 800, color: '#b91c1c' }}>{palikaName}</div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1e3a8a' }}>{palikaOfficeTitle}</div>
+              <div style={{ fontSize: '12px', color: '#475569' }}>{palikaAddress}</div>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginTop: '6px' }}>सहकारी तथा उद्यम प्रवर्द्धन शाखा</div>
             </div>
 
@@ -1945,7 +1812,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
             <div style={{ fontSize: '14px', marginBottom: '16px' }}>
               <b>श्री सञ्चालक समिति / व्यवस्थापक</b>,<br />
               {cooperatives.find((c) => c.id === selectedNoticeForPrint.cooperative_id)?.name || 'सहकारी संस्था लि.'},<br />
-              पाँचपोखरी थाङपाल गाउँपालिका।
+              {palikaName}।
             </div>
 
             <div style={{ textAlign: 'center', fontSize: '15px', fontWeight: 700, textDecoration: 'underline', marginBottom: '16px', color: '#0f172a' }}>
@@ -1973,7 +1840,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
               <div>
                 <div style={{ borderBottom: '1px solid #334155', width: '180px', marginBottom: '6px' }}></div>
                 <div style={{ fontWeight: 700, fontSize: '13px' }}>सहकारी अधिकृत</div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
+                <div style={{ fontSize: '11px', color: '#64748b' }}>{palikaName}</div>
               </div>
             </div>
 
@@ -2015,7 +1882,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                   {
                     export_meta: {
                       schema: "COPOMIS-V2.4",
-                      municipality: "पाँचपोखरी थाङपाल गाउँपालिका",
+                      municipality: palikaName,
                       timestamp: new Date().toISOString()
                     },
                     records: cooperatives

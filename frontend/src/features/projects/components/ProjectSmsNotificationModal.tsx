@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Project, ProjectSmsLog } from '../../../types/sectoral';
 import { adToBs } from '../../../utils/nepaliCalendar';
+import { useTenant } from '../../../context/TenantContext';
 import {
   X,
   Send,
@@ -42,6 +43,8 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
   project,
   onSendSms,
 }) => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
   const todayBs = adToBs(new Date().toISOString().split('T')[0]) || '२०८१-०८-१०';
   const [activeTab, setActiveTab] = useState<'dispatcher' | 'history'>('dispatcher');
 
@@ -61,7 +64,7 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
     setDispatchSuccessMsg(null);
 
     const chairName = project.committeeChair || 'अध्यक्ष ज्यू';
-    const chairPhone = project.committeePhone || '9841234567';
+    const chairPhone = project.committeePhone || '';
 
     setRecipientRole('समिति अध्यक्ष');
     setRecipientName(chairName);
@@ -70,10 +73,10 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
     // Default template: Agreement Completed
     const totalAmt = Number(project.totalAgreementAmount || project.budget || 0).toLocaleString('en-IN');
     setMessage(
-      `पाँचपोखरी थाङपाल गाउँपालिका: '${project.name}' को सम्झौता रु. ${toNepaliNum(totalAmt)} मा सम्पन्न भएको छ। तोकिएको म्याद मिति ${toNepaliNum(project.completionDateBs || '२०८१-१२-३०')} भित्र कार्य सम्पन्न गर्नुहोला।`,
+      `${palikaName}: '${project.name}' को सम्झौता रु. ${toNepaliNum(totalAmt)} मा सम्पन्न भएको छ। तोकिएको म्याद मिति ${toNepaliNum(project.completionDateBs || '२०८१-१२-३०')} भित्र कार्य सम्पन्न गर्नुहोला।`,
     );
     setTemplateKey('agreement');
-  }, [isOpen, project]);
+  }, [isOpen, project, palikaName]);
 
   if (!isOpen || !project) return null;
 
@@ -88,14 +91,14 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
       title: '१. योजना सम्झौता सम्पन्न सूचना',
       icon: FileText,
       color: '#0f4c81',
-      text: `पाँचपोखरी थाङपाल गाउँपालिका: '${project.name}' को सम्झौता रु. ${toNepaliNum(totalAgreementStr)} मा सम्पन्न भएको छ। तोकिएको म्याद मिति ${toNepaliNum(completionDate)} भित्र गुणस्तरीय कार्य सम्पन्न गर्नुहोला।`,
+      text: `${palikaName}: '${project.name}' को सम्झौता रु. ${toNepaliNum(totalAgreementStr)} मा सम्पन्न भएको छ। तोकिएको म्याद मिति ${toNepaliNum(completionDate)} भित्र गुणस्तरीय कार्य सम्पन्न गर्नुहोला।`,
     },
     {
       key: 'installment',
       title: '२. किस्ता रकम निकासा सूचना',
       icon: CheckCircle2,
       color: '#047857',
-      text: `पाँचपोखरी थाङपाल गाउँपालिका: '${project.name}' को किस्ता रकम रु. ${toNepaliNum(paidAmountStr)} बैंक खातामा निकासा भएको छ। निर्माण कार्यलाई तीव्रता दिई समयमै नापी किताब पेश गर्नुहोला।`,
+      text: `${palikaName}: '${project.name}' को किस्ता रकम रु. ${toNepaliNum(paidAmountStr)} बैंक खातामा निकासा भएको छ। निर्माण कार्यलाई तीव्रता दिई समयमै नापी किताब पेश गर्नुहोला।`,
     },
     {
       key: 'deadline_alert',
@@ -109,7 +112,7 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
       title: '४. म्याद थप स्वीकृति सूचना',
       icon: Clock,
       color: '#4338ca',
-      text: `पाँचपोखरी थाङपाल गाउँपालिका: कार्यपालिकाको निर्णयानुसार '${project.name}' को म्याद मिति ${toNepaliNum(completionDate)} सम्म थप भएको छ। निर्धारित समयमै कार्य सम्पन्न गर्नुहोला।`,
+      text: `${palikaName}: कार्यपालिकाको निर्णयानुसार '${project.name}' को म्याद मिति ${toNepaliNum(completionDate)} सम्म थप भएको छ। निर्धारित समयमै कार्य सम्पन्न गर्नुहोला।`,
     },
     {
       key: 'social_audit',

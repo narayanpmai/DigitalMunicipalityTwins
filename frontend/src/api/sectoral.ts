@@ -527,16 +527,12 @@ export const sectoralApi = {
   },
 
   getBloodStock: async (): Promise<BloodStockItem[]> => {
-    return [
-      { bloodGroup: "A+", unitsAvailable: 12, status: "sufficient" },
-      { bloodGroup: "B+", unitsAvailable: 8, status: "sufficient" },
-      { bloodGroup: "O+", unitsAvailable: 15, status: "sufficient" },
-      { bloodGroup: "AB+", unitsAvailable: 4, status: "moderate" },
-      { bloodGroup: "A-", unitsAvailable: 2, status: "critical" },
-      { bloodGroup: "B-", unitsAvailable: 1, status: "critical" },
-      { bloodGroup: "O-", unitsAvailable: 3, status: "moderate" },
-      { bloodGroup: "AB-", unitsAvailable: 1, status: "critical" },
-    ];
+    try {
+      const res: any = await api.get("/health/blood-stock");
+      const list = Array.isArray(res) ? res : res?.data || [];
+      if (Array.isArray(list)) return list;
+    } catch {}
+    return [];
   },
 
   getImmunizationSchedule: async (): Promise<ImmunizationSchedule[]> => {
@@ -1094,7 +1090,7 @@ export const sectoralApi = {
       const res: any = await api.post("/analytics/crop-yield-forecast", params);
       return res?.data || res;
     } catch {
-      // Local fallback calculation based on Panchpokhari agronomic standards
+      // Local fallback calculation based on standard hill agronomic coefficients
       const baseYields: Record<string, number> = {
         'आलु': 13.5,
         'किबी': 8.2,

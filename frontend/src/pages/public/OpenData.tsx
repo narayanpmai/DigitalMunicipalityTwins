@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Database,
   Download,
@@ -35,13 +36,19 @@ import {
   Wheat,
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
-import { isPanchpokhariTenant } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
+
+const toNepaliDigits = (val: number | string | undefined | null): string => {
+  if (val === undefined || val === null) return '०';
+  const digits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+  return String(val).replace(/[0-9]/g, (d) => digits[parseInt(d, 10)] ?? d);
+};
 
 interface DatasetItem {
   id: string;
   title: string;
   titleEn: string;
-  category: 'demographics' | 'finance' | 'agriculture' | 'education' | 'health' | 'infrastructure' | 'disaster';
+  category: 'demographics' | 'finance' | 'agriculture' | 'education' | 'health' | 'infrastructure' | 'disaster' | string;
   categoryLabel: string;
   categoryIcon: any;
   fiscalYear: string;
@@ -57,299 +64,143 @@ interface DatasetItem {
   sampleData: Record<string, any>[];
 }
 
-// 8 Rich Authentic Local Datasets for Panchpokhari Thangpal
-const OPEN_DATASETS: DatasetItem[] = [
-  {
-    id: 'ds-demographics-2078',
-    title: 'पाँचपोखरी थाङपाल गाउँपालिका वडागत जनसांख्यिक लगत (राष्ट्रिय जनगणना २०७८)',
-    titleEn: 'Ward-wise Demographics & Census Data 2078',
-    category: 'demographics',
-    categoryLabel: 'जनसांख्यिकी तथा घरधुरी',
-    categoryIcon: Globe,
-    fiscalYear: '२०७८/०७९',
-    recordsCount: '८ वडा (२२,४१५ जनसंख्या)',
-    fileSizeCsv: '२४ KB',
-    fileSizeJson: '४८ KB',
-    publishDate: '२०७९-१२-१५',
-    updatedDate: '२०८१-०४-०१',
-    department: 'योजना, तथ्याङ्क तथा सूचना प्रविधि शाखा',
-    license: 'Creative Commons Attribution (CC-BY-SA 4.0)',
-    description: 'राष्ट्रिय जनगणना २०७८ अनुसार वडा १ देखि ८ सम्मको कुल जनसंख्या, पुरुष/महिला अनुपात, कुल घरधुरी, औसत परिवार संख्या र साक्षरता दर।',
-    columns: ['ward_no', 'ward_name', 'total_population', 'male', 'female', 'households', 'avg_household_size', 'literacy_rate_pct'],
-    sampleData: [
-      { ward_no: 1, ward_name: 'बाँसखर्क', total_population: 2480, male: 1210, female: 1270, households: 580, avg_household_size: 4.27, literacy_rate_pct: 68.5 },
-      { ward_no: 2, ward_name: 'बरुवा', total_population: 2950, male: 1420, female: 1530, households: 690, avg_household_size: 4.28, literacy_rate_pct: 71.2 },
-      { ward_no: 3, ward_name: 'भोताङ', total_population: 3420, male: 1680, female: 1740, households: 810, avg_household_size: 4.22, literacy_rate_pct: 74.6 },
-      { ward_no: 4, ward_name: 'थाङपालकोट', total_population: 2890, male: 1390, female: 1500, households: 670, avg_household_size: 4.31, literacy_rate_pct: 76.1 },
-      { ward_no: 5, ward_name: 'गुन्सा', total_population: 2640, male: 1280, female: 1360, households: 610, avg_household_size: 4.33, literacy_rate_pct: 73.8 },
-      { ward_no: 6, ward_name: 'थाङपालधाप', total_population: 3180, male: 1550, female: 1630, households: 740, avg_household_size: 4.30, literacy_rate_pct: 82.4 },
-      { ward_no: 7, ward_name: 'तिपेनी', total_population: 2540, male: 1240, female: 1300, households: 590, avg_household_size: 4.31, literacy_rate_pct: 79.5 },
-      { ward_no: 8, ward_name: 'लाँगर्चे', total_population: 2315, male: 1120, female: 1195, households: 540, avg_household_size: 4.29, literacy_rate_pct: 70.2 },
-    ],
-  },
-  {
-    id: 'ds-budget-expenditure',
-    title: 'वार्षिक बजेट, वित्तीय स्रोत तथा पुँजीगत खर्च लगत (आ.व. २०८०/८१ र २०८१/८२)',
-    titleEn: 'Municipal Budget Allocation & Expenditure Dataset',
-    category: 'finance',
-    categoryLabel: 'बजेट तथा वित्त',
-    categoryIcon: TrendingUp,
-    fiscalYear: '२०८०/०८१ – २०८१/०८२',
-    recordsCount: '४८ शीर्षक लगत',
-    fileSizeCsv: '३६ KB',
-    fileSizeJson: '६५ KB',
-    publishDate: '२०८१-०३-२५',
-    updatedDate: '२०८१-०५-१०',
-    department: 'आर्थिक प्रशासन शाखा (Finance Section)',
-    license: 'Open Government Data License (Nepal)',
-    description: 'गाउँसभाद्वारा स्वीकृत वार्षिक चालु तथा पुँजीगत बजेट, वित्तीय समानीकरण अनुदान, राजस्व बाँडफाँड र शीर्षकगत खर्चको पूर्ण लगत।',
-    columns: ['fiscal_year', 'budget_head', 'sector', 'allocated_npr', 'expenditure_npr', 'progress_pct', 'funding_source'],
-    sampleData: [
-      { fiscal_year: '२०८१/०८२', budget_head: 'सडक तथा यातायात पूर्वाधार', sector: 'पूर्वाधार', allocated_npr: 185000000, expenditure_npr: 142000000, progress_pct: 76.7, funding_source: 'गाउँसभा समानीकरण तथा प्रदेश' },
-      { fiscal_year: '२०८१/०८२', budget_head: 'सामुदायिक विद्यालय दिवा खाजा तथा शिक्षा', sector: 'सामाजिक', allocated_npr: 68000000, expenditure_npr: 58500000, progress_pct: 86.0, funding_source: 'संघीय सशर्त अनुदान' },
-      { fiscal_year: '२०८१/०८२', budget_head: 'आधारभूत स्वास्थ्य, औषधि र खोप सेवा', sector: 'स्वास्थ्य', allocated_npr: 42000000, expenditure_npr: 36800000, progress_pct: 87.6, funding_source: 'संघीय तथा आन्तरिक राजस्व' },
-      { fiscal_year: '२०८१/०८२', budget_head: 'खानेपानी मुहान संरक्षण तथा एक घर एक धारा', sector: 'पूर्वाधार', allocated_npr: 54000000, expenditure_npr: 42500000, progress_pct: 78.7, funding_source: 'प्रदेश पूर्वाधार साझेदारी' },
-      { fiscal_year: '२०८१/०८२', budget_head: 'कृषि तथा पशुपालन अनुदान र मल-बीउ', sector: 'आर्थिक', allocated_npr: 32000000, expenditure_npr: 28400000, progress_pct: 88.7, funding_source: 'गाउँपालिका आन्तरिक आय' },
-      { fiscal_year: '२०८१/०८२', budget_head: 'विपद् जोखिम व्यवस्थापन तथा राहत कोष', sector: 'वातावरण', allocated_npr: 25000000, expenditure_npr: 18200000, progress_pct: 72.8, funding_source: 'प्रकोप व्यवस्थापन कोष' },
-    ],
-  },
-  {
-    id: 'ds-agriculture-production',
-    title: 'कृषि बाली क्षेत्रफल, उत्पादन परिमाण तथा चौँरी/पशुपालन लगत',
-    titleEn: 'Crop Production & Livestock Statistics Dataset',
-    category: 'agriculture',
-    categoryLabel: 'कृषि तथा पशुपन्छी',
-    categoryIcon: Wheat,
-    fiscalYear: '२०८०/०८१',
-    recordsCount: '३२ वस्तु लगत',
-    fileSizeCsv: '१८ KB',
-    fileSizeJson: '४२ KB',
-    publishDate: '२०८१-०२-१५',
-    updatedDate: '२०८१-०४-२८',
-    department: 'कृषि तथा पशुपन्छी विकास शाखा',
-    license: 'Creative Commons CC-BY-SA 4.0',
-    description: 'पाँचपोखरीका प्रमुख कृषि बालीहरू (आलु, मकै, कोदो, किबी, स्याउ, ट्राउट माछा) को क्षेत्रफल, वार्षिक उत्पादन (मे.टन) र चौँरीपालन लगत।',
-    columns: ['crop_or_animal', 'category', 'cultivated_area_ha', 'production_mt_or_count', 'yield_per_ha_mt', 'households_involved'],
-    sampleData: [
-      { crop_or_animal: 'स्थानीय रातो आलु (Red Potato)', category: 'खाद्यान्न/नगदे', cultivated_area_ha: 840, production_mt_or_count: 11760, yield_per_ha_mt: 14.0, households_involved: 3840 },
-      { crop_or_animal: 'मकै (Maize)', category: 'अन्नबाली', cultivated_area_ha: 1250, production_mt_or_count: 3125, yield_per_ha_mt: 2.5, households_involved: 4120 },
-      { crop_or_animal: 'कोदो (Finger Millet)', category: 'अन्नबाली', cultivated_area_ha: 780, production_mt_or_count: 1092, yield_per_ha_mt: 1.4, households_involved: 3450 },
-      { crop_or_animal: 'किबी फल (Kiwi Fruit)', category: 'उच्च मूल्य फलफूल', cultivated_area_ha: 45, production_mt_or_count: 360, yield_per_ha_mt: 8.0, households_involved: 320 },
-      { crop_or_animal: 'हिमाली चौँरी / याक (Yak/Chauri)', category: 'पशुपालन', cultivated_area_ha: 0, production_mt_or_count: 480, yield_per_ha_mt: 0, households_involved: 65 },
-      { crop_or_animal: 'रेन्बो ट्राउट माछा (Rainbow Trout)', category: 'मत्स्यपालन', cultivated_area_ha: 8, production_mt_or_count: 48, yield_per_ha_mt: 6.0, households_involved: 18 },
-    ],
-  },
-  {
-    id: 'ds-schools-emis',
-    title: 'सामुदायिक तथा संस्थागत विद्यालय सूची, EMIS कोड तथा BLE/SEE नतिजा',
-    titleEn: 'Schools Profile & BLE Exam Analytics Dataset',
-    category: 'education',
-    categoryLabel: 'शिक्षा तथा विद्यालय',
-    categoryIcon: GraduationCap,
-    fiscalYear: '२०८०/०८१',
-    recordsCount: '२५ विद्यालय (५,७६० विद्यार्थी)',
-    fileSizeCsv: '२८ KB',
-    fileSizeJson: '५२ KB',
-    publishDate: '२०८१-०३-०१',
-    updatedDate: '२०८१-०४-१५',
-    department: 'शिक्षा, युवा तथा खेलकुद शाखा',
-    license: 'Creative Commons CC-BY-SA 4.0',
-    description: 'पालिकाका २५ सामुदायिक तथा संस्थागत विद्यालयहरू, विद्यार्थी संख्या, शिक्षक दरबन्दी, EMIS कोड र BLE कक्षा ८ को परीक्षा उपलब्धि।',
-    columns: ['school_name', 'emis_code', 'ward_no', 'level', 'total_students', 'teachers_count', 'ble_avg_gpa', 'pass_rate_pct'],
-    sampleData: [
-      { school_name: 'श्री थाङपाल भ्याली मा.वि.', emis_code: '230150001', ward_no: 3, level: 'माध्यमिक (१-१२)', total_students: 420, teachers_count: 22, ble_avg_gpa: 3.42, pass_rate_pct: 100.0 },
-      { school_name: 'श्री थाङपालधाप मा.वि.', emis_code: '230150002', ward_no: 6, level: 'माध्यमिक (१-१२)', total_students: 385, teachers_count: 21, ble_avg_gpa: 3.35, pass_rate_pct: 100.0 },
-      { school_name: 'श्री भोताङदेवि मा.वि.', emis_code: '230150003', ward_no: 3, level: 'माध्यमिक (१-१०)', total_students: 310, teachers_count: 17, ble_avg_gpa: 3.28, pass_rate_pct: 98.2 },
-      { school_name: 'याङ्ग्री एकेडेमिक स्कुल', emis_code: '230150004', ward_no: 2, level: 'माध्यमिक (१-१०)', total_students: 290, teachers_count: 16, ble_avg_gpa: 3.25, pass_rate_pct: 96.5 },
-      { school_name: 'श्री लाँगर्चे मा.वि.', emis_code: '230150005', ward_no: 8, level: 'माध्यमिक (१-१०)', total_students: 260, teachers_count: 15, ble_avg_gpa: 3.18, pass_rate_pct: 95.0 },
-      { school_name: 'श्री तिपेनी आधारभूत विद्यालय', emis_code: '230150006', ward_no: 7, level: 'आधारभूत (१-८)', total_students: 185, teachers_count: 9, ble_avg_gpa: 2.92, pass_rate_pct: 92.4 },
-    ],
-  },
-  {
-    id: 'ds-health-facilities',
-    title: 'स्वास्थ्य संस्था, बर्थिङ सेन्टर, खोप सेवा तथा औषधि मौज्दात लगत',
-    titleEn: 'Health Facilities & Immunization Coverage Dataset',
-    category: 'health',
-    categoryLabel: 'स्वास्थ्य सेवा तथा खोप',
-    categoryIcon: Heart,
-    fiscalYear: '२०८०/०८१',
-    recordsCount: '११ स्वास्थ्य एकाइ',
-    fileSizeCsv: '१५ KB',
-    fileSizeJson: '३२ KB',
-    publishDate: '२०८१-०१-२०',
-    updatedDate: '२०८१-०४-१०',
-    department: 'स्वास्थ्य शाखा (Health Section)',
-    license: 'Creative Commons CC-BY-SA 4.0',
-    description: 'पालिकाका स्वास्थ्य चौकी, सामुदायिक स्वास्थ्य एकाइ, बर्थिङ सेन्टर, पूर्ण खोप कभरेज (९८.५%) र एम्बुलेन्स सेवा विवरण।',
-    columns: ['facility_name', 'facility_type', 'ward_no', 'annual_opd_patients', 'birthing_service', 'ambulance_standby', 'full_immunization_pct'],
-    sampleData: [
-      { facility_name: 'थाङपालधाप आधारभूत अस्पताल / स्वा.चौ.', facility_type: 'आधारभूत अस्पताल', ward_no: 6, annual_opd_patients: 4820, birthing_service: 'उपलब्ध (२४/७)', ambulance_standby: 'उपलब्ध', full_immunization_pct: 99.1 },
-      { facility_name: 'भोताङ स्वास्थ्य चौकी', facility_type: 'स्वास्थ्य चौकी', ward_no: 3, annual_opd_patients: 3410, birthing_service: 'उपलब्ध (२४/७)', ambulance_standby: 'उपलब्ध', full_immunization_pct: 98.4 },
-      { facility_name: 'बरुवा स्वास्थ्य चौकी', facility_type: 'स्वास्थ्य चौकी', ward_no: 2, annual_opd_patients: 2950, birthing_service: 'उपलब्ध (२४/७)', ambulance_standby: 'उपलब्ध', full_immunization_pct: 98.0 },
-      { facility_name: 'गुन्सा स्वास्थ्य चौकी', facility_type: 'स्वास्थ्य चौकी', ward_no: 5, annual_opd_patients: 2640, birthing_service: 'उपलब्ध', ambulance_standby: 'कलमा उपलब्ध', full_immunization_pct: 98.6 },
-      { facility_name: 'तिपेनी स्वास्थ्य एकाइ', facility_type: 'सामुदायिक स्वास्थ्य एकाइ', ward_no: 7, annual_opd_patients: 2180, birthing_service: 'रेफरल सेन्टर', ambulance_standby: 'कलमा उपलब्ध', full_immunization_pct: 99.2 },
-    ],
-  },
-  {
-    id: 'ds-infrastructure-roads',
-    title: 'सडक सञ्जाल लगत, पुल तथा पूर्वाधार सम्पत्ति डिजिटल अभिलेख',
-    titleEn: 'Roads, Bridges & Physical Infrastructure Dataset',
-    category: 'infrastructure',
-    categoryLabel: 'सडक तथा पूर्वाधार',
-    categoryIcon: Building,
-    fiscalYear: '२०८१/०८२',
-    recordsCount: '२४४.७ कि.मि. सञ्जाल',
-    fileSizeCsv: '३२ KB',
-    fileSizeJson: '६८ KB',
-    publishDate: '२०८१-०४-०५',
-    updatedDate: '२०८१-०५-१२',
-    department: 'पूर्वाधार तथा प्राविधिक शाखा',
-    license: 'Creative Commons CC-BY-SA 4.0',
-    description: 'कालोपत्रे (३८.५ कि.मि.), ग्राभेल (६४.२ कि.मि.), कच्ची सडक (१४२ कि.मि.), ५ पक्की मोटरेबल पुल र ११ झोलुङ्गे पुलको पूर्ण लगत।',
-    columns: ['road_or_bridge_name', 'type', 'length_km_or_span_m', 'ward_connectivity', 'condition', 'beneficiary_households'],
-    sampleData: [
-      { road_or_bridge_name: 'मेलम्ची–तिपेनी–थाङपालधाप सडक', type: 'कालोपत्रे सडक', length_km_or_span_m: 18.2, ward_connectivity: 'वडा ६, ७', condition: 'उत्कृष्ट (Good)', beneficiary_households: 2450 },
-      { road_or_bridge_name: 'थाङपालधाप–भोताङ पर्यटन सडक', type: 'कालोपत्रे/ग्राभेल', length_km_or_span_m: 12.5, ward_connectivity: 'वडा ३, ६', condition: 'स्तरोन्नति हुँदै', beneficiary_households: 1820 },
-      { road_or_bridge_name: 'बाँसखर्क कृषि लिङ्क सडक', type: 'ओटासिल कालोपत्रे', length_km_or_span_m: 7.8, ward_connectivity: 'वडा १', condition: 'राम्रो (Fair)', beneficiary_households: 680 },
-      { road_or_bridge_name: 'इन्द्रावती पक्की मोटरेबल पुल', type: 'आरसीसी प्रि-स्ट्रेस्ड पुल', length_km_or_span_m: 42.0, ward_connectivity: 'वडा ७', condition: 'सञ्चालनमा', beneficiary_households: 4200 },
-      { road_or_bridge_name: 'याङ्ग्री खोला आरसीसी पुल', type: 'आरसीसी बिम पुल', length_km_or_span_m: 35.0, ward_connectivity: 'वडा २', condition: 'सञ्चालनमा', beneficiary_households: 1950 },
-    ],
-  },
-  {
-    id: 'ds-disaster-risks',
-    title: 'विपद् जोखिम बिन्दु, बाढी सेन्सर लगत तथा आपतकालीन आश्रयस्थल',
-    titleEn: 'Disaster Risk Points & Early Warning Sensors Dataset',
-    category: 'disaster',
-    categoryLabel: 'विपद् तथा वातावरण',
-    categoryIcon: Activity,
-    fiscalYear: '२०८१/०८२',
-    recordsCount: '४८ बिन्दु लगत',
-    fileSizeCsv: '२० KB',
-    fileSizeJson: '४० KB',
-    publishDate: '२०८१-०२-१०',
-    updatedDate: '२०८१-०५-०१',
-    department: 'विपद् जोखिम व्यवस्थापन तथा वातावरण एकाइ',
-    license: 'Open Data Nepal (Govt CC)',
-    description: 'मेलम्ची, इन्द्रावती र याङ्ग्री खोलाका नदी जलसतह सेन्सर, पहिरो जोखिम क्षेत्र, हेलिप्याड र आपतकालीन आश्रयस्थल लगत।',
-    columns: ['station_or_site_name', 'type', 'ward_no', 'warning_threshold_m', 'danger_threshold_m', 'latitude', 'longitude', 'status'],
-    sampleData: [
-      { station_or_site_name: 'भोताङ याङ्ग्री हाइड्रो स्टेशन', type: 'नदी जलसतह सेन्सर', ward_no: 3, warning_threshold_m: 3.5, danger_threshold_m: 4.8, latitude: 27.9654, longitude: 85.6421, status: 'सामान्य (Safe)' },
-      { station_or_site_name: 'तिपेनी बजार इन्द्रावती गेज', type: 'नदी जलसतह सेन्सर', ward_no: 7, warning_threshold_m: 4.0, danger_threshold_m: 5.5, latitude: 27.9189, longitude: 85.5812, status: 'सामान्य (Safe)' },
-      { station_or_site_name: 'लाँगर्चे पहिरो अनुगमन क्षेत्र', type: 'पहिरो जोखिम बिन्दु', ward_no: 8, warning_threshold_m: 0, danger_threshold_m: 0, latitude: 27.9087, longitude: 85.5745, status: 'बायो-इन्जिनियरिङ नियन्त्रण' },
-      { station_or_site_name: 'मानेखर्क खेलमैदान हेलिप्याड', type: 'आपतकालीन आश्रयस्थल', ward_no: 3, warning_threshold_m: 0, danger_threshold_m: 0, latitude: 27.9541, longitude: 85.6321, status: 'तयार अवस्था' },
-    ],
-  },
-];
+const inferCategoryKey = (subCat?: string, title?: string): string => {
+  const s = `${subCat || ''} ${title || ''}`.toLowerCase();
+  if (s.includes('demograph') || s.includes('जनसंख्या') || s.includes('जनसांख्य')) return 'demographics';
+  if (s.includes('financ') || s.includes('budget') || s.includes('बजेट') || s.includes('वित्त')) return 'finance';
+  if (s.includes('agri') || s.includes('कृषि') || s.includes('पशु')) return 'agriculture';
+  if (s.includes('edu') || s.includes('शिक्षा') || s.includes('विद्यालय')) return 'education';
+  if (s.includes('health') || s.includes('स्वास्थ्य')) return 'health';
+  if (s.includes('infra') || s.includes('road') || s.includes('सडक') || s.includes('पूर्वाधार')) return 'infrastructure';
+  if (s.includes('disaster') || s.includes('विपद्') || s.includes('वातावरण')) return 'disaster';
+  return 'demographics';
+};
 
-// Public Annual Reports
-const PUBLIC_REPORTS = [
-  {
-    title: 'आ.व. २०८१/०८२ वार्षिक नीति तथा कार्यक्रम र बजेट वक्तव्य',
-    category: 'वार्षिक नीति तथा बजेट',
-    date: '२०८१ असार १०',
-    size: '४.८ MB',
-    format: 'PDF',
-    description: 'गाउँसभाको १५औं अधिवेशनबाट पारित आर्थिक वर्ष २०८१/०८२ को वार्षिक नीति, विकास प्राथमिकता तथा बजेट विनियोजन विवरण।',
-  },
-  {
-    title: 'आ.व. २०८०/०८१ चौथो त्रैमासिक तथा वार्षिक समग्र प्रगति समीक्षा प्रतिवेदन',
-    category: 'प्रगति समीक्षा प्रतिवेदन',
-    date: '२०८१ साउन २५',
-    size: '३.२ MB',
-    format: 'PDF',
-    description: 'योजना, पूर्वाधार, शिक्षा, स्वास्थ्य र सामाजिक विकासमा हासिल भएका भौतिक तथा वित्तीय प्रगतिको विस्तृत आधिकारिक समीक्षा।',
-  },
-  {
-    title: 'महालेखा परीक्षकको ६१औं वार्षिक लेखापरीक्षण प्रतिवेदन (गाउँपालिका सारांश)',
-    category: 'लेखापरीक्षण तथा सुशासन',
-    date: '२०८१ वैशाख १५',
-    size: '२.५ MB',
-    format: 'PDF',
-    description: 'महालेखा परीक्षकको कार्यालयबाट सम्पादित अन्तिम लेखापरीक्षण प्रतिवेदन, बेरुजु लगत र फर्स्यौट कार्ययोजना।',
-  },
-  {
-    title: 'आर्थिक वर्ष २०८०/०८१ को सार्वजनिक सुनुवाइ तथा सामाजिक परीक्षण निर्णय अभिलेख',
-    category: 'सामाजिक परीक्षण तथा सुनुवाइ',
-    date: '२०८० चैत २८',
-    size: '१.८ MB',
-    format: 'PDF',
-    description: '८ वटै वडाका नागरिक, सरोकारवाला र जनप्रतिनिधिहरूको सहभागितामा सम्पन्न सार्वजनिक सुनुवाइमा उठेका प्रश्न र निर्णयहरू।',
-  },
-  {
-    title: 'पाँचपोखरी थाङपाल गाउँपालिका विपद् पूर्वतयारी तथा प्रतिकार्य योजना (DPRP)',
-    category: 'विपद् व्यवस्थापन',
-    date: '२०८० जेठ ३०',
-    size: '३.४ MB',
-    format: 'PDF',
-    description: 'बाढी, पहिरो र भूकम्प जोखिम न्यूनीकरणका लागि वडास्तरीय स्रोत नक्सांकन र आपतकालीन उद्धार कार्यविधि।',
-  },
-];
+const CATEGORY_ICON_MAP: Record<string, any> = {
+  demographics: Globe,
+  finance: TrendingUp,
+  agriculture: Wheat,
+  education: GraduationCap,
+  health: Heart,
+  infrastructure: Building,
+  disaster: Activity,
+};
 
-// Local SDG 2030 Indicators for Panchpokhari
-const SDG_GOALS = [
-  {
-    code: 'SDG 1',
-    title: 'गरिबीको अन्त्य (No Poverty)',
-    target: 'लक्षित विपन्न घरधुरी सामाजिक सुरक्षा १००% कभरेज',
-    progress: 94,
-    color: '#e11d48',
-    status: 'लक्ष्योन्मुख',
-    metric: '२,६४० लाभान्वित ज्येष्ठ नागरिक, दलित तथा एकल महिला',
-  },
-  {
-    code: 'SDG 3',
-    title: 'असल स्वास्थ्य र समृद्धि (Good Health)',
-    target: 'शतप्रतिशत संस्थागत सुत्केरी र पूर्ण खोप कभरेज',
-    progress: 98,
-    color: '#16a34a',
-    status: 'उत्कृष्ट उपलब्धि',
-    metric: '९८.५% बालबालिका पूर्ण खोपयुक्त, ५ बर्थिङ सेन्टर',
-  },
-  {
-    code: 'SDG 4',
-    title: 'गुणस्तरीय शिक्षा (Quality Education)',
-    target: 'आधारभूत तह उत्तीर्ण दर ९५%+ र निःशुल्क दिवा खाजा',
-    progress: 96,
-    color: '#c026d3',
-    status: 'लक्ष्य हासिल',
-    metric: '९६.२% BLE उत्तीर्ण दर, ४,१४७ विद्यार्थी दिवा खाजा',
-  },
-  {
-    code: 'SDG 6',
-    title: 'स्वच्छ खानेपानी र सरसफाइ (Clean Water)',
-    target: 'एक घर एक धारा ८५%+ कभरेज',
-    progress: 89,
-    color: '#0284c7',
-    status: 'तीव्र विस्तार',
-    metric: '८९.४% घरधुरीमा स्वच्छ सुरक्षित पिउने पानी',
-  },
-  {
-    code: 'SDG 7',
-    title: 'किफायती र स्वच्छ ऊर्जा (Clean Energy)',
-    target: 'शतप्रतिशत घरधुरीमा राष्ट्रिय ग्रिड तथा सौर्य ऊर्जा पहुँच',
-    progress: 97,
-    color: '#d97706',
-    status: 'सम्पन्न प्रायः',
-    metric: '९७.२% घरधुरीमा विद्युतीकरण सम्पन्न',
-  },
-  {
-    code: 'SDG 13',
-    title: 'जलवायु अनुकूलन तथा विपद् पूर्वसूचना (Climate Action)',
-    target: 'नदी जलसतह स्वचालित सेन्सर र पहिरो बायो-इन्जिनियरिङ',
-    progress: 92,
-    color: '#059669',
-    status: 'अग्रणी पालिका',
-    metric: '३ नदी सेन्सर २४ सै घण्टा प्रत्यक्ष लाइभ ट्विनमा सक्रिय',
-  },
-];
+const SDG_COLOR_PALETTE = ['#e11d48', '#16a34a', '#c026d3', '#0284c7', '#d97706', '#059669', '#7c3aed'];
 
 export const OpenData: React.FC = () => {
   const { settings, tenantId } = useTenant();
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
-  const activeDatasets = isPanchpokhari ? OPEN_DATASETS : [];
-  const activeReports = isPanchpokhari ? PUBLIC_REPORTS : [];
-  const activeSdgGoals = isPanchpokhari ? SDG_GOALS : [];
+
+  const { data: openDataStats } = useQuery({
+    queryKey: ['open-data-stats', tenantId],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/open-data/stats');
+        return res?.data || res || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const { data: rawRecords = [] } = useQuery<any[]>({
+    queryKey: ['open-data-records', tenantId],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/open-data');
+        const list = Array.isArray(res) ? res : (res?.data || []);
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const { data: rawIndicators = [] } = useQuery<any[]>({
+    queryKey: ['open-data-indicators', tenantId],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/open-data/indicators/all');
+        const list = Array.isArray(res) ? res : (res?.data || []);
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const activeDatasets: DatasetItem[] = useMemo(() => {
+    return rawRecords
+      .filter((r: any) => !r.category || r.category === 'datasets')
+      .map((r: any) => {
+        const catKey = inferCategoryKey(r.sub_category, r.title);
+        const sampleRows = Array.isArray(r.sample_data) ? r.sample_data : [];
+        const cols: string[] = Array.isArray(r.columns_schema) && r.columns_schema.length > 0
+          ? r.columns_schema
+          : (sampleRows.length > 0 ? Object.keys(sampleRows[0]) : ['id', 'title', 'fiscal_year', 'records_count']);
+        const approxJsonKb = Math.max(1, Math.round(JSON.stringify(sampleRows).length / 1024) || 2);
+        return {
+          id: String(r.id),
+          title: r.title || 'खुला तथ्याङ्क सेट',
+          titleEn: r.sub_category || 'Municipal Open Dataset',
+          category: catKey,
+          categoryLabel: r.sub_category || 'खुला तथ्याङ्क',
+          categoryIcon: CATEGORY_ICON_MAP[catKey] || Database,
+          fiscalYear: r.fiscal_year || 'चालु आ.व.',
+          recordsCount: r.records_count ? `${toNepaliDigits(r.records_count)} अभिलेख` : `${toNepaliDigits(sampleRows.length)} पङ्क्ति`,
+          fileSizeCsv: r.file_size || `${toNepaliDigits(Math.max(1, Math.round(approxJsonKb * 0.6)))} KB`,
+          fileSizeJson: `${toNepaliDigits(approxJsonKb)} KB`,
+          publishDate: r.publish_date || (r.created_at ? String(r.created_at).slice(0, 10) : '—'),
+          updatedDate: r.updated_at ? String(r.updated_at).slice(0, 10) : (r.publish_date || '—'),
+          department: r.author_or_department || palikaName,
+          license: r.license || 'CC-BY-SA 4.0',
+          description: r.description || `${palikaName}को आधिकारिक खुला तथ्याङ्क संग्रह।`,
+          columns: cols,
+          sampleData: sampleRows,
+        };
+      });
+  }, [rawRecords, palikaName]);
+
+  const activeReports = useMemo(() => {
+    return rawRecords
+      .filter((r: any) => r.category === 'reports')
+      .map((r: any) => ({
+        id: String(r.id),
+        title: r.title || 'सार्वजनिक प्रतिवेदन',
+        category: r.sub_category || 'सार्वजनिक प्रतिवेदन',
+        date: r.publish_date || (r.created_at ? String(r.created_at).slice(0, 10) : '—'),
+        size: r.file_size || '—',
+        format: r.format || 'PDF',
+        fileUrl: r.file_url || '',
+        description: r.description || '',
+      }));
+  }, [rawRecords]);
+
+  const activePractices = useMemo(() => {
+    return rawRecords.filter((r: any) => r.category === 'practices');
+  }, [rawRecords]);
+
+  const activeSdgGoals = useMemo(() => {
+    return rawIndicators.map((ind: any, idx: number) => ({
+      code: ind.sdg_goal || ind.indicator_code || `IND-${idx + 1}`,
+      title: ind.title_np || ind.title_en || 'स्थानीय सूचक',
+      target: ind.target_value ? `लक्ष्य: ${ind.target_value}${ind.unit ? ' ' + ind.unit : ''}` : (ind.title_en || ''),
+      progress: Number(ind.progress_percent ?? 0),
+      color: SDG_COLOR_PALETTE[idx % SDG_COLOR_PALETTE.length],
+      status: ind.status === 'on_track' ? 'लक्ष्य उन्मुख' : (ind.status || 'सक्रिय'),
+      metric: `वर्तमान स्थिति: ${ind.current_value || '०'}${ind.unit ? ' ' + ind.unit : ''}`,
+    }));
+  }, [rawIndicators]);
+
+  const totalDatasetsCount = openDataStats?.totalDatasets ?? activeDatasets.length;
+  const totalIndexedRows = openDataStats?.totalRecordsIndexed ?? rawRecords.reduce((s: number, r: any) => s + Number(r.records_count || 0), 0);
+  const totalReportsCount = openDataStats?.totalReports ?? activeReports.length;
+  const totalDownloadsCount = openDataStats?.totalDownloads ?? rawRecords.reduce((s: number, r: any) => s + Number(r.download_count || 0), 0);
 
   const [activeTab, setActiveTab] = useState<'datasets' | 'reports' | 'sdg' | 'practices'>('datasets');
   const [searchQuery, setSearchQuery] = useState('');
@@ -385,6 +236,7 @@ export const OpenData: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    api.post(`/open-data/download/${dataset.id}`, {}).catch(() => {});
   };
 
   // Download JSON generator
@@ -398,6 +250,7 @@ export const OpenData: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    api.post(`/open-data/download/${dataset.id}`, {}).catch(() => {});
   };
 
   return (
@@ -447,7 +300,7 @@ export const OpenData: React.FC = () => {
             <Database size={22} color="#0284c7" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.1rem' }}>
-            {isPanchpokhari ? '१६+' : '०'} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>डेटासेट</span>
+            {toNepaliDigits(totalDatasetsCount)} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>डेटासेट</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#0284c7', fontWeight: 700 }}>
             ७ विषयगत क्षेत्र (CSV/JSON प्रत्यक्ष)
@@ -460,7 +313,7 @@ export const OpenData: React.FC = () => {
             <Layers size={22} color="#16a34a" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#16a34a', margin: '0.35rem 0 0.1rem' }}>
-            {isPanchpokhari ? '२२,४००+' : '०'} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>पङ्क्ति</span>
+            {toNepaliDigits(totalIndexedRows)} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>पङ्क्ति</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700 }}>
             जनगणना, कृषि, शिक्षा, सडक लगत
@@ -473,7 +326,7 @@ export const OpenData: React.FC = () => {
             <FileText size={22} color="#7c3aed" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#7c3aed', margin: '0.35rem 0 0.1rem' }}>
-            {isPanchpokhari ? '१२+' : '०'} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>दस्तावेज</span>
+            {toNepaliDigits(totalReportsCount)} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>दस्तावेज</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#6b21a8', fontWeight: 700 }}>
             नीति, समीक्षा, लेखापरीक्षण (PDF)
@@ -486,7 +339,7 @@ export const OpenData: React.FC = () => {
             <Download size={22} color="#d97706" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#d97706', margin: '0.35rem 0 0.1rem' }}>
-            ५,८४०+ <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>पटक</span>
+            {toNepaliDigits(totalDownloadsCount)} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>पटक</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#b45309', fontWeight: 700 }}>
             अनुसन्धान तथा सार्वजनिक उपयोग
@@ -586,7 +439,7 @@ export const OpenData: React.FC = () => {
           <Target size={18} />
           <span>३. दिगो विकास लक्ष्य (SDG 2030)</span>
           <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'sdg' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'sdg' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {isPanchpokhari ? '६ लक्ष्य' : '० लक्ष्य'}
+            {toNepaliDigits(activeSdgGoals.length)} लक्ष्य
           </span>
         </button>
 
@@ -885,7 +738,11 @@ export const OpenData: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      alert(`📄 '${rep.title}' डाउनलोड हुँदैछ...\n\nढाँचा: ${rep.format} (${rep.size})\nप्रकाशक: ${palikaName}`);
+                      if (rep.fileUrl) {
+                        window.open(rep.fileUrl, '_blank', 'noopener,noreferrer');
+                      } else {
+                        alert(`📄 '${rep.title}' (${rep.format}, ${rep.size})\nप्रकाशक: ${palikaName}`);
+                      }
                     }}
                     style={{
                       padding: '0.55rem 1.1rem',
@@ -1003,42 +860,26 @@ export const OpenData: React.FC = () => {
             </p>
           </div>
 
-          {!isPanchpokhari ? (
+          {activePractices.length === 0 ? (
             <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '12px' }}>
               {palikaName}का उत्कृष्ट अभ्यास र केस-स्टडीहरू प्रकाशित हुन बाँकी छन्।
             </div>
           ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
-            <div style={{ backgroundColor: '#f0f9ff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #bae6fd' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0369a1', marginBottom: '0.35rem' }}>केस स्टडी १ · विपद् पूर्वसूचना</div>
-              <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>
-                नेपालमै पहिलो पटक स्थानीय तहमा ३D डिजिटल ट्विन र स्वचालित नदी सेन्सर
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5, margin: 0 }}>
-                मेलम्ची, इन्द्रावती र याङ्ग्री खोलामा राखिएका स्वचालित जलसतह सेन्सरहरू सिधै डिजिटल ट्विन नक्सामा जोडी खतरा स्तर नाघ्नासाथ तटीय क्षेत्रका नागरिक र सुरक्षा निकायमा स्वचालित साइरन र SMS सूचना जाने प्रणाली स्थापित।
-              </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+              {activePractices.map((prac: any, idx: number) => (
+                <div key={prac.id || idx} style={{ backgroundColor: '#f0f9ff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #bae6fd' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0369a1', marginBottom: '0.35rem' }}>
+                    {prac.tag_badge || prac.sub_category || `केस स्टडी ${toNepaliDigits(idx + 1)}`}
+                  </div>
+                  <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>
+                    {prac.title}
+                  </h4>
+                  <p style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5, margin: 0 }}>
+                    {prac.description}
+                  </p>
+                </div>
+              ))}
             </div>
-
-            <div style={{ backgroundColor: '#f0fdf4', padding: '1.25rem', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#166534', marginBottom: '0.35rem' }}>केस स्टडी २ · नागरिक सेवा प्रवाह</div>
-              <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>
-                ई-सिफारिसमा डिजिटल हस्ताक्षर तथा स्वचालित SMS गेटवे सेवा
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5, margin: 0 }}>
-                नागरिकले घरमै बसी अनलाइनबाट सिफारिस दरखास्त दिने, वडा सचिव र अध्यक्षले क्रिप्टोग्राफिक डिजिटल हस्ताक्षर गर्ने, र सिफारिस स्वीकृत हुनासाथ तत्काल नागरिकको मोबाइलमा सुरक्षित डाउनलोड लिङ्क सहितको SMS पुग्ने प्रविधि।
-              </p>
-            </div>
-
-            <div style={{ backgroundColor: '#faf5ff', padding: '1.25rem', borderRadius: '12px', border: '1px solid #e9d5ff' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#7e22ce', marginBottom: '0.35rem' }}>केस स्टडी ३ · विकास आयोजना सुशासन</div>
-              <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>
-                नापी किताब (MB) र सामाजिक परीक्षण अनिवार्य गरी १००% फरफारक
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5, margin: 0 }}>
-                प्रत्येक उपभोक्ता समितिको निर्माण कार्यमा प्राविधिक इन्जिनियरको नापी किताब रुजु र बस्तीस्तरको सार्वजनिक सामाजिक परीक्षण सम्पन्न भएपछि मात्रै अन्तिम किस्ता भुक्तानी दिने कडा पारदर्शी व्यवस्था।
-              </p>
-            </div>
-          </div>
           )}
         </div>
       )}
@@ -1135,7 +976,13 @@ export const OpenData: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {selectedDatasetForPreview.sampleData.map((row, rIdx) => (
+                  {selectedDatasetForPreview.sampleData.length === 0 ? (
+                    <tr>
+                      <td colSpan={selectedDatasetForPreview.columns.length} style={{ padding: '1rem', textAlign: 'center', color: '#64748b' }}>
+                        नमुना पङ्क्ति तालिका उपलब्ध छैन। कृपया माथिबाट JSON/CSV डाउनलोड गर्नुहोस्।
+                      </td>
+                    </tr>
+                  ) : selectedDatasetForPreview.sampleData.map((row, rIdx) => (
                     <tr key={rIdx} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       {selectedDatasetForPreview.columns.map((col, cIdx) => (
                         <td key={cIdx} style={{ padding: '6px 10px', borderRight: '1px solid #f1f5f9', color: '#1e293b' }}>

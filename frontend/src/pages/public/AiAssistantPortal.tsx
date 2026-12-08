@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Bot, 
-  User, 
-  Send, 
-  Sparkles, 
-  RotateCcw, 
-  Download, 
-  Volume2, 
-  Copy, 
-  ExternalLink, 
-  Check, 
+import { useQuery } from '@tanstack/react-query';
+import {
+  Bot,
+  User,
+  Send,
+  Sparkles,
+  RotateCcw,
+  Download,
+  Volume2,
+  Copy,
+  ExternalLink,
+  Check,
   History,
   Building2,
   FileText,
@@ -22,7 +23,7 @@ import {
   Users
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
-import { getTenantId, isPanchpokhariTenant } from '../../api/client';
+import { api, getTenantId, isPanchpokhariTenant } from '../../api/client';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import './AiAssistantPortal.css';
 
@@ -47,26 +48,51 @@ interface PromptLog {
 export default function AiAssistantPortal() {
   const navigate = useNavigate();
   const { settings, tenantId } = useTenant();
-  
+
   const effTenant = (tenantId || getTenantId() || '').toLowerCase();
-  const isGaushala = effTenant.includes('gaushala') || (settings?.palika_name || '').includes('गौशाला');
-  const isKhadadevi = !isGaushala && (effTenant.includes('khadadevi') || effTenant.includes('khandadevi') || (settings?.palika_name || '').includes('खाँडादेवी') || (settings?.palika_name || '').includes('खाडादेवी'));
-  const isBenighat = !isGaushala && !isKhadadevi && (effTenant.includes('benighat') || (settings?.palika_name || '').includes('बेनिघाट'));
-  const isPanchpokhari = !isGaushala && !isKhadadevi && !isBenighat && isPanchpokhariTenant(effTenant);
-  
-  const palikaName = isGaushala
-    ? (settings?.palika_name || 'गौशाला नगरपालिका')
-    : isKhadadevi
-      ? (settings?.palika_name || 'खाँडादेवी गाउँपालिका')
-      : isBenighat 
-        ? (settings?.palika_name || 'बेनिघाट रोराङ्ग गाउँपालिका') 
-        : (settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह'));
-  
-  const totalWards = isGaushala ? 12 : (isKhadadevi ? 9 : (isBenighat ? 10 : (settings?.total_wards || (isPanchpokhari ? 8 : 0))));
-  const totalPopulation = isGaushala ? '७२,४८१' : (isKhadadevi ? '१९,३१२' : (isBenighat ? '३३,८५४' : (isPanchpokhari ? '२०,५४०' : '—')));
-  const totalHouseholds = isGaushala ? '१४,४४६' : (isKhadadevi ? '५,५०१' : (isBenighat ? '७,६०१' : (isPanchpokhari ? '५,८०५' : '—')));
-  const annualBudget = isGaushala ? 'रू. ७४.५० करोड' : (isKhadadevi ? 'रू. ४८.६० करोड' : (isBenighat ? 'रू. ७२.४० करोड' : (isPanchpokhari ? 'रू. ५७.६८ करोड' : '—')));
-  const activeProjects = isGaushala ? '१९२' : (isKhadadevi ? '१३८' : (isBenighat ? '१८४' : (isPanchpokhari ? '१५६' : '—')));
+  const isPanchpokhari = isPanchpokhariTenant(effTenant);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+
+  const { data: liveDashStats } = useQuery({
+    queryKey: ['ai-portal-live-stats', effTenant],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/dashboard/stats');
+        return res?.data || res || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const { data: liveWards = [] } = useQuery<any[]>({
+    queryKey: ['ai-portal-wards', effTenant],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/wards');
+        const list = Array.isArray(res) ? res : (res?.data || []);
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const totalWards = liveWards.length || settings?.total_wards || 0;
+  const totalPopulation = liveDashStats?.totalPopulation
+    ? toNepaliDigits(Number(liveDashStats.totalPopulation).toLocaleString('en-IN'))
+    : '०';
+  const totalHouseholds = liveDashStats?.totalHouseholds
+    ? toNepaliDigits(Number(liveDashStats.totalHouseholds).toLocaleString('en-IN'))
+    : '०';
+  const annualBudget = liveDashStats?.totalAllocatedBudget
+    ? `रू. ${toNepaliDigits((Number(liveDashStats.totalAllocatedBudget) / 1e7).toFixed(2))} करोड`
+    : 'रू. ०.०० करोड';
+  const activeProjects = liveDashStats?.totalProjects !== undefined
+    ? toNepaliDigits(liveDashStats.totalProjects)
+    : '०';
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -90,56 +116,22 @@ export default function AiAssistantPortal() {
       {
         id: 'init',
         sender: 'ai',
-        text: isGaushala
-          ? `नमस्कार! म **गौशाला नगरपालिका** को आधिकारिक **एआई डिजिटल सहायक (AI Copilot)** हुँ। 
-
-मलाई नगरपालिकाको १२ वटै वडा तथा वडा अध्यक्षहरू, फोन तथा आधिकारिक इमेल, बजेट तथा विकास योजनाहरू, एभरेष्ट सुगर मिल तथा उखु खेती, नागरिकता तथा सिफारिस, अनलाइन नक्सापास (e-BPS), २४ घण्टा आकस्मिक एम्बुलेन्स सेवा वा गौशाला बजार तथा सांस्कृतिक सम्पदा बारे सोध्न सक्नुहुन्छ।`
-          : isKhadadevi
-          ? `नमस्कार! म **खाँडादेवी गाउँपालिका** को आधिकारिक **एआई डिजिटल सहायक (AI Copilot)** हुँ। 
-
-मलाई पालिकाको ९ वटै वडा तथा वडा अध्यक्षहरू, बजेट र १३८ चालु विकास योजनाहरू, नागरिकता तथा सिफारिस, अनलाइन नक्सापास (e-BPS), २४ घण्टा आकस्मिक एम्बुलेन्स सेवा वा खाँडादेवी मन्दिर तथा धार्मिक पर्यटन बारे सोध्न सक्नुहुन्छ।`
-          : isBenighat
-            ? `नमस्कार! म **बेनिघाट रोराङ्ग गाउँपालिका** को आधिकारिक **एआई डिजिटल सहायक (AI Copilot)** हुँ। 
-
-मलाई पालिकाको १० वटै वडा तथा वडा अध्यक्षहरू, बजेट र विकास योजनाहरू, नागरिकता तथा सिफारिस, अनलाइन नक्सापास (e-BPS), २४ घण्टा राजमार्ग आकस्मिक एम्बुलेन्स सेवा वा त्रिशूली जलपर्यटन बारे सोध्न सक्नुहुन्छ।`
-            : isPanchpokhari
-            ? `नमस्कार! म **पाँचपोखरी थाङपाल गाउँपालिका** को आधिकारिक **एआई डिजिटल सहायक (AI Copilot)** हुँ। 
-
-मलाई पालिकाको बजेट, १५६ चालु योजनाहरू, नागरिकता तथा सिफारिस, अनलाइन नक्सापास (e-BPS), २४ घण्टा आकस्मिक एम्बुलेन्स सेवा वा पाँचपोखरी कुण्ड पदयात्रा बारे सोध्न सक्नुहुन्छ।`
-            : `नमस्कार! म **${palikaName}** को आधिकारिक **एआई डिजिटल सहायक (AI Copilot)** हुँ। 
-
-मलाई पालिकाको वडा विवरण, बजेट तथा विकास योजनाहरू, नागरिकता तथा ई-सिफारिस, अनलाइन नक्सापास (e-BPS), २४ घण्टा आकस्मिक स्वास्थ्य सेवा वा नागरिक बडापत्र सम्बन्धी प्रश्न सोध्न सक्नुहुन्छ।`,
-        sources: [
-          isGaushala
-            ? 'गौशाला नगरपालिका डिजिटल ट्विन डाटाबेस'
-            : isKhadadevi 
-              ? 'खाँडादेवी गाउँपालिका डिजिटल ट्विन डाटाबेस' 
-              : isBenighat 
-                ? 'बेनिघाट रोराङ्ग गाउँपालिका डिजिटल ट्विन डाटाबेस' 
-                : `${palikaName} डिजिटल ट्विन डाटाबेस`
-        ],
-        actions: isGaushala
-          ? ['१२ वटै वडा विवरण', 'जनप्रतिनिधि सूची', 'नागरिक बडापत्र']
-          : isKhadadevi
-            ? ['९ वटै वडा विवरण', 'जनप्रतिनिधि सूची', 'नागरिक बडापत्र']
-            : isBenighat 
-              ? ['१० वटै वडा विवरण', 'जनप्रतिनिधि सूची', 'नागरिक बडापत्र'] 
-              : ['नागरिक बडापत्र हेर्नुहोस्', 'डिजिटल प्रोफाइल', 'अनलाइन सिफारिस'],
+        text: `नमस्कार! म **${palikaName}** को आधिकारिक **एआई डिजिटल सहायक (AI Copilot)** हुँ। \n\nमलाई पालिकाको वडा विवरण, जनप्रतिनिधि तथा कर्मचारी सम्पर्क, वार्षिक बजेट तथा विकास योजनाहरू, नागरिकता तथा ई-सिफारिस, अनलाइन नक्सापास (e-BPS), २४ घण्टा आकस्मिक स्वास्थ्य सेवा वा नागरिक बडापत्र सम्बन्धी प्रश्न सोध्न सक्नुहुन्छ।`,
+        sources: [`${palikaName} डिजिटल ट्विन डाटाबेस`],
+        actions: ['नागरिक बडापत्र हेर्नुहोस्', 'डिजिटल प्रोफाइल', 'अनलाइन सिफारिस'],
         navigationUrl: '/badapatra',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }
     ]);
-  }, [isGaushala, isKhadadevi, isBenighat]);
+  }, [palikaName, effTenant]);
 
   // Fetch history from backend with tenant header
   const fetchHistory = async () => {
     try {
-      const activeTenant = isGaushala ? 'gaushala' : (isKhadadevi ? 'khadadevi' : (isBenighat ? 'benighatrorang' : effTenant));
-      const res = await fetch(`/api/v1/ai-assistant/logs/?tenant_id=${encodeURIComponent(activeTenant)}`, {
-        headers: {
-          'X-Tenant-Id': activeTenant
-        }
-      });
+      const headers: Record<string, string> = {};
+      if (effTenant) headers['X-Tenant-Id'] = effTenant;
+      const query = effTenant ? `?tenant_id=${encodeURIComponent(effTenant)}` : '';
+      const res = await fetch(`/api/v1/ai-assistant/logs/${query}`, { headers });
       if (res.ok) {
         const data = await res.json();
         setHistory(data);
@@ -151,61 +143,18 @@ export default function AiAssistantPortal() {
 
   useEffect(() => {
     fetchHistory();
-  }, [messages, effTenant, isGaushala, isKhadadevi]);
+  }, [messages, effTenant]);
 
-  const quickPrompts = isGaushala
-    ? [
-        { label: '🏛️ १२ वडा र अध्यक्षहरूको इमेल/फोन', query: 'गौशाला नगरपालिकाका १२ वटै वडा अध्यक्ष, फोन र आधिकारिक इमेलको पूर्ण विवरण दिनुहोस्' },
-        { label: '👥 नगर प्रमुख र उपप्रमुख सम्पर्क', query: 'नगर प्रमुख डा. दिपेन्द्र महतो (९८५४०२९१५८) र उपप्रमुख रेनु कुमारी महतोको सम्पर्क र कार्यालय विवरण दिनुहोस्' },
-        { label: '📊 राष्ट्रिय जनगणना २०७८', query: 'गौशाला नगरपालिकाको राष्ट्रिय जनगणना २०७८ अनुसार जनसंख्या (७२,४८१), घरधुरी (१४,४४६) र जातजातिको विवरण दिनुहोस्' },
-        { label: '🏭 एभरेष्ट सुगर मिल र उखु पकेट', query: 'एभरेष्ट सुगर एण्ड केमिकल इन्डस्ट्रिज, उखु किसान सहुलियत र कृषि पकेट क्षेत्र बारे बताउनुहोस्' },
-        { label: '📜 नागरिकता तथा वडा सिफारिस', query: 'नागरिकता सिफारिस र व्यक्तिगत घटना दर्ताका लागि के के कागजात चाहिन्छ?' },
-        { label: '🚑 २४/७ नगर एम्बुलेन्स सेवा', query: 'गौशाला नगरपालिकाको आकस्मिक एम्बुलेन्स सेवा (१०२ / ९८५४०२९१५८) र स्वास्थ्य केन्द्रहरूको सम्पर्क के छ?' },
-        { label: '💰 बजेट र विकास योजनाहरू', query: 'गौशाला नगरपालिकाको वार्षिक बजेट र चालु विकास योजनाहरू कति छन्?' },
-        { label: '🏗️ नक्सापास (e-BPS)', query: 'गौशाला नगरमा घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
-      ]
-    : isKhadadevi
-    ? [
-        { label: '🏛️ पालिका परिचय र ९ वडाहरू', query: 'खाँडादेवी गाउँपालिकाको परिचय र ९ वटै वडाको विवरण दिनुहोस्' },
-        { label: '👥 गाउँपालिका अध्यक्ष र उपाध्यक्ष', query: 'गाउँपालिका अध्यक्ष ज्ञानकुमार श्रेष्ठ र उपाध्यक्ष रमा घिसिङको सम्पर्क र कार्यालय विवरण दिनुहोस्' },
-        { label: '📊 राष्ट्रिय जनगणना २०७८', query: 'खाँडादेवी गाउँपालिकाको राष्ट्रिय जनगणना २०७८ अनुसार जनसंख्या, घरधुरी र जातजातिको विवरण दिनुहोस्' },
-        { label: '📜 नागरिकता सिफारिस प्रक्रिया', query: 'नागरिकता सिफारिसका लागि के के कागजात चाहिन्छ?' },
-        { label: '🚑 २४/७ एम्बुलेन्स सेवा', query: 'आकस्मिक एम्बुलेन्स सेवा र स्वास्थ्य चौकीहरूको सम्पर्क के छ?' },
-        { label: '💰 बजेट र १३८ योजनाहरू', query: 'आर्थिक वर्ष २०८१/८२ को बजेट र विकास योजनाहरू कति छन्?' },
-        { label: '🛕 खाँडादेवी मन्दिर र पर्यटन', query: 'खाँडादेवी मन्दिर, विश्वामित्र गुफा र पर्यटकीय स्थलहरू बारे बताउनुहोस्' },
-        { label: '🏗️ नक्सापास (e-BPS)', query: 'घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
-      ]
-    : isBenighat
-    ? [
-        { label: '🏛️ १० वटै वडा र अध्यक्षहरू', query: 'बेनीघाट रोराङका १० वटै वडा अध्यक्षहरूको नाम र फोन नम्बर दिनुहोस्' },
-        { label: '👥 गाउँपालिका अध्यक्ष र उपाध्यक्ष', query: 'गाउँपालिका अध्यक्ष कृष्ण बहादुर थपलिया (विवेक) र उपाध्यक्ष टाप बहादुर श्रेष्ठको सम्पर्क र कार्यालय विवरण दिनुहोस्' },
-        { label: '📊 राष्ट्रिय जनगणना २०७८', query: 'बेनिघाट रोराङ्ग गाउँपालिकाको राष्ट्रिय जनगणना २०७८ अनुसार जनसंख्या, घरधुरी र जातजातिको विवरण दिनुहोस्' },
-        { label: '📜 नागरिकता सिफारिस प्रक्रिया', query: 'नागरिकता सिफारिसका लागि के के कागजात चाहिन्छ?' },
-        { label: '🚑 २४/७ राजमार्ग एम्बुलेन्स सेवा', query: 'आकस्मिक एम्बुलेन्स सेवा र विशालटार स्वास्थ्य केन्द्रको सम्पर्क के छ?' },
-        { label: '💰 बजेट र १८४ योजनाहरू', query: 'आर्थिक वर्ष २०८१/८२ को बजेट र विकास योजनाहरू कति छन्?' },
-        { label: '🚣 त्रिशूली र्‍याफ्टिङ र पर्यटन', query: 'त्रिशूली नदी र्‍याफ्टिङ, मलेखु माछा र चेपाङ सम्पदा बारे बताउनुहोस्' },
-        { label: '🏗️ नक्सापास (e-BPS)', query: 'घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
-      ]
-    : isPanchpokhari
-    ? [
-        { label: '🏛️ पालिका परिचय र ८ वडाहरू', query: 'पाँचपोखरी थाङपाल गाउँपालिकाको परिचय र ८ वटै वडाको विवरण दिनुहोस्' },
-        { label: '📜 नागरिकता सिफारिस प्रक्रिया', query: 'नागरिकता सिफारिसका लागि के के कागजात चाहिन्छ?' },
-        { label: '🚑 २४/७ एम्बुलेन्स तथा स्वास्थ्य', query: 'आकस्मिक एम्बुलेन्स सेवा र अस्पताल कहाँ उपलब्ध छ?' },
-        { label: '💰 बजेट र १५६ योजनाहरू', query: 'आर्थिक वर्ष २०८१/८२ को बजेट र विकास योजनाहरू कति छन्?' },
-        { label: '🏔️ पाँचपोखरी कुण्ड पदयात्रा', query: 'पाँचपोखरी कुण्ड पदयात्रा र उपयुक्त मौसम कुन हो?' },
-        { label: '🏗️ नक्सापास (e-BPS)', query: 'घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
-        { label: '🌾 कृषि अनुदान र मल/बीउ', query: 'कृषक अनुदान र मल बीउबिजन वितरण प्रक्रिया के छ?' },
-        { label: '👶 जन्म/मृत्यु/विवाह दर्ता', query: 'जन्म दर्ता र विवाह दर्ता गर्ने प्रक्रिया र समयसीमा के छ?' }
-      ]
-    : [
-        { label: '🏛️ पालिका परिचय र वडाहरू', query: `${palikaName}को परिचय र वडागत विवरण दिनुहोस्` },
-        { label: '📜 नागरिकता सिफारिस प्रक्रिया', query: 'नागरिकता सिफारिसका लागि के के कागजात चाहिन्छ?' },
-        { label: '🚑 २४/७ एम्बुलेन्स तथा स्वास्थ्य', query: 'आकस्मिक एम्बुलेन्स सेवा र स्वास्थ्य संस्था कहाँ उपलब्ध छ?' },
-        { label: '💰 बजेट र विकास योजनाहरू', query: 'चालु आर्थिक वर्षको बजेट र विकास योजनाहरू कति छन्?' },
-        { label: '🏗️ नक्सापास (e-BPS)', query: 'घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
-        { label: '🌾 कृषि अनुदान र सेवा', query: 'कृषक अनुदान र कृषि सेवा प्रक्रिया के छ?' },
-        { label: '👶 जन्म/मृत्यु/विवाह दर्ता', query: 'जन्म दर्ता र विवाह दर्ता गर्ने प्रक्रिया र समयसीमा के छ?' }
-      ];
+  const quickPrompts = [
+    { label: `🏛️ पालिका परिचय र ${toNepaliDigits(totalWards)} वडाहरू`, query: `${palikaName}को परिचय र वडागत विवरण दिनुहोस्` },
+    { label: '👥 जनप्रतिनिधि तथा पदाधिकारी सम्पर्क', query: `${palikaName}का प्रमुख, उपप्रमुख, प्रमुख प्रशासकीय अधिकृत र वडा अध्यक्षहरूको सम्पर्क विवरण दिनुहोस्` },
+    { label: '📊 जनसांख्यिकी तथा घरधुरी विवरण', query: `${palikaName}को कुल जनसंख्या, घरधुरी र वडागत तथ्याङ्क दिनुहोस्` },
+    { label: '📜 नागरिकता सिफारिस प्रक्रिया', query: 'नागरिकता सिफारिसका लागि के के कागजात चाहिन्छ?' },
+    { label: '🚑 २४/७ एम्बुलेन्स तथा स्वास्थ्य', query: 'आकस्मिक एम्बुलेन्स सेवा र स्वास्थ्य संस्था कहाँ उपलब्ध छ?' },
+    { label: '💰 बजेट र विकास योजनाहरू', query: 'चालु आर्थिक वर्षको बजेट र विकास योजनाहरू कति छन्?' },
+    { label: '🏗️ नक्सापास (e-BPS)', query: 'घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
+    { label: '👶 जन्म/मृत्यु/विवाह दर्ता', query: 'जन्म दर्ता र विवाह दर्ता गर्ने प्रक्रिया र समयसीमा के छ?' }
+  ];
 
   const sendMessage = async (queryToSend?: string) => {
     const textToSend = queryToSend || inputValue;
@@ -223,14 +172,13 @@ export default function AiAssistantPortal() {
     setIsTyping(true);
 
     try {
-      const activeTenant = isGaushala ? 'gaushala' : (isKhadadevi ? 'khadadevi' : (isBenighat ? 'benighatrorang' : (effTenant || 'panchpokhari')));
+      const activeTenant = effTenant || getTenantId() || '';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (activeTenant) headers['X-Tenant-Id'] = activeTenant;
       const res = await fetch('/api/v1/ai-assistant/chat/', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'X-Tenant-Id': activeTenant
-        },
-        body: JSON.stringify({ prompt: textToSend, user_id: 'admin_123', tenant_id: activeTenant })
+        headers,
+        body: JSON.stringify({ prompt: textToSend, user_id: 'admin_123', tenant_id: activeTenant || undefined })
       });
 
       if (res.ok) {
@@ -573,13 +521,7 @@ export default function AiAssistantPortal() {
             >
               <input
                 type="text"
-                placeholder={isGaushala
-                  ? "गौशालाका १२ वटै वडा, जनप्रतिनिधि, एभरेष्ट सुगर मिल, नागरिक सेवा, बजेट वा योजना बारे सोध्नुहोस्..."
-                  : isKhadadevi
-                  ? "खाँडादेवीका ९ वटै वडा, जनप्रतिनिधि, नागरिक सेवा, बजेट, योजना वा मन्दिर पर्यटन बारे सोध्नुहोस्..."
-                  : isBenighat 
-                  ? "बेनिघाट रोराङ्गका १० वटै वडा, जनप्रतिनिधि, नागरिक सेवा, बजेट वा योजना बारे सोध्नुहोस्..." 
-                  : "पालिकाको बजेट, सेवा, सिफारिस, एम्बुलेन्स, वडा वा पर्यटन सम्बन्धी प्रश्न सोध्नुहोस्..."}
+                placeholder={`${palikaName}को बजेट, सेवा, सिफारिस, एम्बुलेन्स, वडा वा पर्यटन सम्बन्धी प्रश्न सोध्नुहोस्...`}
                 value={inputValue}
                 onChange={e => setInputValue(e.target.value)}
                 disabled={isTyping}

@@ -755,7 +755,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         physicalProgressPercent: prog,
         budget: prj.budget || prj.allocatedBudget || prj.totalAgreementAmount,
         elevation: 1950,
-        address: `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी')}`,
+        address: `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : (isPanchpokhari ? 'पाँचपोखरी' : 'स्थानीय तह'))}`,
       } as any);
     });
 
@@ -798,7 +798,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
         contact: c.chairperson_name ? `${c.chairperson_name}: ${c.chairperson_phone || ''}` : (c.phone || ''),
         code: c.copomis_code || c.registration_no,
         elevation: 1950,
-        address: c.tole_address || `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : 'पाँचपोखरी')}`,
+        address: c.tole_address || `वडा नं. ${wardNo}, ${settings?.palika_name || (isRamechhap ? 'रामेछाप नगरपालिका' : (isPanchpokhari ? 'पाँचपोखरी' : 'स्थानीय तह'))}`,
       } as any);
     });
 
@@ -2691,7 +2691,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                     </div>
 
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                      📍 {s.location || 'पाँचपोखरी'}
+                      📍 {s.location || settings?.palika_name || 'स्थानीय तह'}
                     </div>
 
                     {/* Value readout */}

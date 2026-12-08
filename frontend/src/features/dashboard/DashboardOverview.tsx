@@ -57,7 +57,6 @@ import { HouseholdRegistryTab } from '../citizen-portal/components/HouseholdRegi
 import { PredictiveAnalytics } from '../../components/analytics/PredictiveAnalytics';
 import { MunicipalGISMap } from '../../components/maps/MunicipalGISMap';
 import { ThematicPillarsMatrix } from './components/ThematicPillarsMatrix';
-import ssisFallbackData from '../../data/ssis_vital_report.json';
 import '../../pages/public/ExecutiveDashboard.css';
 
 // ── Devanagari / Nepali Digits Formatter ──────────────────────────────────────
@@ -70,76 +69,80 @@ export const toNepaliDigits = (val: number | string | undefined | null): string 
   return formatted.replace(/[0-9]/g, (d) => nepaliDigits[parseInt(d, 10)] ?? d);
 };
 
-// ── Compute SSIS totals from bundled JSON ─────────────────────────────────────
-const _ssisSummary = ssisFallbackData.summary;
-const _ssisWards = ssisFallbackData.wards;
-
-// ── Default Seeded Baseline Counts (Aligned with Municipality Profile SSoT) ──
-const DEFAULT_STATS: Record<string, any> = {
-  totalCitizens: 20540,
-  totalPopulation: 20540,
-  malePopulation: 9950,
-  femalePopulation: 10590,
-  totalHouseholds: 5805,
-  totalGpsHouses: 5357,
-  highRiskHouses: 142,
-  highRiskSettlements: 4,
-  totalShelters: 8,
-  totalShelterCapacity: 1640,
-  literacyRate: 72.4,
-  maleLiteracyRate: 81.4,
-  femaleLiteracyRate: 65.3,
-  economicallyActive: 8200,
-  participationRate: 58.7,
-  agricultureEmployed: 7812,
-  abroadPopulation: 1840,
-  roadLengthKm: 148.5,
-  waterAccessPercent: 88.5,
-  budgetUtilizationPercent: 98.0,
-  totalSchools: 27,
-  totalStudents: 5760,
-  maleStudents: 2326,
-  femaleStudents: 2484,
-  totalTeachers: 272,
-  totalHealthFacilities: 10,
-  totalPatients: 3,
-  totalDarta: 3,
-  totalChalani: 11,
+// ── Neutral Zero Baseline Counts (Populated live from backend SSoT per tenant) ──
+const EMPTY_STATS: Record<string, any> = {
+  totalCitizens: 0,
+  totalPopulation: 0,
+  malePopulation: 0,
+  femalePopulation: 0,
+  totalHouseholds: 0,
+  totalGpsHouses: 0,
+  highRiskHouses: 0,
+  highRiskSettlements: 0,
+  totalShelters: 0,
+  totalShelterCapacity: 0,
+  literacyRate: 0,
+  maleLiteracyRate: 0,
+  femaleLiteracyRate: 0,
+  economicallyActive: 0,
+  participationRate: 0,
+  agricultureEmployed: 0,
+  abroadPopulation: 0,
+  roadLengthKm: 0,
+  waterAccessPercent: 0,
+  budgetUtilizationPercent: 0,
+  totalSchools: 0,
+  totalStudents: 0,
+  maleStudents: 0,
+  femaleStudents: 0,
+  totalTeachers: 0,
+  totalHealthFacilities: 0,
+  totalPatients: 0,
+  totalDarta: 0,
+  totalChalani: 0,
   pendingDarta: 0,
-  totalBusinesses: 4,
-  activeBusinesses: 2,
-  // ── SSIS Vital Events — from ssis_vital_report.json ──────────────────────
-  totalVitalEvents: _ssisSummary.total_events,           // 1610
-  totalBirths: _ssisSummary.birth.total,                 // 758
-  malebirths: _ssisSummary.birth.male,                   // 385
-  femaleBirths: _ssisSummary.birth.female,               // 373
-  totalDeaths: _ssisSummary.death.total,                 // 312
-  totalMarriages: _ssisSummary.marriage,                 // 392
-  totalDivorces: _ssisSummary.divorce,                   // 114
-  totalMigrationOut: _ssisSummary.migration_out.cases,   // 30
-  totalMigrationIn: _ssisSummary.migration_in.cases,     // 4
-  ssisWardCount: _ssisWards.length,                      // 8
-  // ── Social Security ───────────────────────────────────────────────────────
-  totalSocialSecurityBeneficiaries: 6,
-  activeBeneficiaries: 3,
-  totalFarmers: 6,
-  totalBuildingPermits: 3,
-  approvedPermits: 1,
-  pendingPermits: 1,
-  totalRevenueReceipts: 5,
-  totalRevenueAmount: 393400,
-  totalDisasterEvents: 4,
-  totalJudicialCases: 3,
-  totalEmploymentRegistrations: 10,
-  totalProcurements: 4,
-  totalProjects: 105,
-  totalComplaints: 8,
-  pendingComplaints: 2,
-  totalDestinations: 5,
-  totalHotels: 2,
-  totalTourists: 15,
-  totalCooperatives: 5,
-  activeCooperatives: 5,
+  totalBusinesses: 0,
+  activeBusinesses: 0,
+  totalVitalEvents: 0,
+  totalBirths: 0,
+  malebirths: 0,
+  femaleBirths: 0,
+  totalDeaths: 0,
+  totalMarriages: 0,
+  totalDivorces: 0,
+  totalMigrationOut: 0,
+  totalMigrationIn: 0,
+  ssisWardCount: 0,
+  totalSocialSecurityBeneficiaries: 0,
+  activeBeneficiaries: 0,
+  totalFarmers: 0,
+  totalBuildingPermits: 0,
+  approvedPermits: 0,
+  pendingPermits: 0,
+  totalRevenueReceipts: 0,
+  totalRevenueAmount: 0,
+  totalDisasterEvents: 0,
+  totalJudicialCases: 0,
+  totalEmploymentRegistrations: 0,
+  totalProcurements: 0,
+  totalProjects: 0,
+  totalComplaints: 0,
+  pendingComplaints: 0,
+  totalDestinations: 0,
+  totalHotels: 0,
+  totalTourists: 0,
+  totalCooperatives: 0,
+  activeCooperatives: 0,
+  totalAllocatedBudget: 0,
+  totalSpentBudget: 0,
+  budgetBurnRate: 0,
+  capitalBudget: 0,
+  recurrentBudget: 0,
+  bySector: {} as Record<string, number>,
+  projectsCompleted: 0,
+  projectsOngoing: 0,
+  projectsPending: 0,
+  projectItems: [] as any[],
 };
 
 // ── Animated Counter Hook ─────────────────────────────────────────────────────
@@ -401,22 +404,10 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
   const { settings, tenantId } = useTenant();
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
-  const isGaushala = tenantId === 'gaushala' || tenantId === 'gaushalamun' || (palikaName || '').includes('गौशाला');
-  const isKhadadevi = tenantId === 'khadadevi' || tenantId === 'khandadevi' || (palikaName || '').includes('खाँडादेवी');
-  const isBenighat = tenantId === 'benighatrorang' || (palikaName || '').includes('बेनिघाट');
-  const isRamechhap = tenantId === 'ramechhap' || tenantId === 'ramechhapmun' || (palikaName || '').includes('रामेछाप');
 
   const palikaSlogan = (settings?.slogan && settings.slogan !== 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका')
     ? settings.slogan
-    : (isRamechhap
-        ? 'शिक्षा, स्वास्थ्य, कृषि, खानेपानी, पर्यटन र पूर्वाधार, समुन्नत र समृद्ध रामेछाप निर्माणको आधार'
-        : (isGaushala
-            ? 'कृषि, उद्योग र समृद्धिको सहर: हाम्रो गौशाला नगर'
-            : (isKhadadevi
-                ? 'सुन्दर, सभ्य र समृद्ध खाँडादेवी !!!'
-                : (isBenighat
-                    ? 'कृषि, पर्यटन र पूर्वाधार: समृद्ध बेनीघाट रोराङ्गको आधार'
-                    : (isPanchpokhari ? 'शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन!' : 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका')))));
+    : 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका';
 
   const palikaTypeLabel = (palikaName || '').includes('नगरपालिका') ? 'नगरपालिका' : 'गाउँपालिका';
 
@@ -455,7 +446,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     staleTime: 5 * 60 * 1000,
   });
 
-  const [stats, setStats] = useState<Record<string, any>>(DEFAULT_STATS);
+  const [stats, setStats] = useState<Record<string, any>>(EMPTY_STATS);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -523,6 +514,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       demoData,
       disasterStats,
       reportKpis,
+      budgetStatsData,
     ] = await Promise.all([
       safeArray(`/api/v1/darta${fyParam}`),
       safeArray(`/api/v1/chalani${fyParam}`),
@@ -540,6 +532,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       safeObj('/api/v1/demographics/summary'),
       safeObj('/api/v1/disaster/stats'),
       safeObj('/api/v1/reports/kpis'),
+      safeObj(`/api/v1/budgets/stats${fyParam}`),
     ]);
 
     setStats((prev) => {
@@ -584,7 +577,28 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
 
       // विकास योजना
       if (projectsData) {
-        next.totalProjects = projectsData.total ?? (Array.isArray(projectsData) ? projectsData.length : prev.totalProjects);
+        const projItems: any[] = Array.isArray(projectsData)
+          ? projectsData
+          : (Array.isArray(projectsData.items) ? projectsData.items : (Array.isArray(projectsData.data) ? projectsData.data : []));
+        next.totalProjects = projectsData.total ?? (projItems.length || prev.totalProjects);
+        next.projectItems = projItems;
+        next.projectsCompleted = projItems.filter((p: any) =>
+          (p.status || '').includes('सम्पन्न') || String(p.status || '').toLowerCase() === 'completed' || Number(p.progress || p.physical_progress || 0) >= 100
+        ).length;
+        next.projectsOngoing = projItems.filter((p: any) =>
+          (p.status || '').includes('चालु') || (p.status || '').includes('सम्झौता') || ['ongoing', 'in_progress', 'active'].includes(String(p.status || '').toLowerCase())
+        ).length;
+        next.projectsPending = Math.max(0, projItems.length - next.projectsCompleted - next.projectsOngoing);
+      }
+
+      // बजेट तथा खर्च सारांश
+      if (budgetStatsData) {
+        next.totalAllocatedBudget = Number(budgetStatsData.totalAllocated ?? prev.totalAllocatedBudget ?? 0);
+        next.totalSpentBudget = Number(budgetStatsData.totalSpent ?? prev.totalSpentBudget ?? 0);
+        next.budgetBurnRate = Number(budgetStatsData.burnRate ?? prev.budgetBurnRate ?? 0);
+        next.capitalBudget = Number(budgetStatsData.capitalBudget ?? 0);
+        next.recurrentBudget = Number(budgetStatsData.recurrentBudget ?? 0);
+        next.bySector = budgetStatsData.bySector || {};
       }
 
       // पर्यटन
@@ -620,46 +634,36 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
 
       // विपद् व्यवस्थापन (Real Data)
       if (disasterStats) {
-        next.totalDisasterEvents = Number(disasterStats.totalEvents) ?? prev.totalDisasterEvents ?? 8;
-        next.activeDisasterEvents = Number(disasterStats.activeEvents) ?? prev.activeDisasterEvents ?? 4;
-        next.highRiskSettlements = Number(disasterStats.highRiskSettlements) ?? prev.highRiskSettlements ?? 4;
-        next.totalShelters = Number(disasterStats.totalShelters) ?? prev.totalShelters ?? 8;
-        next.totalShelterCapacity = Number(disasterStats.totalShelterCapacity) ?? prev.totalShelterCapacity ?? 1640;
-        next.totalDamageLossNPR = Number(disasterStats.totalDamageLossNPR) ?? prev.totalDamageLossNPR ?? 15750000;
+        next.totalDisasterEvents = Number(disasterStats.totalEvents ?? 0);
+        next.activeDisasterEvents = Number(disasterStats.activeEvents ?? 0);
+        next.highRiskSettlements = Number(disasterStats.highRiskSettlements ?? 0);
+        next.totalShelters = Number(disasterStats.totalShelters ?? 0);
+        next.totalShelterCapacity = Number(disasterStats.totalShelterCapacity ?? 0);
+        next.totalDamageLossNPR = Number(disasterStats.totalDamageLossNPR ?? 0);
       }
 
       // भौतिक पूर्वाधार तथा प्रगति KPIs (Real Data)
       if (reportKpis) {
-        next.roadLengthKm = Number(reportKpis.roadLengthKm) ?? prev.roadLengthKm ?? 148.5;
-        next.waterAccessPercent = Number(reportKpis.waterAccessPercent) ?? prev.waterAccessPercent ?? 88.5;
-        next.budgetUtilizationPercent = Number(reportKpis.budgetUtilizationPercent) ?? prev.budgetUtilizationPercent ?? 98.0;
+        next.roadLengthKm = Number(reportKpis.roadLengthKm ?? 0);
+        next.waterAccessPercent = Number(reportKpis.waterAccessPercent ?? 0);
+        next.budgetUtilizationPercent = Number(reportKpis.budgetUtilizationPercent ?? 0);
       }
 
       // जनसांख्यिकी (Real Data from Single Source of Truth)
       if (demoData) {
-        next.totalPopulation = Number(demoData?.population?.total) || prev.totalPopulation || 20540;
-        next.malePopulation = Number(demoData?.population?.male) || prev.malePopulation || 9950;
-        next.femalePopulation = Number(demoData?.population?.female) || prev.femalePopulation || 10590;
-        next.totalHouseholds = Number(demoData?.population?.households) || prev.totalHouseholds || 5805;
-        next.totalGpsHouses = Number(demoData?.householdRegistry?.registeredCount) ?? prev.totalGpsHouses ?? 5357;
-        next.highRiskHouses = Number(demoData?.householdRegistry?.highRiskCount) ?? prev.highRiskHouses ?? 142;
-        next.literacyRate = Number(demoData?.literacy?.totalRate) || prev.literacyRate || 72.4;
-        next.maleLiteracyRate = Number(demoData?.literacy?.maleRate) || prev.maleLiteracyRate || 81.4;
-        next.femaleLiteracyRate = Number(demoData?.literacy?.femaleRate) || prev.femaleLiteracyRate || 65.3;
-        next.economicallyActive = Number(demoData?.economic?.active) || prev.economicallyActive || 8200;
-        next.participationRate = Number(demoData?.economic?.participationRate) || prev.participationRate || 58.7;
-        next.abroadPopulation = Number(demoData?.economic?.abroad) || prev.abroadPopulation || 1840;
+        next.totalPopulation = Number(demoData?.population?.total) || prev.totalPopulation || 0;
+        next.malePopulation = Number(demoData?.population?.male) || prev.malePopulation || 0;
+        next.femalePopulation = Number(demoData?.population?.female) || prev.femalePopulation || 0;
+        next.totalHouseholds = Number(demoData?.population?.households) || prev.totalHouseholds || 0;
+        next.totalGpsHouses = Number(demoData?.householdRegistry?.registeredCount ?? prev.totalGpsHouses ?? 0);
+        next.highRiskHouses = Number(demoData?.householdRegistry?.highRiskCount ?? prev.highRiskHouses ?? 0);
+        next.literacyRate = Number(demoData?.literacy?.totalRate) || prev.literacyRate || 0;
+        next.maleLiteracyRate = Number(demoData?.literacy?.maleRate) || prev.maleLiteracyRate || 0;
+        next.femaleLiteracyRate = Number(demoData?.literacy?.femaleRate) || prev.femaleLiteracyRate || 0;
+        next.economicallyActive = Number(demoData?.economic?.active) || prev.economicallyActive || 0;
+        next.participationRate = Number(demoData?.economic?.participationRate) || prev.participationRate || 0;
+        next.abroadPopulation = Number(demoData?.economic?.abroad) || prev.abroadPopulation || 0;
       }
-
-      // ── Always forcefully apply SSIS vital events from bundled JSON ──────────
-      // The backend may return 0 for these fields; local JSON is the source of truth.
-      next.totalVitalEvents = prev.totalVitalEvents || _ssisSummary.total_events;
-      next.totalBirths = prev.totalBirths || _ssisSummary.birth.total;
-      next.totalDeaths = prev.totalDeaths || _ssisSummary.death.total;
-      next.totalMarriages = prev.totalMarriages || _ssisSummary.marriage;
-      next.totalDivorces = prev.totalDivorces || _ssisSummary.divorce;
-      next.totalMigrationOut = prev.totalMigrationOut || _ssisSummary.migration_out.cases;
-      next.totalMigrationIn = prev.totalMigrationIn || _ssisSummary.migration_in.cases;
 
       return next;
     });
@@ -670,17 +674,18 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
   };
 
   useEffect(() => {
+    setStats(EMPTY_STATS);
     fetchStats(activeFiscalYear);
-  }, [activeFiscalYear]);
+  }, [activeFiscalYear, tenantId]);
 
-  // 18 Sector Cards explicitly requested by the user
+  // 18 Sector Cards populated from live backend SSoT per tenant
   const sectorCards: StatCardProps[] = [
     {
       icon: <GraduationCap size={22} color="#2563eb" />,
       label: 'विद्यालय संख्या',
-      value: stats.totalSchools ?? 27,
+      value: stats.totalSchools ?? 0,
       subLabel: 'जम्मा विद्यार्थी',
-      subValue: stats.totalStudents ?? 5760,
+      subValue: stats.totalStudents ?? 0,
       color: '#2563eb',
       bgColor: '#eff6ff',
       borderColor: '#3b82f6',
@@ -690,9 +695,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <Users size={22} color="#0284c7" />,
       label: 'विद्यार्थी संख्या',
-      value: stats.totalStudents ?? 5760,
+      value: stats.totalStudents ?? 0,
       subLabel: 'छात्रा / छात्र',
-      subValue: `${(stats.femaleStudents ?? 2484).toLocaleString()} / ${(stats.maleStudents ?? 2326).toLocaleString()}`,
+      subValue: `${(stats.femaleStudents ?? 0).toLocaleString()} / ${(stats.maleStudents ?? 0).toLocaleString()}`,
       color: '#0284c7',
       bgColor: '#f0f9ff',
       borderColor: '#38bdf8',
@@ -702,9 +707,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <BookOpen size={22} color="#7c3aed" />,
       label: 'शिक्षक संख्या',
-      value: stats.totalTeachers ?? 272,
+      value: stats.totalTeachers ?? 0,
       subLabel: 'विद्यालय संख्या',
-      subValue: stats.totalSchools ?? 27,
+      subValue: stats.totalSchools ?? 0,
       color: '#7c3aed',
       bgColor: '#f5f3ff',
       borderColor: '#8b5cf6',
@@ -714,108 +719,108 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <HeartPulse size={22} color="#dc2626" />,
       label: 'स्वास्थ्य संस्था',
-      value: stats.totalHealthFacilities ?? 10,
+      value: stats.totalHealthFacilities ?? 0,
       subLabel: 'कुल बिरामी दर्ता',
-      subValue: stats.totalPatients ?? 3,
+      subValue: stats.totalPatients ?? 0,
       color: '#dc2626',
       bgColor: '#fef2f2',
       borderColor: '#f87171',
       loading,
       link: '/health',
       previewDetails: [
-        { label: 'स्वास्थ्य संस्थाहरू', value: stats.totalHealthFacilities ?? 10, highlight: true },
-        { label: 'दर्ता बिरामी संख्या', value: stats.totalPatients ?? 3 },
-        { label: 'सेवा क्षेत्र', value: '८ वडाहरू' },
+        { label: 'स्वास्थ्य संस्थाहरू', value: stats.totalHealthFacilities ?? 0, highlight: true },
+        { label: 'दर्ता बिरामी संख्या', value: stats.totalPatients ?? 0 },
+        { label: 'सेवा क्षेत्र', value: `${toNepaliDigits(profile?.totalWards || dbWards.length || 0)} वडाहरू` },
         { label: 'स्वास्थ्य कार्यक्रम', value: 'आमा सुरक्षा, खोप, स्वास्थ्य बीमा' },
       ],
     },
     {
       icon: <Inbox size={22} color="#f97316" />,
       label: 'दर्ता संख्या',
-      value: stats.totalDarta ?? 3,
+      value: stats.totalDarta ?? 0,
       subLabel: 'कागजविहीन डिजिटल दर्ता',
-      subValue: `${stats.totalDarta ?? 3} प्रमाणित`,
+      subValue: `${stats.totalDarta ?? 0} प्रमाणित`,
       color: '#f97316',
       bgColor: '#fff7ed',
       borderColor: '#fb923c',
       loading,
       link: '/darta-chalani',
       previewDetails: [
-        { label: 'दर्ता संख्या', value: stats.totalDarta ?? 3, highlight: true },
-        { label: 'चलानी संख्या', value: stats.totalChalani ?? 11, highlight: true },
-        { label: 'कुल दर्ता+चलानी', value: (stats.totalDarta ?? 3) + (stats.totalChalani ?? 11) },
+        { label: 'दर्ता संख्या', value: stats.totalDarta ?? 0, highlight: true },
+        { label: 'चलानी संख्या', value: stats.totalChalani ?? 0, highlight: true },
+        { label: 'कुल दर्ता+चलानी', value: (stats.totalDarta ?? 0) + (stats.totalChalani ?? 0) },
         { label: 'अवस्था', value: 'कागजविहीन डिजिटल प्रणाली' },
       ],
     },
     {
       icon: <FileText size={22} color="#ea580c" />,
       label: 'चलानी संख्या',
-      value: stats.totalChalani ?? 11,
+      value: stats.totalChalani ?? 0,
       subLabel: 'कुल दर्ता+चलानी',
-      subValue: (stats.totalDarta ?? 3) + (stats.totalChalani ?? 11),
+      subValue: (stats.totalDarta ?? 0) + (stats.totalChalani ?? 0),
       color: '#ea580c',
       bgColor: '#fff7ed',
       borderColor: '#f97316',
       loading,
       link: '/darta-chalani',
       previewDetails: [
-        { label: 'चलानी संख्या', value: stats.totalChalani ?? 11, highlight: true },
-        { label: 'दर्ता संख्या', value: stats.totalDarta ?? 3 },
+        { label: 'चलानी संख्या', value: stats.totalChalani ?? 0, highlight: true },
+        { label: 'दर्ता संख्या', value: stats.totalDarta ?? 0 },
         { label: 'प्रणाली', value: 'e-Darta Integration' },
       ],
     },
     {
       icon: <Briefcase size={22} color="#6366f1" />,
       label: 'व्यवसाय दर्ता',
-      value: stats.totalBusinesses ?? 4,
+      value: stats.totalBusinesses ?? 0,
       subLabel: 'सक्रिय व्यवसाय',
-      subValue: stats.activeBusinesses ?? 2,
+      subValue: stats.activeBusinesses ?? 0,
       color: '#6366f1',
       bgColor: '#eef2ff',
       borderColor: '#818cf8',
       loading,
       link: '/businesses',
       previewDetails: [
-        { label: 'दर्ता व्यवसायहरू', value: stats.totalBusinesses ?? 4, highlight: true },
-        { label: 'सक्रिय व्यवसाय', value: stats.activeBusinesses ?? 2 },
-        { label: 'निष्क्रिय', value: (stats.totalBusinesses ?? 4) - (stats.activeBusinesses ?? 2) },
+        { label: 'दर्ता व्यवसायहरू', value: stats.totalBusinesses ?? 0, highlight: true },
+        { label: 'सक्रिय व्यवसाय', value: stats.activeBusinesses ?? 0 },
+        { label: 'निष्क्रिय', value: Math.max(0, (stats.totalBusinesses ?? 0) - (stats.activeBusinesses ?? 0)) },
         { label: 'वार्षिक नवीकरण', value: 'अनिवार्य (मसान्त असार)' },
       ],
     },
     {
       icon: <Baby size={22} color="#0ea5e9" />,
       label: 'व्यक्तिगत घटना',
-      value: stats.totalVitalEvents ?? _ssisSummary.total_events,
+      value: stats.totalVitalEvents ?? 0,
       subLabel: 'जन्म दर्ता (कुल)',
-      subValue: stats.totalBirths ?? _ssisSummary.birth.total,
+      subValue: stats.totalBirths ?? 0,
       color: '#0ea5e9',
       bgColor: '#f0f9ff',
       borderColor: '#38bdf8',
       loading,
       link: '/vital-events',
       previewDetails: [
-        { label: 'कुल घटना (८ वडा)', value: stats.totalVitalEvents ?? _ssisSummary.total_events, highlight: true },
-        { label: '🍼 जन्म दर्ता', value: `${stats.totalBirths ?? _ssisSummary.birth.total} (छोरा: ${_ssisSummary.birth.male}, छोरी: ${_ssisSummary.birth.female})`, highlight: true },
-        { label: '⚰️ मृत्यु दर्ता', value: stats.totalDeaths ?? _ssisSummary.death.total },
-        { label: '💍 विवाह दर्ता', value: stats.totalMarriages ?? _ssisSummary.marriage },
-        { label: '📋 सम्बन्ध विच्छेद', value: stats.totalDivorces ?? _ssisSummary.divorce },
-        { label: '🏠 बसाइँसराइ (बाहिर)', value: stats.totalMigrationOut ?? _ssisSummary.migration_out.cases },
+        { label: 'कुल घटना', value: stats.totalVitalEvents ?? 0, highlight: true },
+        { label: '🍼 जन्म दर्ता', value: stats.totalBirths ?? 0, highlight: true },
+        { label: '⚰️ मृत्यु दर्ता', value: stats.totalDeaths ?? 0 },
+        { label: '💍 विवाह दर्ता', value: stats.totalMarriages ?? 0 },
+        { label: '📋 सम्बन्ध विच्छेद', value: stats.totalDivorces ?? 0 },
+        { label: '🏠 बसाइँसराइ (बाहिर)', value: stats.totalMigrationOut ?? 0 },
       ],
     },
     {
       icon: <HeartHandshake size={22} color="#059669" />,
       label: 'सामाजिक सुरक्षा',
-      value: stats.totalSocialSecurityBeneficiaries ?? 6,
+      value: stats.totalSocialSecurityBeneficiaries ?? 0,
       subLabel: 'सक्रिय लाभग्राही',
-      subValue: stats.activeBeneficiaries ?? 3,
+      subValue: stats.activeBeneficiaries ?? 0,
       color: '#059669',
       bgColor: '#ecfdf5',
       borderColor: '#34d399',
       loading,
       link: '/vital-events?tab=beneficiaries',
       previewDetails: [
-        { label: 'कुल लाभग्राही', value: stats.totalSocialSecurityBeneficiaries ?? 6, highlight: true },
-        { label: 'सक्रिय लाभग्राही', value: stats.activeBeneficiaries ?? 3 },
+        { label: 'कुल लाभग्राही', value: stats.totalSocialSecurityBeneficiaries ?? 0, highlight: true },
+        { label: 'सक्रिय लाभग्राही', value: stats.activeBeneficiaries ?? 0 },
         { label: 'भत्ता प्रकार', value: 'ज्येष्ठ, एकल, अपाङ्ग, बालबालिका' },
         { label: 'वितरण माध्यम', value: 'बैंक खाता (DBT)' },
       ],
@@ -823,53 +828,53 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <Sprout size={22} color="#16a34a" />,
       label: 'किसान लगत',
-      value: stats.totalFarmers ?? 6,
+      value: stats.totalFarmers ?? 0,
       subLabel: 'डिजिटल किसान कार्ड',
-      subValue: stats.totalFarmers ?? 6,
+      subValue: stats.totalFarmers ?? 0,
       color: '#16a34a',
       bgColor: '#f0fdf4',
       borderColor: '#4ade80',
       loading,
       link: '/agriculture',
       previewDetails: [
-        { label: 'दर्ता किसान', value: stats.totalFarmers ?? 6, highlight: true },
-        { label: 'डिजिटल किसान कार्ड', value: stats.totalFarmers ?? 6 },
+        { label: 'दर्ता किसान', value: stats.totalFarmers ?? 0, highlight: true },
+        { label: 'डिजिटल किसान कार्ड', value: stats.totalFarmers ?? 0 },
         { label: 'माटो परीक्षण (N-P-K)', value: 'उपलब्ध' },
-        { label: 'अनुदान कार्यक्रम', value: '५०% बीउ अनुदान' },
+        { label: 'अनुदान कार्यक्रम', value: 'कृषि आधुनिकीकरण' },
       ],
     },
     {
       icon: <HardHat size={22} color="#d97706" />,
       label: 'घर-नक्सा',
-      value: stats.totalBuildingPermits ?? 3,
+      value: stats.totalBuildingPermits ?? 0,
       subLabel: 'सम्पन्न / प्रक्रियामा',
-      subValue: `${stats.approvedPermits ?? 1} पास / ${stats.pendingPermits ?? 1} निवेदन`,
+      subValue: `${stats.approvedPermits ?? 0} पास / ${stats.pendingPermits ?? 0} निवेदन`,
       color: '#d97706',
       bgColor: '#fffbeb',
       borderColor: '#fbbf24',
       loading,
       link: '/building-permits',
       previewDetails: [
-        { label: 'कुल निवेदन', value: stats.totalBuildingPermits ?? 3, highlight: true },
-        { label: 'पास भएका', value: stats.approvedPermits ?? 1 },
-        { label: 'प्रक्रियामा', value: stats.pendingPermits ?? 1 },
+        { label: 'कुल निवेदन', value: stats.totalBuildingPermits ?? 0, highlight: true },
+        { label: 'पास भएका', value: stats.approvedPermits ?? 0 },
+        { label: 'प्रक्रियामा', value: stats.pendingPermits ?? 0 },
         { label: 'मापदण्ड', value: 'NBC / DPC भवन संहिता' },
       ],
     },
     {
       icon: <Banknote size={22} color="#15803d" />,
       label: 'राजस्व रसिद',
-      value: stats.totalRevenueReceipts ?? 5,
+      value: stats.totalRevenueReceipts ?? 0,
       subLabel: 'कुल संकलन रकम',
-      subValue: stats.totalRevenueAmount ? `रु. ${(stats.totalRevenueAmount).toLocaleString()}` : 'रु. ३,९३,४००',
+      subValue: `रु. ${(stats.totalRevenueAmount ?? 0).toLocaleString()}`,
       color: '#15803d',
       bgColor: '#f0fdf4',
       borderColor: '#22c55e',
       loading,
       link: '/revenue',
       previewDetails: [
-        { label: 'कुल रसिद', value: stats.totalRevenueReceipts ?? 5, highlight: true },
-        { label: 'संकलन रकम', value: stats.totalRevenueAmount ? `रु. ${stats.totalRevenueAmount.toLocaleString()}` : 'रु. ३,९३,४००', highlight: true },
+        { label: 'कुल रसिद', value: stats.totalRevenueReceipts ?? 0, highlight: true },
+        { label: 'संकलन रकम', value: `रु. ${(stats.totalRevenueAmount ?? 0).toLocaleString()}`, highlight: true },
         { label: 'कर प्रकार', value: 'सम्पत्ति, व्यवसाय, मालपोत' },
         { label: 'प्रणाली', value: 'वैज्ञानिक सम्पत्ति मूल्याङ्कन' },
       ],
@@ -877,16 +882,16 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <Siren size={22} color="#f59e0b" />,
       label: 'विपद् घटना',
-      value: stats.totalDisasterEvents ?? 4,
+      value: stats.totalDisasterEvents ?? 0,
       subLabel: '२४x७ EOC अभिलेख',
-      subValue: '४ घटना व्यवस्थापन',
+      subValue: `${toNepaliDigits(stats.totalDisasterEvents ?? 0)} घटना व्यवस्थापन`,
       color: '#f59e0b',
       bgColor: '#fffbeb',
       borderColor: '#fcd34d',
       loading,
       link: '/disaster',
       previewDetails: [
-        { label: 'दर्ता घटनाहरू', value: stats.totalDisasterEvents ?? 4, highlight: true },
+        { label: 'दर्ता घटनाहरू', value: stats.totalDisasterEvents ?? 0, highlight: true },
         { label: 'EOC स्थिति', value: '२४x७ सञ्चालनमा' },
         { label: 'प्रभावित क्षेत्र', value: 'पहिरो, बाढी, आगलागी' },
         { label: 'राहत वितरण', value: 'तत्काल प्रतिकार्य' },
@@ -895,16 +900,16 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <Scale size={22} color="#dc2626" />,
       label: 'न्यायिक मुद्दा',
-      value: stats.totalJudicialCases ?? 3,
+      value: stats.totalJudicialCases ?? 0,
       subLabel: 'विवाद निरुपण इजलास',
-      subValue: '३ मुद्दा दर्ता',
+      subValue: `${toNepaliDigits(stats.totalJudicialCases ?? 0)} मुद्दा दर्ता`,
       color: '#dc2626',
       bgColor: '#fef2f2',
       borderColor: '#fca5a5',
       loading,
       link: '/judicial',
       previewDetails: [
-        { label: 'दर्ता मुद्दाहरू', value: stats.totalJudicialCases ?? 3, highlight: true },
+        { label: 'दर्ता मुद्दाहरू', value: stats.totalJudicialCases ?? 0, highlight: true },
         { label: 'कानुनी आधार', value: 'संविधान धारा २१७' },
         { label: 'इजलास', value: 'न्यायिक समिति' },
         { label: 'विवाद प्रकार', value: 'सामाजिक, परिवारिक' },
@@ -913,53 +918,53 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <UserCheck size={22} color="#0369a1" />,
       label: 'श्रम बैंक',
-      value: stats.totalEmploymentRegistrations ?? 10,
+      value: stats.totalEmploymentRegistrations ?? 0,
       subLabel: 'PMEP १०० दिने रोजगारी',
-      subValue: '१० सूचीकृत श्रमिक',
+      subValue: `${toNepaliDigits(stats.totalEmploymentRegistrations ?? 0)} सूचीकृत श्रमिक`,
       color: '#0369a1',
       bgColor: '#f0f9ff',
       borderColor: '#7dd3fc',
       loading,
       link: '/employment',
       previewDetails: [
-        { label: 'दर्ता श्रमिकहरू', value: stats.totalEmploymentRegistrations ?? 10, highlight: true },
+        { label: 'दर्ता श्रमिकहरू', value: stats.totalEmploymentRegistrations ?? 0, highlight: true },
         { label: 'कार्यक्रम', value: 'PMEP १०० दिने रोजगारी' },
-        { label: 'ज्याला दर', value: 'रु. ५७५/दिन' },
+        { label: 'ज्याला दर', value: 'सरकारी मापदण्ड अनुसार' },
         { label: 'रोजगारी क्षेत्र', value: 'पूर्वाधार निर्माण' },
       ],
     },
     {
       icon: <ShoppingCart size={22} color="#7e22ce" />,
       label: 'सार्वजनिक खरिद',
-      value: stats.totalProcurements ?? 4,
+      value: stats.totalProcurements ?? 0,
       subLabel: 'ई-बोलपत्र तथा LOI',
-      subValue: '४ सम्झौता प्रक्रिया',
+      subValue: `${toNepaliDigits(stats.totalProcurements ?? 0)} ठेक्का प्रक्रिया`,
       color: '#7e22ce',
       bgColor: '#faf5ff',
       borderColor: '#c084fc',
       loading,
       link: '/procurement',
       previewDetails: [
-        { label: 'कुल खरिद प्रक्रिया', value: stats.totalProcurements ?? 4, highlight: true },
+        { label: 'कुल खरिद प्रक्रिया', value: stats.totalProcurements ?? 0, highlight: true },
         { label: 'खरिद माध्यम', value: 'e-GP / PPMO पोर्टल' },
-        { label: 'LOI सम्झौता', value: '४ वटा' },
+        { label: 'सक्रिय बोलपत्र', value: stats.activeProcurements ?? 0 },
         { label: 'मापदण्ड', value: 'सार्वजनिक खरिद ऐन, २०६३' },
       ],
     },
     {
       icon: <FolderGit2 size={22} color="#8b5cf6" />,
       label: 'विकास योजना',
-      value: stats.totalProjects ?? 105,
+      value: stats.totalProjects ?? 0,
       subLabel: 'डिजिटल सम्झौता प्रणाली',
-      subValue: `${stats.totalProjects ?? 105} योजना सक्रिय`,
+      subValue: `${stats.totalProjects ?? 0} योजना सक्रिय`,
       color: '#8b5cf6',
       bgColor: '#f5f3ff',
       borderColor: '#a78bfa',
       loading,
       link: '/projects',
       previewDetails: [
-        { label: 'कुल योजनाहरू', value: stats.totalProjects ?? 105, highlight: true },
-        { label: 'सक्रिय योजना', value: stats.totalProjects ?? 105 },
+        { label: 'कुल योजनाहरू', value: stats.totalProjects ?? 0, highlight: true },
+        { label: 'सक्रिय योजना', value: stats.totalProjects ?? 0 },
         { label: 'बजेट स्रोत', value: 'संघ, प्रदेश, स्थानीय' },
         { label: 'ट्र्याकिङ', value: 'GIS आधारित प्रगति' },
       ],
@@ -967,53 +972,53 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     {
       icon: <Compass size={22} color="#0d9488" />,
       label: 'पर्यटन तथा सम्पदा',
-      value: stats.totalDestinations ?? 5,
+      value: stats.totalDestinations ?? 0,
       subLabel: 'पर्यटक र होटल',
-      subValue: `${stats.totalHotels ?? 2} होटल · ${stats.totalTourists ?? 15} पर्यटक`,
+      subValue: `${stats.totalHotels ?? 0} होटल · ${stats.totalTourists ?? 0} पर्यटक`,
       color: '#0d9488',
       bgColor: '#f0fdfa',
       borderColor: '#5eead4',
       loading,
       link: '/tourism',
       previewDetails: [
-        { label: 'पर्यटकीय गन्तव्य', value: stats.totalDestinations ?? 5, highlight: true },
-        { label: 'होटल तथा होमस्टे', value: stats.totalHotels ?? 2 },
-        { label: 'दर्ता पर्यटक', value: stats.totalTourists ?? 15 },
-        { label: 'विशेष आकर्षण', value: isPanchpokhari ? 'पाँचपोखरी तीर्थस्थल, हिमशिखर' : (settings?.headquarters || palikaName) },
+        { label: 'पर्यटकीय गन्तव्य', value: stats.totalDestinations ?? 0, highlight: true },
+        { label: 'होटल तथा होमस्टे', value: stats.totalHotels ?? 0 },
+        { label: 'दर्ता पर्यटक', value: stats.totalTourists ?? 0 },
+        { label: 'विशेष आकर्षण', value: settings?.headquarters || palikaName },
       ],
     },
     {
       icon: <Activity size={22} color="#ef4444" />,
       label: 'गुनासो',
-      value: stats.totalComplaints ?? 8,
+      value: stats.totalComplaints ?? 0,
       subLabel: 'सम्बोधन स्थिति',
-      subValue: `${(stats.totalComplaints ?? 8) - (stats.pendingComplaints ?? 2)} फछ्र्यौट · ${stats.pendingComplaints ?? 2} बाँकी`,
+      subValue: `${Math.max(0, (stats.totalComplaints ?? 0) - (stats.pendingComplaints ?? 0))} फछ्र्यौट · ${stats.pendingComplaints ?? 0} बाँकी`,
       color: '#ef4444',
       bgColor: '#fef2f2',
       borderColor: '#f87171',
       loading,
       link: '/complaints',
       previewDetails: [
-        { label: 'कुल उजुरी', value: stats.totalComplaints ?? 8, highlight: true },
-        { label: 'फछ्र्यौट भएका', value: (stats.totalComplaints ?? 8) - (stats.pendingComplaints ?? 2) },
-        { label: 'बाँकी/प्रक्रियामा', value: stats.pendingComplaints ?? 2, highlight: true },
+        { label: 'कुल उजुरी', value: stats.totalComplaints ?? 0, highlight: true },
+        { label: 'फछ्र्यौट भएका', value: Math.max(0, (stats.totalComplaints ?? 0) - (stats.pendingComplaints ?? 0)) },
+        { label: 'बाँकी/प्रक्रियामा', value: stats.pendingComplaints ?? 0, highlight: true },
         { label: 'सुनुवाइ माध्यम', value: 'अनलाइन / व्यक्तिगत' },
       ],
     },
     {
       icon: <Landmark size={22} color="#0d9488" />,
       label: 'सहकारी नियमन',
-      value: stats.totalCooperatives ?? 5,
+      value: stats.totalCooperatives ?? 0,
       subLabel: 'COPOMIS अनुगमन',
-      subValue: `${stats.totalCooperatives ?? 5} संस्था · PEARLS विश्लेषण`,
+      subValue: `${stats.totalCooperatives ?? 0} संस्था · PEARLS विश्लेषण`,
       color: '#0d9488',
       bgColor: '#f0fdfa',
       borderColor: '#14b8a6',
       loading,
       link: '/app/cooperatives',
       previewDetails: [
-        { label: 'दर्ता सहकारी', value: stats.totalCooperatives ?? 5, highlight: true },
-        { label: 'सक्रिय संस्था', value: stats.activeCooperatives ?? 5 },
+        { label: 'दर्ता सहकारी', value: stats.totalCooperatives ?? 0, highlight: true },
+        { label: 'सक्रिय संस्था', value: stats.activeCooperatives ?? 0 },
         { label: 'PEARLS विश्लेषण', value: 'तरलता, NPL, जोखिम' },
         { label: 'COPOMIS सिंक', value: 'केन्द्रीय प्रणाली लिंक' },
       ],
@@ -1026,7 +1031,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     { label: 'दर्ता तथा चलानी (Darta)', path: '/darta-chalani', badge: 'Gov SaaS', icon: <Inbox size={22} color="#f97316" />, color: '#fff7ed', desc: 'कागजविहीन डिजिटल दर्ता-चलानी' },
     { label: 'सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता (SSIS)', path: '/vital-events', badge: 'Gov SaaS', icon: <HeartHandshake size={22} color="#059669" />, color: '#ecfdf5', desc: 'सामाजिक सुरक्षा भत्ता तथा जन्म, मृत्यु, विवाह, बसाइँसराइ लगत' },
     { label: 'श्रम बैंक तथा PMEP (ESC)', path: '/employment', badge: 'Gov SaaS', icon: <Briefcase size={22} color="#0284c7" />, color: '#f0f9ff', desc: '१०० दिने रोजगारी ग्यारेन्टी' },
-    { label: 'किसान लगत र माटो कार्ड', path: '/agriculture', icon: <Sprout size={22} color="#10b981" />, color: '#ecfdf5', desc: '५०% अनुदान र N-P-K माटो कार्ड' },
+    { label: 'किसान लगत र माटो कार्ड', path: '/agriculture', icon: <Sprout size={22} color="#10b981" />, color: '#ecfdf5', desc: 'अनुदान, बाली उत्पादन र माटो परीक्षण कार्ड' },
     { label: 'घर-नक्सा पास (e-BPS)', path: '/building-permits', badge: 'Gov SaaS', icon: <Layers size={22} color="#d97706" />, color: '#fffbeb', desc: 'भवन संहिता (NBC) तथा DPC पास' },
     { label: 'सहकारी नियमन (COPOMIS)', path: '/app/cooperatives', badge: 'Gov SaaS', icon: <Landmark size={22} color="#0d9488" />, color: '#f0fdfa', desc: 'सहकारी दर्ता, PEARLS अनुगमन, दोहोरो ऋण जाँच र COPOMIS सिङ्क' },
     { label: 'स्थानीय कर तथा राजस्व', path: '/revenue', badge: 'Gov SaaS', icon: <TrendingUp size={22} color="#16a34a" />, color: '#f0fdf4', desc: 'वैज्ञानिक सम्पत्ति कर र मलेप रसिद' },
@@ -1046,89 +1051,70 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
   ];
 
   // ── Executive Spending & Ward Rankings (Tenant-aware & SSoT) ───────────
-  const monthlySpending = isGaushala ? [
-    { month: 'साउन', spent: 4.1, pct: 45 },
-    { month: 'भदौ', spent: 6.2, pct: 58 },
-    { month: 'असोज', spent: 8.5, pct: 72 },
-    { month: 'कार्तिक', spent: 9.2, pct: 80 },
-    { month: 'मंसिर', spent: 10.8, pct: 86 },
-    { month: 'पुष', spent: 12.4, pct: 91 },
-    { month: 'माघ', spent: 8.0, pct: 74 },
-    { month: 'फागुन', spent: 7.1, pct: 68 },
-    { month: 'चैत', spent: 8.4, pct: 81 },
-  ] : [
-    { month: 'साउन', spent: 3.2, pct: 45 },
-    { month: 'भदौ', spent: 4.8, pct: 60 },
-    { month: 'असोज', spent: 6.5, pct: 75 },
-    { month: 'कार्तिक', spent: 7.1, pct: 82 },
-    { month: 'मंसिर', spent: 8.4, pct: 88 },
-    { month: 'पुष', spent: 9.6, pct: 92 },
-    { month: 'माघ', spent: 6.2, pct: 70 },
-    { month: 'फागुन', spent: 5.4, pct: 65 },
-    { month: 'चैत', spent: 6.48, pct: 78 },
-  ];
+  const sectorBudgetBreakdown = useMemo(() => {
+    const entries = Object.entries((stats.bySector as Record<string, number>) || {})
+      .filter(([, amt]) => Number(amt) > 0)
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .slice(0, 8);
+    const total = entries.reduce((sum, [, amt]) => sum + Number(amt), 0) || 1;
+    return entries.map(([sector, amt]) => ({
+      sector,
+      crore: (Number(amt) / 1e7).toFixed(2),
+      pct: Math.round((Number(amt) / total) * 100),
+    }));
+  }, [stats.bySector]);
 
-  const GAUSHALA_DEFAULT_WARDS = [
-    { rank: 1, wardNo: 1, name: 'वडा नं. १ (रामनगर)', score: 94.8, completed: 6, budget: '९८.५%' },
-    { rank: 2, wardNo: 2, name: 'वडा नं. २ (निगौल)', score: 93.5, completed: 5, budget: '९७.८%' },
-    { rank: 3, wardNo: 5, name: 'वडा नं. ५ (गौशाला बजार)', score: 92.1, completed: 5, budget: '९६.५%' },
-    { rank: 4, wardNo: 4, name: 'वडा नं. ४ (रजखोर / भरतपुर)', score: 90.4, completed: 4, budget: '९५.२%' },
-    { rank: 5, wardNo: 10, name: 'वडा नं. १० (भरतपुर / बटौवा)', score: 89.2, completed: 4, budget: '९४.८%' },
-    { rank: 6, wardNo: 8, name: 'वडा नं. ८ (कुसमारी / रामनगर)', score: 88.6, completed: 4, budget: '९३.५%' },
-    { rank: 7, wardNo: 9, name: 'वडा नं. ९ (डुमरिया)', score: 87.4, completed: 3, budget: '९२.८%' },
-    { rank: 8, wardNo: 11, name: 'वडा नं. ११ (लक्ष्मीनिया)', score: 86.9, completed: 3, budget: '९१.५%' },
-    { rank: 9, wardNo: 12, name: 'वडा नं. १२ (कान्तिबजार)', score: 85.5, completed: 3, budget: '९०.४%' },
-    { rank: 10, wardNo: 7, name: 'वडा नं. ७ (मनहर्वा)', score: 84.8, completed: 2, budget: '८९.२%' },
-    { rank: 11, wardNo: 3, name: 'वडा नं. ३ (बेलगाछी)', score: 83.9, completed: 2, budget: '८८.५%' },
-    { rank: 12, wardNo: 6, name: 'वडा नं. ६ (फुलकाहा)', score: 82.5, completed: 2, budget: '८७.०%' },
-  ];
+  const capitalSharePct = useMemo(() => {
+    const cap = Number(stats.capitalBudget || 0);
+    const rec = Number(stats.recurrentBudget || 0);
+    const sum = cap + rec;
+    if (sum <= 0) return { capital: 0, recurrent: 0 };
+    const capital = Number(((cap / sum) * 100).toFixed(1));
+    return { capital, recurrent: Number((100 - capital).toFixed(1)) };
+  }, [stats.capitalBudget, stats.recurrentBudget]);
 
-  const PANCHPOKHARI_DEFAULT_WARDS = [
-    { rank: 1, wardNo: 6, name: 'वडा नं. ६ (थाङपालधाप)', score: 94.2, completed: 5, budget: '९८.४%' },
-    { rank: 2, wardNo: 1, name: 'वडा नं. १ (बाँसखर्क)', score: 91.5, completed: 4, budget: '९७.२%' },
-    { rank: 3, wardNo: 3, name: 'वडा नं. ३ (भोताङ)', score: 89.8, completed: 4, budget: '९६.०%' },
-    { rank: 4, wardNo: 2, name: 'वडा नं. २ (बरुवा)', score: 88.5, completed: 3, budget: '९५.८%' },
-    { rank: 5, wardNo: 4, name: 'वडा नं. ४ (थाङपालकोट)', score: 87.2, completed: 3, budget: '९४.६%' },
-    { rank: 6, wardNo: 5, name: 'वडा नं. ५ (गुन्सा)', score: 86.4, completed: 3, budget: '९३.९%' },
-    { rank: 7, wardNo: 7, name: 'वडा नं. ७ (भोटेनाम्लाङ)', score: 85.0, completed: 2, budget: '९२.५%' },
-    { rank: 8, wardNo: 8, name: 'वडा नं. ८ (लागर्चे)', score: 84.1, completed: 2, budget: '९१.८%' },
-  ];
-
-  const RAMECHHAP_DEFAULT_WARDS = [
-    { rank: 1, wardNo: 8, name: 'वडा नं. ८ (रामेछाप बजार)', score: 94.5, completed: 6, budget: '९७.२%' },
-    { rank: 2, wardNo: 1, name: 'वडा नं. १ (गोठगाउँ)', score: 92.4, completed: 5, budget: '९५.६%' },
-    { rank: 3, wardNo: 7, name: 'वडा नं. ७ (सुकाजोर)', score: 91.0, completed: 5, budget: '९४.८%' },
-    { rank: 4, wardNo: 4, name: 'वडा नं. ४ (हिमगंगा)', score: 89.6, completed: 4, budget: '९३.४%' },
-    { rank: 5, wardNo: 6, name: 'वडा नं. ६ (ओख्रेनी)', score: 88.9, completed: 4, budget: '९२.१%' },
-    { rank: 6, wardNo: 5, name: 'वडा नं. ५ (रामपुर)', score: 87.8, completed: 4, budget: '९१.५%' },
-    { rank: 7, wardNo: 2, name: 'वडा नं. २ (देउराली)', score: 86.7, completed: 3, budget: '९०.२%' },
-    { rank: 8, wardNo: 3, name: 'वडा नं. ३ (साँघुटार)', score: 85.4, completed: 3, budget: '८९.४%' },
-    { rank: 9, wardNo: 9, name: 'वडा नं. ९ (ल्याङ्ल्याङ)', score: 84.6, completed: 2, budget: '८८.०%' },
-  ];
+  const projectHealthBreakdown = useMemo(() => {
+    const items: any[] = Array.isArray(stats.projectItems) ? stats.projectItems : [];
+    const total = items.length;
+    if (total === 0) {
+      return { total: 0, completedCount: 0, ongoingCount: 0, pendingCount: 0, completedPct: 0, ongoingPct: 0, pendingPct: 0 };
+    }
+    const completedCount = Number(stats.projectsCompleted || 0);
+    const ongoingCount = Number(stats.projectsOngoing || 0);
+    const pendingCount = Number(stats.projectsPending || 0);
+    const completedPct = Number(((completedCount / total) * 100).toFixed(1));
+    const ongoingPct = Number(((ongoingCount / total) * 100).toFixed(1));
+    const pendingPct = Number(Math.max(0, 100 - completedPct - ongoingPct).toFixed(1));
+    return { total, completedCount, ongoingCount, pendingCount, completedPct, ongoingPct, pendingPct };
+  }, [stats.projectItems, stats.projectsCompleted, stats.projectsOngoing, stats.projectsPending]);
 
   const wardRankings = useMemo(() => {
     if (Array.isArray(dbWards) && dbWards.length > 0) {
-      const baseScores = [94.8, 93.5, 92.1, 90.4, 89.2, 88.6, 87.4, 86.9, 85.5, 84.8, 83.9, 82.5];
+      const items: any[] = Array.isArray(stats.projectItems) ? stats.projectItems : [];
       const sorted = [...dbWards].sort((a: any, b: any) => (a.ward_number || a.wardNo || 0) - (b.ward_number || b.wardNo || 0));
       return sorted.map((w: any, idx: number) => {
         const wNo = w.ward_number || w.wardNo || (idx + 1);
         const rawName = w.name || '';
         const wName = rawName.startsWith('वडा') ? rawName : `वडा नं. ${toNepaliDigits(wNo)} (${rawName || 'वडा'})`;
+        const wardProjects = items.filter((p: any) => Number(p.ward_number || p.wardNo || p.ward || 0) === Number(wNo));
+        const completed = wardProjects.filter((p: any) =>
+          (p.status || '').includes('सम्पन्न') || String(p.status || '').toLowerCase() === 'completed' || Number(p.progress || p.physical_progress || 0) >= 100
+        ).length;
+        const avgProgress = wardProjects.length > 0
+          ? Number((wardProjects.reduce((acc, p) => acc + Number(p.progress || p.physical_progress || ((p.status || '').includes('सम्पन्न') ? 100 : 0)), 0) / wardProjects.length).toFixed(1))
+          : 0;
         return {
           rank: idx + 1,
           wardNo: wNo,
           name: wName,
-          score: baseScores[idx % baseScores.length],
-          completed: Math.max(2, 6 - Math.floor(idx / 3)),
-          budget: `${toNepaliDigits(Math.max(88, 98 - idx))}%`,
+          score: avgProgress,
+          completed,
+          budget: `${toNepaliDigits(avgProgress)}%`,
         };
-      }).sort((a, b) => b.score - a.score).map((w, rankIdx) => ({ ...w, rank: rankIdx + 1 }));
+      }).sort((a, b) => b.score - a.score || a.wardNo - b.wardNo).map((w, rankIdx) => ({ ...w, rank: rankIdx + 1 }));
     }
-    if (isRamechhap) return RAMECHHAP_DEFAULT_WARDS;
-    if (isGaushala) return GAUSHALA_DEFAULT_WARDS;
-    if (isPanchpokhari) return PANCHPOKHARI_DEFAULT_WARDS;
     return [];
-  }, [dbWards, isGaushala, isRamechhap, isPanchpokhari]);
+  }, [dbWards, stats.projectItems]);
 
   const wardsList = useMemo(() => {
     if (Array.isArray(dbWards) && dbWards.length > 0) {
@@ -1139,19 +1125,10 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         return { ward_number: wNo, name: wName };
       });
     }
-    if (isRamechhap) {
-      return [...RAMECHHAP_DEFAULT_WARDS].sort((a, b) => a.wardNo - b.wardNo).map((w) => ({ ward_number: w.wardNo, name: w.name }));
-    }
-    if (isGaushala) {
-      return GAUSHALA_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
-    }
-    if (isPanchpokhari) {
-      return PANCHPOKHARI_DEFAULT_WARDS.map(w => ({ ward_number: w.wardNo, name: w.name }));
-    }
     return [];
-  }, [dbWards, isGaushala, isRamechhap, isPanchpokhari]);
+  }, [dbWards]);
 
-  const totalWardsCount = wardsList.length || profile?.totalWards || (isGaushala ? 12 : (isRamechhap || isKhadadevi ? 9 : (isBenighat ? 10 : (isPanchpokhari ? 8 : 0))));
+  const totalWardsCount = wardsList.length || profile?.totalWards || 0;
 
   // Live Admin Action Queue (My Daily Work Queue)
   const { data: actionQueue = { pendingTippani: 0, pendingSifaris: 0, pendingComplaints: 0, pendingPermits: 0 } } = useQuery({
@@ -1160,7 +1137,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
     staleTime: 60 * 1000,
     queryFn: async () => {
       const token = localStorage.getItem('p5_token') || localStorage.getItem('auth_token') || '';
-      const h: Record<string, string> = { 'X-Tenant-Id': tenantId || 'panchpokhari' };
+      const h: Record<string, string> = {};
+      if (tenantId) h['X-Tenant-Id'] = tenantId;
       if (token) h['Authorization'] = `Bearer ${token}`;
       const fetchList = async (url: string) => {
         try {
@@ -1194,14 +1172,14 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'total_citizens',
       titleNepali: 'कुल नागरिक (जनसंख्या)',
       titleEn: 'TOTAL CITIZENS',
-      value: toNepaliDigits(profile?.totalPopulation || (isRamechhap ? 24971 : isGaushala ? 72481 : (stats.totalPopulation || 20540))),
+      value: toNepaliDigits(profile?.totalPopulation || stats.totalPopulation || 0),
       unit: 'जना',
       icon: <Users size={22} />,
       color: '#38BDF8',
       bgColor: 'rgba(56, 189, 248, 0.15)',
       trendText: '🟢 केन्द्रीय SSoT सिंक',
       isUp: true,
-      note: `घरधुरी औसत: ${profile?.demographics?.averageFamilySize || (isRamechhap ? '३.७७' : isGaushala ? '५.०२' : '३.५')} जना • जनघनत्व: ${profile?.demographics?.density || (isRamechhap ? '१२३.३' : isGaushala ? '५००.८' : '४७.१')}/कि.मि.²`,
+      note: `घरधुरी औसत: ${profile?.demographics?.averageFamilySize || '—'} जना • जनघनत्व: ${profile?.demographics?.density || '—'}/कि.मि.²`,
       onClick: () => navigate(readOnly ? '/profile?tab=demographics' : '/app/profile?tab=demographics'),
       tooltip: 'पालिका प्रोफाइल तथा जनसांख्यिकी हेर्न क्लिक गर्नुहोस्',
     },
@@ -1209,14 +1187,14 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'total_households',
       titleNepali: 'डिजिटल दर्ता घरधुरी',
       titleEn: 'REGISTERED HOUSEHOLDS',
-      value: toNepaliDigits(profile?.totalHouseholds || (isRamechhap ? 6627 : isGaushala ? 14446 : (stats.totalHouseholds || 5805))),
+      value: toNepaliDigits(profile?.totalHouseholds || stats.totalHouseholds || 0),
       unit: 'घर',
       icon: <Home size={22} />,
       color: '#10B981',
       bgColor: 'rgba(16, 185, 129, 0.15)',
-      trendText: '🟢 १००% GIS म्यापिङ',
+      trendText: '🟢 लाइभ GIS म्यापिङ',
       isUp: true,
-      note: `सुरक्षित आवास: ९१.२% • जोखिम क्षेत्र: ${toNepaliDigits(profile?.demographics?.highRiskHouses || 142)} घर`,
+      note: `GPS घरधुरी: ${toNepaliDigits(stats.totalGpsHouses || 0)} • जोखिम क्षेत्र: ${toNepaliDigits(stats.highRiskHouses || profile?.demographics?.highRiskHouses || 0)} घर`,
       onClick: () => handleTabChange('operations'),
       tooltip: 'घरधुरी म्याट्रिक्स लगत हेर्न क्लिक गर्नुहोस्',
     },
@@ -1224,14 +1202,14 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'active_projects',
       titleNepali: 'सञ्चालित विकास योजनाहरू',
       titleEn: 'ACTIVE PROJECTS',
-      value: toNepaliDigits(stats.totalProjects || 156),
+      value: toNepaliDigits(stats.totalProjects || 0),
       unit: 'योजना',
       icon: <Tractor size={22} />,
       color: '#F59E0B',
       bgColor: 'rgba(245, 158, 11, 0.15)',
-      trendText: '🟢 +१५.२% सम्पन्नता',
+      trendText: '🟢 लाइभ योजना लगत',
       isUp: true,
-      note: 'सम्पन्न: १२४ योजना • चालु/जारी: ३२ योजना',
+      note: `कुल दर्ता योजना: ${toNepaliDigits(stats.totalProjects || 0)}`,
       onClick: () => navigate(readOnly ? '/progress-reports' : '/app/progress-reports', { state: { selectedModuleKey: 2 } }),
       tooltip: 'विकास योजना प्रतिवेदन खोल्न क्लिक गर्नुहोस्',
     },
@@ -1239,31 +1217,29 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'budget_utilization',
       titleNepali: 'बजेट उपयोग तथा खर्च',
       titleEn: 'BUDGET UTILIZED',
-      value: isGaushala ? 'रु. ५९.८०' : 'रु. ५७.६८',
-      unit: 'करोड',
+      value: stats.totalSpentBudget ? `रु. ${toNepaliDigits(Math.round(Number(stats.totalSpentBudget) / 100000) / 100)}` : (profile?.annualBudget || '०'),
+      unit: stats.totalSpentBudget ? 'करोड' : '',
       icon: <Banknote size={22} />,
       color: '#EC4899',
       bgColor: 'rgba(236, 72, 153, 0.15)',
-      trendText: isGaushala ? '🟢 ८०.३% वित्तीय प्रगति' : '🟢 ८२.४% वित्तीय प्रगति',
+      trendText: `🟢 ${toNepaliDigits(stats.budgetBurnRate ?? 0)}% वित्तीय प्रगति`,
       isUp: true,
-      note: isGaushala
-        ? 'कुल विनियोजन: रु. ७४.५० करोड • आन्तरिक: रु. ४.२५ करोड'
-        : (profile?.annualBudget ? `कुल विनियोजन: ${profile.annualBudget} • आन्तरिक: ${profile.internalRevenue || 'रु. २.८ करोड'}` : 'कुल विनियोजन: रु. ६९.९८ करोड • आन्तरिक: रु. २.८ करोड'),
+      note: `कुल विनियोजन: ${profile?.annualBudget || '—'} • आन्तरिक: ${profile?.internalRevenue || '—'}`,
       onClick: () => handleTabChange('executive'),
       tooltip: 'बजेट उपयोग विवरण हेर्न क्लिक गर्नुहोस्',
     },
     {
       key: 'sifaris_issued',
-      titleNepali: 'जारी विद्युतीय सिफारिस',
+      titleNepali: 'विद्युतीय सिफारिस (ई-सेवा)',
       titleEn: 'SIFARIS ISSUED',
-      value: '६३६',
+      value: toNepaliDigits(actionQueue.pendingSifaris || stats.totalDarta || 0),
       unit: 'वटा',
       icon: <FileText size={22} />,
       color: '#8B5CF6',
       bgColor: 'rgba(139, 92, 246, 0.15)',
-      trendText: '🟢 +८.४% नागरिक सेवा',
+      trendText: '🟢 डिजिटल नागरिक सेवा',
       isUp: true,
-      note: 'अनलाइन ई-सेवा दर: ९१.०% • औसत समय: २४ मिनेट',
+      note: `सक्रिय सेवा आवेदन: ${toNepaliDigits(actionQueue.pendingSifaris || 0)}`,
       onClick: () => navigate('/citizen-services'),
       tooltip: 'नागरिक ई-सेवा फाराम खोल्न क्लिक गर्नुहोस्',
     },
@@ -1271,14 +1247,14 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       key: 'building_permits',
       titleNepali: 'भवन निर्माण तथा नक्सा पास',
       titleEn: 'BUILDING PERMITS',
-      value: '२१८',
+      value: toNepaliDigits(stats.totalBuildingPermits || 0),
       unit: 'वटा',
       icon: <Building2 size={22} />,
       color: '#06B6D4',
       bgColor: 'rgba(6, 182, 212, 0.15)',
-      trendText: '🟢 +१२.०% नक्सा पास',
+      trendText: `🟢 ${toNepaliDigits(stats.approvedPermits || 0)} स्वीकृत`,
       isUp: true,
-      note: 'GIS प्रमाणिकरण: ९४.५% • अनलाइन आवेदन: ८८%',
+      note: `प्रक्रियामा: ${toNepaliDigits(stats.pendingPermits || 0)} • पास: ${toNepaliDigits(stats.approvedPermits || 0)}`,
       onClick: () => (readOnly ? navigate('/ebps') : handleTabChange('operations')),
       tooltip: 'भवन निर्माण तथा नक्सा पास हेर्न क्लिक गर्नुहोस्',
     },
@@ -1330,13 +1306,13 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.45rem 0.75rem', textAlign: 'center', minWidth: '88px' }}>
                   <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कुल घरधुरी</div>
                   <div style={{ fontSize: '1rem', fontWeight: 800, color: '#003893' }}>
-                    {toNepaliDigits(profile?.totalHouseholds || (isRamechhap ? 6627 : isGaushala ? 14446 : (stats.totalHouseholds || 5805)))}
+                    {toNepaliDigits(profile?.totalHouseholds || stats.totalHouseholds || 0)}
                   </div>
                 </div>
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.45rem 0.75rem', textAlign: 'center', minWidth: '88px' }}>
                   <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कुल जनसंख्या</div>
                   <div style={{ fontSize: '1rem', fontWeight: 800, color: '#059669' }}>
-                    {toNepaliDigits(profile?.totalPopulation || (isRamechhap ? 24971 : isGaushala ? 72481 : (stats.totalPopulation || 20540)))}
+                    {toNepaliDigits(profile?.totalPopulation || stats.totalPopulation || 0)}
                   </div>
                 </div>
               </div>
@@ -1645,7 +1621,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
 
                 <button
                   type="button"
-                  onClick={fetchStats}
+                  onClick={() => fetchStats()}
                   disabled={isRefreshing}
                   style={{
                     display: 'inline-flex',
@@ -1678,7 +1654,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             key={kpi.key}
             style={{
               '--card-accent': kpi.color,
-              cursor: kpi.onClick ? 'pointer' : 'default',
+              cursor: typeof kpi.onClick === 'function' ? 'pointer' : 'default',
             } as React.CSSProperties}
             onClick={kpi.onClick}
             title={kpi.tooltip}
@@ -1752,60 +1728,64 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Live Analytical Visual Panels */}
           <div className="exec-analytics-section">
-            {/* Panel 1: मासिक पूँजीगत खर्च तथा बजेट उपयोग ट्रेन्ड */}
+            {/* Panel 1: विषयगत बजेट विनियोजन तथा खर्च विश्लेषण */}
             <div className="exec-panel-card">
               <div className="exec-panel-header">
                 <h3 className="exec-panel-title">
                   <TrendingUp size={19} color="#38BDF8" />
-                  <span>मासिक बजेट विनियोजन तथा पूँजीगत खर्च ट्रेन्ड ({fiscalYear})</span>
+                  <span>विषयगत बजेट विनियोजन तथा खर्च अवस्था ({fiscalYear})</span>
                 </h3>
                 <span className="exec-panel-subtitle">
-                  कुल खर्च: <strong style={{ color: '#059669' }}>{isGaushala ? 'रु. ५९.८० करोड (८०.३%)' : (isRamechhap ? (profile?.annualBudget || 'रु. ५२.४० करोड (७९.८%)') : 'रु. ५७.६८ करोड (८२.४%)')}</strong>
+                  कुल खर्च: <strong style={{ color: '#059669' }}>रु. {toNepaliDigits((Number(stats.totalSpentBudget || 0) / 1e7).toFixed(2))} करोड ({toNepaliDigits(Number(stats.budgetBurnRate || 0).toFixed(1))}%)</strong>
                 </span>
               </div>
 
               <div className="exec-chart-bars-wrap">
-                {monthlySpending.map((item, idx) => (
+                {sectorBudgetBreakdown.length === 0 ? (
+                  <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.84rem' }}>
+                    यस आ.व. ({fiscalYear}) को बजेट विनियोजन विवरण प्रविष्ट हुन बाँकी छ।
+                  </div>
+                ) : sectorBudgetBreakdown.map((item, idx) => (
                   <div className="exec-chart-month-row" key={idx}>
-                    <span className="exec-month-label">{item.month}</span>
-                    <div className="exec-month-track" title={`${item.month}: रु. ${item.spent} करोड खर्च (${item.pct}%)`}>
+                    <span className="exec-month-label">{item.sector}</span>
+                    <div className="exec-month-track" title={`${item.sector}: रु. ${toNepaliDigits(item.crore)} करोड (${toNepaliDigits(item.pct)}%)`}>
                       <div
                         className="exec-month-bar-spent"
                         style={{ width: `${item.pct}%` }}
                       />
                     </div>
-                    <span className="exec-month-val">रु. {item.spent} करोड ({item.pct}%)</span>
+                    <span className="exec-month-val">रु. {toNepaliDigits(item.crore)} करोड ({toNepaliDigits(item.pct)}%)</span>
                   </div>
                 ))}
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#94A3B8', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <span>📊 पूँजीगत खर्च: <strong>७४.२%</strong> • चालु खर्च: <strong>२५.८%</strong></span>
-                <span style={{ color: '#38BDF8' }}>स्रोत: सुत्र (SuTRA) तथा कोष तथा लेखा नियन्त्रक</span>
+                <span>📊 पूँजीगत: <strong>{toNepaliDigits(capitalSharePct.capital)}%</strong> • चालु: <strong>{toNepaliDigits(capitalSharePct.recurrent)}%</strong></span>
+                <span style={{ color: '#38BDF8' }}>स्रोत: प्रत्यक्ष डेटाबेस (SuTRA / बजेट मोड्युल)</span>
               </div>
             </div>
 
-            {/* Panel 2: वडागत विकास श्रेणी तथा सम्पत्ति स्वास्थ्य */}
+            {/* Panel 2: वडागत विकास श्रेणी तथा योजना प्रगति */}
             <div className="exec-panel-card">
               <div className="exec-panel-header">
                 <h3 className="exec-panel-title">
                   <ShieldCheck size={19} color="#10B981" />
-                  <span>वडागत विकास श्रेणी तथा सम्पत्ति स्वास्थ्य</span>
+                  <span>वडागत विकास श्रेणी तथा योजना अवस्था</span>
                 </h3>
                 <span className="exec-panel-subtitle">{toNepaliDigits(totalWardsCount)} वटा वडाको समग्र कार्यसम्पादन</span>
               </div>
 
-              {/* Asset Health Bar */}
+              {/* Project / Asset Health Bar */}
               <div style={{ padding: '0.65rem 0.85rem', background: 'rgba(255,255,255,0.04)', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                  <span style={{ color: '#34D399' }}>🟢 चालु: ७४.६% (१८२)</span>
-                  <span style={{ color: '#FBBF24' }}>🟡 मर्मत: १८.९% (४६)</span>
-                  <span style={{ color: '#F87171' }}>🔴 पुनर्निर्माण: ६.५% (१६)</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.35rem' }}>
+                  <span style={{ color: '#34D399' }}>🟢 सम्पन्न: {toNepaliDigits(projectHealthBreakdown.completedPct)}% ({toNepaliDigits(projectHealthBreakdown.completedCount)})</span>
+                  <span style={{ color: '#FBBF24' }}>🟡 चालु/प्रगतिमा: {toNepaliDigits(projectHealthBreakdown.ongoingPct)}% ({toNepaliDigits(projectHealthBreakdown.ongoingCount)})</span>
+                  <span style={{ color: '#F87171' }}>🔴 बाँकी: {toNepaliDigits(projectHealthBreakdown.pendingPct)}% ({toNepaliDigits(projectHealthBreakdown.pendingCount)})</span>
                 </div>
                 <div style={{ height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden', display: 'flex' }}>
-                  <div style={{ width: '74.6%', background: '#10B981' }} />
-                  <div style={{ width: '18.9%', background: '#F59E0B' }} />
-                  <div style={{ width: '6.5%', background: '#EF4444' }} />
+                  <div style={{ width: `${projectHealthBreakdown.completedPct}%`, background: '#10B981' }} />
+                  <div style={{ width: `${projectHealthBreakdown.ongoingPct}%`, background: '#F59E0B' }} />
+                  <div style={{ width: `${projectHealthBreakdown.pendingPct}%`, background: '#EF4444' }} />
                 </div>
               </div>
 
@@ -1956,7 +1936,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
               }}
             >
               <Home size={15} color="#059669" />
-              <span>घरधुरी म्याट्रिक्स ({toNepaliDigits(stats.totalHouseholds ?? 5805)} घर)</span>
+              <span>घरधुरी म्याट्रिक्स ({toNepaliDigits(stats.totalHouseholds ?? 0)} घर)</span>
               <ChevronRight size={14} />
             </Link>
 
@@ -2007,15 +1987,15 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
               <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#0c4a6e', lineHeight: 1.1 }}>
-                {toNepaliDigits(stats.totalPopulation ?? 20540)}
+                {toNepaliDigits(stats.totalPopulation ?? 0)}
               </span>
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0284c7' }}>जना</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#0369a1', fontWeight: 600, marginBottom: '0.35rem' }}>
-              👨 पुरुष: {toNepaliDigits(stats.malePopulation ?? 9950)} · 👩 महिला: {toNepaliDigits(stats.femalePopulation ?? 10590)}
+              👨 पुरुष: {toNepaliDigits(stats.malePopulation ?? 0)} · 👩 महिला: {toNepaliDigits(stats.femalePopulation ?? 0)}
             </div>
             <div style={{ fontSize: '0.68rem', color: '#0284c7', background: '#e0f2fe', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              लैंगिक अनुपात: ९४.० • जनघनत्व: ४७.१/किमि²
+              लैंगिक अनुपात: {toNepaliDigits(profile?.demographics?.sexRatio || '—')} • जनघनत्व: {toNepaliDigits(profile?.demographics?.density || '—')}/किमि²
             </div>
           </div>
 
@@ -2042,15 +2022,15 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
               <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#14532d', lineHeight: 1.1 }}>
-                {toNepaliDigits(stats.totalHouseholds ?? 5805)}
+                {toNepaliDigits(stats.totalHouseholds ?? 0)}
               </span>
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#16a34a' }}>घर</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#15803d', fontWeight: 600, marginBottom: '0.35rem' }}>
-              📍 GPS लगत: {toNepaliDigits(stats.totalGpsHouses ?? 5357)} घर · जोखिम: {toNepaliDigits(stats.highRiskHouses ?? 142)} घर
+              📍 GPS लगत: {toNepaliDigits(stats.totalGpsHouses ?? 0)} घर · जोखिम: {toNepaliDigits(stats.highRiskHouses ?? 0)} घर
             </div>
             <div style={{ fontSize: '0.68rem', color: '#16a34a', background: '#dcfce7', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              १००% GPS प्रमाणित • औसत परिवार: ३.५ जना
+              औसत परिवार आकार: {toNepaliDigits(profile?.demographics?.averageFamilySize || '—')} जना
             </div>
           </div>
 
@@ -2077,15 +2057,15 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
               <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#581c87', lineHeight: 1.1 }}>
-                {toNepaliDigits(stats.literacyRate ?? 72.0)}
+                {toNepaliDigits(stats.literacyRate ?? 0)}
               </span>
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#9333ea' }}>%</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#7e22ce', fontWeight: 600, marginBottom: '0.35rem' }}>
-              पुरुष: {toNepaliDigits(stats.maleLiteracyRate ?? 81.4)}% · महिला: {toNepaliDigits(stats.femaleLiteracyRate ?? 65.3)}%
+              पुरुष: {toNepaliDigits(stats.maleLiteracyRate ?? 0)}% · महिला: {toNepaliDigits(stats.femaleLiteracyRate ?? 0)}%
             </div>
             <div style={{ fontSize: '0.68rem', color: '#9333ea', background: '#f3e8ff', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              उच्च शिक्षा: ८% • एसएलसी+: ३४%
+              शैक्षिक सूचकाङ्क (Live SSoT)
             </div>
           </div>
 
@@ -2112,15 +2092,15 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
               <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#312e81', lineHeight: 1.1 }}>
-                {toNepaliDigits(stats.economicallyActive ?? 8200)}
+                {toNepaliDigits(stats.economicallyActive ?? 0)}
               </span>
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4f46e5' }}>जना</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#4338ca', fontWeight: 600, marginBottom: '0.35rem' }}>
-              श्रम सहभागिता दर: {toNepaliDigits(stats.participationRate ?? 58.7)}% (कृषि: {toNepaliDigits(7812)} जना)
+              श्रम सहभागिता दर: {toNepaliDigits(stats.participationRate ?? 0)}% (कृषि: {toNepaliDigits(stats.agricultureEmployed ?? 0)} जना)
             </div>
             <div style={{ fontSize: '0.68rem', color: '#4f46e5', background: '#e0e7ff', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              वैदेशिक रोजगारी: {toNepaliDigits(stats.abroadPopulation ?? 1840)} जना
+              वैदेशिक रोजगारी: {toNepaliDigits(stats.abroadPopulation ?? 0)} जना
             </div>
           </div>
 
@@ -2147,15 +2127,15 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
               <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#7c2d12', lineHeight: 1.1 }}>
-                {toNepaliDigits(stats.highRiskSettlements ?? 4)}
+                {toNepaliDigits(stats.highRiskSettlements ?? 0)}
               </span>
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ea580c' }}>बस्ती उच्च जोखिम</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#c2410c', fontWeight: 600, marginBottom: '0.35rem' }}>
-              पहिरो तथा नदी कटान क्षेत्र • {toNepaliDigits(stats.totalShelters ?? 8)} सुरक्षित आश्रयस्थल
+              पहिरो तथा नदी कटान क्षेत्र • {toNepaliDigits(stats.totalShelters ?? 0)} सुरक्षित आश्रयस्थल
             </div>
             <div style={{ fontSize: '0.68rem', color: '#c2410c', background: '#ffedd5', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              आश्रयस्थल क्षमता: {toNepaliDigits(stats.totalShelterCapacity ?? 1640)} जना
+              आश्रयस्थल क्षमता: {toNepaliDigits(stats.totalShelterCapacity ?? 0)} जना
             </div>
           </div>
 
@@ -2187,10 +2167,10 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0d9488' }}>वडाहरू</span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#0f766e', fontWeight: 600, marginBottom: '0.35rem' }}>
-              क्षेत्रफल: {toNepaliDigits(profile?.totalAreaSqKm || (isGaushala ? '144.73' : (isPanchpokhari ? '187.29' : '—')))} वर्ग कि.मि. · केन्द्र: {profile?.headquarters || (isGaushala ? 'गौशाला बजार' : (isPanchpokhari ? 'थाङपालधाप' : 'पालिका केन्द्र'))}
+              क्षेत्रफल: {toNepaliDigits((profile as any)?.totalAreaSqKm || (profile as any)?.areaSqKm || '—')} वर्ग कि.मि. · केन्द्र: {profile?.headquarters || settings?.headquarters || 'पालिका केन्द्र'}
             </div>
             <div style={{ fontSize: '0.68rem', color: '#0d9488', background: '#ccfbf1', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
-              {isGaushala ? 'उचाइ: ६१ - १५० मिटर • तराई-मधेश उर्वर भूगोल' : (profile?.elevationMeters || (isPanchpokhari ? 'उचाइ: १,०५० - ६,३४० मिटर • हिमाली भूगोल' : 'स्थानीय भूगोल तथा प्रशासनिक विवरण'))}
+              {profile?.elevationMeters || 'स्थानीय भूगोल तथा प्रशासनिक विवरण'}
             </div>
           </div>
         </div>
@@ -2236,7 +2216,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   borderRadius: '6px',
                 }}
               >
-                {toNepaliDigits(stats.totalHouseholds ?? 5357)} घरधुरी प्रमाणित (Live Registry)
+                {toNepaliDigits(stats.totalHouseholds ?? 0)} घरधुरी प्रमाणित (Live Registry)
               </span>
             </div>
             <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0.35rem 0 0 0' }}>

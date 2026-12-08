@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   BookOpen, HeartPulse, Droplets, Users, Trees,
   BusFront, Activity, Building2, Zap, Landmark,
@@ -9,6 +10,8 @@ import {
   FileCheck2, CheckSquare, Layers, Award, Scale, HelpCircle
 } from 'lucide-react';
 import { toNepaliDigits } from '../../../utils/nepaliCalendar';
+import { useTenant } from '../../../context/TenantContext';
+import { api, isPanchpokhariTenant } from '../../../api/client';
 
 export interface ThematicItem {
   id: number;
@@ -54,7 +57,7 @@ export const THEMATIC_PILLARS = [
   {
     key: 'environment',
     title: '४. वातावरण, वन तथा विपद् व्यवस्थापन (Environment & Disaster)',
-    desc: 'पाँचपोखरी कुण्ड, वन, जलवायु अनुकूलन तथा विपद् पूर्वतयारी',
+    desc: 'वन, जलस्रोत संरक्षण, जलवायु अनुकूलन तथा विपद् पूर्वतयारी',
     color: '#0EA5E9',
     bgColor: 'rgba(14, 165, 233, 0.12)',
     icon: <Droplets size={22} color="#0EA5E9" />,
@@ -79,8 +82,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'सामाजिक विकास',
     title: 'शिक्षा क्षेत्र पूर्वाधार तथा गुणस्तर',
     subtitle: 'शिक्षा • १२ फिल्डहरू',
-    indicator: '४२ विद्यालय • ५,७६० विद्यार्थी • २७२ शिक्षक • शतप्रतिशत डिजिटल अभिलेख',
-    progressPct: 88,
+    indicator: 'विद्यालय पूर्वाधार, विद्यार्थी भर्ना, शिक्षक दरबन्दी तथा शैक्षिक गुणस्तर अभिलेख',
+    progressPct: 0,
     icon: <BookOpen size={20} />,
     color: '#F59E0B',
     fieldsCount: 12,
@@ -91,8 +94,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'सामाजिक विकास',
     title: 'स्वास्थ्य संस्था तथा खोप सेवा',
     subtitle: 'स्वास्थ्य • १० फिल्डहरू',
-    indicator: '१० स्वास्थ्य संस्था • ३ प्राथमिक अस्पताल • ९८% खोप दर • २४ सै घण्टा प्रसूति',
-    progressPct: 91,
+    indicator: 'आधारभूत स्वास्थ्य सेवा, खोप कभरेज, प्रसूति सेवा तथा जनस्वास्थ्य अभिलेख',
+    progressPct: 0,
     icon: <HeartPulse size={20} />,
     color: '#EC4899',
     fieldsCount: 10,
@@ -165,8 +168,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'भौतिक पूर्वाधार',
     title: 'मोटरेबल पुल (Motorable Bridges)',
     subtitle: 'सडक पुल • ८ फिल्डहरू',
-    indicator: '७ वटा मोटरेबल पुल (५ सम्पन्न, २ निर्माणाधीन) • मेलम्ची तथा याङ्ग्री कोरिडोर',
-    progressPct: 82,
+    indicator: 'मोटरेबल तथा झोलुङ्गे पुल निर्माण, मर्मत सम्भार र सञ्जाल विवरण',
+    progressPct: 0,
     icon: <BusFront size={20} />,
     color: '#10B981',
     fieldsCount: 8,
@@ -177,8 +180,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'भौतिक पूर्वाधार',
     title: 'सामुदायिक तथा बहुउद्देश्यीय भवन',
     subtitle: 'भवन • ६ फिल्डहरू',
-    indicator: '१६ वटा सामुदायिक भवन • ८ वटै वडामा भूकम्प प्रतिरोधी सुरक्षित हल',
-    progressPct: 89,
+    indicator: 'सामुदायिक भवन, सभाहल तथा भूकम्प प्रतिरोधी पूर्वाधार अभिलेख',
+    progressPct: 0,
     icon: <Building2 size={20} />,
     color: '#3B82F6',
     fieldsCount: 6,
@@ -189,8 +192,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'भौतिक पूर्वाधार',
     title: 'वडा तथा पालिका भवन (Municipal Buildings)',
     subtitle: 'प्रशासनिक भवन • ११ फिल्डहरू',
-    indicator: '८ वटै वडा कार्यालय पक्की आधुनिक भवन • १ केन्द्रीय प्रशासकीय भवन (धाप)',
-    progressPct: 98,
+    indicator: 'प्रशासकीय भवन तथा वडा कार्यालयहरूको भौतिक पूर्वाधार विवरण',
+    progressPct: 0,
     icon: <Building2 size={20} />,
     color: '#6366F1',
     fieldsCount: 11,
@@ -287,8 +290,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'आर्थिक विकास',
     title: 'चिया बगान तथा प्रशोधन',
     subtitle: 'नगदे बाली • ७ फिल्डहरू',
-    indicator: 'भोताङ र थाङपालकोट चिया बगान • प्राङ्गारिक अर्थोडक्स चिया ब्रान्डिङ',
-    progressPct: 79,
+    indicator: 'स्थानीय नगदे बाली, चिया तथा मसला उत्पादन र प्रशोधन अभिलेख',
+    progressPct: 0,
     icon: <Trees size={20} />,
     color: '#84CC16',
     fieldsCount: 7,
@@ -299,8 +302,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'आर्थिक विकास',
     title: 'माछा फार्म (Rainbow Trout Fisheries)',
     subtitle: 'मत्स्यपालन • ६ फिल्डहरू',
-    indicator: '६ वटा रेन्बो ट्राउट फार्म • वार्षिक १८ टन उत्पादन • चिसो हिमाली पानी उपयोग',
-    progressPct: 91,
+    indicator: 'मत्स्यपालन फार्म, वार्षिक उत्पादन र जलस्रोत उपयोग अभिलेख',
+    progressPct: 0,
     icon: <Fish size={20} />,
     color: '#06B6D4',
     fieldsCount: 6,
@@ -311,8 +314,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'आर्थिक विकास',
     title: 'पर्यटन, पदमार्ग तथा होमस्टे',
     subtitle: 'पर्यटन • ६ फिल्डहरू',
-    indicator: 'पाँचपोखरी ट्रेकिङ ट्रेल • ४८ वटा दर्ता सामुदायिक होमस्टे • गाइड तालिम',
-    progressPct: 88,
+    indicator: 'स्थानीय पदमार्ग, पर्यटकीय गन्तव्य तथा दर्ता सामुदायिक होमस्टे विवरण',
+    progressPct: 0,
     icon: <MountainSnow size={20} />,
     color: '#0EA5E9',
     fieldsCount: 6,
@@ -323,8 +326,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'आर्थिक विकास',
     title: 'धार्मिक तथा सांस्कृतिक सम्पदा',
     subtitle: 'सम्पदा • ५ फिल्डहरू',
-    indicator: 'पवित्र पाँचपोखरी कुण्ड, आमायाङ्ग्री, चण्डेश्वरी • वार्षिक ३५ हजार+ तीर्थयात्री',
-    progressPct: 93,
+    indicator: 'स्थानीय ऐतिहासिक, धार्मिक तथा सांस्कृतिक सम्पदा र पर्यटन अभिलेख',
+    progressPct: 0,
     icon: <Castle size={20} />,
     color: '#F59E0B',
     fieldsCount: 5,
@@ -335,8 +338,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'आर्थिक विकास',
     title: 'कोसेली घर तथा स्थानीय बजार',
     subtitle: 'बजार • ५ फिल्डहरू',
-    indicator: '३ कोसेली घर (हवेली, धाप, मेलम्ची) • स्थानीय कृषि तथा हस्तकला प्रवर्द्धन',
-    progressPct: 75,
+    indicator: 'स्थानीय कोसेली घर, कृषि बजार र हस्तकला प्रवर्द्धन अभिलेख',
+    progressPct: 0,
     icon: <Home size={20} />,
     color: '#D946EF',
     fieldsCount: 5,
@@ -347,8 +350,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'आर्थिक विकास',
     title: 'वित्तीय प्रगति तथा राजस्व परिचालन',
     subtitle: 'राजस्व • ८ फिल्डहरू',
-    indicator: 'वार्षिक बजेट रु. ५८.४५ करोड • रु. ५७.६८ करोड परिचालन (८२.४% वित्तीय प्रगति)',
-    progressPct: 82,
+    indicator: 'वार्षिक बजेट विनियोजन, खर्च प्रगति तथा आन्तरिक राजस्व संकलन विश्लेषण',
+    progressPct: 0,
     icon: <Landmark size={20} />,
     color: '#10B981',
     fieldsCount: 8,
@@ -371,10 +374,10 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     id: 28,
     pillarKey: 'environment',
     pillarTitle: 'वातावरण/विपद्',
-    title: 'ताल तथा पोखरी संरक्षण (पाँचपोखरी)',
-    subtitle: 'रामसार सिमसार • ६ फिल्डहरू',
-    indicator: '४,१०० मी. उचाइको विश्वकै ९औँ रामसार सिमसार कुण्ड • शून्य प्लास्टिक अभियान',
-    progressPct: 96,
+    title: 'ताल, पोखरी तथा सिमसार संरक्षण',
+    subtitle: 'सिमसार संरक्षण • ६ फिल्डहरू',
+    indicator: 'प्राकृतिक ताल, पोखरी तथा जलाधार क्षेत्र संरक्षण कार्यक्रम',
+    progressPct: 0,
     icon: <Droplets size={20} />,
     color: '#0EA5E9',
     fieldsCount: 6,
@@ -397,8 +400,8 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'वातावरण/विपद्',
     title: 'विपद् व्यवस्थापन तथा पूर्वतयारी',
     subtitle: 'विपद् सुरक्षा • ५ फिल्डहरू',
-    indicator: '८ सुरक्षित आश्रयस्थल (१,६४० क्षमता) • मेलम्ची बाढी पूर्वसूचना सेन्सर जडान',
-    progressPct: 90,
+    indicator: 'स्थानीय आश्रयस्थल, जोखिम नक्साङ्कन तथा पूर्वसूचना प्रणाली अभिलेख',
+    progressPct: 0,
     icon: <ShieldAlert size={20} />,
     color: '#EF4444',
     fieldsCount: 5,
@@ -481,15 +484,77 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
 
 export const ThematicPillarsMatrix: React.FC<{ readOnly?: boolean }> = ({ readOnly = false }) => {
   const navigate = useNavigate();
+  const { settings, tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [selectedPillar, setSelectedPillar] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+
+  const { data: liveDashStats } = useQuery({
+    queryKey: ['thematic-live-stats', tenantId],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/dashboard/stats');
+        return res?.data || res || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+  });
 
   const handleOpenModule = (moduleId: number) => {
     const target = readOnly ? '/progress-reports' : '/app/progress-reports';
     navigate(target, { state: { selectedModuleKey: moduleId, activeTab: 'forms' } });
   };
 
-  const filteredItems = PANCHPOKHARI_33_SECTORS.filter((item) => {
+  const enrichedItems = useMemo(() => {
+    const ds = liveDashStats || {};
+    const burnRate = Math.round(Number(ds.budgetBurnRate || 0));
+    const allocCrore = (Number(ds.totalAllocatedBudget || 0) / 1e7).toFixed(2);
+    const spentCrore = (Number(ds.totalSpentBudget || 0) / 1e7).toFixed(2);
+    return PANCHPOKHARI_33_SECTORS.map((item) => {
+      if (item.id === 3 && (ds.totalSchools || ds.totalStudents)) {
+        return {
+          ...item,
+          indicator: `${toNepaliDigits(ds.totalSchools || 0)} विद्यालय • ${toNepaliDigits(ds.totalStudents || 0)} विद्यार्थी • ${toNepaliDigits(ds.totalTeachers || 0)} शिक्षक`,
+          progressPct: ds.totalSchools > 0 ? 100 : item.progressPct,
+        };
+      }
+      if (item.id === 4 && (ds.totalHealthFacilities || ds.totalPatients)) {
+        return {
+          ...item,
+          indicator: `${toNepaliDigits(ds.totalHealthFacilities || 0)} स्वास्थ्य संस्था • ${toNepaliDigits(ds.totalPatients || 0)} दर्ता बिरामी सेवा`,
+          progressPct: ds.totalHealthFacilities > 0 ? 100 : item.progressPct,
+        };
+      }
+      if (item.id === 14) {
+        return {
+          ...item,
+          indicator: ds.totalAllocatedBudget > 0
+            ? `वार्षिक बजेट रु. ${toNepaliDigits(allocCrore)} करोड • रु. ${toNepaliDigits(spentCrore)} करोड परिचालन (${toNepaliDigits(burnRate)}%)`
+            : `${palikaName}को बजेट तथा राजस्व अभिलेख प्रविष्ट हुन बाँकी`,
+          progressPct: burnRate,
+        };
+      }
+      if (item.id === 7 && (ds.totalDestinations || ds.totalHotels)) {
+        return {
+          ...item,
+          indicator: `${toNepaliDigits(ds.totalDestinations || 0)} पर्यटकीय स्थल • ${toNepaliDigits(ds.totalHotels || 0)} होटल/होमस्टे`,
+          progressPct: ds.totalDestinations > 0 ? 100 : 0,
+        };
+      }
+      if (item.id === 12 && ds.totalDisasterEvents !== undefined) {
+        return {
+          ...item,
+          indicator: `${toNepaliDigits(ds.totalDisasterEvents || 0)} विपद् घटना अभिलेख • प्रत्यक्ष अनुगमन`,
+        };
+      }
+      return item;
+    });
+  }, [liveDashStats, palikaName]);
+
+  const filteredItems = enrichedItems.filter((item) => {
     const matchesSearch =
       item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.subtitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
