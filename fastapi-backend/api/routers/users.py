@@ -10,6 +10,7 @@ from schemas.user import (
     UserCreate, UserUpdate, UserPublicSchema, RolePermissionsUpdate
 )
 from api.routers.auth import get_current_user, require_roles
+from core.permissions import is_central_admin
 from core.tenant import TenantContext, get_tenant_context
 import uuid
 import re
@@ -174,7 +175,7 @@ def create_user(
     if body.role and (hasattr(body.role, 'value') and body.role.value.startswith("public_") or str(body.role).startswith("public_")):
         is_active = False
 
-    is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
+    is_super = is_central_admin(current_user)
     eff_tenant = body.tenant_id if (is_super and body.tenant_id) else ctx.effective_tenant_id
     eff_ward = _resolve_ward_from_branch(db, body.branch_id, body.ward_number)
     prefs = {"branchId": body.branch_id} if body.branch_id else None
@@ -212,7 +213,7 @@ def update_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
+    is_super = is_central_admin(current_user)
     if not is_super:
         target_t = str(user.tenant_id or "").lower()
         allowed_lower = [str(x).lower() for x in ctx.allowed_tenant_ids]
@@ -287,7 +288,7 @@ def toggle_active(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
+    is_super = is_central_admin(current_user)
     if not is_super:
         target_t = str(user.tenant_id or "").lower()
         allowed_lower = [str(x).lower() for x in ctx.allowed_tenant_ids]
@@ -322,7 +323,7 @@ def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    is_super = current_user.role in (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN) or current_user.tenant_id in ("all", "*")
+    is_super = is_central_admin(current_user)
     if not is_super:
         target_t = str(user.tenant_id or "").lower()
         allowed_lower = [str(x).lower() for x in ctx.allowed_tenant_ids]

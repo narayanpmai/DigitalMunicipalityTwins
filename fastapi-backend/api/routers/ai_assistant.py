@@ -1,14 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
 from typing import List, Optional
 from core.database import get_db
+from core.permissions import require_tenant_roles
+from core.security import SlidingWindowRateLimiter
+from core.tenant import TenantContext, get_tenant_context
+from models.user import User, UserRole
 import models.ai_assistant as models
 import schemas.ai_assistant as schemas
 from services.panchpokhari_ai_engine import match_query_to_knowledge
 from services.benighat_ai_engine import match_benighat_query_to_knowledge
 from services.khandadevi_ai_engine import match_khandadevi_query_to_knowledge
 from services.gaushala_ai_engine import match_gaushala_query_to_knowledge
+
+_AI_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.PLANNING_OFFICER)
+_chat_rate_limiter = SlidingWindowRateLimiter(max_attempts=40, window_seconds=60)
 
 router = APIRouter(
     prefix="/api/v1/ai-assistant",
@@ -72,8 +79,16 @@ def get_ai_stats(
 
 # ─── 2. AI PROMPT LOGS ──────────────────────────────────────────────────────
 @router.post("/logs/", response_model=schemas.AIPromptLogResponse, status_code=status.HTTP_201_CREATED)
-def create_log(log_data: schemas.AIPromptLogCreate, db: Session = Depends(get_db)):
-    db_log = models.AIPromptLog(**log_data.model_dump())
+def create_log(
+    log_data: schemas.AIPromptLogCreate,
+    current_user: User = Depends(require_tenant_roles(*_AI_ADMIN_ROLES)),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    payload = log_data.model_dump()
+    if not payload.get("tenant_id"):
+        payload["tenant_id"] = ctx.write_tenant_id
+    db_log = models.AIPromptLog(**payload)
     db.add(db_log)
     try:
         db.commit()
@@ -90,6 +105,7 @@ def read_logs(
     limit: int = 100,
     tenant_id: Optional[str] = Query(None),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    current_user: User = Depends(require_tenant_roles(*_AI_ADMIN_ROLES)),
     db: Session = Depends(get_db)
 ):
     eff_tenant = (tenant_id or x_tenant_id or "panchpokhari").strip().lower()
@@ -203,14 +219,25 @@ def read_logs(
 
 
 @router.get("/logs-detailed")
-def read_logs_detailed(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    logs = db.query(models.AIPromptLog).order_by(desc(models.AIPromptLog.timestamp)).offset(skip).limit(limit).all()
+def read_logs_detailed(
+    skip: int = 0,
+    limit: int = 100,
+    current_user: User = Depends(require_tenant_roles(*_AI_ADMIN_ROLES)),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    query = ctx.filter_query(db.query(models.AIPromptLog), models.AIPromptLog)
+    logs = query.order_by(desc(models.AIPromptLog.timestamp)).offset(skip).limit(limit).all()
     return [l.to_dict() for l in logs]
 
 
 # ─── 3. AI KNOWLEDGE BASE DOCUMENTS ─────────────────────────────────────────
 @router.post("/documents/", response_model=schemas.AIKnowledgeBaseDocumentResponse, status_code=status.HTTP_201_CREATED)
-def create_document(document: schemas.AIKnowledgeBaseDocumentCreate, db: Session = Depends(get_db)):
+def create_document(
+    document: schemas.AIKnowledgeBaseDocumentCreate,
+    current_user: User = Depends(require_tenant_roles(*_AI_ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+):
     db_doc = models.AIKnowledgeBaseDocument(**document.model_dump())
     db.add(db_doc)
     try:
@@ -238,9 +265,12 @@ def get_knowledge_base_list(db: Session = Depends(get_db)):
 @router.post("/chat")
 def ai_chat(
     data: dict,
+    request: Request,
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
     db: Session = Depends(get_db)
 ):
+    client_ip = request.client.host if request.client else "unknown"
+    _chat_rate_limiter.hit_or_raise(f"chat:{client_ip}", "AI च्याट अनुरोध अत्यधिक भयो। कृपया केही सेकेन्डपछि प्रयास गर्नुहोस्।")
     prompt = data.get("prompt")
     if not prompt and "messages" in data and isinstance(data["messages"], list) and len(data["messages"]) > 0:
         last_msg = data["messages"][-1]

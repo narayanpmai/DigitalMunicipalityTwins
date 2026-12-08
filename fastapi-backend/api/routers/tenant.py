@@ -8,10 +8,12 @@ from models.setting import SystemSetting
 from models.ward import Ward
 from models.user import User, UserRole
 from core.security import hash_password
+from core.permissions import require_central_super_admin
 from schemas.tenant import TenantSchema, TenantCreate, TenantUpdate, TenantResponse
 from datetime import datetime
 import uuid
 import re
+import secrets
 
 router = APIRouter(
     prefix="/api/v1/tenants",
@@ -164,7 +166,11 @@ def get_tenant(id: str, db: Session = Depends(get_db)):
     return enrich_tenant_dict(tenant, db)
 
 @router.post("/register")
-def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
+def register_tenant(
+    data: TenantCreate,
+    current_user: User = Depends(require_central_super_admin),
+    db: Session = Depends(get_db),
+):
     """नयाँ पालिका दर्ता गर्नुहोस् र स्वचालित रूपमा सम्पूर्ण डिजिटल प्रोफाइल, सेटिङ तथा वडाहरू सिर्जना गर्नुहोस्"""
     from core.nepal_master import (
         clean_palika_slug,
@@ -422,6 +428,7 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
     # 4. AUTOMATIC ADMIN USER SEEDING (पालिका प्रशासक खाता सिर्जना)
     # ──────────────────────────────────────────────────────────────────────────
     admin_email_clean = admin_email.strip().lower()
+    generated_initial_password: Optional[str] = None
     if admin_email_clean:
         from sqlalchemy import func as _sa_func
         existing_u = db.query(User).filter(
@@ -429,7 +436,12 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
             User.tenant_id == subdomain,
         ).first()
         if not existing_u:
-            hashed_pwd = hash_password("Admin@123")
+            supplied_pwd = (data.admin_password or "").strip()
+            if supplied_pwd and len(supplied_pwd) < 8:
+                raise HTTPException(status_code=400, detail="प्रशासक पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।")
+            raw_pwd = supplied_pwd if supplied_pwd else f"Muni@{secrets.token_hex(4)}!"
+            generated_initial_password = None if supplied_pwd else raw_pwd
+            hashed_pwd = hash_password(raw_pwd)
             admin_user = User(
                 id=str(uuid.uuid4()),
                 tenant_id=subdomain,
@@ -438,7 +450,8 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
                 full_name=f"{clean_name_np} प्रशासक",
                 role=UserRole.ADMIN,
                 is_active=True,
-                email_verified=True
+                email_verified=True,
+                preferences={"mustChangePassword": True} if generated_initial_password else None,
             )
             db.add(admin_user)
 
@@ -453,15 +466,24 @@ def register_tenant(data: TenantCreate, db: Session = Depends(get_db)):
         pass
 
     enriched = enrich_tenant_dict(db_tenant, db)
+    msg = f"पालिका '{clean_name_np}' र यसको डिजिटल प्रोफाइल सफलतापूर्वक सिर्जना भयो!"
+    if generated_initial_password:
+        msg += f" (प्रारम्भिक पासवर्ड: {generated_initial_password} — कृपया पहिलो लगइनपछि परिवर्तन गर्नुहोस्)"
     return {
         "success": True,
-        "message": f"पालिका '{clean_name_np}' र यसको डिजिटल प्रोफाइल सफलतापूर्वक सिर्जना भयो!",
+        "message": msg,
+        "initialAdminPassword": generated_initial_password,
         "data": enriched,
         **enriched
     }
 
 @router.put("/{id}", response_model=TenantSchema)
-def update_tenant(id: str, data: TenantUpdate, db: Session = Depends(get_db)):
+def update_tenant(
+    id: str,
+    data: TenantUpdate,
+    current_user: User = Depends(require_central_super_admin),
+    db: Session = Depends(get_db),
+):
     tenant = db.query(Tenant).filter(
         (Tenant.id == id) | (Tenant.subdomain == id)
     ).first()
@@ -485,7 +507,11 @@ def update_tenant(id: str, data: TenantUpdate, db: Session = Depends(get_db)):
     return enrich_tenant_dict(tenant, db)
 
 @router.post("/{id}/toggle-status", response_model=TenantSchema)
-def toggle_tenant_status(id: str, db: Session = Depends(get_db)):
+def toggle_tenant_status(
+    id: str,
+    current_user: User = Depends(require_central_super_admin),
+    db: Session = Depends(get_db),
+):
     tenant = db.query(Tenant).filter(
         (Tenant.id == id) | (Tenant.subdomain == id)
     ).first()

@@ -5,7 +5,7 @@ from core.database import get_db
 from core.security import (
     hash_password, verify_password,
     create_access_token, create_refresh_token,
-    decode_refresh_token
+    decode_refresh_token, login_rate_limiter
 )
 from models.user import User, UserRole
 from models.tenant import Tenant
@@ -226,6 +226,9 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     """Email र password प्रयोग गरी लगइन गर्नुहोस् (Multi-tenant safe & isolated)"""
     from sqlalchemy import func
     email = body.email.strip().lower()
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = f"login:{client_ip}:{email}"
+    login_rate_limiter.hit_or_raise(rate_key)
     raw_subdomain = (body.tenant_subdomain or "").strip().lower()
 
     # Normalize "all", "central", empty to None
@@ -247,9 +250,9 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     user = _find_login_user(db, email, tenant_obj)
 
     # Development auto-seed fallback for demo admin credentials if user doesn't exist yet
+    is_explicit_dev = os.getenv("ENVIRONMENT", "").strip().lower() in ("development", "local", "test")
     if not user:
-        is_dev = os.getenv("ENVIRONMENT", "").lower() != "production"
-        if is_dev and email in ("admin@p5digital.local", "super_admin@p5digital.local"):
+        if is_explicit_dev and email in ("admin@p5digital.local", "super_admin@p5digital.local"):
             is_super = "super" in email
             user = User(
                 id=str(uuid.uuid4()),
@@ -274,10 +277,9 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
             detail="तपाईंको खाता प्रमाणीकरणको क्रममा छ। कृपया पालिकाबाट अनुमोदनको प्रतीक्षा गर्नुहोस्।"
         )
 
-    # Password validation with development fallback for common passwords
+    # Password validation (dev bypass restricted strictly to explicit local/dev environments)
     is_valid_pwd = verify_password(body.password, user.password)
-    if not is_valid_pwd and os.getenv("ENVIRONMENT", "").lower() != "production":
-        # Allow standard local development passwords and update hash
+    if not is_valid_pwd and is_explicit_dev:
         if body.password in ["Admin@P5Digital2024!", "Admin@123", "admin123", "admin"]:
             is_valid_pwd = True
             user.password = hash_password(body.password)
@@ -344,6 +346,7 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     hashed_refresh = hashlib.sha256(refresh_token.encode()).hexdigest()
     user.refresh_token = hashed_refresh
     db.commit()
+    login_rate_limiter.reset(rate_key)
 
     return {
         "accessToken": access_token,
@@ -365,8 +368,10 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/public/register", status_code=status.HTTP_201_CREATED)
-def public_register(body: PublicRegisterRequest, db: Session = Depends(get_db)):
+def public_register(body: PublicRegisterRequest, request: Request, db: Session = Depends(get_db)):
     """नागरिक, ठेकेदार वा इन्जिनियरका रूपमा नयाँ सार्वजनिक खाता दर्ता गर्नुहोस्"""
+    client_ip = request.client.host if request.client else "unknown"
+    login_rate_limiter.hit_or_raise(f"register:{client_ip}", "दर्ता अनुरोध धेरै भयो। कृपया केही समयपछि पुनः प्रयास गर्नुहोस्।")
     existing = db.query(User).filter(User.email == body.email, User.deleted_at == None).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
@@ -467,18 +472,22 @@ def change_password(
 @router.post("/refresh")
 def refresh_token(body: RefreshTokenRequest, db: Session = Depends(get_db)):
     """Refresh token प्रयोग गरी नयाँ access token लिनुहोस्"""
+    decoded = decode_refresh_token(body.refresh_token)
+    if not decoded or str(decoded.get("sub") or "") != str(body.user_id):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
+
     user = db.query(User).filter(User.id == body.user_id, User.deleted_at == None).first()
-    if not user or not user.refresh_token:
+    if not user or not user.is_active or not user.refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
 
-    import hashlib
-    if not user.refresh_token == hashlib.sha256(body.refresh_token.encode()).hexdigest():
+    if user.refresh_token != hashlib.sha256(body.refresh_token.encode()).hexdigest():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
 
     payload = {
         "sub": str(user.id), "email": user.email,
         "role": user.role, "wardNumber": user.ward_number,
-        "tenantId": str(user.tenant_id) if user.tenant_id else None
+        "tenantId": str(user.tenant_id) if user.tenant_id else None,
+        "tenantSubdomain": decoded.get("tenantSubdomain") or user.tenant_id,
     }
     new_access_token = create_access_token(payload)
     return {"accessToken": new_access_token}
@@ -606,6 +615,9 @@ def citizen_pin_login(body: CitizenLoginRequest, request: Request, db: Session =
     """मोबाइल नम्बर वा इमेल + PIN/पासवर्ड बाट नागरिक लगइन गर्ने"""
     ident = (body.identifier or "").strip()
     secret = (body.secret or "").strip()
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = f"citizen_login:{client_ip}:{ident.lower()}"
+    login_rate_limiter.hit_or_raise(rate_key)
     if not ident or not secret:
         raise HTTPException(status_code=400, detail="मोबाइल नं./इमेल र PIN/पासवर्ड अनिवार्य छ।")
 
@@ -633,4 +645,5 @@ def citizen_pin_login(body: CitizenLoginRequest, request: Request, db: Session =
         db.add(user)
         db.commit()
 
+    login_rate_limiter.reset(rate_key)
     return _issue_user_tokens_response(user, db, request, tenant_obj=tenant_obj)

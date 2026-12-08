@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.permissions import is_central_admin, require_tenant_roles
+from models.user import User, UserRole
 from models.representative import Representative
 from schemas.representative import RepresentativeSchema, RepresentativeCreate, RepresentativeUpdate
 import uuid, os, shutil
@@ -59,15 +61,22 @@ def get_representative(
         raise HTTPException(status_code=404, detail="Representative not found")
     return rep
 
+_REP_WRITE_ROLES = (
+    UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN,
+    UserRole.CAO, UserRole.PLANNING_OFFICER, UserRole.WARD_USER, UserRole.DATA_ENTRY,
+)
+
+
 @router.post("", response_model=RepresentativeSchema)
 def create_representative(
     data: RepresentativeCreate,
+    current_user: User = Depends(require_tenant_roles(*_REP_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     dump = data.model_dump(exclude_unset=True)
-    if not dump.get("tenant_id"):
-        dump["tenant_id"] = ctx.effective_tenant_id
+    if not is_central_admin(current_user) or not dump.get("tenant_id"):
+        dump["tenant_id"] = ctx.write_tenant_id
     db_rep = Representative(
         id=str(uuid.uuid4()),
         **dump
@@ -86,7 +95,7 @@ def create_representative(
             pass
         try:
             from models.branch import Branch
-            for br in db.query(Branch).filter(Branch.type == 'ward', Branch.ward_number == db_rep.ward_no).all():
+            for br in ctx.filter_query(db.query(Branch), Branch).filter(Branch.type == 'ward', Branch.ward_number == db_rep.ward_no).all():
                 br.head_employee_id = db_rep.id
                 br.head_employee_name = f"{db_rep.name} (वडा अध्यक्ष)"
                 if db_rep.phone is not None:
@@ -103,6 +112,7 @@ def create_representative(
 def update_representative(
     id: str,
     data: RepresentativeUpdate,
+    current_user: User = Depends(require_tenant_roles(*_REP_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -111,6 +121,8 @@ def update_representative(
         raise HTTPException(status_code=404, detail="Representative not found")
 
     update_data = data.model_dump(exclude_unset=True)
+    if not is_central_admin(current_user):
+        update_data.pop("tenant_id", None)
     for key, value in update_data.items():
         setattr(rep, key, value)
 
@@ -118,7 +130,7 @@ def update_representative(
     if rep.ward_no and "वडा अध्यक्ष" in (rep.designation or ""):
         try:
             from models.ward import Ward
-            ward = db.query(Ward).filter(Ward.ward_number == rep.ward_no).first()
+            ward = ctx.filter_query(db.query(Ward), Ward).filter(Ward.ward_number == rep.ward_no).first()
             if ward:
                 ward.ward_chair_name = rep.name
                 ward.chairperson = rep.name
@@ -130,7 +142,7 @@ def update_representative(
     # Sync to Branch table (Ward office linked via head_employee_id or ward_number)
     try:
         from models.branch import Branch
-        linked_branches = db.query(Branch).filter(Branch.head_employee_id == rep.id).all()
+        linked_branches = ctx.filter_query(db.query(Branch), Branch).filter(Branch.head_employee_id == rep.id).all()
         if not linked_branches and rep.ward_no and "वडा अध्यक्ष" in (rep.designation or ""):
             linked_branches = ctx.filter_query(db.query(Branch).filter(Branch.type == 'ward', Branch.ward_number == rep.ward_no), Branch).all()
         for br in linked_branches:
@@ -150,6 +162,7 @@ def update_representative(
 @router.delete("/{id}")
 def delete_representative(
     id: str,
+    current_user: User = Depends(require_tenant_roles(*_REP_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -173,6 +186,7 @@ def delete_representative(
 def upload_representative_photo(
     id: str,
     file: UploadFile = File(...),
+    current_user: User = Depends(require_tenant_roles(*_REP_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -180,12 +194,14 @@ def upload_representative_photo(
     if not rep:
         raise HTTPException(status_code=404, detail="Representative not found")
 
-    allowed = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    allowed = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
     if file.content_type not in allowed:
         raise HTTPException(status_code=400, detail="Only JPEG, PNG, WebP or GIF images allowed")
 
-    ext = file.filename.split(".")[-1]
-    filename = f"{id}.{ext}"
+    raw_ext = os.path.splitext(os.path.basename(file.filename or ""))[1].lower()
+    ext = raw_ext if raw_ext in (".jpg", ".jpeg", ".png", ".webp", ".gif") else allowed[file.content_type]
+    safe_id = "".join(c for c in str(rep.id) if c.isalnum() or c in ("-", "_"))
+    filename = f"{safe_id}{ext}"
     filepath = os.path.join(UPLOAD_DIR, filename)
 
     with open(filepath, "wb") as buffer:
@@ -202,6 +218,7 @@ def upload_representative_photo(
 @router.post("/sync-elected")
 def sync_elected_from_website(
     website_url: Optional[str] = Query(None, description="Optional override URL for <palika>mun.gov.np/electedmember"),
+    current_user: User = Depends(require_tenant_roles(*_REP_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):

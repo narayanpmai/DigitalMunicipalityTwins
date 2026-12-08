@@ -60,6 +60,20 @@ async def tenant_middleware(request: Request, call_next):
     request.state.tenant = subdomain
     return await call_next(request)
 
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
+    if request.url.path.startswith("/api/v1/auth"):
+        response.headers["Cache-Control"] = "no-store"
+    if is_prod and request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
 # Robust CORS whitelist for production
 raw_origins = os.getenv("CORS_ORIGINS", "")
 allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
@@ -77,8 +91,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Tenant-Id", "Accept", "Origin", "X-Requested-With", "Cache-Control"],
     allow_origin_regex=r"http(s)?://(localhost|127\.0\.0\.1|103\.140\.0\.154|10\.5\.83\.153|([a-z0-9-]+\.)?smartptrm\.com)(:[0-9]+)?",
 )
 

@@ -2,18 +2,86 @@
 JWT Security utilities for Municipal Digital Twins FastAPI Backend.
 Handles access token generation, refresh token generation, and verification.
 """
+import logging
 import os
+import secrets
+import threading
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
-from typing import Optional, Any
-import jwt
+from typing import Optional
+
 import bcrypt
+import jwt
+from dotenv import load_dotenv
+from fastapi import HTTPException, status
+
+logger = logging.getLogger("uvicorn.error")
+
+_ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+if os.path.exists(_ENV_PATH):
+    load_dotenv(_ENV_PATH, override=False)
+
+_INSECURE_PLACEHOLDERS = {
+    "",
+    "p5digital-jwt-secret-change-in-production",
+    "p5digital-refresh-secret-change-in-production",
+    "your-super-secret-key",
+    "changeme",
+    "secret",
+}
+
+
+def _resolve_jwt_secret(env_var: str) -> str:
+    val = (os.getenv(env_var) or "").strip()
+    is_prod = os.getenv("ENVIRONMENT", "").strip().lower() == "production"
+    if val in _INSECURE_PLACEHOLDERS or len(val) < 32:
+        if is_prod:
+            raise RuntimeError(
+                f"{env_var} must be configured in .env with a strong secret (>= 32 chars) when ENVIRONMENT=production."
+            )
+        logger.warning(f"{env_var} is missing or weak; generating ephemeral non-production key.")
+        return secrets.token_urlsafe(48)
+    return val
+
 
 # ─── Config ──────────────────────────────────────────────────────────────────
-JWT_SECRET = os.getenv("JWT_SECRET", "p5digital-jwt-secret-change-in-production")
-JWT_REFRESH_SECRET = os.getenv("JWT_REFRESH_SECRET", "p5digital-refresh-secret-change-in-production")
+JWT_SECRET = _resolve_jwt_secret("JWT_SECRET")
+JWT_REFRESH_SECRET = _resolve_jwt_secret("JWT_REFRESH_SECRET")
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_ACCESS_EXPIRES_DAYS", "7"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_REFRESH_EXPIRES_DAYS", "30"))
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-memory sliding-window rate limiter for auth and sensitive endpoints."""
+
+    def __init__(self, max_attempts: int = 15, window_seconds: int = 300):
+        self.max_attempts = max_attempts
+        self.window_seconds = window_seconds
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def hit_or_raise(self, key: str, detail: str = "धेरै पटक असफल प्रयास भयो। कृपया केही मिनेटपछि पुनः प्रयास गर्नुहोस्।") -> None:
+        now = time.monotonic()
+        cutoff = now - self.window_seconds
+        with self._lock:
+            bucket = self._hits[key]
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.max_attempts:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=detail,
+                )
+            bucket.append(now)
+
+    def reset(self, key: str) -> None:
+        with self._lock:
+            self._hits.pop(key, None)
+
+
+login_rate_limiter = SlidingWindowRateLimiter(max_attempts=20, window_seconds=300)
 
 def hash_password(password: str) -> str:
     # Hash a password for the first time

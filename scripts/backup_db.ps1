@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Panchpokhari Thangpal Rural Municipality (पाँचपोखरी थाङपाल गाउँपालिका)
 # Production PostGIS Database & Uploads Backup Utility
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/backup_db.ps1
@@ -34,12 +34,12 @@ function Write-BackupLog {
     Add-Content -Path $backupLogFile -Value $line -ErrorAction SilentlyContinue
 }
 
-# 1. Parse DB config from fastapi-backend/.env
-$dbHost = "127.0.0.1"
-$dbPort = "5432"
-$dbName = "municipal_twin_db"
-$dbUser = "muni_user"
-$dbPass = "Muni_Prod_Db_2026!#p5"
+# 1. Parse DB config from fastapi-backend/.env (never store credentials in source control)
+$dbHost = if ($env:DB_HOST) { $env:DB_HOST } else { "127.0.0.1" }
+$dbPort = if ($env:DB_PORT) { $env:DB_PORT } else { "5432" }
+$dbName = if ($env:DB_NAME) { $env:DB_NAME } else { "municipal_twin_db" }
+$dbUser = if ($env:DB_USER) { $env:DB_USER } else { "muni_user" }
+$dbPass = $env:DB_PASSWORD
 
 if (Test-Path $envFile) {
     Get-Content $envFile | ForEach-Object {
@@ -53,6 +53,11 @@ if (Test-Path $envFile) {
             if ($line -match "^SECONDARY_BACKUP_PATH=(.+)$" -and -not $SecondaryBackupDir) { $SecondaryBackupDir = $matches[1].Trim('"').Trim("'") }
         }
     }
+}
+
+if ([string]::IsNullOrWhiteSpace($dbPass)) {
+    Write-BackupLog "ERROR: DB_PASSWORD is not configured in fastapi-backend/.env or environment variable DB_PASSWORD." "Red"
+    exit 1
 }
 
 # 2. Locate PostgreSQL tools

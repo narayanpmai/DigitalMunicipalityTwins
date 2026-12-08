@@ -27,6 +27,8 @@ class TenantCreate(BaseModel):
     district: Optional[str] = None
     admin_email: Optional[str] = None
     adminEmail: Optional[str] = None
+    admin_password: Optional[str] = None
+    adminPassword: Optional[str] = None
     logo_url: Optional[str] = None
     logoUrl: Optional[str] = None
     status: str = 'active'
@@ -39,6 +41,8 @@ class TenantCreate(BaseModel):
         self.nameEn = self.name_en
         self.admin_email = self.admin_email or self.adminEmail or ""
         self.adminEmail = self.admin_email
+        self.admin_password = self.admin_password or self.adminPassword
+        self.adminPassword = self.admin_password
         self.logo_url = self.logo_url or self.logoUrl or ""
         self.logoUrl = self.logo_url
         return self

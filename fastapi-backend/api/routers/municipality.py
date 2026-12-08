@@ -2,6 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Header, Request
 from sqlalchemy.orm import Session
 from typing import Optional, Any, List
 from core.database import get_db
+from core.tenant import TenantContext, get_tenant_context
+from core.permissions import is_central_admin, require_tenant_roles
+from models.user import User, UserRole
 from models.municipality import MunicipalityProfile, SectorProfile
 from models.representative import Representative
 from schemas.municipality import (
@@ -806,18 +809,17 @@ def update_profile(
     data: MunicipalityProfileUpdate,
     tenant_id: Optional[str] = Query(None, description="Tenant subdomain or UUID"),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    current_user: User = Depends(require_tenant_roles(
+        UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.PLANNING_OFFICER
+    )),
+    ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
     """पालिका प्रोफाइल अद्यावधिक गर्नुहोस् र जनप्रतिनिधि तालिकामा नेतृत्व सिंक्रोनाइज गर्नुहोस्"""
-    eff_tenant = (tenant_id or x_tenant_id or "").strip()
-    if not eff_tenant:
-        from api.routers.auth import _get_token_payload
-        from models.user import User
-        payload = _get_token_payload(request)
-        if payload and payload.get("sub"):
-            u = db.query(User).filter(User.id == payload.get("sub"), User.deleted_at == None).first()
-            if u and u.tenant_id and u.tenant_id not in ("all", "*"):
-                eff_tenant = u.tenant_id
+    if is_central_admin(current_user):
+        eff_tenant = (tenant_id or x_tenant_id or ctx.write_tenant_id or "").strip()
+    else:
+        eff_tenant = ctx.write_tenant_id
 
     profile = seed_profile_if_empty(db, eff_tenant)
 
@@ -961,6 +963,10 @@ def sync_official_profile(
     request: Request,
     tenant_id: Optional[str] = Query(None, description="Tenant subdomain or UUID"),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),
+    current_user: User = Depends(require_tenant_roles(
+        UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.PLANNING_OFFICER
+    )),
+    ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
     """७५३ पालिका मास्टर डाटासेट तथा आधिकारिक .gov.np बाट प्रोफाइल र वडा संरचना सिङ्क गर्नुहोस्"""
@@ -974,16 +980,10 @@ def sync_official_profile(
     from models.tenant import Tenant
     from models.ward import Ward
 
-    eff_tenant = (tenant_id or x_tenant_id or "").strip()
-    if not eff_tenant:
-        from api.routers.auth import _get_token_payload
-        from models.user import User
-
-        payload = _get_token_payload(request)
-        if payload and payload.get("sub"):
-            u = db.query(User).filter(User.id == payload.get("sub"), User.deleted_at == None).first()
-            if u and u.tenant_id and u.tenant_id not in ("all", "*"):
-                eff_tenant = u.tenant_id
+    if is_central_admin(current_user):
+        eff_tenant = (tenant_id or x_tenant_id or ctx.write_tenant_id or "").strip()
+    else:
+        eff_tenant = ctx.write_tenant_id
 
     profile = seed_profile_if_empty(db, eff_tenant)
     t_row = db.query(Tenant).filter((Tenant.id == profile.tenant_id) | (Tenant.subdomain == profile.tenant_id)).first()
@@ -1071,14 +1071,22 @@ def get_sectors(db: Session = Depends(get_db)):
 
 
 @router.post("/sectors", response_model=SectorProfileSchema)
-def create_sector(data: SectorProfileCreate, db: Session = Depends(get_db)):
+def create_sector(
+    data: SectorProfileCreate,
+    current_user: User = Depends(require_tenant_roles(
+        UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.PLANNING_OFFICER
+    )),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    eff_tid = data.tenant_id if (is_central_admin(current_user) and data.tenant_id) else ctx.write_tenant_id
     sector = SectorProfile(
         id=str(uuid.uuid4()),
         sector_name=data.sector_name,
         description=data.description,
         stats=data.stats,
         highlights=data.highlights,
-        tenant_id=data.tenant_id,
+        tenant_id=eff_tid,
     )
     db.add(sector)
     db.commit()
@@ -1087,11 +1095,21 @@ def create_sector(data: SectorProfileCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/sectors/{id}", response_model=SectorProfileSchema)
-def update_sector(id: str, data: SectorProfileUpdate, db: Session = Depends(get_db)):
-    sector = db.query(SectorProfile).filter(SectorProfile.id == id).first()
+def update_sector(
+    id: str,
+    data: SectorProfileUpdate,
+    current_user: User = Depends(require_tenant_roles(
+        UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.PLANNING_OFFICER
+    )),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    sector = ctx.filter_query(db.query(SectorProfile), SectorProfile).filter(SectorProfile.id == id).first()
     if not sector:
         raise HTTPException(status_code=404, detail="Sector not found")
     for field, value in data.dict(exclude_unset=True).items():
+        if field == "tenant_id" and not is_central_admin(current_user):
+            continue
         setattr(sector, field, value)
     db.commit()
     db.refresh(sector)
@@ -1099,8 +1117,15 @@ def update_sector(id: str, data: SectorProfileUpdate, db: Session = Depends(get_
 
 
 @router.delete("/sectors/{id}")
-def delete_sector(id: str, db: Session = Depends(get_db)):
-    sector = db.query(SectorProfile).filter(SectorProfile.id == id).first()
+def delete_sector(
+    id: str,
+    current_user: User = Depends(require_tenant_roles(
+        UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.PLANNING_OFFICER
+    )),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    sector = ctx.filter_query(db.query(SectorProfile), SectorProfile).filter(SectorProfile.id == id).first()
     if not sector:
         raise HTTPException(status_code=404, detail="Sector not found")
     db.delete(sector)
