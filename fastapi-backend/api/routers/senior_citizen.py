@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user
+from core.permissions import require_staff_access
 from models.senior_citizen import SeniorCitizen
 from schemas.senior_citizen import SeniorCitizenSchema, SeniorCitizenCreate
 import uuid
@@ -11,7 +11,7 @@ import uuid
 router = APIRouter(
     prefix="/api/v1/senior-citizen",
     tags=["Senior Citizens (जेष्ठ नागरिक)"],
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(require_staff_access)],
 )
 
 @router.get("/data/", response_model=List[SeniorCitizenSchema])

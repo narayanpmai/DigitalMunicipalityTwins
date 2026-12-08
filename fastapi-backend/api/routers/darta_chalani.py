@@ -8,7 +8,7 @@ from sqlalchemy import text
 from core.database import get_db
 from models.darta_chalani import Darta, Chalani
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user, require_roles
+from core.permissions import is_central_admin, require_staff_access, require_tenant_roles
 from models.user import User, UserRole
 import re
 
@@ -36,13 +36,13 @@ router = APIRouter(
 legacy_darta_router = APIRouter(
     prefix="/api/v1/darta",
     tags=["Darta (Legacy)"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(require_staff_access)]
 )
 
 legacy_chalani_router = APIRouter(
     prefix="/api/v1/chalani",
     tags=["Chalani (Legacy)"],
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(require_staff_access)]
 )
 
 def to_ne_digit(num: int) -> str:
@@ -153,7 +153,7 @@ def get_darta_list(
     search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_staff_access)
 ):
     query = ctx.filter_query(db.query(Darta), Darta)
     if fiscalYear and fiscalYear != 'all':
@@ -178,14 +178,17 @@ def get_darta_list(
 @router.post("/darta")
 @legacy_darta_router.post("")
 def create_darta(
-    payload: Dict[str, Any] = Body(...), 
+    payload: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_staff_access)
 ):
     reg_no = payload.get("registrationNo") or payload.get("registration_no")
     fy = payload.get("fiscalYear") or payload.get("fiscal_year") or "२०८१/०८२"
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    if is_central_admin(current_user):
+        eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    else:
+        eff_tenant = ctx.effective_tenant_id
     
     # Auto-generate registration number if missing
     if not reg_no:
@@ -245,7 +248,7 @@ def get_darta_by_id(
     id: str,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
@@ -260,7 +263,7 @@ def update_darta(
     payload: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
@@ -306,8 +309,13 @@ def update_darta(
     return serialize_darta(d)
 
 @router.delete("/darta/{id}")
-def delete_darta(id: str, db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
-    d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
+def delete_darta(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_tenant_roles(*DARTA_ADMIN_ROLES)),
+):
+    d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
     db.delete(d)
@@ -315,8 +323,14 @@ def delete_darta(id: str, db: Session = Depends(get_db), current_user: User = De
     return {"message": "दर्ता सफलतापूर्वक हटाइयो", "id": id}
 
 @router.post("/darta/{id}/approval")
-def set_darta_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
-    d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
+def set_darta_approval(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_tenant_roles(*DARTA_ADMIN_ROLES)),
+):
+    d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
     
@@ -329,8 +343,14 @@ def set_darta_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session
     return serialize_darta(d)
 
 @router.post("/darta/{id}/tok-aadesh")
-def set_darta_tok_aadesh(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
-    d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
+def set_darta_tok_aadesh(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_tenant_roles(*DARTA_ADMIN_ROLES)),
+):
+    d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
         
@@ -352,8 +372,14 @@ def set_darta_tok_aadesh(id: str, payload: Dict[str, Any] = Body(...), db: Sessi
     return serialize_darta(d)
 
 @router.post("/darta/{id}/complete")
-def complete_darta(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    d = db.query(Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
+def complete_darta(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_staff_access),
+):
+    d = ctx.filter_query(db.query(Darta), Darta).filter((Darta.id == id) | (Darta.registration_no == id)).first()
     if not d:
         raise HTTPException(status_code=404, detail="दर्ता रेकर्ड फेला परेन")
         
@@ -381,7 +407,7 @@ def get_chalani_list(
     search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_staff_access)
 ):
     query = ctx.filter_query(db.query(Chalani), Chalani)
     if fiscalYear and fiscalYear != 'all':
@@ -410,14 +436,17 @@ def get_chalani_list(
 
 @router.post("/chalani")
 def create_chalani(
-    payload: Dict[str, Any] = Body(...), 
+    payload: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_staff_access)
 ):
     dispatch_no = payload.get("dispatchNo") or payload.get("chalaniNo")
     fy = payload.get("fiscalYear") or payload.get("fiscal_year") or "२०८१/०८२"
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    if is_central_admin(current_user):
+        eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    else:
+        eff_tenant = ctx.effective_tenant_id
     
     if not dispatch_no:
         existing = ctx.filter_query(db.query(Chalani).filter(Chalani.fiscal_year == fy), Chalani).all()
@@ -475,7 +504,7 @@ def auto_dispatch_chalani(
     payload: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_staff_access)
 ):
     """
     Central Municipal Auto-Chalani Pipeline:
@@ -568,7 +597,7 @@ def get_chalani_by_id(
     id: str,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     c = ctx.filter_query(db.query(Chalani), Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
@@ -583,7 +612,7 @@ def update_chalani(
     payload: Dict[str, Any] = Body(...),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_staff_access),
 ):
     c = ctx.filter_query(db.query(Chalani), Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
@@ -632,8 +661,13 @@ def update_chalani(
     return serialize_chalani(c)
 
 @router.delete("/chalani/{id}")
-def delete_chalani(id: str, db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
-    c = db.query(Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
+def delete_chalani(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_tenant_roles(*DARTA_ADMIN_ROLES)),
+):
+    c = ctx.filter_query(db.query(Chalani), Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
         raise HTTPException(status_code=404, detail="चलानी रेकर्ड फेला परेन")
     db.delete(c)
@@ -641,8 +675,14 @@ def delete_chalani(id: str, db: Session = Depends(get_db), current_user: User = 
     return {"message": "चलानी सफलतापूर्वक हटाइयो", "id": id}
 
 @router.post("/chalani/{id}/approval")
-def set_chalani_approval(id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db), current_user: User = Depends(require_roles(*DARTA_ADMIN_ROLES))):
-    c = db.query(Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
+def set_chalani_approval(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_tenant_roles(*DARTA_ADMIN_ROLES)),
+):
+    c = ctx.filter_query(db.query(Chalani), Chalani).filter((Chalani.id == id) | (Chalani.dispatch_no == id)).first()
     if not c:
         raise HTTPException(status_code=404, detail="चलानी रेकर्ड फेला परेन")
         
@@ -660,10 +700,10 @@ def set_chalani_approval(id: str, payload: Dict[str, Any] = Body(...), db: Sessi
 
 @router.get("/next-numbers")
 def get_next_numbers(
-    fiscalYear: Optional[str] = Query(None), 
+    fiscalYear: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_staff_access)
 ):
     fy = fiscalYear or "२०८१/०८२"
     dartas = ctx.filter_query(db.query(Darta).filter(Darta.fiscal_year == fy), Darta).all()
@@ -741,5 +781,5 @@ def verify_record(code: str, db: Session = Depends(get_db)):
 
 
 @router.get('')
-def get_darta_chalani_list(current_user: User = Depends(get_current_user)):
+def get_darta_chalani_list(current_user: User = Depends(require_staff_access)):
     return []

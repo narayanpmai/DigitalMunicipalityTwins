@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user
+from core.permissions import require_staff_access
 from models.disability import DisabilityRecord
 from schemas.disability import DisabilityRecordSchema, DisabilityRecordCreate
 import uuid
@@ -11,7 +11,7 @@ import uuid
 router = APIRouter(
     prefix="/api/v1/disability",
     tags=["Disability (अपाङ्गता)"],
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(require_staff_access)],
 )
 
 @router.get("/data/", response_model=List[DisabilityRecordSchema])

@@ -1,0 +1,8 @@
+Generic single-database Alembic migration environment for Municipal Digital Twins.
+
+Commands (run from fastapi-backend/):
+  .\venv\Scripts\alembic current
+  .\venv\Scripts\alembic history
+  .\venv\Scripts\alembic revision --autogenerate -m "describe change"
+  .\venv\Scripts\alembic upgrade head
+  .\venv\Scripts\alembic upgrade head --sql > migration.sql
