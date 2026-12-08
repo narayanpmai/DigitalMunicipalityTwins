@@ -1,56 +1,110 @@
 # ==============================================================================
-# Panchpokhari Thangpal Rural Municipality — Digital Twin Cluster Healthcheck
+# Municipal Digital Twins -- Production & Local Stack Healthcheck
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/healthcheck.ps1
 # ==============================================================================
 
+$ErrorActionPreference = "Continue"
+$baseDir = Split-Path -Parent $PSScriptRoot
+$backendDir = Join-Path $baseDir "fastapi-backend"
+$pythonExe = Join-Path $backendDir "venv\Scripts\python.exe"
+$alembicExe = Join-Path $backendDir "venv\Scripts\alembic.exe"
+
 Write-Host ""
 Write-Host "======================================================================" -ForegroundColor Cyan
-Write-Host " [Panchpokhari Thangpal Digital Twin] Production Cluster Health Check" -ForegroundColor Cyan
+Write-Host " Municipal Digital Twins -- Stack Health Check" -ForegroundColor Cyan
 Write-Host "======================================================================" -ForegroundColor Cyan
 Write-Host "Timestamp: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Write-Host ""
 
-$Services = @(
-    @{ Name = "Frontend SPA (Nginx)"; Url = "http://localhost:8080/"; Port = 8080 },
-    @{ Name = "Backend API (NestJS)"; Url = "http://localhost:3001/api/v1/sensors"; Port = 3001 },
-    @{ Name = "AI Microservice (FastAPI)"; Url = "http://localhost:8000/health"; Port = 8000 }
-)
-
 $AllHealthy = $true
+
+$Services = @(
+    @{ Name = "FastAPI Backend (/health)"; Url = "http://127.0.0.1:3002/health"; Required = $true },
+    @{ Name = "FastAPI Proxy Endpoint (/api/v1/health)"; Url = "http://127.0.0.1:3002/api/v1/health"; Required = $true },
+    @{ Name = "Dashboard Public API"; Url = "http://127.0.0.1:3002/api/v1/dashboard/stats"; Required = $true },
+    @{ Name = "IIS HTTPS Public API (/api/v1/health)"; Url = "https://digitaltwin.smartptrm.com/api/v1/health"; Required = $false }
+)
 
 foreach ($svc in $Services) {
     try {
-        $response = Invoke-WebRequest -Uri $svc.Url -Method Get -TimeoutSec 4 -UseBasicParsing -ErrorAction Stop
+        $headers = @{ "X-Tenant-Id" = "panchpokhari" }
+        $response = Invoke-WebRequest -Uri $svc.Url -Headers $headers -Method Get -TimeoutSec 6 -UseBasicParsing -ErrorAction Stop
         if ($response.StatusCode -eq 200) {
-            Write-Host " [PASS] $($svc.Name) on port $($svc.Port) -> HTTP 200 OK" -ForegroundColor Green
+            Write-Host " [PASS] $($svc.Name) -> HTTP 200 OK" -ForegroundColor Green
         } else {
-            Write-Host " [WARN] $($svc.Name) on port $($svc.Port) -> HTTP $($response.StatusCode)" -ForegroundColor Yellow
-            $AllHealthy = $false
+            Write-Host " [WARN] $($svc.Name) -> HTTP $($response.StatusCode)" -ForegroundColor Yellow
+            if ($svc.Required) { $AllHealthy = $false }
         }
     } catch {
-        Write-Host " [FAIL] $($svc.Name) on port $($svc.Port) -> Unreachable / Connection Refused" -ForegroundColor Red
-        $AllHealthy = $false
+        if ($svc.Required) {
+            Write-Host " [FAIL] $($svc.Name) -> Unreachable ($($_.Exception.Message))" -ForegroundColor Red
+            $AllHealthy = $false
+        } else {
+            Write-Host " [WARN] $($svc.Name) -> Unavailable ($($_.Exception.Message))" -ForegroundColor Yellow
+        }
     }
 }
 
-# Check PostGIS Database
-try {
-    $dbTest = docker exec p5_postgres psql -U p5admin -d p5digital -c "SELECT PostGIS_Version();" 2>&1
-    if ($dbTest -match "POSTGIS") {
-        Write-Host " [PASS] PostGIS Database (p5_postgres) -> Active & Spatial Engine Online" -ForegroundColor Green
-    } else {
-        Write-Host " [WARN] PostGIS Database -> Connected, but PostGIS function test returned unexpected output." -ForegroundColor Yellow
+# Check PostgreSQL / PostGIS via application virtualenv + .env
+if (Test-Path $pythonExe) {
+    Push-Location $backendDir
+    try {
+        $pyCheck = @'
+import os
+from dotenv import load_dotenv
+load_dotenv(os.path.join(os.getcwd(), ".env"))
+from core.database import engine
+from sqlalchemy import text
+
+with engine.connect() as conn:
+    conn.execute(text("SELECT 1"))
+    try:
+        ver = conn.execute(text("SELECT PostGIS_Version()")).scalar()
+        print("POSTGIS_OK:" + str(ver))
+    except Exception:
+        print("POSTGRES_OK_NO_POSTGIS")
+'@
+        $dbOut = ($pyCheck | & $pythonExe - 2>&1) | Out-String
+        if ($dbOut -match "POSTGIS_OK:") {
+            $pgLine = ($dbOut -split "`r?`n" | Where-Object { $_ -match "POSTGIS_OK:" } | Select-Object -First 1).Trim()
+            Write-Host " [PASS] PostgreSQL + PostGIS -> $pgLine" -ForegroundColor Green
+        } elseif ($dbOut -match "POSTGRES_OK") {
+            Write-Host " [PASS] PostgreSQL Connected (PostGIS extension not active)" -ForegroundColor Green
+        } else {
+            Write-Host " [FAIL] PostgreSQL check failed: $dbOut" -ForegroundColor Red
+            $AllHealthy = $false
+        }
+    } catch {
+        Write-Host " [FAIL] PostgreSQL check errored: $($_.Exception.Message)" -ForegroundColor Red
+        $AllHealthy = $false
+    } finally {
+        Pop-Location
     }
-} catch {
-    Write-Host " [FAIL] PostGIS Database (p5_postgres) -> Container not accessible via Docker." -ForegroundColor Red
-    $AllHealthy = $false
+} else {
+    Write-Host " [WARN] Backend venv python not found at $pythonExe" -ForegroundColor Yellow
+}
+
+# Check Alembic Schema Head
+if (Test-Path $alembicExe) {
+    Push-Location $backendDir
+    try {
+        $alembicOut = (& $alembicExe current 2>&1) | Out-String
+        if ($alembicOut -match "\(head\)") {
+            $revLine = ($alembicOut -split "`r?`n" | Where-Object { $_ -match "\(head\)" } | Select-Object -First 1).Trim()
+            Write-Host " [PASS] Alembic Migration State -> $revLine" -ForegroundColor Green
+        } else {
+            Write-Host " [WARN] Alembic is not stamped at head: $alembicOut" -ForegroundColor Yellow
+        }
+    } finally {
+        Pop-Location
+    }
 }
 
 Write-Host "----------------------------------------------------------------------"
 if ($AllHealthy) {
-    Write-Host " ALL SYSTEMS OPERATIONAL: Cluster is healthy and ready for production!" -ForegroundColor Green
+    Write-Host " ALL REQUIRED CHECKS PASSED: System operational." -ForegroundColor Green
+    exit 0
 } else {
-    Write-Host " ATTENTION REQUIRED: One or more services are reporting warnings or errors." -ForegroundColor Yellow
+    Write-Host " ATTENTION REQUIRED: One or more required checks failed." -ForegroundColor Red
+    exit 1
 }
-Write-Host "======================================================================" -ForegroundColor Cyan
-Write-Host ""

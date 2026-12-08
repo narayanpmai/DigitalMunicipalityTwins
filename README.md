@@ -1,45 +1,69 @@
 # Municipal Digital Twins (पालिका डिजिटल जुम्ल्याहा)
 
-A comprehensive, integrated "Digital Twin" enterprise system designed for the Local Governments of Nepal. 
-This system centralizes fragmented municipal operations into a unified, modular, and AI-driven architecture.
+An integrated multi-tenant **Municipal Digital Twin**, **E-Governance**, and **GIS Platform** built for Nepal's local governments.
 
-## 🚀 Features & Modules (Phases 1-14)
+## Core Modules
+1. **Master Data Management & Citizen 360:** Wards, households, citizen master registry, digital house plates, and socio-economic analytics.
+2. **E-Office & Digital Correspondence:** Darta-Chalani, circular correspondence, verification QR codes, and workflows.
+3. **Budget, Planning & Project Lifecycle:** Proposals, contracts, physical/financial progress, and geo-tagged ward projects.
+4. **GIS Spatial Twin & 3D Terrain:** Interactive Leaflet/MapLibre 2D/3D points, editable GPS locations, ward boundaries, and disaster/landslide risk buffers.
+5. **E-Services, EBPS & e-Recruit:** Online sifaris, building permits, judicial committee, vital registration, and temporary/contract recruitment portal.
+6. **Public Transparency Portal & Open Data:** Live municipal profile, public leadership matrix, open datasets, and citizen reporting without hardcoded mock data.
 
-1. **Master Data Management (MDM):** Core foundation (Wards, Households, Citizen 360).
-2. **E-Office & Tippani:** Digital correspondence (Darta, Chalani, Memos).
-3. **Project Lifecycle:** Infrastructure project tracking (Proposals, Budgets, Contracts, Execution).
-4. **Digital Sifaris (E-Service):** Online citizen service portal and certificate issuance.
-5. **Electronic Building Permit System (EBPS):** House map approval workflows.
-6. **Asset & GIS Spatial Twin:** Digital registry of public properties and GIS mapping.
-7. **Analytics & Executive Dashboard:** Command center for Mayor/CAO with real-time KPIs.
-8. **AI Assistant & RAG:** NLP Chatbot for querying municipal policies and data.
+## Technology Stack
+- **Backend:** Python, FastAPI (`127.0.0.1:3002`), SQLAlchemy, Alembic (`fastapi-backend/alembic/`), PostgreSQL + PostGIS
+- **Frontend:** React, TypeScript, Vite (`frontend/dist`), React Query, Leaflet / MapLibre
+- **Reverse Proxy:** Windows IIS (`https://digitaltwin.smartptrm.com`)
 
-## 🛠 Technology Stack
+## Quick Start & Operations
 
-- **Backend:** Python, FastAPI, SQLAlchemy, PostgreSQL
-- **Frontend:** React, TypeScript, Vite, CSS Modules (Custom Glassmorphism Design)
-
-## 📦 Getting Started
-
-### 1. Start the Backend (FastAPI)
-```bash
+### 1. Backend Setup & Database Sync
+```powershell
 cd fastapi-backend
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe scripts\sync_defaults_to_db.py
+.\venv\Scripts\alembic.exe current
 ```
-API Documentation available at: `http://localhost:8000/docs`
+Start or restart the production FastAPI backend (`127.0.0.1:3002`):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\restart_backend.ps1
+```
+Health endpoints:
+- `GET http://127.0.0.1:3002/health` and `GET https://digitaltwin.smartptrm.com/api/v1/health` (verifies API + PostgreSQL `SELECT 1`)
+- Note: Swagger `/docs` is automatically disabled when `ENVIRONMENT=production` unless `ENABLE_DOCS=true`.
 
-### 2. Start the Frontend (React/Vite)
-```bash
+### 2. Frontend Build & Development
+```powershell
 cd frontend
 npm install
-npm run dev
+npm run build
 ```
-Access the application at: `http://localhost:8080/app/admin` (or the port specified by Vite).
+For local Vite dev server: `npm run dev` (default port `8080`).
 
-## 🗂 Directory Structure
-- `/fastapi-backend`: Contains the Python backend (APIs, Database Models, Schemas).
-- `/frontend`: Contains the React frontend (UI Components, CSS, Pages).
+### 3. Automated Tests & Health Check
+```powershell
+cd fastapi-backend
+.\venv\Scripts\pytest.exe -v
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\healthcheck.ps1
+```
 
-## 📄 License
+### 4. Backups & Recovery
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\backup_db.ps1
+powershell -ExecutionPolicy Bypass -File scripts\restore_db.ps1 -BackupFile backups\<dump_file>.dump
+```
+
+## Documentation
+- **[System Architecture, Security, RBAC, Alembic & Maintenance Guide](docs/SYSTEM_ARCHITECTURE_AND_SECURITY.md)** — Detailed reference for developers and system administrators.
+- **[e-Recruit Candidate User Manual](USER_MANUAL_RECRUITMENT.md)** / **[Application Guide](HOW_TO_APPLY_GUIDE.md)**
+
+## Directory Layout
+- `fastapi-backend/` — FastAPI app, modular routers, SQLAlchemy models, Alembic migrations, and `pytest` suite
+- `frontend/` — React + TypeScript SPA
+- `docs/` — Engineering architecture, security, and operational documentation
+- `scripts/` — Windows IIS, backend lifecycle, healthcheck, backup, and restore scripts
+
+## License
 Proprietary / Government Use Only.

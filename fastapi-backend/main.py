@@ -8,10 +8,13 @@ if os.path.exists(env_path):
 else:
     load_dotenv()
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from core.database import get_db
 from core.db_init import init_and_sync_db
 
 # Ensure all database tables and columns are created and synchronized
@@ -227,3 +230,14 @@ app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 @app.get("/")
 def read_root():
     return {"message": "Welcome to Municipal Digital Twins API (FastAPI)"}
+
+
+@app.get("/health")
+@app.get("/api/v1/health")
+def health_check(db: Session = Depends(get_db)):
+    """Lightweight liveness & PostgreSQL connectivity probe for IIS/monitoring."""
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "connected"}
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "degraded", "database": "unavailable"})
