@@ -5,6 +5,7 @@ from typing import Optional, List, Any
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.municipality import MunicipalityProfile
+from services.live_db_ai_engine import resolve_active_fiscal_year
 
 router = APIRouter(
     prefix="/api/v1/dashboard",
@@ -297,7 +298,8 @@ def get_dashboard_stats(
         "totalTourists": total_tourists,
 
         # बजेट तथा आर्थिक वर्ष
-        "fiscalYear": fiscalYear or "२०८१/०८२",
+        "fiscalYear": fiscalYear or resolve_active_fiscal_year(db, ctx),
+        "profileAnnualBudget": getattr(profile, "annual_budget", None) if profile else None,
         "totalAllocatedBudget": total_allocated_budget,
         "totalSpentBudget": total_spent_budget,
         "budgetBurnRate": budget_burn_rate,

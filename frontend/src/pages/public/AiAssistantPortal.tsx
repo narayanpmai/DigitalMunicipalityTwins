@@ -23,7 +23,8 @@ import {
   Users
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
-import { api, getTenantId, isPanchpokhariTenant } from '../../api/client';
+import { useFiscalYear } from '../../context/FiscalYearContext';
+import { api, getAuthToken, getTenantId, isPanchpokhariTenant } from '../../api/client';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import './AiAssistantPortal.css';
 
@@ -48,16 +49,19 @@ interface PromptLog {
 export default function AiAssistantPortal() {
   const navigate = useNavigate();
   const { settings, tenantId } = useTenant();
+  const { activeFiscalYear } = useFiscalYear();
 
   const effTenant = (tenantId || getTenantId() || '').toLowerCase();
   const isPanchpokhari = isPanchpokhariTenant(effTenant);
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
 
-  const { data: liveDashStats } = useQuery({
-    queryKey: ['ai-portal-live-stats', effTenant],
+  const { data: liveCtx } = useQuery({
+    queryKey: ['ai-portal-live-context', effTenant, activeFiscalYear],
     queryFn: async () => {
       try {
-        const res: any = await api.get('/dashboard/stats');
+        const res: any = await api.get('/ai-assistant/live-context', {
+          params: activeFiscalYear ? { fiscalYear: activeFiscalYear } : undefined,
+        });
         return res?.data || res || null;
       } catch {
         return null;
@@ -66,33 +70,47 @@ export default function AiAssistantPortal() {
     staleTime: 2 * 60 * 1000,
   });
 
-  const { data: liveWards = [] } = useQuery<any[]>({
-    queryKey: ['ai-portal-wards', effTenant],
+  const { data: liveDashStats } = useQuery({
+    queryKey: ['ai-portal-live-stats', effTenant, activeFiscalYear],
     queryFn: async () => {
       try {
-        const res: any = await api.get('/wards');
-        const list = Array.isArray(res) ? res : (res?.data || []);
-        return Array.isArray(list) ? list : [];
+        const res: any = await api.get('/dashboard/stats', {
+          params: activeFiscalYear ? { fiscalYear: activeFiscalYear } : undefined,
+        });
+        return res?.data || res || null;
       } catch {
-        return [];
+        return null;
       }
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 2 * 60 * 1000,
   });
 
-  const totalWards = liveWards.length || settings?.total_wards || 0;
-  const totalPopulation = liveDashStats?.totalPopulation
-    ? toNepaliDigits(Number(liveDashStats.totalPopulation).toLocaleString('en-IN'))
+  const displayFiscalYear = liveCtx?.activeFiscalYear || liveDashStats?.fiscalYear || activeFiscalYear || '-';
+  const totalWards = Number(liveCtx?.totalWards || settings?.total_wards || 0);
+  const totalPopRaw = Number(liveCtx?.totalPopulation || liveDashStats?.totalPopulation || 0);
+  const totalHhRaw = Number(liveCtx?.totalHouseholds || liveDashStats?.totalHouseholds || 0);
+  const gpsHhRaw = Number(liveCtx?.verifiedGpsHouseholds || liveDashStats?.totalGpsHouses || 0);
+  const totalProjectsRaw = Number(liveCtx?.totalProjects ?? liveDashStats?.totalProjects ?? 0);
+
+  const totalPopulation = totalPopRaw > 0
+    ? toNepaliDigits(totalPopRaw.toLocaleString('en-IN'))
     : '०';
-  const totalHouseholds = liveDashStats?.totalHouseholds
-    ? toNepaliDigits(Number(liveDashStats.totalHouseholds).toLocaleString('en-IN'))
+  const totalHouseholds = totalHhRaw > 0
+    ? toNepaliDigits(totalHhRaw.toLocaleString('en-IN'))
     : '०';
-  const annualBudget = liveDashStats?.totalAllocatedBudget
-    ? `रू. ${toNepaliDigits((Number(liveDashStats.totalAllocatedBudget) / 1e7).toFixed(2))} करोड`
-    : 'रू. ०.०० करोड';
-  const activeProjects = liveDashStats?.totalProjects !== undefined
-    ? toNepaliDigits(liveDashStats.totalProjects)
+  const gpsHouseholds = gpsHhRaw > 0
+    ? toNepaliDigits(gpsHhRaw.toLocaleString('en-IN'))
     : '०';
+
+  const allocatedBudgetNpr = Number(liveCtx?.totalAllocatedBudget || liveDashStats?.totalAllocatedBudget || 0);
+  const fyApprovedNpr = Number(liveCtx?.fyApprovedBudgetNpr || 0);
+  const profileBudgetText = String(liveCtx?.profileAnnualBudget || liveDashStats?.profileAnnualBudget || '').trim();
+  const annualBudget = allocatedBudgetNpr > 0
+    ? `रू. ${toNepaliDigits((allocatedBudgetNpr / 1e7).toFixed(2))} करोड`
+    : fyApprovedNpr > 0
+      ? `रू. ${toNepaliDigits((fyApprovedNpr / 1e7).toFixed(2))} करोड`
+      : (profileBudgetText || 'रू. ०.०० करोड');
+  const activeProjects = toNepaliDigits(totalProjectsRaw);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -125,25 +143,23 @@ export default function AiAssistantPortal() {
     ]);
   }, [palikaName, effTenant]);
 
-  // Fetch history from backend with tenant header
+  // Fetch authenticated history from backend using tenant-scoped API client
   const fetchHistory = async () => {
+    if (!getAuthToken()) {
+      setHistory([]);
+      return;
+    }
     try {
-      const headers: Record<string, string> = {};
-      if (effTenant) headers['X-Tenant-Id'] = effTenant;
-      const query = effTenant ? `?tenant_id=${encodeURIComponent(effTenant)}` : '';
-      const res = await fetch(`/api/v1/ai-assistant/logs/${query}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setHistory(data);
-      }
-    } catch (error) {
-      console.error('Error fetching AI prompt history:', error);
+      const data: any = await api.get('/ai-assistant/logs/');
+      setHistory(Array.isArray(data) ? data : (data?.data || []));
+    } catch {
+      setHistory([]);
     }
   };
 
   useEffect(() => {
     fetchHistory();
-  }, [messages, effTenant]);
+  }, [messages.length, effTenant]);
 
   const quickPrompts = [
     { label: `🏛️ पालिका परिचय र ${toNepaliDigits(totalWards)} वडाहरू`, query: `${palikaName}को परिचय र वडागत विवरण दिनुहोस्` },
@@ -153,7 +169,7 @@ export default function AiAssistantPortal() {
     { label: '🚑 २४/७ एम्बुलेन्स तथा स्वास्थ्य', query: 'आकस्मिक एम्बुलेन्स सेवा र स्वास्थ्य संस्था कहाँ उपलब्ध छ?' },
     { label: '💰 बजेट र विकास योजनाहरू', query: 'चालु आर्थिक वर्षको बजेट र विकास योजनाहरू कति छन्?' },
     { label: '🏗️ नक्सापास (e-BPS)', query: 'घर निर्माण गर्न अनलाइन नक्सापास (e-BPS) कसरी गर्ने?' },
-    { label: '👶 जन्म/मृत्यु/विवाह दर्ता', query: 'जन्म दर्ता र विवाह दर्ता गर्ने प्रक्रिया र समयसीमा के छ?' }
+    { label: '🏔️ पर्यटन तथा होमस्टे', query: `${palikaName}का पर्यटकीय गन्तव्य र होटल होमस्टे विवरण दिनुहोस्` }
   ];
 
   const sendMessage = async (queryToSend?: string) => {
@@ -173,31 +189,22 @@ export default function AiAssistantPortal() {
 
     try {
       const activeTenant = effTenant || getTenantId() || '';
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (activeTenant) headers['X-Tenant-Id'] = activeTenant;
-      const res = await fetch('/api/v1/ai-assistant/chat/', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ prompt: textToSend, user_id: 'admin_123', tenant_id: activeTenant || undefined })
+      const data: any = await api.post('/ai-assistant/chat/', {
+        prompt: textToSend,
+        tenant_id: activeTenant || undefined,
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        const aiMsg: ChatMessage = {
-          id: 'ai-' + Date.now(),
-          sender: 'ai',
-          text: data.reply || data.answer,
-          sources: data.sources,
-          actions: data.actions,
-          navigationUrl: data.navigationUrl,
-          confidence: data.confidence || 'high',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        setMessages(prev => [...prev, aiMsg]);
-      } else {
-        throw new Error('Server returned non-200');
-      }
-    } catch (error) {
+      const aiMsg: ChatMessage = {
+        id: 'ai-' + Date.now(),
+        sender: 'ai',
+        text: data?.reply || data?.answer,
+        sources: data?.sources,
+        actions: data?.actions,
+        navigationUrl: data?.navigationUrl,
+        confidence: data?.confidence || 'high',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages(prev => [...prev, aiMsg]);
+    } catch {
       setMessages(prev => [
         ...prev,
         {
@@ -408,12 +415,12 @@ export default function AiAssistantPortal() {
                 <span className="fact-lbl">वडाहरू</span>
               </div>
               <div className="fact-item">
-                <span className="fact-val">{toNepaliDigits(activeProjects)}</span>
-                <span className="fact-lbl">चालु योजना</span>
+                <span className="fact-val">{activeProjects}</span>
+                <span className="fact-lbl">दर्ता योजना (GPS घर: {gpsHouseholds})</span>
               </div>
               <div className="fact-item full">
                 <span className="fact-val">{annualBudget}</span>
-                <span className="fact-lbl">वार्षिक बजेट (आ.व. २०८१/८२)</span>
+                <span className="fact-lbl">वार्षिक बजेट (आ.व. {displayFiscalYear})</span>
               </div>
             </div>
           </div>

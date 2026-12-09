@@ -8,11 +8,47 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PublicLayout } from './layouts/PublicLayout';
 import { Home } from './pages/public/Home';
 
+const CHUNK_RELOAD_KEY = 'dt_chunk_reload_at';
+
+function isChunkLoadError(err: unknown): boolean {
+  const msg = String((err as any)?.message || err || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Loading chunk') ||
+    (err as any)?.name === 'ChunkLoadError'
+  );
+}
+
+function importWithChunkRetry<T>(importer: () => Promise<T>): Promise<T> {
+  return importer().catch((err) => {
+    if (typeof window !== 'undefined' && isChunkLoadError(err)) {
+      try {
+        const lastReload = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+        if (!lastReload || Date.now() - lastReload > 15000) {
+          window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+          window.location.reload();
+          return new Promise<T>(() => {});
+        }
+      } catch {
+        // Ignore storage access errors and let ErrorBoundary render recovery UI
+      }
+    }
+    throw err;
+  });
+}
+
+function lazyDefault<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(() => importWithChunkRetry(importer));
+}
+
 function lazyNamed<T, K extends keyof T>(
   importer: () => Promise<T>,
   name: K
 ): React.LazyExoticComponent<T[K] extends React.ComponentType<any> ? T[K] : React.ComponentType<any>> {
-  return lazy(() => importer().then((m) => ({ default: m[name] as any })));
+  return lazy(() => importWithChunkRetry(importer).then((m) => ({ default: m[name] as any })));
 }
 
 const PageLoader: React.FC = () => (
@@ -122,14 +158,14 @@ const EmployeeManagementPage = lazyNamed(() => import('./features/hrms/EmployeeM
 const TaskBoardPage = lazyNamed(() => import('./features/hrms/TaskBoardPage'), 'TaskBoardPage');
 const ITBranchPage = lazyNamed(() => import('./features/admin-info/ITBranchPage'), 'ITBranchPage');
 const CooperativesPage = lazyNamed(() => import('./features/cooperatives/CooperativesPage'), 'CooperativesPage');
-const MasterDataManagement = lazy(() => import('./pages/public/MasterDataManagement'));
-const EOfficeManagement = lazy(() => import('./pages/public/EOfficeManagement'));
-const ProjectLifecycle = lazy(() => import('./pages/public/ProjectLifecycle'));
-const DigitalSifaris = lazy(() => import('./pages/public/DigitalSifaris'));
-const DigitalEBPS = lazy(() => import('./pages/public/DigitalEBPS'));
-const AssetGisTwin = lazy(() => import('./pages/public/AssetGisTwin'));
-const AiAssistantPortal = lazy(() => import('./pages/public/AiAssistantPortal'));
-const ExecutiveDashboard = lazy(() => import('./pages/public/ExecutiveDashboard'));
+const MasterDataManagement = lazyDefault(() => import('./pages/public/MasterDataManagement'));
+const EOfficeManagement = lazyDefault(() => import('./pages/public/EOfficeManagement'));
+const ProjectLifecycle = lazyDefault(() => import('./pages/public/ProjectLifecycle'));
+const DigitalSifaris = lazyDefault(() => import('./pages/public/DigitalSifaris'));
+const DigitalEBPS = lazyDefault(() => import('./pages/public/DigitalEBPS'));
+const AssetGisTwin = lazyDefault(() => import('./pages/public/AssetGisTwin'));
+const AiAssistantPortal = lazyDefault(() => import('./pages/public/AiAssistantPortal'));
+const ExecutiveDashboard = lazyDefault(() => import('./pages/public/ExecutiveDashboard'));
 const LandClassificationPage = lazyNamed(() => import('./features/land-classification/LandClassificationPage'), 'LandClassificationPage');
 const SecurityAuditPage = lazyNamed(() => import('./features/security-audit/SecurityAuditPage'), 'SecurityAuditPage');
 const DocumentArchivePage = lazyNamed(() => import('./features/document-archive/DocumentArchivePage'), 'DocumentArchivePage');

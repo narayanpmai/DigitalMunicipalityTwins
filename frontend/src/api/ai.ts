@@ -30,12 +30,16 @@ export const aiApi = {
     });
     
     const data = res?.data || res;
-    const answerText = data.reply || "माफ गर्नुहोला, म यसको उत्तर दिन असमर्थ छु।";
+    const answerText = data?.reply || data?.answer || "माफ गर्नुहोला, म यसको उत्तर दिन असमर्थ छु।";
+    const sourcesList: string[] = Array.isArray(data?.sources) ? data.sources : [];
 
     return {
       answer: answerText,
-      suggestedActions: data.actions || [],
-      navigationUrl: data.navigationUrl
+      source: data?.source || (sourcesList.length > 0 ? sourcesList.join(', ') : undefined),
+      sources: sourcesList,
+      confidence: data?.confidence || 'high',
+      suggestedActions: data?.actions || [],
+      navigationUrl: data?.navigationUrl,
     };
   },
 };

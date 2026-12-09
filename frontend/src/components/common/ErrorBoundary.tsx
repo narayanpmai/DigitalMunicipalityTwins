@@ -6,6 +6,16 @@ interface ErrorBoundaryState {
   errorMessage: string;
 }
 
+function isChunkLoadError(message: string): boolean {
+  const m = String(message || '');
+  return (
+    m.includes('Failed to fetch dynamically imported module') ||
+    m.includes('Importing a module script failed') ||
+    m.includes('Loading chunk') ||
+    m.includes('ChunkLoadError')
+  );
+}
+
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   fallbackMessage?: string;
@@ -33,6 +43,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   handleRetry = () => {
+    if (isChunkLoadError(this.state.errorMessage)) {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, errorMessage: '' });
   };
 
@@ -82,8 +96,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               मोड्युल लोड हुन सकेन
             </h2>
             <p style={{ color: '#64748b', fontSize: '0.9rem', maxWidth: '480px', lineHeight: 1.6 }}>
-              {this.props.fallbackMessage ||
-                'यो मोड्युलमा प्राविधिक समस्या आएको छ। कृपया पुनः प्रयास गर्नुहोस् वा मुख पृष्ठमा फर्कनुहोस्।'}
+              {isChunkLoadError(this.state.errorMessage)
+                ? 'प्रणालीमा नयाँ अपडेट अपलोड भएको छ। पेज रिफ्रेस गरी नवीनतम संस्करण लोड गर्न "पुनः प्रयास गर्नुहोस्" थिच्नुहोस्।'
+                : this.props.fallbackMessage ||
+                  'यो मोड्युलमा प्राविधिक समस्या आएको छ। कृपया पुनः प्रयास गर्नुहोस् वा मुख पृष्ठमा फर्कनुहोस्।'}
             </p>
             {this.state.errorMessage && (
               <code
