@@ -22,6 +22,8 @@ export interface Vacancy {
   deadline_date_bs?: string;
   examDateBs?: string;
   exam_date_bs?: string;
+  examCenter?: string;
+  exam_center?: string;
   status: string;
   description?: string;
   createdAt?: string;

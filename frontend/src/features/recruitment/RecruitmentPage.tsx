@@ -118,62 +118,82 @@ export const RecruitmentPage: React.FC = () => {
   const isPanchpokhari = !activeTenantId || activeTenantId === 'panchpokhari';
 
   const dynamicPalikaName =
-    localOverride.palika_name?.trim() ||
     tenantSettings?.palika_name?.trim() ||
+    localOverride.palika_name?.trim() ||
     (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : `${activeTenantId} पालिका`);
 
   const dynamicPalikaNameEn =
-    localOverride.palika_name_en?.trim() ||
     tenantSettings?.palika_name_en?.trim() ||
+    localOverride.palika_name_en?.trim() ||
     (isPanchpokhari ? 'PANCHPOKHARI THANGPAL RURAL MUNICIPALITY' : `${(activeTenantId || '').toUpperCase()} MUNICIPALITY`);
 
   const dynamicOfficeTitle =
-    localOverride.chief_officer_title?.trim() ||
     tenantSettings?.office_title?.trim() ||
+    localOverride.office_title?.trim() ||
     (tenantSettings?.local_gov_type?.includes('नगरपालिका') ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँ कार्यपालिकाको कार्यालय');
 
+  const dynamicLocalGovType =
+    tenantSettings?.local_gov_type?.trim() ||
+    localOverride.local_gov_type?.trim() ||
+    'स्थानीय सरकार';
+
+  const dynamicEstablishedYear =
+    tenantSettings?.established_year?.trim() ||
+    localOverride.established_year?.trim() ||
+    '';
+
+  const dynamicActiveFiscalYear =
+    tenantSettings?.active_fiscal_year?.trim() ||
+    localOverride.active_fiscal_year?.trim() ||
+    '२०८३/०८४';
+
   const dynamicAddress =
-    localOverride.headquarters?.trim() ||
-    localOverride.address?.trim() ||
+    tenantSettings?.location?.trim() ||
     tenantSettings?.headquarters?.trim() ||
     tenantSettings?.address?.trim() ||
+    localOverride.location?.trim() ||
+    localOverride.headquarters?.trim() ||
+    localOverride.address?.trim() ||
     (isPanchpokhari ? 'थाङपालधाप, सिन्धुपाल्चोक' : '');
 
   const dynamicProvince =
-    localOverride.province?.trim() ||
     tenantSettings?.province?.trim() ||
+    localOverride.province?.trim() ||
     (isPanchpokhari ? 'बागमती प्रदेश' : '');
 
-  const dynamicProvinceCountry = dynamicProvince ? (dynamicProvince.includes('नेपाल') ? dynamicProvince : `${dynamicProvince}, नेपाल`) : 'नेपाल';
+  const dynamicProvinceCountry =
+    tenantSettings?.province_country?.trim() ||
+    localOverride.province_country?.trim() ||
+    (dynamicProvince ? (dynamicProvince.includes('नेपाल') ? dynamicProvince : `${dynamicProvince}, नेपाल`) : 'नेपाल');
 
   const dynamicPalikaLogo =
-    localOverride.logo_url?.trim() ||
     tenantSettings?.logo_url?.trim() ||
+    localOverride.logo_url?.trim() ||
     (isPanchpokhari ? '/panchpokhari-logo.png' : '/emblem-of-nepal.png');
 
   const dynamicEmblemUrl =
-    localOverride.emblem_url?.trim() ||
     tenantSettings?.emblem_url?.trim() ||
+    localOverride.emblem_url?.trim() ||
     '/emblem-of-nepal.png';
 
   const dynamicSlogan =
-    localOverride.slogan?.trim() ||
     tenantSettings?.slogan?.trim() ||
+    localOverride.slogan?.trim() ||
     (isPanchpokhari ? '“शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन”' : '');
 
   const dynamicWebsite =
-    localOverride.website?.trim() ||
     tenantSettings?.website?.trim() ||
+    localOverride.website?.trim() ||
     (isPanchpokhari ? 'http://panchpokharithangpalmun.gov.np/' : '');
 
   const dynamicEmail =
-    localOverride.email?.trim() ||
     tenantSettings?.email?.trim() ||
+    localOverride.email?.trim() ||
     (isPanchpokhari ? 'ito.panchpokharithangpalmun@gmail.com' : '');
 
   const dynamicPhone =
-    localOverride.phone?.trim() ||
     tenantSettings?.phone?.trim() ||
+    localOverride.phone?.trim() ||
     (isPanchpokhari ? '+9779851109808' : '');
 
   // Detect whether page is public or admin
@@ -417,9 +437,9 @@ export const RecruitmentPage: React.FC = () => {
     }
   };
 
-  // Helper to format Exam Date in both BS and AD
+  // Helper to format Exam Date in both BS and AD (prefers latest vacancy schedule when present)
   const getExamDateTimeDetails = (app: any, vac: any) => {
-    const rawDate = (app?.examDateTime || app?.exam_date_time || vac?.examDateBs || vac?.exam_date_bs || '').trim();
+    const rawDate = (vac?.examDateBs || vac?.exam_date_bs || app?.examDateTime || app?.exam_date_time || '').trim();
     if (!rawDate) {
       return { bs: '', ad: '' };
     }
@@ -434,12 +454,14 @@ export const RecruitmentPage: React.FC = () => {
     }
 
     let timeAd = '';
-    if (rawDate.includes('बिहान')) {
-      const timeMatch = western.match(/(\d{1,2}):(\d{2})/);
-      timeAd = timeMatch ? `${timeMatch[1]}:${timeMatch[2]} AM` : '11:00 AM';
-    } else if (rawDate.includes('दिउँसो') || rawDate.includes('दिउसो') || rawDate.includes('अपराह्न')) {
-      const timeMatch = western.match(/(\d{1,2}):(\d{2})/);
+    const timeMatch = western.match(/(\d{1,2}):(\d{2})/);
+    if (rawDate.includes('बिहान') || rawDate.includes('विहान')) {
+      timeAd = timeMatch ? `${timeMatch[1]}:${timeMatch[2]} AM` : '10:00 AM';
+    } else if (rawDate.includes('दिउँसो') || rawDate.includes('दिउसो') || rawDate.includes('अपराह्न') || rawDate.includes('साँझ')) {
       timeAd = timeMatch ? `${timeMatch[1]}:${timeMatch[2]} PM` : '01:00 PM';
+    } else if (timeMatch) {
+      const hr = parseInt(timeMatch[1], 10);
+      timeAd = `${timeMatch[1]}:${timeMatch[2]} ${hr >= 12 ? 'PM' : 'AM'}`;
     }
 
     return {
@@ -3786,13 +3808,13 @@ return (
                           paperSize="A4"
                           palikaName={dynamicPalikaName}
                           palikaNameEn={dynamicPalikaNameEn}
-                          localGovType="स्थानीय सरकार"
+                          localGovType={dynamicLocalGovType}
                           officeTitle={dynamicOfficeTitle}
                           location={dynamicAddress}
                           provinceCountry={dynamicProvinceCountry}
-                          establishedYear="२०७३"
-                          activeFiscalYear="२०८३/०८४"
-                          patraSankhya="२०८३/०८४"
+                          establishedYear={dynamicEstablishedYear}
+                          activeFiscalYear={dynamicActiveFiscalYear}
+                          patraSankhya={dynamicActiveFiscalYear}
                           chalaniNo={chalaniNumber}
                           branchTitle="कर्मचारी पदपूर्ति तथा आन्तरिक परीक्षा सञ्चालन समिति"
                           branchPlacement="below-title"
@@ -5755,13 +5777,13 @@ return (
                     paperSize="A4"
                     palikaName={dynamicPalikaName}
                     palikaNameEn={dynamicPalikaNameEn}
-                    localGovType="स्थानीय सरकार"
+                    localGovType={dynamicLocalGovType}
                     officeTitle={dynamicOfficeTitle}
                     location={dynamicAddress}
                     provinceCountry={dynamicProvinceCountry}
-                    establishedYear="२०७३"
-                    activeFiscalYear="२०८३/०८४"
-                    patraSankhya="२०८३/०८४"
+                    establishedYear={dynamicEstablishedYear}
+                    activeFiscalYear={dynamicActiveFiscalYear}
+                    patraSankhya={dynamicActiveFiscalYear}
                     chalaniNo={chalaniNumber}
                     branchTitle="कर्मचारी पदपूर्ति तथा आन्तरिक परीक्षा सञ्चालन समिति"
                     branchPlacement="below-title"
@@ -5960,19 +5982,32 @@ return (
               {selectedApprovalApp && (() => {
                 const approvalDateSource = selectedApprovalApp.approvedAt || selectedApprovalApp.approved_at || selectedApprovalApp.verifiedAt || selectedApprovalApp.verified_at || selectedApprovalApp.paidAt || selectedApprovalApp.paid_at || selectedApprovalApp.createdAt || selectedApprovalApp.created_at;
                 const approvalDates = getDynamicDocDates(approvalDateSource);
+                const matchedVac = vacancies.find(
+                  (v) =>
+                    v.id === (selectedApprovalApp.vacancyId || selectedApprovalApp.vacancy_id) ||
+                    (v.vacancyNo || v.vacancy_no) === (selectedApprovalApp.vacancyNo || selectedApprovalApp.vacancy_no)
+                );
+                const approvalSchedule = getExamDateTimeDetails(selectedApprovalApp, matchedVac);
+                const approvalExamCenter = (
+                  matchedVac?.examCenter ||
+                  matchedVac?.exam_center ||
+                  selectedApprovalApp.examCenter ||
+                  selectedApprovalApp.exam_center ||
+                  ''
+                ).trim();
 
                 return (
                   <CentralDocumentSheet
                     id="printable-approval-letter-sheet"
                     palikaName={dynamicPalikaName}
                     palikaNameEn={dynamicPalikaNameEn}
-                    localGovType="स्थानीय सरकार"
+                    localGovType={dynamicLocalGovType}
                     officeTitle={dynamicOfficeTitle}
                     location={dynamicAddress}
                     provinceCountry={dynamicProvinceCountry}
-                    establishedYear="२०७३"
-                    activeFiscalYear="२०८३/०८४"
-                    patraSankhya="२०८३/०८४"
+                    establishedYear={dynamicEstablishedYear}
+                    activeFiscalYear={dynamicActiveFiscalYear}
+                    patraSankhya={dynamicActiveFiscalYear}
                     chalaniNo={selectedApprovalApp.chalaniNo || selectedApprovalApp.chalani_no || '३५२'}
                     branchTitle="कर्मचारी पदपूर्ति तथा आन्तरिक परीक्षा सञ्चालन समिति"
                     documentTitle="दरखास्त फारम स्वीकृति पत्र (APPLICATION ACCEPTANCE LETTER)"
@@ -6012,12 +6047,13 @@ return (
                           <div><strong>रोल नम्बर:</strong> <span style={{ fontFamily: 'monospace', color: '#1d4ed8', fontWeight: 800 }}>{selectedApprovalApp.admitCardRollNo || selectedApprovalApp.admit_card_roll_no || '2083-ROLL-352'}</span></div>
                           <div><strong>राजस्व स्थिति:</strong> <span style={{ color: '#059669', fontWeight: 800 }}>भुक्तानी सम्पन्न (PAID)</span></div>
                           <div><strong>स्वीकृति मिति:</strong> <span style={{ fontWeight: 800, color: '#1e3a8a' }}>{approvalDates.dateBs}</span> <span style={{ fontSize: '0.78rem', color: '#64748b' }}>({approvalDates.dateAd})</span></div>
-                          <div><strong>परीक्षा केन्द्र:</strong> {selectedApprovalApp.examCenter || selectedApprovalApp.exam_center || 'पाँचपोखरी थाङपाल गाउँपालिकाको कार्यालय'}</div>
+                          <div><strong>परीक्षा केन्द्र:</strong> {approvalExamCenter || 'पछि तोकिनेछ (To be announced)'}</div>
                           <div style={{ gridColumn: 'span 2' }}>
                             <strong>परीक्षा मिति (BS):</strong>{' '}
-                            {selectedApprovalApp.examDateTime?.trim() || selectedApprovalApp.exam_date_time?.trim() ? (
+                            {approvalSchedule.bs ? (
                               <span style={{ fontWeight: 800 }}>
-                                {selectedApprovalApp.examDateTime || selectedApprovalApp.exam_date_time}
+                                {approvalSchedule.bs}
+                                {approvalSchedule.ad ? ` (${approvalSchedule.ad})` : ''}
                               </span>
                             ) : (
                               <span style={{ color: '#b45309', fontWeight: 800, background: '#fef3c7', padding: '0.12rem 0.5rem', borderRadius: '4px', border: '1px solid #fde68a' }}>
@@ -6056,19 +6092,22 @@ return (
               title="परीक्षा सम्बन्धी आधिकारिक सूचना (Official Exam Notice) - A4"
               targetElementId="printable-exam-notice-sheet"
             >
-              {selectedNoticeVacancy && (
+              {selectedNoticeVacancy && (() => {
+                const noticeSchedule = getExamDateTimeDetails(null, selectedNoticeVacancy);
+                const noticeExamCenter = (selectedNoticeVacancy.examCenter || selectedNoticeVacancy.exam_center || '').trim();
+                return (
                 <CentralDocumentSheet
                   id="printable-exam-notice-sheet"
                   palikaName={dynamicPalikaName}
                   palikaNameEn={dynamicPalikaNameEn}
-                  localGovType="स्थानीय सरकार"
+                  localGovType={dynamicLocalGovType}
                   officeTitle={dynamicOfficeTitle}
                   location={dynamicAddress}
                   provinceCountry={dynamicProvinceCountry}
-                  establishedYear="२०७३"
-                  activeFiscalYear="२०८३/०८४"
-                  patraSankhya="२०८३/०८४"
-                  chalaniNo={selectedNoticeVacancy.vacancyNo || selectedNoticeVacancy.vacancy_no || '०४/२०८३/०८४'}
+                  establishedYear={dynamicEstablishedYear}
+                  activeFiscalYear={dynamicActiveFiscalYear}
+                  patraSankhya={dynamicActiveFiscalYear}
+                  chalaniNo={selectedNoticeVacancy.vacancyNo || selectedNoticeVacancy.vacancy_no || '-'}
                   branchTitle="कर्मचारी पदपूर्ति तथा आन्तरिक परीक्षा सञ्चालन समिति"
                   documentTitle="लिखित तथा प्रयोगात्मक परीक्षा सञ्चालन सम्बन्धी अत्यन्त जरुरी सूचना"
                   slogan={dynamicSlogan}
@@ -6085,7 +6124,7 @@ return (
                   <div style={{ padding: '1.25rem 0.5rem', minHeight: '360px' }}>
                     <p style={{ fontSize: '0.9rem', lineHeight: '1.8', color: '#1e293b', textAlign: 'justify', marginBottom: '1.25rem' }}>
                       यस <strong>{dynamicPalikaName}</strong>को रिक्त पदपूर्ति गर्ने प्रयोजनका लागि प्रकाशित विज्ञापन नं. <strong>{selectedNoticeVacancy.vacancyNo || selectedNoticeVacancy.vacancy_no}</strong>,
-                      पद: <strong>{selectedNoticeVacancy.title || 'नापी अधिकृत'}</strong> तह: <strong>{selectedNoticeVacancy.level || 'सहायक पाँचौं (5th Level)'}</strong> पदको खुला तथा समावेशी प्रतियोगितात्मक लिखित तथा प्रयोगात्मक परीक्षा निम्नानुसारको मिति, समय तथा परीक्षा केन्द्रमा सञ्चालन हुने व्यहोरा सम्बन्धित सबै उम्मेदवारहरूको जानकारीका लागि यो सूचना प्रकाशित गरिएको छ।
+                      पद: <strong>{selectedNoticeVacancy.title || '-'}</strong> तह: <strong>{selectedNoticeVacancy.level || '-'}</strong> पदको खुला तथा समावेशी प्रतियोगितात्मक लिखित तथा प्रयोगात्मक परीक्षा निम्नानुसारको मिति, समय तथा परीक्षा केन्द्रमा सञ्चालन हुने व्यहोरा सम्बन्धित सबै उम्मेदवारहरूको जानकारीका लागि यो सूचना प्रकाशित गरिएको छ।
                     </p>
 
                     <table className="rec-admit-table" style={{ marginBottom: '1.25rem', border: '1px solid #cbd5e1' }}>
@@ -6096,19 +6135,19 @@ return (
                         </tr>
                         <tr>
                           <td className="label-col" style={{ background: '#f8fafc' }}>पद, सेवा र तह:</td>
-                          <td className="val-col" style={{ fontWeight: 800 }}>{selectedNoticeVacancy.title} ({selectedNoticeVacancy.level || 'सहायक पाँचौं'})</td>
+                          <td className="val-col" style={{ fontWeight: 800 }}>{selectedNoticeVacancy.title} ({selectedNoticeVacancy.level || '-'})</td>
                         </tr>
                         <tr>
                           <td className="label-col" style={{ background: '#f8fafc' }}>परीक्षा मिति तथा समय (BS):</td>
-                          <td className="val-col" style={{ fontWeight: 800, color: '#dc2626' }}>{selectedNoticeVacancy.examDateBs || selectedNoticeVacancy.exam_date_bs || 'पछि तोकिनेछ (To be announced)'}</td>
+                          <td className="val-col" style={{ fontWeight: 800, color: '#dc2626' }}>{noticeSchedule.bs || 'पछि तोकिनेछ (To be announced)'}</td>
                         </tr>
                         <tr>
                           <td className="label-col" style={{ background: '#f8fafc' }}>Exam Date & Time (AD):</td>
-                          <td className="val-col" style={{ fontWeight: 700 }}>2026-12-30 11:00 AM</td>
+                          <td className="val-col" style={{ fontWeight: 700 }}>{noticeSchedule.ad || 'To be announced'}</td>
                         </tr>
                         <tr>
                           <td className="label-col" style={{ background: '#f8fafc' }}>परीक्षा केन्द्र (Exam Center):</td>
-                          <td className="val-col" style={{ fontWeight: 700 }}>पाँचपोखरी थाङपाल मा.वि., वडा नं ६, सिन्धुपाल्चोक</td>
+                          <td className="val-col" style={{ fontWeight: 700 }}>{noticeExamCenter || 'पछि तोकिनेछ (To be announced)'}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -6128,7 +6167,8 @@ return (
                     </div>
                   </div>
                 </CentralDocumentSheet>
-              )}
+                );
+              })()}
             </CentralPrintPreviewModal>
 
             {/* ─── MODAL 4: APPOINTMENT & RECOMMENDATION LETTER PREVIEW ─── */}
@@ -6143,13 +6183,13 @@ return (
                   id="printable-appointment-sheet"
                   palikaName={dynamicPalikaName}
                   palikaNameEn={dynamicPalikaNameEn}
-                  localGovType="स्थानीय सरकार"
+                  localGovType={dynamicLocalGovType}
                   officeTitle={dynamicOfficeTitle}
                   location={dynamicAddress}
                   provinceCountry={dynamicProvinceCountry}
-                  establishedYear="२०७३"
-                  activeFiscalYear="२०८३/०८४"
-                  patraSankhya="२०८३/०८४"
+                  establishedYear={dynamicEstablishedYear}
+                  activeFiscalYear={dynamicActiveFiscalYear}
+                  patraSankhya={dynamicActiveFiscalYear}
                   chalaniNo={selectedAppointmentApp.onboardedEmployeeId || selectedAppointmentApp.onboarded_employee_id || 'EMP-2081-001'}
                   branchTitle="सामान्य प्रशासन तथा मानव संशाधन शाखा"
                   documentTitle="करार पदस्थापन तथा नियुक्ति पत्र (OFFICIAL APPOINTMENT LETTER)"
@@ -6213,6 +6253,7 @@ return (
               targetElementId="printable-attendance-sheet"
             >
               {selectedAttendanceVacancy && (() => {
+                const attSchedule = getExamDateTimeDetails(null, selectedAttendanceVacancy);
                 const vacApps = applications.filter(a =>
                   (a.vacancyId === selectedAttendanceVacancy.id ||
                    a.vacancy_id === selectedAttendanceVacancy.id ||
@@ -6226,13 +6267,13 @@ return (
                     id="printable-attendance-sheet"
                     palikaName={dynamicPalikaName}
                     palikaNameEn={dynamicPalikaNameEn}
-                    localGovType="स्थानीय सरकार"
+                    localGovType={dynamicLocalGovType}
                     officeTitle={dynamicOfficeTitle}
                     location={dynamicAddress}
                     provinceCountry={dynamicProvinceCountry}
-                    establishedYear="२०७३"
-                    activeFiscalYear="२०८३/०८४"
-                    patraSankhya="२०८३/०८४"
+                    establishedYear={dynamicEstablishedYear}
+                    activeFiscalYear={dynamicActiveFiscalYear}
+                    patraSankhya={dynamicActiveFiscalYear}
                     chalaniNo={selectedAttendanceVacancy.vacancyNo || selectedAttendanceVacancy.vacancy_no || '०४/२०८३/०८४'}
                     branchTitle="कर्मचारी पदपूर्ति तथा आन्तरिक परीक्षा सञ्चालन समिति"
                     documentTitle="परीक्षा हल उम्मेदवार हाजिरी तथा रुजु फारम (Attendance & Verification Sheet)"
@@ -6264,11 +6305,11 @@ return (
                           <tr>
                             <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700 }}>परीक्षा मिति र समय:</td>
                             <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#dc2626' }}>
-                              {selectedAttendanceVacancy.examDateBs || selectedAttendanceVacancy.exam_date_bs || 'तोकिएको सूचना बमोजिम'}
+                              {attSchedule.bs ? `${attSchedule.bs}${attSchedule.ad ? ` (${attSchedule.ad})` : ''}` : 'तोकिएको सूचना बमोजिम'}
                             </td>
                             <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700 }}>परीक्षा केन्द्र:</td>
                             <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700 }}>
-                              {selectedAttendanceVacancy.examCenter || 'पाँचपोखरी थाङपाल मा.वि., वडा नं ६, सिन्धुपाल्चोक'}
+                              {selectedAttendanceVacancy.examCenter || selectedAttendanceVacancy.exam_center || 'पछि तोकिनेछ (To be announced)'}
                             </td>
                           </tr>
                         </tbody>
@@ -6306,16 +6347,16 @@ return (
                                 <td style={{ border: '1px solid #cbd5e1', padding: '4px 6px' }}>
                                   <div style={{ fontWeight: 800, color: '#0f172a' }}>{cand.fullNameNp || cand.full_name_np}</div>
                                   <div style={{ fontSize: '0.7rem', color: '#475569' }}>{cand.fullNameEn || cand.full_name_en}</div>
-                                  <div style={{ fontSize: '0.66rem', color: '#64748b' }}>वडा नं. {cand.wardNo || cand.ward_no || '६'}, सिन्धुपाल्चोक</div>
+                                  <div style={{ fontSize: '0.66rem', color: '#64748b' }}>{cand.permanentAddress || cand.permanent_address || '-'}</div>
                                 </td>
                                 <td style={{ border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.7rem' }}>
                                   <div style={{ fontWeight: 600 }}>{cand.citizenshipNo || cand.citizenship_no}</div>
-                                  <div style={{ color: '#0284c7', fontSize: '0.68rem' }}>{cand.phone}</div>
+                                  <div style={{ color: '#0284c7', fontSize: '0.68rem' }}>{cand.contactPhone || cand.contact_phone || '-'}</div>
                                 </td>
                                 <td style={{ border: '1px solid #cbd5e1', textAlign: 'center', padding: '2px' }}>
-                                  {cand.photoDocUrl || cand.photo_doc_url ? (
+                                  {cand.photoUrl || cand.photo_url ? (
                                     <img
-                                      src={cand.photoDocUrl || cand.photo_doc_url}
+                                      src={cand.photoUrl || cand.photo_url}
                                       alt="Photo"
                                       style={{ width: '38px', height: '46px', objectFit: 'cover', borderRadius: '3px', margin: '0 auto', display: 'block' }}
                                     />
