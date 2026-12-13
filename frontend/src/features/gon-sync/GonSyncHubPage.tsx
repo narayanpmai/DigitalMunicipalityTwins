@@ -400,6 +400,29 @@ export const GonSyncHubPage: React.FC = () => {
                       >
                         <FileSpreadsheet size={13} /> Export
                       </button>
+                      {sys.systemCode === 'dhis2' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const res = await gonSyncApi.exportDhis2DataValueSet();
+                              const str = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(res, null, 2));
+                              const a = document.createElement('a');
+                              a.href = str;
+                              a.download = `DHIS2_DataValueSet_${tenantId || 'palika'}.json`;
+                              document.body.appendChild(a);
+                              a.click();
+                              a.remove();
+                              setStatusBanner({ type: 'success', text: `${res.reportCount} DHIS2 प्रतिवेदन JSON बन्डल डाउनलोड भयो।` });
+                            } catch (e: any) {
+                              setStatusBanner({ type: 'error', text: e?.response?.data?.detail || e.message });
+                            }
+                          }}
+                          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', padding: '0.42rem 0.6rem', borderRadius: '8px', border: '1px solid #C4B5FD', backgroundColor: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}
+                        >
+                          <Download size={13} /> DHIS2 DataValueSet JSON डाउनलोड
+                        </button>
+                      )}
                     </>
                   ) : (
                     <button

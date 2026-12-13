@@ -254,3 +254,112 @@ def test_revenue_no_seed_fallback_and_sutra_project_reconciliation(client):
         db.query(GonSyncLog).filter(GonSyncLog.file_name.in_([f"sutra_cap_{tag}.xlsx", f"raj_{tag}.xlsx", "Budget->Project Auto-Sync"])).delete(synchronize_session=False)
         db.commit()
         db.close()
+
+
+def test_dhis2_datavalueset_and_iemis_school_student_teacher_sync(client):
+    from models.education import School, Student, Teacher
+    from models.health import HealthDhis2Report
+
+    tenant = "helambu"
+    admin = make_test_user(UserRole.ADMIN, tenant_id=tenant, user_id="admin-dhis2-iemis")
+    app.dependency_overrides[get_current_user] = lambda: admin
+
+    tag = uuid.uuid4().hex[:6].upper()
+    emis_code = f"EMIS-{tag}"
+    db = SessionLocal()
+    created_dhis2_id = None
+    try:
+        # 1. Create DHIS2 monthly report & verify DataValueSet export + sync log
+        dr = client.post(
+            "/api/v1/health/dhis2/reports",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "fiscalYear": "२०८१/०८२",
+                "monthNepali": "मंसिर",
+                "healthFacilityName": f"Test Health Post {tag}",
+                "dhis2OrgUnitId": f"OU-{tag}",
+                "totalOpdVisits": 120,
+                "institutionalDeliveries": 8,
+            },
+        )
+        assert dr.status_code == 201, dr.text
+        created_dhis2_id = dr.json()["id"]
+
+        dvs = client.get(f"/api/v1/health/dhis2/reports/{created_dhis2_id}/datavalueset", headers={"X-Tenant-Id": tenant})
+        assert dvs.status_code == 200
+        vals = {v["dataElement"]: v["value"] for v in dvs.json()["dataValues"]}
+        assert vals["HMIS_OPD_TOTAL"] == 120
+        assert vals["HMIS_INST_DELIVERY"] == 8
+
+        sync_res = client.post(f"/api/v1/health/dhis2/reports/{created_dhis2_id}/sync", headers={"X-Tenant-Id": tenant})
+        assert sync_res.status_code == 200
+        assert "dataValueSet" in sync_res.json()
+
+        bundle = client.get("/api/v1/gon-sync/dhis2/datavalueset", headers={"X-Tenant-Id": tenant})
+        assert bundle.status_code == 200
+        assert bundle.json()["reportCount"] >= 1
+
+        # 2. Import IEMIS School -> Students -> Teachers & verify recalculate-counts
+        s_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "iemis",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"iemis_school_{tag}.xlsx",
+                "rows": [{"emisCode": emis_code, "name": f"IEMIS School {tag}", "wardNumber": 1}],
+            },
+        )
+        assert s_res.status_code == 200
+        assert s_res.json()["inserted"] == 1
+
+        st_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "iemis_students",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"iemis_stu_{tag}.xlsx",
+                "rows": [
+                    {"admissionNo": f"A1-{tag}", "fullName": "Student One", "schoolEmisOrName": emis_code, "classGrade": "5", "gender": "छात्रा"},
+                    {"admissionNo": f"A2-{tag}", "fullName": "Student Two", "schoolEmisOrName": emis_code, "classGrade": "5", "gender": "छात्र"},
+                ],
+            },
+        )
+        assert st_res.status_code == 200
+        assert st_res.json()["inserted"] == 2
+
+        tc_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "iemis_teachers",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"iemis_tch_{tag}.xlsx",
+                "rows": [{"fullName": f"Teacher {tag}", "schoolEmisOrName": emis_code, "designation": "शिक्षक"}],
+            },
+        )
+        assert tc_res.status_code == 200
+        assert tc_res.json()["inserted"] == 1
+
+        recalc = client.post("/api/v1/education/iemis/recalculate-counts", headers={"X-Tenant-Id": tenant})
+        assert recalc.status_code == 200
+        assert recalc.json()["updatedSchools"] >= 1
+
+        sc = db.query(School).filter(School.emis_code == emis_code).first()
+        assert sc is not None
+        assert sc.total_students == 2
+        assert sc.male_students == 1
+        assert sc.female_students == 1
+        assert sc.total_teachers == 1
+    finally:
+        sc = db.query(School).filter(School.emis_code == emis_code).first()
+        if sc:
+            db.query(Student).filter(Student.school_id == str(sc.id)).delete(synchronize_session=False)
+            db.query(Teacher).filter(Teacher.school_id == str(sc.id)).delete(synchronize_session=False)
+            db.delete(sc)
+        if created_dhis2_id:
+            db.query(HealthDhis2Report).filter(HealthDhis2Report.id == created_dhis2_id).delete(synchronize_session=False)
+        db.query(GonSyncLog).filter(GonSyncLog.system_code.in_(["dhis2", "iemis", "iemis_students", "iemis_teachers"])).delete(synchronize_session=False)
+        db.commit()
+        db.close()

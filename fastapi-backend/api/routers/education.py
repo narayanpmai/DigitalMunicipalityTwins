@@ -773,3 +773,57 @@ def delete_assessment(assessment_id: str, db: Session = Depends(get_db), ctx: Te
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"हटाउन सकिएन: {str(e)}")
+
+
+@router.get("/iemis/summary")
+def get_iemis_summary(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Returns live IEMIS readiness and school/student/teacher summary for the active tenant."""
+    schools = ctx.filter_query(db.query(School), School).all()
+    students = ctx.filter_query(db.query(Student), Student).all()
+    teachers = ctx.filter_query(db.query(Teacher), Teacher).all()
+
+    with_emis = sum(1 for s in schools if bool(s.emis_code and str(s.emis_code).strip()))
+    missing_emis = len(schools) - with_emis
+    return {
+        "totalSchools": len(schools),
+        "schoolsWithEmisCode": with_emis,
+        "schoolsMissingEmisCode": missing_emis,
+        "totalStudentsRostered": len(students),
+        "totalTeachersRostered": len(teachers),
+        "reportedTotalStudents": sum(int(s.total_students or 0) for s in schools),
+        "reportedTotalTeachers": sum(int(s.total_teachers or 0) for s in schools),
+    }
+
+
+@router.post("/iemis/recalculate-counts", dependencies=[Depends(require_staff_access)])
+def recalculate_iemis_school_counts(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Recalculates total_students, male_students, female_students, and total_teachers on each School from Student/Teacher rosters."""
+    schools = ctx.filter_query(db.query(School), School).all()
+    students = ctx.filter_query(db.query(Student), Student).all()
+    teachers = ctx.filter_query(db.query(Teacher), Teacher).all()
+
+    updated = 0
+    for sc in schools:
+        sid = str(sc.id)
+        sc_students = [st for st in students if str(st.school_id or "") == sid]
+        sc_teachers = [tc for tc in teachers if str(tc.school_id or "") == sid]
+        if sc_students or sc_teachers:
+            males = sum(1 for st in sc_students if str(st.gender or "").lower() in ("male", "boy", "छात्र", "पुरुष"))
+            females = sum(1 for st in sc_students if str(st.gender or "").lower() in ("female", "girl", "छात्रा", "महिला"))
+            if sc_students:
+                sc.total_students = len(sc_students)
+                sc.male_students = males
+                sc.female_students = females
+            if sc_teachers:
+                sc.total_teachers = len(sc_teachers)
+            sc.updated_at = datetime.utcnow()
+            updated += 1
+
+    db.commit()
+    return {"success": True, "updatedSchools": updated}

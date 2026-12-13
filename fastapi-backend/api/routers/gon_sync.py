@@ -18,7 +18,7 @@ from models.asset import PublicAsset
 from models.budget import Budget, BudgetSource
 from models.cooperative import Cooperative
 from models.disaster_risk import DisasterIncident
-from models.education import School
+from models.education import School, Student, Teacher
 from models.fiscal_year import FiscalYear
 from models.gon_sync import GonConnectorConfig, GonSyncLog
 from models.health import HealthDhis2Report
@@ -158,6 +158,68 @@ GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
         },
     },
     {
+        "systemCode": "iemis_students",
+        "systemNameNp": "IEMIS — विद्यार्थी लगत (Flash Student Roster)",
+        "systemNameEn": "IEMIS Student Enrollment Bulk Sync",
+        "ministryNp": "शिक्षा तथा मानव स्रोत विकास केन्द्र (CEHRD)",
+        "targetModule": "शिक्षा → विद्यार्थी (Students)",
+        "supportsExcelImport": True,
+        "supportsApiSync": False,
+        "defaultApiUrl": "https://iemis.cehrd.gov.np/api/students",
+        "columns": [
+            {"key": "admissionNo", "label": "भर्ना नं. / EMIS Student ID*", "aliases": ["admission", "studentid", "भर्ना"]},
+            {"key": "fullName", "label": "विद्यार्थीको पूरा नाम*", "aliases": ["fullname", "name", "नाम", "student_name"]},
+            {"key": "schoolEmisOrName", "label": "विद्यालय EMIS कोड वा नाम*", "aliases": ["school", "emis", "विद्यालय"]},
+            {"key": "classGrade", "label": "कक्षा (Grade)*", "aliases": ["class", "grade", "कक्षा"]},
+            {"key": "rollNumber", "label": "रोल नं.", "aliases": ["roll", "रोल"]},
+            {"key": "gender", "label": "लिङ्ग (छात्र/छात्रा)", "aliases": ["gender", "लिङ्ग"]},
+            {"key": "parentName", "label": "अभिभावकको नाम", "aliases": ["parent", "अभिभावक", "father"]},
+            {"key": "contactPhone", "label": "सम्पर्क फोन", "aliases": ["phone", "फोन"]},
+            {"key": "scholarshipType", "label": "छात्रवृत्ति प्रकार", "aliases": ["scholarship", "छात्रवृत्ति"]},
+        ],
+        "sampleRow": {
+            "admissionNo": "ADM-2081-001",
+            "fullName": "आस्था तामाङ",
+            "schoolEmisOrName": "230150001",
+            "classGrade": "८",
+            "rollNumber": "12",
+            "gender": "छात्रा",
+            "parentName": "राम तामाङ",
+            "contactPhone": "9800000001",
+            "scholarshipType": "नियमित",
+        },
+    },
+    {
+        "systemCode": "iemis_teachers",
+        "systemNameNp": "IEMIS — शिक्षक दरबन्दी तथा विवरण (Teacher Roster)",
+        "systemNameEn": "IEMIS Teacher Roster Bulk Sync",
+        "ministryNp": "शिक्षा तथा मानव स्रोत विकास केन्द्र (CEHRD)",
+        "targetModule": "शिक्षा → शिक्षक (Teachers)",
+        "supportsExcelImport": True,
+        "supportsApiSync": False,
+        "defaultApiUrl": "https://iemis.cehrd.gov.np/api/teachers",
+        "columns": [
+            {"key": "fullName", "label": "शिक्षकको पूरा नाम*", "aliases": ["fullname", "name", "नाम"]},
+            {"key": "schoolEmisOrName", "label": "विद्यालय EMIS कोड वा नाम*", "aliases": ["school", "emis", "विद्यालय"]},
+            {"key": "designation", "label": "पद (प्र.अ./शिक्षक)", "aliases": ["designation", "पद"]},
+            {"key": "serviceType", "label": "सेवा प्रकार (स्थायी/करार/राहत)", "aliases": ["service", "सेवा", "दरबन्दी"]},
+            {"key": "mainSubject", "label": "मुख्य विषय", "aliases": ["subject", "विषय"]},
+            {"key": "qualification", "label": "शैक्षिक योग्यता", "aliases": ["qualification", "योग्यता"]},
+            {"key": "contactPhone", "label": "सम्पर्क फोन", "aliases": ["phone", "फोन"]},
+            {"key": "email", "label": "ईमेल", "aliases": ["email", "ईमेल"]},
+        ],
+        "sampleRow": {
+            "fullName": "नमुना शिक्षक",
+            "schoolEmisOrName": "230150001",
+            "designation": "माध्यमिक शिक्षक",
+            "serviceType": "स्थायी",
+            "mainSubject": "गणित",
+            "qualification": "स्नातकोत्तर (M.Ed.)",
+            "contactPhone": "9800000002",
+            "email": "teacher@school.edu.np",
+        },
+    },
+    {
         "systemCode": "dhis2",
         "systemNameNp": "DHIS2 / HMIS — स्वास्थ्य सूचना व्यवस्थापन प्रणाली",
         "systemNameEn": "DHIS2 / HMIS Nepal Health Reporting",
@@ -290,6 +352,8 @@ def _internal_counts(db: Session, ctx: TenantContext) -> Dict[str, int]:
         "rajaswa_sutra": ctx.filter_query(db.query(Revenue), Revenue).count(),
         "pams": ctx.filter_query(db.query(PublicAsset), PublicAsset).count(),
         "iemis": ctx.filter_query(db.query(School), School).count(),
+        "iemis_students": ctx.filter_query(db.query(Student), Student).count(),
+        "iemis_teachers": ctx.filter_query(db.query(Teacher), Teacher).count(),
         "dhis2": ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).count(),
         "bipad": ctx.filter_query(db.query(DisasterIncident), DisasterIncident).count(),
         "verspis": ctx.filter_query(db.query(VitalEvent), VitalEvent).count(),
@@ -390,6 +454,35 @@ def _normalize_row(system_code: str, row: Dict[str, Any], fiscal_year: str) -> T
         norm["totalTeachers"] = max(0, _safe_int(norm.get("totalTeachers")))
         return norm, None
 
+    if system_code == "iemis_students":
+        fname = str(norm.get("fullName") or "").strip()
+        if not fname:
+            return norm, "विद्यार्थीको पूरा नाम अनिवार्य छ।"
+        norm["fullName"] = fname
+        norm["admissionNo"] = str(norm.get("admissionNo") or "").strip() or None
+        norm["schoolEmisOrName"] = str(norm.get("schoolEmisOrName") or "").strip()
+        norm["classGrade"] = str(norm.get("classGrade") or "१").strip()
+        norm["rollNumber"] = str(norm.get("rollNumber") or "").strip() or None
+        norm["gender"] = str(norm.get("gender") or "छात्रा").strip()
+        norm["parentName"] = str(norm.get("parentName") or "").strip() or None
+        norm["contactPhone"] = str(norm.get("contactPhone") or "").strip() or None
+        norm["scholarshipType"] = str(norm.get("scholarshipType") or "").strip() or None
+        return norm, None
+
+    if system_code == "iemis_teachers":
+        fname = str(norm.get("fullName") or "").strip()
+        if not fname:
+            return norm, "शिक्षकको पूरा नाम अनिवार्य छ।"
+        norm["fullName"] = fname
+        norm["schoolEmisOrName"] = str(norm.get("schoolEmisOrName") or "").strip()
+        norm["designation"] = str(norm.get("designation") or "शिक्षक").strip()
+        norm["serviceType"] = str(norm.get("serviceType") or "स्थायी").strip()
+        norm["mainSubject"] = str(norm.get("mainSubject") or "").strip() or None
+        norm["qualification"] = str(norm.get("qualification") or "").strip() or None
+        norm["contactPhone"] = str(norm.get("contactPhone") or "").strip() or None
+        norm["email"] = str(norm.get("email") or "").strip() or None
+        return norm, None
+
     if system_code == "dhis2":
         facility = str(norm.get("healthFacilityName") or "").strip()
         month = str(norm.get("monthNepali") or "").strip()
@@ -437,6 +530,20 @@ def _find_existing(db: Session, ctx: TenantContext, system_code: str, norm: Dict
             if found:
                 return found
         return q.filter(School.name == norm["name"], School.ward_number == norm["wardNumber"]).first()
+    if system_code == "iemis_students":
+        q = ctx.filter_query(db.query(Student), Student)
+        if norm.get("admissionNo"):
+            found = q.filter(Student.admission_no == norm["admissionNo"]).first()
+            if found:
+                return found
+        return q.filter(Student.full_name == norm["fullName"], Student.class_grade == norm["classGrade"]).first()
+    if system_code == "iemis_teachers":
+        q = ctx.filter_query(db.query(Teacher), Teacher)
+        if norm.get("contactPhone"):
+            found = q.filter(Teacher.full_name == norm["fullName"], Teacher.contact_phone == norm["contactPhone"]).first()
+            if found:
+                return found
+        return q.filter(Teacher.full_name == norm["fullName"]).first()
     if system_code == "dhis2":
         return (
             ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report)
@@ -515,7 +622,7 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
             return "updated"
         db.add(
             PublicAsset(
-                id=str(uuid.uuid4()),
+                id=uuid.uuid4(),
                 tenant_id=tid,
                 asset_code=norm["assetCode"],
                 asset_name=norm["assetName"],
@@ -543,7 +650,7 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
             return "updated"
         db.add(
             School(
-                id=str(uuid.uuid4()),
+                id=uuid.uuid4(),
                 tenant_id=tid,
                 name=norm["name"],
                 emis_code=norm.get("emisCode"),
@@ -554,6 +661,64 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
                 male_students=norm["maleStudents"],
                 female_students=norm["femaleStudents"],
                 total_teachers=norm["totalTeachers"],
+            )
+        )
+        return "inserted"
+
+    if system_code in ("iemis_students", "iemis_teachers"):
+        ref = norm.get("schoolEmisOrName") or ""
+        school_match = None
+        if ref:
+            sq = ctx.filter_query(db.query(School), School)
+            school_match = sq.filter((School.emis_code == ref) | (School.name.ilike(f"%{ref}%"))).first()
+        sid = str(school_match.id) if school_match else None
+
+        if system_code == "iemis_students":
+            if existing:
+                existing.class_grade = norm["classGrade"]
+                existing.gender = norm["gender"]
+                if sid:
+                    existing.school_id = sid
+                if norm.get("scholarshipType"):
+                    existing.scholarship_type = norm["scholarshipType"]
+                return "updated"
+            db.add(
+                Student(
+                    id=uuid.uuid4(),
+                    tenant_id=tid,
+                    full_name=norm["fullName"],
+                    admission_no=norm.get("admissionNo"),
+                    school_id=sid,
+                    class_grade=norm["classGrade"],
+                    roll_number=norm.get("rollNumber"),
+                    gender=norm["gender"],
+                    parent_name=norm.get("parentName"),
+                    contact_phone=norm.get("contactPhone"),
+                    scholarship_type=norm.get("scholarshipType"),
+                )
+            )
+            return "inserted"
+
+        if existing:
+            existing.designation = norm["designation"]
+            existing.service_type = norm["serviceType"]
+            if sid:
+                existing.school_id = sid
+            if norm.get("mainSubject"):
+                existing.main_subject = norm["mainSubject"]
+            return "updated"
+        db.add(
+            Teacher(
+                id=uuid.uuid4(),
+                tenant_id=tid,
+                full_name=norm["fullName"],
+                school_id=sid,
+                designation=norm["designation"],
+                service_type=norm["serviceType"],
+                main_subject=norm.get("mainSubject"),
+                qualification=norm.get("qualification"),
+                contact_phone=norm.get("contactPhone"),
+                email=norm.get("email"),
             )
         )
         return "inserted"
@@ -905,6 +1070,35 @@ def export_for_gon_portal(
                     "totalTeachers": int(s.total_teachers or 0),
                 }
             )
+    elif system_code == "iemis_students":
+        for st in ctx.filter_query(db.query(Student), Student).limit(limit).all():
+            rows.append(
+                {
+                    "admissionNo": st.admission_no or "",
+                    "fullName": st.full_name or "",
+                    "schoolEmisOrName": st.school_id or "",
+                    "classGrade": st.class_grade or "",
+                    "rollNumber": st.roll_number or "",
+                    "gender": st.gender or "",
+                    "parentName": st.parent_name or "",
+                    "contactPhone": st.contact_phone or "",
+                    "scholarshipType": st.scholarship_type or "",
+                }
+            )
+    elif system_code == "iemis_teachers":
+        for tc in ctx.filter_query(db.query(Teacher), Teacher).limit(limit).all():
+            rows.append(
+                {
+                    "fullName": tc.full_name or "",
+                    "schoolEmisOrName": tc.school_id or "",
+                    "designation": tc.designation or "",
+                    "serviceType": tc.service_type or "",
+                    "mainSubject": tc.main_subject or "",
+                    "qualification": tc.qualification or "",
+                    "contactPhone": tc.contact_phone or "",
+                    "email": tc.email or "",
+                }
+            )
     elif system_code == "dhis2":
         for d in ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).limit(limit).all():
             rows.append(
@@ -1164,3 +1358,31 @@ def sync_sutra_capital_budgets_to_projects(
     db.add(log)
     db.commit()
     return {"success": True, "created": created, "updated": updated, "log": log.to_dict()}
+
+
+@router.get("/dhis2/datavalueset")
+def export_dhis2_datavalueset_bundle(
+    fiscalYear: Optional[str] = Query(None),
+    monthNepali: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """Exports tenant HealthDhis2Report rows into standard DHIS2 dataValueSets JSON format."""
+    from api.routers.health.dhis2 import build_dhis2_datavalueset
+
+    q = ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report)
+    if fiscalYear and fiscalYear != "all":
+        q = q.filter(HealthDhis2Report.fiscal_year == fiscalYear)
+    if monthNepali and monthNepali != "all":
+        q = q.filter(HealthDhis2Report.month_nepali == monthNepali)
+    reports = q.order_by(HealthDhis2Report.created_at.desc()).limit(100).all()
+
+    cfg = (
+        ctx.filter_query(db.query(GonConnectorConfig), GonConnectorConfig)
+        .filter(GonConnectorConfig.system_code == "dhis2")
+        .first()
+    )
+    fallback_org = cfg.org_unit_or_palika_code if cfg else ""
+    bundles = [build_dhis2_datavalueset(r, fallback_org) for r in reports]
+    return {"systemCode": "dhis2", "reportCount": len(bundles), "bundles": bundles}

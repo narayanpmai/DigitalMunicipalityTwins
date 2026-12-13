@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../api/client';
 import { sectoralApi } from '../../api/sectoral';
 import {
   GraduationCap,
@@ -21,6 +23,7 @@ import {
   BarChart3,
   BookCheck,
   FileSpreadsheet,
+  RefreshCw,
 } from 'lucide-react';
 import { SchoolModal } from './components/SchoolModal';
 import { StudentModal } from './components/StudentModal';
@@ -32,6 +35,7 @@ import type { School, Student, Teacher } from '../../types/education';
 
 export const EducationPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'schools' | 'students' | 'teachers' | 'nutrition' | 'analytics' | 'assessments'>('schools');
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
@@ -235,6 +239,38 @@ export const EducationPage: React.FC = () => {
           >
             <Users size={16} /> शिक्षक दर्ता
           </button>
+          <button
+            type="button"
+            onClick={() => navigate('/app/gon-sync')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              fontSize: '0.82rem',
+              backgroundColor: '#1e3a8a',
+              color: '#ffffff',
+              padding: '0.52rem 0.9rem',
+              borderRadius: '8px',
+              border: 'none',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <RefreshCw size={15} /> IEMIS GoN Hub
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await api.post('/education/iemis/recalculate-counts', {});
+              queryClient.invalidateQueries({ queryKey: ['education-schools'] });
+              queryClient.invalidateQueries({ queryKey: ['education-overview'] });
+            }}
+            className="dt-btn dt-btn-outline"
+            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem' }}
+            title="विद्यार्थी/शिक्षक दर्ता अनुसार विद्यालय संख्या स्वतः मिलान गर्नुहोस्"
+          >
+            <RefreshCw size={14} /> IEMIS मिलान
+          </button>
         </div>
       </div>
 
@@ -246,8 +282,10 @@ export const EducationPage: React.FC = () => {
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>कुल विद्यालयहरू</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.totalSchools || 25} वटा</div>
-            <div style={{ fontSize: '0.7rem', color: '#16a34a' }}>२४ सामुदायिक / १ संस्थागत</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.totalSchools ?? schools.length} वटा</div>
+            <div style={{ fontSize: '0.7rem', color: '#16a34a' }}>
+              {schools.filter((s) => String(s.type || '').includes('सामुदायिक')).length} सामुदायिक / {schools.filter((s) => String(s.type || '').includes('संस्थागत')).length} संस्थागत
+            </div>
           </div>
         </div>
 
@@ -257,8 +295,10 @@ export const EducationPage: React.FC = () => {
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>कुल विद्यार्थी</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.totalStudents || 5420} जना</div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>२,६८० छात्र / २,७४० छात्रा</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.totalStudents ?? students.length} जना</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+              IEMIS दर्ता रोस्टर: {students.length} जना
+            </div>
           </div>
         </div>
 
@@ -268,8 +308,8 @@ export const EducationPage: React.FC = () => {
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>शिक्षक दरबन्दी</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.totalTeachers || 335} जना</div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>अनुपात {stats?.ptr || '16:1'}</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.totalTeachers ?? teachers.length} जना</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>अनुपात {stats?.ptr || 'N/A'}</div>
           </div>
         </div>
 
@@ -279,7 +319,7 @@ export const EducationPage: React.FC = () => {
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>दिवा खाजा लाभान्वित</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.mealsBeneficiaries || 3850} बालबालिका</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{stats?.mealsBeneficiaries ?? 0} बालबालिका</div>
             <div style={{ fontSize: '0.7rem', color: '#16a34a' }}>दैनिक ताजा पौष्टिक खाजा</div>
           </div>
         </div>

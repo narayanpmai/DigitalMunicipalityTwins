@@ -167,4 +167,10 @@ export const gonSyncApi = {
     budgetIds?: string[];
   }): Promise<{ success: boolean; created: number; updated: number; log: GonSyncLogItem }> =>
     api.post('/gon-sync/sutra/sync-to-projects', payload || {}),
+
+  exportDhis2DataValueSet: (params?: { fiscalYear?: string; monthNepali?: string }): Promise<{
+    systemCode: string;
+    reportCount: number;
+    bundles: any[];
+  }> => api.get('/gon-sync/dhis2/datavalueset', { params }),
 };

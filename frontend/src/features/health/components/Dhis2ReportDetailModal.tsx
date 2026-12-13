@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { X, Printer, Download, RefreshCw, CheckCircle2, Clock, FileCheck2, Building2, Calendar, ShieldCheck, Activity, Users, Baby } from 'lucide-react';
 import type { HealthDhis2Report } from '../../../types/health';
+import { api } from '../../../api/client';
 import { useHealthTenant } from '../healthTenant';
 
 interface Dhis2ReportDetailModalProps {
@@ -29,11 +30,17 @@ export const Dhis2ReportDetailModal: React.FC<Dhis2ReportDetailModalProps> = ({
     window.print();
   };
 
-  const handleDownloadJson = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(report, null, 2));
+  const handleDownloadJson = async () => {
+    let payload: any = report;
+    try {
+      payload = await api.get(`/health/dhis2/reports/${report.id}/datavalueset`);
+    } catch {
+      payload = report;
+    }
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `DHIS2_HMIS_${report.healthFacilityName}_${report.monthNepali}_${report.fiscalYear}.json`);
+    downloadAnchor.setAttribute('download', `DHIS2_DataValueSet_${report.healthFacilityName}_${report.monthNepali}_${report.fiscalYear}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
