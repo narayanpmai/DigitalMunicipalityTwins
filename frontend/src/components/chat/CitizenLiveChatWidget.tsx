@@ -13,9 +13,13 @@ import {
   Search,
   ExternalLink,
 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { aiApi } from '../../api/ai';
+import { api } from '../../api/client';
 import { complaintsApi } from '../../api/complaints';
-import { isPanchpokhariTenant } from '../../api/client';
+import { renderFormattedChatText } from '../../utils/chatFormat';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import type { Complaint } from '../../types/complaint';
 import { useTenant } from '../../context/TenantContext';
 
@@ -29,20 +33,29 @@ interface ChatMessage {
 }
 
 export const CitizenLiveChatWidget: React.FC = () => {
+  const location = useLocation();
   const { settings, tenantId } = useTenant();
-  const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const effTenant = (tenantId || '').toLowerCase();
-  const isGaushala = effTenant.includes('gaushala') || (settings?.palika_name || '').includes('गौशाला');
-  const isKhadadevi = !isGaushala && (effTenant.includes('khadadevi') || effTenant.includes('khandadevi') || (settings?.palika_name || '').includes('खाँडादेवी') || (settings?.palika_name || '').includes('खाडादेवी'));
-  const isBenighat = !isGaushala && !isKhadadevi && (effTenant.includes('benighat') || (settings?.palika_name || '').includes('बेनिघाट'));
 
-  const palikaName = isGaushala
-    ? (settings?.palika_name || 'गौशाला नगरपालिका')
-    : isKhadadevi 
-      ? (settings?.palika_name || 'खाँडादेवी गाउँपालिका')
-      : isBenighat
-        ? (settings?.palika_name || 'बेनिघाट रोराङ्ग गाउँपालिका')
-        : (settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह डिजिटल प्रणाली'));
+  const { data: liveCtx } = useQuery({
+    queryKey: ['widget-live-context', effTenant],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/ai-assistant/live-context');
+        return res?.data || res || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const palikaName = liveCtx?.palikaName || settings?.palika_name || 'स्थानीय तह कार्यालय';
+  const wardCount = Math.max(1, Math.min(35, Number(liveCtx?.totalWards || settings?.total_wards || 10)));
+  const infoOfficerName = liveCtx?.infoOfficerName || `${palikaName} — सूचना सहायता`;
+  const infoOfficerPhone = String(liveCtx?.infoOfficerPhone || settings?.phone || '');
+  const itOfficerName = liveCtx?.itOfficerName || `${palikaName} — IT / विपद् डेस्क`;
+  const itOfficerPhone = String(liveCtx?.itOfficerPhone || settings?.emergency_disaster || settings?.phone || '');
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'register' | 'track' | 'whatsapp'>('chat');
@@ -74,45 +87,17 @@ export const CitizenLiveChatWidget: React.FC = () => {
       {
         id: 'welcome',
         sender: 'ai',
-        text: `नमस्ते! 🙏 म ${palikaName}को २४/७ नागरिक डिजिटल सहायक हुँ। म तपाईंलाई नागरिक बडापत्र, दस्तुर, आकस्मिक सेवा वा गुनासो दर्ता तथा सुनुवाइमा तत्काल सहयोग गर्न तयार छु।`,
+        text: `नमस्ते! 🙏 म **${palikaName}** को २४/७ नागरिक डिजिटल सहायक हुँ। म तपाईंलाई प्रत्यक्ष डाटाबेसमा आधारित वडा विवरण, पदाधिकारी सम्पर्क, नागरिक बडापत्र, दस्तुर, आकस्मिक सेवा वा गुनासो दर्ता तथा सुनुवाइमा सहयोग गर्न तयार छु।`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        options: isGaushala
-          ? [
-              'नगर प्रमुख (डा. दिपेन्द्र महतो) र उपप्रमुख सम्पर्क (९८५४०२९१५८)',
-              'गौशालाका १२ वटै वडा अध्यक्ष र आधिकारिक इमेल',
-              'नागरिकता तथा वडा सिफारिसका लागि के कागजात चाहिन्छ?',
-              'एभरेष्ट सुगर मिल तथा उखु किसान अनुदान बारे जानकारी',
-            ]
-          : isKhadadevi
-          ? [
-              'प्रवक्ता (नारायण कार्की) वा गाउँपालिका सम्पर्क (०६०-४२०१०६)',
-              'नागरिकता सिफारिस दस्तुर र कागजात के के चाहिन्छ?',
-              'खाँडादेवीका ९ वटै वडा अध्यक्ष र सम्पर्क नम्बरहरू',
-              'दर्ता भएको गुनासोको स्थिति कसरी ट्र्याक गर्ने?',
-            ]
-          : isBenighat
-          ? [
-              'गाउँपालिका अध्यक्ष (विवेक थपलिया) वा कार्यालय सम्पर्क (०१०-४१६०००)',
-              'नागरिकता सिफारिस दस्तुर र कागजात के के चाहिन्छ?',
-              'बेनीघाट रोराङका १० वटै वडा अध्यक्ष र सम्पर्क नम्बर',
-              'दर्ता भएको गुनासोको स्थिति कसरी ट्र्याक गर्ने?',
-            ]
-          : isPanchpokhari
-          ? [
-              'सूचना अधिकारी (कुमार बस्नेत) वा विपद् फोकल (नारायण क्षेत्री) सम्पर्क',
-              'नागरिकता सिफारिस दस्तुर र कागजात के के चाहिन्छ?',
-              'खानेपानी वा सडक बिग्रेको गुनासो दर्ता गर्न चाहन्छु',
-              'दर्ता भएको गुनासोको स्थिति कसरी ट्र्याक गर्ने?',
-            ]
-          : [
-              `${palikaName}को कार्यालय सम्पर्क र सूचना विवरण`,
-              'नागरिकता सिफारिस दस्तुर र कागजात के के चाहिन्छ?',
-              'खानेपानी वा सडक बिग्रेको गुनासो दर्ता गर्न चाहन्छु',
-              'दर्ता भएको गुनासोको स्थिति कसरी ट्र्याक गर्ने?',
-            ],
+        options: [
+          `${palikaName}का सबै वडाको विवरण र जनसंख्या दिनुहोस्`,
+          `${palikaName}का प्रमुख, उपप्रमुख, प्रमुख प्रशासकीय अधिकृत र वडा अध्यक्षको सम्पर्क`,
+          'नागरिकता सिफारिस दस्तुर र कागजात के के चाहिन्छ?',
+          'आकस्मिक एम्बुलेन्स र स्वास्थ्य सेवा कहाँ उपलब्ध छ?',
+        ],
       },
     ]);
-  }, [palikaName, isKhadadevi, isBenighat, isGaushala, isPanchpokhari]);
+  }, [palikaName]);
 
   useEffect(() => {
     if (isOpen) {
@@ -134,44 +119,6 @@ export const CitizenLiveChatWidget: React.FC = () => {
     setMessages((prev) => [...prev, userMsg]);
     setInputQuery('');
     setIsLoading(true);
-
-    const lower = text.toLowerCase();
-    if (
-      (isPanchpokhari && (lower.includes('कुमार') || lower.includes('नारायण'))) ||
-      lower.includes('सूचना अधिकारी') ||
-      lower.includes('विपद्') ||
-      lower.includes('सम्पर्क') ||
-      lower.includes('whatsapp') ||
-      lower.includes('फोन')
-    ) {
-      const contactText = isPanchpokhari
-        ? `👤 **पाँचपोखरी थाङपाल गाउँपालिका - तोकिएका आधिकारिक सम्पर्कहरू:**\n\n` +
-          `१️⃣ **सूचना अधिकारी (श्री कुमार बस्नेत):**\n` +
-          `• सम्पर्क / WhatsApp: 9851278530\n` +
-          `• जिम्मेवारी: सूचनाको हक (RTI), नागरिक सेवा तथा प्रशासनिक गुनासो\n\n` +
-          `२️⃣ **सूचना प्रविधि अधिकृत / विपद् फोकल पर्सन (श्री नारायण क्षेत्री):**\n` +
-          `• सम्पर्क / WhatsApp: 9864112955\n` +
-          `• जिम्मेवारी: बाढी/पहिरो, सडक अवरोध, विपद् पूर्वतयारी, Digital Twin तथा प्राविधिक समस्या\n\n` +
-          `👉 तपाईं तलको **"ह्वाट्सएप"** ट्याबबाट सिधै सम्बन्धित अधिकृतसँग WhatsApp मा कुराकानी सुरु गर्न सक्नुहुन्छ।`
-        : `👤 **${palikaName} - कार्यालय सम्पर्क विवरण:**\n\n` +
-          `• कार्यालय: ${palikaName}${settings?.headquarters ? ` (${settings.headquarters})` : ''}\n` +
-          `• फोन: ${settings?.phone || 'पालिकाको आधिकारिक सम्पर्क पोर्टलमा उपलब्ध'}\n` +
-          `• इमेल: ${settings?.email || 'पालिकाको आधिकारिक इमेलमा उपलब्ध'}\n\n` +
-          `👉 गुनासो दर्ता गर्न वा ट्र्याक गर्न माथिको **"दर्ता"** वा **"ट्र्याक"** ट्याब प्रयोग गर्न सक्नुहुन्छ।`;
-      const contactMsg: ChatMessage = {
-        id: 'contact-' + Date.now(),
-        sender: 'ai',
-        text: contactText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        options: [
-          'खानेपानी वा सडक बिग्रेको गुनासो दर्ता गर्न चाहन्छु',
-          'दर्ता भएको गुनासोको स्थिति कसरी ट्र्याक गर्ने?',
-        ],
-      };
-      setMessages((prev) => [...prev, contactMsg]);
-      setIsLoading(false);
-      return;
-    }
 
     try {
       const response = await aiApi.chat(text);
@@ -256,27 +203,31 @@ export const CitizenLiveChatWidget: React.FC = () => {
     rejected: { label: 'अस्वीकृत / खारेज भएको', color: '#dc2626', bg: '#fee2e2' },
   };
 
-  const rawOfficeDigits = (settings?.phone || '').replace(/[^0-9]/g, '');
-  const genericWaDigits = rawOfficeDigits.startsWith('977') ? rawOfficeDigits : (rawOfficeDigits.length >= 10 ? `977${rawOfficeDigits}` : '');
-  const infoOfficerWaUrl = isPanchpokhari
-    ? `https://wa.me/9779851278530?text=${encodeURIComponent(
-        'नमस्ते सूचना अधिकारीज्यू (कुमार बस्नेत), मलाई पाँचपोखरी थाङपाल गाउँपालिकाको सूचना माग / नागरिक सेवा सम्बन्धी जानकारी वा गुनासो पेश गर्नु परेको छ।'
-      )}`
-    : genericWaDigits
-    ? `https://wa.me/${genericWaDigits}?text=${encodeURIComponent(
+  const normalizeWa = (raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    return digits.startsWith('977') ? digits : digits.length >= 10 ? `977${digits}` : '';
+  };
+  const infoDigits = normalizeWa(infoOfficerPhone);
+  const itDigits = normalizeWa(itOfficerPhone);
+
+  const infoOfficerWaUrl = infoDigits
+    ? `https://wa.me/${infoDigits}?text=${encodeURIComponent(
         `नमस्ते, मलाई ${palikaName}को सूचना माग / नागरिक सेवा सम्बन्धी जानकारी वा गुनासो पेश गर्नु परेको छ।`
       )}`
     : '#';
 
-  const itDisasterOfficerWaUrl = isPanchpokhari
-    ? `https://wa.me/9779864112955?text=${encodeURIComponent(
-        'नमस्ते सूचना प्रविधि अधिकृत / विपद् फोकल पर्सनज्यू (नारायण क्षेत्री), मलाई पाँचपोखरी थाङपाल गाउँपालिकाको विपद् जोखिम (बाढी/पहिरो/सडक अवरोध) वा प्राविधिक समस्या सम्बन्धी जानकारी गराउनु छ।'
-      )}`
-    : genericWaDigits
-    ? `https://wa.me/${genericWaDigits}?text=${encodeURIComponent(
+  const itDisasterOfficerWaUrl = itDigits
+    ? `https://wa.me/${itDigits}?text=${encodeURIComponent(
         `नमस्ते, मलाई ${palikaName}को विपद् जोखिम वा प्राविधिक सेवा सम्बन्धी जानकारी गराउनु छ।`
       )}`
     : '#';
+
+  const isOnDedicatedAiPage =
+    location.pathname.startsWith('/ai-assistant') ||
+    location.pathname.startsWith('/app/ai-assistant') ||
+    location.pathname.startsWith('/app/ai-portal');
+  if (isOnDedicatedAiPage) return null;
 
   return (
     <div style={{ position: 'fixed', bottom: '18px', right: '18px', zIndex: 99999, fontFamily: 'inherit' }}>
@@ -469,7 +420,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                         whiteSpace: 'pre-wrap',
                       }}
                     >
-                      {m.text}
+                      {renderFormattedChatText(m.text, m.sender === 'user')}
 
                       {m.complaint && (
                         <div
@@ -757,8 +708,8 @@ export const CitizenLiveChatWidget: React.FC = () => {
                           boxSizing: 'border-box',
                         }}
                       >
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
-                          <option key={w} value={w}>वडा नं. {w}</option>
+                        {Array.from({ length: wardCount }, (_, i) => i + 1).map((w) => (
+                          <option key={w} value={w}>वडा नं. {toNepaliDigits(w)}</option>
                         ))}
                       </select>
                     </div>
@@ -989,7 +940,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                     </div>
                     <div>
                       <span style={{ color: '#94a3b8' }}>अधिकृत: </span>
-                      <span>{trackResult.assignedTo || (isPanchpokhari ? 'कुमार बस्नेत (सूचना अधिकृत) / नारायण क्षेत्री (विपद्/IT)' : 'सम्बन्धित शाखा अधिकृत')}</span>
+                      <span>{trackResult.assignedTo || 'सम्बन्धित शाखा अधिकृत'}</span>
                     </div>
 
                     <div style={{ backgroundColor: '#f8fafc', padding: '8px', borderRadius: '6px', marginTop: '4px' }}>
@@ -1074,14 +1025,14 @@ export const CitizenLiveChatWidget: React.FC = () => {
                       सूचनाको हक (RTI) / जनगुनासो
                     </span>
                     <h5 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                      {isPanchpokhari ? 'श्री कुमार बस्नेत' : `${palikaName} — सूचना सहायता`}
+                      {infoOfficerName}
                     </h5>
                     <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '1px' }}>
-                      सूचना अधिकारी / प्रशासन शाखा
+                      {liveCtx?.infoOfficerDesignation || 'सूचना अधिकारी / प्रशासन शाखा'}
                     </div>
                   </div>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#059669' }}>
-                    {isPanchpokhari ? '९८५१२७८५३०' : (settings?.phone || 'सम्पर्क उपलब्ध छैन')}
+                    {infoOfficerPhone ? toNepaliDigits(infoOfficerPhone) : 'सम्पर्क उपलब्ध छैन'}
                   </span>
                 </div>
 
@@ -1089,7 +1040,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   📌 सार्वजनिक सूचना माग, नागरिक सेवा तथा सामान्य गुनासो दर्ता एवं प्रशासनिक समन्वय।
                 </div>
 
-                {(isPanchpokhari || genericWaDigits) && (
+                {infoDigits && (
                 <a
                   href={infoOfficerWaUrl}
                   target="_blank"
@@ -1110,7 +1061,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   }}
                 >
                   <MessageCircle size={15} />
-                  <span>{isPanchpokhari ? 'कुमार बस्नेतलाई WhatsApp गर्नुहोस्' : 'सूचना अधिकारीसँग WhatsApp गर्नुहोस्'}</span>
+                  <span>सूचना अधिकारीसँग WhatsApp गर्नुहोस्</span>
                   <ExternalLink size={13} />
                 </a>
                 )}
@@ -1147,14 +1098,14 @@ export const CitizenLiveChatWidget: React.FC = () => {
                       विपद् फोकल / IT शाखा
                     </span>
                     <h5 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                      {isPanchpokhari ? 'श्री नारायण क्षेत्री' : `${palikaName} — IT / विपद् डेस्क`}
+                      {itOfficerName}
                     </h5>
                     <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '1px' }}>
-                      सूचना प्रविधि अधिकृत / विपद् फोकल पर्सन
+                      {liveCtx?.itOfficerDesignation || 'सूचना प्रविधि अधिकृत / विपद् फोकल पर्सन'}
                     </div>
                   </div>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#059669' }}>
-                    {isPanchpokhari ? '९८६४११२९५५' : (settings?.phone || '११४४ (विपद्)')}
+                    {itOfficerPhone ? toNepaliDigits(itOfficerPhone) : '११४४ (विपद्)'}
                   </span>
                 </div>
 
@@ -1162,7 +1113,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   ⚠️ बाढी, पहिरो, सडक अवरोध, विपद् पूर्वतयारी, Digital Twin र प्राविधिक समस्या।
                 </div>
 
-                {(isPanchpokhari || genericWaDigits) && (
+                {itDigits && (
                 <a
                   href={itDisasterOfficerWaUrl}
                   target="_blank"
@@ -1183,7 +1134,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   }}
                 >
                   <MessageCircle size={15} />
-                  <span>{isPanchpokhari ? 'नारायण क्षेत्रीलाई WhatsApp गर्नुहोस्' : 'IT / विपद् डेस्कमा WhatsApp गर्नुहोस्'}</span>
+                  <span>IT / विपद् डेस्कमा WhatsApp गर्नुहोस्</span>
                   <ExternalLink size={13} />
                 </a>
                 )}
@@ -1201,7 +1152,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   lineHeight: 1.4,
                 }}
               >
-                🔔 <strong>स्वचालित SMS अलर्ट:</strong> नागरिकले यस पोर्टलबाट गुनासो दर्ता हुनासाथ समस्याको प्रकृति अनुसार सिधै {isPanchpokhari ? 'कुमार बस्नेत वा नारायण क्षेत्रीको मोबाइलमा' : 'सम्बन्धित शाखा अधिकृतसमक्ष'} दर्ता नम्बरसहित सूचना जान्छ।
+                🔔 <strong>स्वचालित अभिलेख र सूचना:</strong> नागरिकले यस पोर्टलबाट गुनासो दर्ता हुनासाथ समस्याको प्रकृति अनुसार सिधै सम्बन्धित शाखा अधिकृतसमक्ष दर्ता नम्बरसहित सूचना जान्छ।
               </div>
             </div>
           )}

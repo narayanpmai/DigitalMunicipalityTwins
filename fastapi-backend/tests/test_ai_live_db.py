@@ -20,6 +20,9 @@ def test_ai_live_context_reflects_postgres_ssot(client):
     assert data["totalWards"] == 8
     assert data["totalPopulation"] > 0
     assert data["verifiedGpsHouseholds"] > 0
+    assert "vetAnimalsCount" in data
+    assert "citizenServicesCount" in data
+    assert "infoOfficerPhone" in data
 
 
 def test_ai_chat_returns_real_leadership_and_real_budget_not_hardcoded_dummies(client, db_session):

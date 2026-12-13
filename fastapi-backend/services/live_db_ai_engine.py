@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from core.tenant import TenantContext
 from models.ai_assistant import AIKnowledgeBaseDocument
+from models.agriculture import AgricultureVetMedicine, VetVaccinationRecord
 from models.branch import Branch
 from models.budget import Budget
 from models.citizen_services import CitizenService
@@ -24,7 +25,7 @@ from models.demographics import Household
 from models.education import School
 from models.employee import Employee
 from models.fiscal_year import FiscalYear
-from models.health import HealthFacility
+from models.health import AmbulanceContact, HealthDepartment, HealthFacility, MedicineStockItem
 from models.municipality import MunicipalityProfile
 from models.open_data import OpenDataRecord
 from models.project import Project
@@ -33,6 +34,7 @@ from models.representative import Representative
 from models.setting import SystemSetting
 from models.social_inclusion import SocialInclusionRecord
 from models.tourism import Destination, Hotel, LocalProduct, TourPackage
+from models.vet_hospital import VetBillingInvoice, VetClinicalRecord, VetOpdVisit, VetOwnerAnimal
 from models.ward import Ward
 
 _NEP_DIGIT_TRANS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -141,13 +143,39 @@ def get_live_ai_context(
         .filter(Representative.is_current.is_(True))
         .count()
     )
-    emps_count = ctx.filter_query(db.query(Employee), Employee).count()
+    emps = ctx.filter_query(db.query(Employee), Employee).all()
+    emps_count = len(emps)
+    info_officer = next((e for e in emps if getattr(e, "is_information_officer", False)), None)
+    it_disaster_officer = next(
+        (
+            e
+            for e in emps
+            if any(k in (e.designation or "").lower() for k in ("प्रविधि", "विपद्", "it", "disaster"))
+        ),
+        None,
+    )
     open_vacancies = (
         ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
         .filter(VacancyAnnouncement.status.like("%खुला%"))
         .count()
     )
     tourism_count = ctx.filter_query(db.query(Destination), Destination).count()
+    vet_animals_count = (
+        ctx.filter_query(db.query(VetOwnerAnimal), VetOwnerAnimal)
+        .filter(VetOwnerAnimal.deleted_at.is_(None))
+        .count()
+    )
+    vet_opd_count = (
+        ctx.filter_query(db.query(VetOpdVisit), VetOpdVisit)
+        .filter(VetOpdVisit.deleted_at.is_(None))
+        .count()
+    )
+    citizen_services_count = ctx.filter_query(db.query(CitizenService), CitizenService).count()
+    ambulances_count = (
+        ctx.filter_query(db.query(AmbulanceContact), AmbulanceContact)
+        .filter(AmbulanceContact.deleted_at.is_(None))
+        .count()
+    )
 
     palika_name = (
         getattr(profile, "name_np", None)
@@ -174,10 +202,20 @@ def get_live_ai_context(
         "totalHealthPosts": int(getattr(profile, "total_health_posts", 0) or 0) or ctx.filter_query(db.query(HealthFacility), HealthFacility).count(),
         "openVacancies": open_vacancies,
         "tourismSpots": tourism_count,
+        "vetAnimalsCount": vet_animals_count,
+        "vetOpdCount": vet_opd_count,
+        "citizenServicesCount": citizen_services_count,
+        "ambulancesCount": ambulances_count,
         "hospitalName": settings.get("hospital_name") or "",
         "ambulancePhone": settings.get("emergency_ambulance") or settings.get("phone") or "",
         "officePhone": settings.get("phone") or "",
         "officeEmail": settings.get("email") or "",
+        "infoOfficerName": info_officer.full_name if info_officer else "",
+        "infoOfficerDesignation": (info_officer.designation or "सूचना अधिकारी") if info_officer else "सूचना अधिकारी",
+        "infoOfficerPhone": (info_officer.contact_phone or settings.get("phone") or "") if info_officer else (settings.get("phone") or ""),
+        "itOfficerName": it_disaster_officer.full_name if it_disaster_officer else "",
+        "itOfficerDesignation": (it_disaster_officer.designation or "IT / विपद् फोकल") if it_disaster_officer else "सूचना प्रविधि / विपद् फोकल",
+        "itOfficerPhone": (it_disaster_officer.contact_phone or settings.get("emergency_disaster") or settings.get("phone") or "") if it_disaster_officer else (settings.get("emergency_disaster") or settings.get("phone") or ""),
     }
 
 
@@ -443,25 +481,95 @@ def _answer_demographics(db: Session, ctx: TenantContext, summary: Dict[str, Any
 def _answer_health_emergency(db: Session, ctx: TenantContext, summary: Dict[str, Any]) -> Dict[str, Any]:
     palika = summary["palikaName"]
     settings = _settings_map(db, ctx)
-    facilities = ctx.filter_query(db.query(HealthFacility), HealthFacility).all()
+    facilities = (
+        ctx.filter_query(db.query(HealthFacility), HealthFacility)
+        .filter(HealthFacility.deleted_at.is_(None))
+        .all()
+    )
+    ambulances = (
+        ctx.filter_query(db.query(AmbulanceContact), AmbulanceContact)
+        .filter(AmbulanceContact.deleted_at.is_(None))
+        .all()
+    )
+    dept_cnt = (
+        ctx.filter_query(db.query(HealthDepartment), HealthDepartment)
+        .filter(HealthDepartment.deleted_at.is_(None))
+        .count()
+    )
+    med_cnt = (
+        ctx.filter_query(db.query(MedicineStockItem), MedicineStockItem)
+        .filter(MedicineStockItem.deleted_at.is_(None))
+        .count()
+    )
 
-    lines = [f"**{palika} — आकस्मिक एम्बुलेन्स तथा स्वास्थ्य सेवा (प्रत्यक्ष सेटिङ्स):**"]
+    lines = [f"**{palika} — अस्पताल (HIMS), एम्बुलेन्स तथा स्वास्थ्य सेवा (प्रत्यक्ष डाटाबेस):**"]
     if settings.get("hospital_name"):
         lines.append(
-            f"• **प्रमुख स्वास्थ्य संस्था:** {settings['hospital_name']} ({settings.get('facility_type', 'प्राथमिक स्वास्थ्य')}) — प्रमुख: {settings.get('hospital_head', '-')}"
+            f"• **प्रमुख स्वास्थ्य संस्था / अस्पताल:** {settings['hospital_name']} ({settings.get('facility_type', 'अस्पताल / स्वास्थ्य केन्द्र')}) — प्रमुख: {settings.get('hospital_head', '-')}"
         )
-    lines.append(f"• **कुल स्वास्थ्य संस्था (प्रोफाइल):** **{to_ne(summary['totalHealthPosts'])} वटा**")
     lines.append(
-        f"• **आकस्मिक एम्बुलेन्स / हेल्पलाइन:** **{settings.get('emergency_ambulance') or summary['officePhone'] or '१०२'}** | प्रहरी: **{settings.get('emergency_police', '१००')}** | दमकल: **{settings.get('emergency_fire', '१०१')}** | विपद्: **{settings.get('emergency_disaster', '११४४')}**"
+        f"• **दर्ता स्वास्थ्य संस्था:** {to_ne(len(facilities) or summary['totalHealthPosts'])} वटा | **OPD विभाग:** {to_ne(dept_cnt)} | **औषधि मौज्दात (e-LMIS):** {to_ne(med_cnt)} प्रकार"
     )
+    lines.append(
+        f"• **आकस्मिक हेल्पलाइन:** एम्बुलेन्स **{settings.get('emergency_ambulance') or summary['officePhone'] or '१०२'}** | प्रहरी: **{settings.get('emergency_police', '१००')}** | दमकल: **{settings.get('emergency_fire', '१०१')}** | विपद्: **{settings.get('emergency_disaster', '११४४')}**"
+    )
+    if ambulances:
+        amb_txt = ", ".join(
+            f"{a.station_name or 'एम्बुलेन्स'} ({a.phone or '-'}{f', {a.driver_name}' if a.driver_name else ''})"
+            for a in ambulances[:5]
+        )
+        lines.append(f"• **सक्रिय एम्बुलेन्स सम्पर्क ({to_ne(len(ambulances))}):** {amb_txt}")
     if facilities:
         lines.append("• **प्रणालीमा दर्ता स्वास्थ्य संस्थाहरू:** " + ", ".join(f.name for f in facilities[:6] if f.name))
 
     return {
         "reply": "\n".join(lines),
-        "sources": [f"{palika} स्वास्थ्य तथा आकस्मिक सेवा डाटाबेस"],
-        "actions": ["स्वास्थ्य सेवा पोर्टल", "पालिका प्रोफाइल"],
+        "sources": [f"{palika} HIMS तथा स्वास्थ्य डाटाबेस (PostgreSQL)"],
+        "actions": ["स्वास्थ्य सेवा (HIMS)", "पालिका प्रोफाइल"],
         "navigation_url": "/health",
+        "confidence": "high",
+    }
+
+
+def _answer_veterinary(db: Session, ctx: TenantContext, summary: Dict[str, Any]) -> Dict[str, Any]:
+    palika = summary["palikaName"]
+    animals_cnt = (
+        ctx.filter_query(db.query(VetOwnerAnimal), VetOwnerAnimal)
+        .filter(VetOwnerAnimal.deleted_at.is_(None))
+        .count()
+    )
+    opd_cnt = (
+        ctx.filter_query(db.query(VetOpdVisit), VetOpdVisit)
+        .filter(VetOpdVisit.deleted_at.is_(None))
+        .count()
+    )
+    ehr_cnt = (
+        ctx.filter_query(db.query(VetClinicalRecord), VetClinicalRecord)
+        .filter(VetClinicalRecord.deleted_at.is_(None))
+        .count()
+    )
+    bills_cnt = (
+        ctx.filter_query(db.query(VetBillingInvoice), VetBillingInvoice)
+        .filter(VetBillingInvoice.deleted_at.is_(None))
+        .count()
+    )
+    meds = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).all()
+    vac_cnt = ctx.filter_query(db.query(VetVaccinationRecord), VetVaccinationRecord).count()
+
+    lines = [
+        f"**{palika} — भेटेरिनरी अस्पताल तथा पशु स्वास्थ्य प्रणाली (प्रत्यक्ष डाटाबेस):**",
+        f"• **दर्ता भएका पशु र पशुधनी:** {format_ne_int(animals_cnt)} | **कुल ओपीडी (OPD) भिजिट:** {format_ne_int(opd_cnt)}",
+        f"• **इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR):** {format_ne_int(ehr_cnt)} | **जारी बिल/रसिद:** {format_ne_int(bills_cnt)}",
+        f"• **भेटेरिनरी औषधि मौज्दात:** {to_ne(len(meds))} प्रकार | **खोप अभियान अभिलेख:** {format_ne_int(vac_cnt)}",
+    ]
+    if meds:
+        lines.append("• **उपलब्ध औषधिहरू:** " + ", ".join(f"{m.medicine_name} ({to_ne(m.stock_quantity or 0)} {m.unit})" for m in meds[:5]))
+
+    return {
+        "reply": "\n".join(lines),
+        "sources": [f"{palika} भेटेरिनरी अस्पताल डाटाबेस (PostgreSQL)"],
+        "actions": ["भेटेरिनरी सेवा पोर्टल", "कृषि तथा पशुपन्छी"],
+        "navigation_url": "/vet-medicine",
         "confidence": "high",
     }
 
@@ -635,10 +743,13 @@ def answer_municipal_query(db: Session, ctx: TenantContext, query: str) -> Dict[
     if any(k in cleaned for k in ("जनसंख्या", "घरधुरी", "जनसांख्यिकी", "जनगणना", "साक्षरता", "population", "household", "demographic")):
         return _answer_demographics(db, ctx, summary)
 
-    if any(k in cleaned for k in ("एम्बुलेन्स", "अस्पताल", "स्वास्थ्य", "प्रसूति", "डाक्टर", "ambulance", "health", "hospital")):
+    if any(k in cleaned for k in ("भेटेरिनरी", "पशु", "पशुपन्छी", "गाई", "भैंसी", "बाख्रा", "खोप", "vet", "veterinary", "livestock")):
+        return _answer_veterinary(db, ctx, summary)
+
+    if any(k in cleaned for k in ("एम्बुलेन्स", "अस्पताल", "स्वास्थ्य", "प्रसूति", "डाक्टर", "hims", "ehr", "ambulance", "health", "hospital")):
         return _answer_health_emergency(db, ctx, summary)
 
-    if any(k in cleaned for k in ("पर्यटन", "कुण्ड", "आमा याङ्ग्री", "होटल", "होमस्टे", "पदयात्रा", "घुम्न", "tourism", "hotel", "trek")):
+    if any(k in cleaned for k in ("पर्यटन", "गन्तव्य", "होटल", "होमस्टे", "पदयात्रा", "घुम्न", "मन्दिर", "ताल", "कुण्ड", "tourism", "hotel", "trek")):
         return _answer_tourism(db, ctx, summary)
 
     if any(k in cleaned for k in ("भर्ना", "विज्ञापन", "दरखास्त", "जागिर", "vacancy", "recruit", "job")):
@@ -679,8 +790,9 @@ def answer_municipal_query(db: Session, ctx: TenantContext, query: str) -> Dict[
             f"• **वडा / जनसंख्या / घरधुरी:** {to_ne(summary['totalWards'])} वडा | {format_ne_int(summary['totalPopulation'])} जनसंख्या | {format_ne_int(summary['totalHouseholds'])} घरधुरी (GPS दर्ता: {format_ne_int(summary['verifiedGpsHouseholds'])})\n"
             f"• **जनप्रतिनिधि / कर्मचारी:** {to_ne(summary['totalRepresentatives'])} जनप्रतिनिधि | {format_ne_int(summary['totalEmployees'])} कर्मचारी\n"
             f"• **अभिलेखित बजेट / दर्ता योजना:** {budget_text} | {to_ne(summary['totalProjects'])} वटा दर्ता योजना\n"
+            f"• **स्वास्थ्य / भेटेरिनरी / सेवा:** {to_ne(summary['totalHealthPosts'])} स्वास्थ्य संस्था | {format_ne_int(summary['vetAnimalsCount'])} दर्ता पशु | {format_ne_int(summary['citizenServicesCount'])} ई-सिफारिस\n"
             f"• **आकस्मिक एम्बुलेन्स / सम्पर्क:** {summary['ambulancePhone'] or '-'} | खुला विज्ञापन: {to_ne(summary['openVacancies'])} वटा\n\n"
-            "तपाईं वडा नं. ३, जनप्रतिनिधि/प्रमुख प्रशासकीय अधिकृत, बजेट/योजना, पर्यटन, वा सिफारिस प्रक्रियाबारे प्रश्न सोध्न सक्नुहुन्छ।"
+            "तपाईं वडागत विवरण, जनप्रतिनिधि/प्रमुख प्रशासकीय अधिकृत, बजेट/योजना, अस्पताल/भेटेरिनरी सेवा, पर्यटन वा सिफारिस प्रक्रियाबारे प्रश्न सोध्न सक्नुहुन्छ।"
         ),
         "sources": [f"{palika} लाइभ PostgreSQL डाटाबेस (SSoT)"],
         "actions": ["नागरिक बडापत्र हेर्नुहोस्", "डिजिटल प्रोफाइल", "अनलाइन सिफारिस"],
