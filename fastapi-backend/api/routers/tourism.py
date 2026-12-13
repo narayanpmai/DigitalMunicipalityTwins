@@ -499,6 +499,62 @@ def create_package(
     }
 
 
+@router.put("/packages/{id}", dependencies=[Depends(require_staff_access)])
+def update_package(
+    id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Update a tour package."""
+    pkg = ctx.filter_query(db.query(TourPackage), TourPackage).filter(TourPackage.id == id).first()
+    if not pkg:
+        raise HTTPException(status_code=404, detail="Tour package not found")
+    camel_map = {
+        "titleEn": "title_en",
+        "durationDays": "duration_days",
+        "costPerPerson": "cost_per_person",
+        "guideAvailable": "guide_available",
+        "imageUrl": "image_url",
+        "isActive": "is_active",
+    }
+    for k, v in data.items():
+        attr = camel_map.get(k, k)
+        if hasattr(pkg, attr):
+            setattr(pkg, attr, v)
+    db.commit()
+    db.refresh(pkg)
+    return {
+        "id": pkg.id,
+        "title": pkg.title,
+        "titleEn": pkg.title_en,
+        "durationDays": pkg.duration_days,
+        "costPerPerson": pkg.cost_per_person,
+        "difficulty": pkg.difficulty,
+        "destinations": pkg.destinations or [],
+        "inclusions": pkg.inclusions or [],
+        "guideAvailable": pkg.guide_available,
+        "imageUrl": pkg.image_url,
+        "description": pkg.description,
+        "isActive": pkg.is_active,
+    }
+
+
+@router.delete("/packages/{id}", dependencies=[Depends(require_staff_access)])
+def delete_package(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Delete a tour package."""
+    pkg = ctx.filter_query(db.query(TourPackage), TourPackage).filter(TourPackage.id == id).first()
+    if not pkg:
+        raise HTTPException(status_code=404, detail="Tour package not found")
+    db.delete(pkg)
+    db.commit()
+    return {"success": True, "message": "Deleted"}
+
+
 # ── LOCAL PRODUCTS ───────────────────────────────────────────────────────────
 @router.get("/local-products")
 def get_local_products(
@@ -556,6 +612,61 @@ def create_local_product(
         "price": db_prod.price,
         "vendorName": db_prod.vendor_name,
     }
+
+
+@router.put("/local-products/{id}", dependencies=[Depends(require_staff_access)])
+def update_local_product(
+    id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Update a local tourism product."""
+    prod = ctx.filter_query(db.query(LocalProduct), LocalProduct).filter(LocalProduct.id == id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Local product not found")
+    camel_map = {
+        "nameEn": "name_en",
+        "vendorName": "vendor_name",
+        "wardNo": "ward_no",
+        "contactNumber": "contact_number",
+        "inStock": "in_stock",
+        "imageUrl": "image_url",
+    }
+    for k, v in data.items():
+        attr = camel_map.get(k, k)
+        if hasattr(prod, attr):
+            setattr(prod, attr, v)
+    db.commit()
+    db.refresh(prod)
+    return {
+        "id": prod.id,
+        "name": prod.name,
+        "nameEn": prod.name_en,
+        "category": prod.category,
+        "price": prod.price,
+        "vendorName": prod.vendor_name,
+        "wardNo": prod.ward_no,
+        "contactNumber": prod.contact_number,
+        "inStock": prod.in_stock,
+        "imageUrl": prod.image_url,
+        "description": prod.description,
+    }
+
+
+@router.delete("/local-products/{id}", dependencies=[Depends(require_staff_access)])
+def delete_local_product(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Delete a local tourism product."""
+    prod = ctx.filter_query(db.query(LocalProduct), LocalProduct).filter(LocalProduct.id == id).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Local product not found")
+    db.delete(prod)
+    db.commit()
+    return {"success": True, "message": "Deleted"}
 
 
 # ── RESERVATIONS ─────────────────────────────────────────────────────────────
@@ -636,6 +747,21 @@ def update_reservation_status(
     res.status = new_status
     db.commit()
     return {"id": id, "status": new_status, "message": "Updated successfully"}
+
+
+@router.delete("/reservations/{id}", dependencies=[Depends(require_staff_access)])
+def delete_reservation(
+    id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Delete a tourism reservation."""
+    res = ctx.filter_query(db.query(Reservation), Reservation).filter(Reservation.id == id).first()
+    if not res:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+    db.delete(res)
+    db.commit()
+    return {"success": True, "message": "Deleted"}
 
 
 @router.get("/spots")

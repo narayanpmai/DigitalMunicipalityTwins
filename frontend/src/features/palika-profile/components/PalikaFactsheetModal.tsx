@@ -44,7 +44,7 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const totalWards = profile?.totalWards || Number(settings?.total_wards || dbWards.length || 8);
   const elevation = profile?.elevationMeters || censusData?.overview?.elevation_meters || '-';
 
-  const demo = profile?.demographics || {};
+  const demo: any = profile?.demographics || {};
   const totalPop = censusData?.overview?.total_population || profile?.totalPopulation || demo.totalPopulation || 0;
   const malePop = censusData?.overview?.male_population || demo.male || 0;
   const femalePop = censusData?.overview?.female_population || demo.female || 0;
@@ -184,8 +184,8 @@ export const PalikaFactsheetModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <strong style={{ color: '#6d28d9', display: 'block', borderBottom: '1px solid #e2e8f0', paddingBottom: '4px', marginBottom: '6px' }}>
                 ४. विषयगत तथा वित्तीय सूचकहरू
               </strong>
-              • कुल विद्यालय: <strong>{toNepaliDigits(profile?.totalSchools || 45)} विद्यालय</strong><br />
-              • स्वास्थ्य संस्था: <strong>{toNepaliDigits(profile?.totalHealthPosts || totalWards)} स्वास्थ्य संस्था</strong><br />
+              • कुल विद्यालय: <strong>{toNepaliDigits((profile as any)?.totalSchools || 45)} विद्यालय</strong><br />
+              • स्वास्थ्य संस्था: <strong>{toNepaliDigits((profile as any)?.totalHealthPosts || totalWards)} स्वास्थ्य संस्था</strong><br />
               • वार्षिक बजेट: <strong>{profile?.annualBudget || 'रु. ५८.४५ करोड'}</strong><br />
               • आन्तरिक राजस्व: <strong>{profile?.internalRevenue || 'रु. २.८ करोड'}</strong>
             </div>

@@ -19,9 +19,15 @@ interface Application {
 interface Payment {
     id: string;
     application_id: string;
+    application_no?: string;
+    transaction_id?: string;
+    service_name?: string;
+    applicant_name?: string;
+    ward_id?: string | number;
     amount: number;
     payment_method: string;
     payment_status: string;
+    created_at?: string;
 }
 
 interface Certificate {

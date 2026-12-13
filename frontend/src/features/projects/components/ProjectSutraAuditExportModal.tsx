@@ -975,7 +975,7 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
                               <td style={{ padding: '0.35rem', border: '1px solid #e2e8f0' }}>{toNepaliNum(ext.decisionDateBs || '-')}</td>
                               <td style={{ padding: '0.35rem', border: '1px solid #e2e8f0', fontWeight: 700, color: '#0f4c81' }}>{toNepaliNum(ext.extendedCompletionDateBs)}</td>
                               <td style={{ padding: '0.35rem', border: '1px solid #e2e8f0' }}>{toNepaliNum(ext.extendedDays)} दिन</td>
-                              <td style={{ padding: '0.35rem', border: '1px solid #e2e8f0' }}>{ext.reasonCategory || ext.reasonDetails || '-'}</td>
+                              <td style={{ padding: '0.35rem', border: '1px solid #e2e8f0' }}>{ext.reason || (ext as any).reasonCategory || (ext as any).reasonDetails || '-'}</td>
                             </tr>
                           ))}
                         </tbody>

@@ -24,6 +24,11 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { citizen360Api } from '../../api/citizen360';
+import type {
+  Household360Item,
+  Citizen360Item,
+  CitizenApplicationItem,
+} from '../../types/citizen360';
 import { HouseholdDetailModal } from './components/HouseholdDetailModal';
 import { AddApplicationModal } from './components/AddApplicationModal';
 
@@ -94,14 +99,24 @@ export const Citizen360Page: React.FC = () => {
     setIsDetailOpen(true);
   };
 
+  const householdItems: Household360Item[] = Array.isArray(householdsData)
+    ? householdsData
+    : ((householdsData as any)?.items || []);
+  const citizenItems: Citizen360Item[] = Array.isArray(citizensData)
+    ? citizensData
+    : ((citizensData as any)?.items || []);
+  const applicationItems: CitizenApplicationItem[] = Array.isArray(applicationsData)
+    ? applicationsData
+    : ((applicationsData as any)?.items || []);
+
   // Filter households by risk level if selected
-  const filteredHouseholds = (householdsData?.items || []).filter((h) => {
+  const filteredHouseholds = householdItems.filter((h) => {
     if (riskFilter === 'all') return true;
     return h.socioEconomic?.disaster_risk_category?.toLowerCase() === riskFilter.toLowerCase();
   });
 
   // Filter applications by search term
-  const filteredApplications = (applicationsData?.items || []).filter((app) => {
+  const filteredApplications = applicationItems.filter((app) => {
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
     return (
@@ -419,7 +434,7 @@ export const Citizen360Page: React.FC = () => {
               }}
             >
               <Home size={16} />
-              घरधुरी प्रोफाइल तथा आर्थिक अवस्था ({householdsData?.total ?? 0})
+              घरधुरी प्रोफाइल तथा आर्थिक अवस्था ({householdItems.length})
             </button>
 
             <button
@@ -440,7 +455,7 @@ export const Citizen360Page: React.FC = () => {
               }}
             >
               <Users size={16} />
-              नागरिक ३६० निर्देशिका ({citizensData?.total ?? 0})
+              नागरिक ३६० निर्देशिका ({citizenItems.length})
             </button>
 
             <button
@@ -461,7 +476,7 @@ export const Citizen360Page: React.FC = () => {
               }}
             >
               <FileCheck2 size={16} />
-              नागरिक सेवा तथा ई-सिफारिस आवेदन ({applicationsData?.total ?? 0})
+              नागरिक सेवा तथा ई-सिफारिस आवेदन ({applicationItems.length})
             </button>
           </div>
 
@@ -883,7 +898,7 @@ export const Citizen360Page: React.FC = () => {
             <div style={{ padding: '60px', textAlign: 'center', color: '#64748b' }}>
               नागरिक निर्देशिका लोड हुँदैछ...
             </div>
-          ) : (citizensData?.items || []).length === 0 ? (
+          ) : citizenItems.length === 0 ? (
             <div
               style={{
                 background: '#fff',
@@ -908,7 +923,7 @@ export const Citizen360Page: React.FC = () => {
                 gap: '16px',
               }}
             >
-              {(citizensData?.items || []).map((c) => (
+              {citizenItems.map((c) => (
                 <div
                   key={c.id}
                   style={{

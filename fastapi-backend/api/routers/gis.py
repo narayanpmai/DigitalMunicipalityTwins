@@ -282,6 +282,27 @@ def get_facilities(
     return results
 
 
+@router.get("/facilities/{facility_id}")
+def get_facility_by_id(
+    facility_id: str,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Fetch a single GIS facility by ID or code within the active tenant."""
+    all_items = get_facilities(ward_no=None, facility_type="all", ctx=ctx, db=db)
+    target = facility_id.strip()
+    for item in all_items:
+        if (
+            str(item.get("id")) == target
+            or str(item.get("code")) == target
+            or f"school-{item.get('id')}" == target
+            or f"health-{item.get('id')}" == target
+            or f"infra-{item.get('id')}" == target
+        ):
+            return item
+    raise HTTPException(status_code=404, detail="Facility not found")
+
+
 _GIS_OVERRIDES_KEY = "gis_point_overrides"
 
 

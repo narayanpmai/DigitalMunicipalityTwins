@@ -3,7 +3,7 @@ import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as XLSX from 'xlsx';
 import { projectsApi } from '../../api/projects';
-import type { Project } from '../../api/projects';
+import type { Project, ProjectDocument } from '../../api/projects';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { useAuth } from '../../context/AuthContext';
 import { useWardScope } from '../../utils/wardScope';
@@ -259,17 +259,26 @@ export const ProjectsPage: React.FC = () => {
     onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'समिति सुरक्षित गर्दा त्रुटि भयो', 'error'),
   });
 
-  const addInstallmentMutation = useMutation({
-    mutationFn: (inst: any) => {
+  const saveBoqMutation = useMutation({
+    mutationFn: ({ boqItems, syncEstimate }: { boqItems: any[]; syncEstimate?: boolean }) => {
       if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
-      const existing = selectedProject.installments || [];
-      const updated = [...existing, inst];
-      return projectsApi.update(selectedProject.id, {
-        installments: updated,
-        paidAmount: updated.reduce((sum, item) => sum + Number(item.amount || 0), 0),
-      });
+      return projectsApi.saveBoq(selectedProject.id, boqItems, syncEstimate);
     },
-    onSuccess: () => {
+    onSuccess: (updated: any) => {
+      if (updated?.id) setSelectedProject(updated);
+      queryClient.invalidateQueries({ queryKey: ['projects-list'] });
+      showToast('BOQ विवरण सुरक्षित गरियो!');
+    },
+    onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'BOQ सुरक्षित गर्दा त्रुटि भयो', 'error'),
+  });
+
+  const addInstallmentMutation = useMutation({
+    mutationFn: (inst: { amount: number; installmentPhase: string; deductions: any }) => {
+      if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
+      return projectsApi.recordInstallment(selectedProject.id, inst);
+    },
+    onSuccess: (updated: any) => {
+      if (updated?.id) setSelectedProject(updated);
       queryClient.invalidateQueries({ queryKey: ['projects-list'] });
       showToast('किस्ता भुक्तानी सुरक्षित गरियो!');
     },
@@ -279,14 +288,10 @@ export const ProjectsPage: React.FC = () => {
   const updateMeasurementBookMutation = useMutation({
     mutationFn: (mb: any) => {
       if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
-      const existingMb = selectedProject.measurementBooks || [];
-      return projectsApi.update(selectedProject.id, {
-        measurementBooks: [...existingMb, mb],
-        physicalProgressPercent: mb.cumulativePhysicalPercent,
-        progressPercentage: mb.cumulativePhysicalPercent,
-      });
+      return projectsApi.addMeasurementBook(selectedProject.id, mb);
     },
-    onSuccess: () => {
+    onSuccess: (updated: any) => {
+      if (updated?.id) setSelectedProject(updated);
       queryClient.invalidateQueries({ queryKey: ['projects-list'] });
       showToast('नापी किताब (MB) प्रविष्टि सुरक्षित गरियो!');
     },
@@ -324,13 +329,10 @@ export const ProjectsPage: React.FC = () => {
   const saveFarfarakMutation = useMutation({
     mutationFn: (farfarak: any) => {
       if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
-      return projectsApi.update(selectedProject.id, {
-        farfarakDetails: farfarak,
-        approvalStage: farfarak.isFarfarakDone ? 'completed' : selectedProject.approvalStage,
-        status: farfarak.isFarfarakDone ? 'सम्पन्न' : selectedProject.status,
-      });
+      return projectsApi.processFarfarak(selectedProject.id, farfarak);
     },
-    onSuccess: () => {
+    onSuccess: (updated: any) => {
+      if (updated?.id) setSelectedProject(updated);
       queryClient.invalidateQueries({ queryKey: ['projects-list'] });
       setIsFarfarakModalOpen(false);
       setSelectedProject(null);
@@ -339,10 +341,10 @@ export const ProjectsPage: React.FC = () => {
     onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'फरफारक सुरक्षित गर्दा त्रुटि भयो', 'error'),
   });
 
-  const updateDocumentsMutation = useMutation({
-    mutationFn: (docs: any[]) => {
+  const addDocumentMutation = useMutation({
+    mutationFn: (doc: Partial<ProjectDocument>) => {
       if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
-      return projectsApi.update(selectedProject.id, { documents: docs });
+      return projectsApi.addDocument(selectedProject.id, doc);
     },
     onSuccess: (updated: any) => {
       if (updated?.id) setSelectedProject(updated);
@@ -352,15 +354,23 @@ export const ProjectsPage: React.FC = () => {
     onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'कागजात सुरक्षित गर्दा त्रुटि भयो', 'error'),
   });
 
-  const updateTimeExtensionMutation = useMutation({
-    mutationFn: (records: TimeExtensionRecord[]) => {
+  const deleteDocumentMutation = useMutation({
+    mutationFn: (docId: string) => {
       if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
-      const latestApproved = records.filter((r) => r.isApproved).sort((a, b) => b.extensionDays - a.extensionDays)[0];
-      const payload: Partial<Project> = { timeExtensions: records };
-      if (latestApproved?.extendedCompletionDateBs) {
-        payload.completionDateBs = latestApproved.extendedCompletionDateBs;
-      }
-      return projectsApi.update(selectedProject.id, payload);
+      return projectsApi.deleteDocument(selectedProject.id, docId);
+    },
+    onSuccess: (updated: any) => {
+      if (updated?.id) setSelectedProject(updated);
+      queryClient.invalidateQueries({ queryKey: ['projects-list'] });
+      showToast('कागजात अभिलेख हटाइयो!');
+    },
+    onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'कागजात हटाउँदा त्रुटि भयो', 'error'),
+  });
+
+  const updateTimeExtensionMutation = useMutation({
+    mutationFn: (record: Partial<TimeExtensionRecord>) => {
+      if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
+      return projectsApi.addTimeExtension(selectedProject.id, record);
     },
     onSuccess: (updated: any) => {
       if (updated?.id) setSelectedProject(updated);
@@ -371,13 +381,9 @@ export const ProjectsPage: React.FC = () => {
   });
 
   const updateApprovalMutation = useMutation({
-    mutationFn: ({ stage, record }: { stage: string; record: any }) => {
+    mutationFn: (payload: { decision: 'approve' | 'return'; targetStage?: string; remarks?: string }) => {
       if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
-      const existingHistory = selectedProject.approvalHistory || [];
-      return projectsApi.update(selectedProject.id, {
-        approvalStage: stage,
-        approvalHistory: [record, ...existingHistory],
-      });
+      return projectsApi.submitApproval(selectedProject.id, payload);
     },
     onSuccess: (updated: any) => {
       if (updated?.id) setSelectedProject(updated);
@@ -385,6 +391,26 @@ export const ProjectsPage: React.FC = () => {
       showToast('स्वीकृति तह (Approval Pipeline) अद्यावधिक गरियो!');
     },
     onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'स्वीकृति प्रक्रिया त्रुटि', 'error'),
+  });
+
+  const sendSmsMutation = useMutation({
+    mutationFn: (payload: {
+      phone: string;
+      message: string;
+      recipientRole?: string;
+      recipientName?: string;
+      templateKey?: string;
+      sentDateBs?: string;
+    }) => {
+      if (!selectedProject?.id) throw new Error('कुनै आयोजना छनोट गरिएको छैन।');
+      return projectsApi.sendProjectSms(selectedProject.id, payload);
+    },
+    onSuccess: (updated: any) => {
+      if (updated?.id) setSelectedProject(updated);
+      queryClient.invalidateQueries({ queryKey: ['projects-list'] });
+      showToast('SMS सूचना सफलतापूर्वक पठाइयो!');
+    },
+    onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'SMS पठाउँदा त्रुटि भयो', 'error'),
   });
 
   // Financial calculations
@@ -2214,8 +2240,11 @@ export const ProjectsPage: React.FC = () => {
           setIsAgreementModalOpen(false);
           setSelectedProject(null);
         }}
-        onSave={(data) => saveProjectMutation.mutateAsync(data)}
-        project={selectedProject}
+        onSave={async (data) => {
+          await saveProjectMutation.mutateAsync(data);
+        }}
+        projectToEdit={selectedProject}
+        isSubmitting={saveProjectMutation.isPending}
       />
 
       <ProjectAgreementPrintModal
@@ -2234,7 +2263,7 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        initialLetterType={initialLetterType}
+        initialLetter={initialLetterType as any}
       />
 
       <ConsumerCommitteeModal
@@ -2244,7 +2273,14 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onSave={(committee) => saveCommitteeMutation.mutateAsync(committee)}
+        onSave={async (committee) => {
+          await saveCommitteeMutation.mutateAsync(committee);
+        }}
+        onOpenLetter={(letterType) => {
+          setIsCommitteeModalOpen(false);
+          setInitialLetterType(letterType);
+          setIsLettersModalOpen(true);
+        }}
       />
 
       <MeasurementBookInstallmentModal
@@ -2254,8 +2290,15 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onAddInstallment={(inst) => addInstallmentMutation.mutateAsync(inst)}
-        onSaveMB={(mb) => updateMeasurementBookMutation.mutateAsync(mb)}
+        onSaveBOQ={async (boqItems, syncEstimate) => {
+          await saveBoqMutation.mutateAsync({ boqItems, syncEstimate });
+        }}
+        onRecordPayment={async (payload) => {
+          await addInstallmentMutation.mutateAsync(payload);
+        }}
+        onSaveMB={async (mb) => {
+          await updateMeasurementBookMutation.mutateAsync(mb);
+        }}
       />
 
       <MonitoringSocialAuditModal
@@ -2265,8 +2308,12 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onAddMonitoring={(rec) => addMonitoringMutation.mutateAsync(rec)}
-        onSaveSocialAudit={(audit) => saveSocialAuditMutation.mutateAsync(audit)}
+        onAddMonitoring={async (rec) => {
+          await addMonitoringMutation.mutateAsync(rec);
+        }}
+        onSaveSocialAudit={async (audit) => {
+          await saveSocialAuditMutation.mutateAsync(audit);
+        }}
       />
 
       <ProjectFarfarakModal
@@ -2276,7 +2323,14 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onSaveFarfarak={(details) => saveFarfarakMutation.mutateAsync(details)}
+        onProcessFarfarak={async (details) => {
+          await saveFarfarakMutation.mutateAsync(details);
+        }}
+        onOpenLetter={(letterType) => {
+          setIsFarfarakModalOpen(false);
+          setInitialLetterType(letterType);
+          setIsLettersModalOpen(true);
+        }}
       />
 
       <ProjectDocumentsModal
@@ -2286,7 +2340,13 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onSaveDocuments={(docs) => updateDocumentsMutation.mutateAsync(docs)}
+        onUploadFile={(file) => projectsApi.uploadMedia(file)}
+        onAddDocument={async (doc) => {
+          await addDocumentMutation.mutateAsync(doc);
+        }}
+        onDeleteDocument={async (docId) => {
+          await deleteDocumentMutation.mutateAsync(docId);
+        }}
       />
 
       <ProjectApprovalModal
@@ -2296,7 +2356,9 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onAdvanceStage={(stage, record) => updateApprovalMutation.mutateAsync({ stage, record })}
+        onSubmitApproval={async (payload) => {
+          await updateApprovalMutation.mutateAsync(payload);
+        }}
       />
 
       <ProjectHoardingBoardModal
@@ -2315,7 +2377,9 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
-        onSaveExtensions={(records) => updateTimeExtensionMutation.mutateAsync(records)}
+        onSaveTimeExtension={async (record) => {
+          await updateTimeExtensionMutation.mutateAsync(record);
+        }}
       />
 
       <ProjectSutraAuditExportModal
@@ -2325,7 +2389,6 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         projects={projects}
-        selectedProject={selectedProject}
       />
 
       <ProjectSmsNotificationModal
@@ -2335,6 +2398,9 @@ export const ProjectsPage: React.FC = () => {
           setSelectedProject(null);
         }}
         project={selectedProject}
+        onSendSms={async (payload) => {
+          await sendSmsMutation.mutateAsync(payload);
+        }}
       />
 
       <ProjectExcelImportModal

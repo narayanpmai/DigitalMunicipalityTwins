@@ -114,10 +114,10 @@ const RAMECHHAP_RELIEF_FUNDS: DisasterFundDistribution[] = [
 ];
 
 const RAMECHHAP_VULNERABLE_SETTLEMENTS: VulnerableSettlement[] = [
-  { id: 'rm-vs-1', settlementName: 'सुकाजोर–तामाकोशी तटीय बस्ती', wardNumber: 7, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'अति उच्च', atRiskHouseholds: 54, atRiskPopulation: 238, resettlementPriority: 'तटबन्धन तथा पूर्वसूचना साइरन जडान', safeShelterName: 'सुकाजोर मा.वि. प्राङ्गण', focalPerson: 'बिष्णु कुमार माझी', focalPersonPhone: '९८४४११०२९३' },
+  { id: 'rm-vs-1', settlementName: 'सुकाजोर–तामाकोशी तटीय बस्ती', wardNumber: 7, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'अति उच्च', atRiskHouseholds: 54, atRiskPopulation: 238, resettlementPriority: 'तटबन्धन/रोकथाम निर्माण', safeShelterName: 'सुकाजोर मा.वि. प्राङ्गण', focalPerson: 'बिष्णु कुमार माझी', focalPersonPhone: '९८४४११०२९३' },
   { id: 'rm-vs-2', settlementName: 'गोठगाउँ उपल्लो भिर बस्ती', wardNumber: 1, hazardType: 'पहिरो (Landslide)', riskLevel: 'अति उच्च', atRiskHouseholds: 36, atRiskPopulation: 162, resettlementPriority: 'तत्काल सुरक्षित स्थानान्तरण', safeShelterName: 'गोठगाउँ सामुदायिक भवन', focalPerson: 'प्रेम कार्की', focalPersonPhone: '९८४४०९८८११' },
-  { id: 'rm-vs-3', settlementName: 'साँघुटार लिखु बगर क्षेत्र', wardNumber: 3, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'उच्च', atRiskHouseholds: 31, atRiskPopulation: 140, resettlementPriority: 'ग्याबिन पर्खाल तथा नदी नियन्त्रण', safeShelterName: 'साँघुटार बहुउद्देश्यीय कभर्ड हल', focalPerson: 'नारायण मगर', focalPersonPhone: '९८४४१५२२३०' },
-  { id: 'rm-vs-4', settlementName: 'ल्याङ्ल्याङ सुख्खा तथा डढेलो संवेदनशील बस्ती', wardNumber: 9, hazardType: 'वन डढेलो / सुख्खा (Fire/Drought)', riskLevel: 'उच्च', atRiskHouseholds: 29, atRiskPopulation: 128, resettlementPriority: 'अग्नि रेखा र पानी ट्याङ्की निर्माण', safeShelterName: 'ल्याङ्ल्याङ आधारभूत विद्यालय', focalPerson: 'दावा तामाङ', focalPersonPhone: '९८६०५५४४३३' },
+  { id: 'rm-vs-3', settlementName: 'साँघुटार लिखु बगर क्षेत्र', wardNumber: 3, hazardType: 'बाढी/कटान (Flood)', riskLevel: 'उच्च', atRiskHouseholds: 31, atRiskPopulation: 140, resettlementPriority: 'तटबन्धन/रोकथाम निर्माण', safeShelterName: 'साँघुटार बहुउद्देश्यीय कभर्ड हल', focalPerson: 'नारायण मगर', focalPersonPhone: '९८४४१५२२३०' },
+  { id: 'rm-vs-4', settlementName: 'ल्याङ्ल्याङ सुख्खा तथा डढेलो संवेदनशील बस्ती', wardNumber: 9, hazardType: 'डढेलो (Wildfire)', riskLevel: 'उच्च', atRiskHouseholds: 29, atRiskPopulation: 128, resettlementPriority: 'पूर्वतयारी तथा सतर्कता', safeShelterName: 'ल्याङ्ल्याङ आधारभूत विद्यालय', focalPerson: 'दावा तामाङ', focalPersonPhone: '९८६०५५४४३३' },
 ];
 
 export const DisasterPage: React.FC = () => {

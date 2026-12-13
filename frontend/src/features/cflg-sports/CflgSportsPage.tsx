@@ -108,7 +108,7 @@ const RAMECHHAP_INITIAL_FACILITIES: SportsFacility[] = [
     ward: 8,
     location: 'रामेछाप बजार टूँडिखेल',
     capacitySpectators: 850,
-    condition: 'उत्कृष्ट',
+    condition: 'राम्रो',
   },
   {
     id: 'rm-sp-2',
@@ -131,11 +131,11 @@ const RAMECHHAP_INITIAL_FACILITIES: SportsFacility[] = [
   {
     id: 'rm-sp-4',
     name: 'भालुखोप–ओख्रेनी बालमैत्री पार्क तथा खेलस्थल',
-    facilityType: 'पार्क / व्यायाम',
+    facilityType: 'खेलमैदान',
     ward: 6,
     location: 'भालुखोप डाँडा',
     capacitySpectators: 300,
-    condition: 'उत्कृष्ट',
+    condition: 'राम्रो',
   },
 ];
 

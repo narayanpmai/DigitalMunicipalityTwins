@@ -1058,6 +1058,50 @@ async def forecast_crop_yield(
     }
 
 
+@router.post("/revenue-forecast")
+def forecast_revenue(
+    body: dict = Body(default={}),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Live DB-backed municipal internal revenue projection."""
+    from models.revenue import Revenue
+    from models.budget import Budget
+
+    fiscal_year = str(body.get("fiscal_year") or "2082/083")
+    growth_rate = max(0.0, min(1.0, float(body.get("target_growth_rate", 0.08))))
+
+    rev_rows = ctx.filter_query(db.query(Revenue), Revenue).all()
+    baseline = sum(float(getattr(r, "amount", 0) or 0) for r in rev_rows)
+    by_sector: dict = {}
+    for r in rev_rows:
+        sec = getattr(r, "revenue_type", None) or getattr(r, "category", None) or "आन्तरिक राजश्व"
+        by_sector[sec] = by_sector.get(sec, 0.0) + float(getattr(r, "amount", 0) or 0)
+
+    source = "live_revenue_db"
+    if baseline <= 0:
+        budgets = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget).all()
+        baseline = sum(float(getattr(b, "allocated_amount", 0) or 0) for b in budgets) * 0.05
+        for b in budgets:
+            sec = getattr(b, "sector", None) or "पूर्वाधार"
+            by_sector[sec] = by_sector.get(sec, 0.0) + float(getattr(b, "allocated_amount", 0) or 0)
+        source = "live_budget_baseline" if baseline > 0 else "empty_baseline"
+
+    projected = round(baseline * (1.0 + growth_rate))
+    top_sectors = [k for k, _ in sorted(by_sector.items(), key=lambda x: x[1], reverse=True)[:4]]
+    if not top_sectors:
+        top_sectors = ["एकीकृत सम्पत्ति कर", "व्यवसाय दर्ता तथा नवीकरण", "सिफारिस दस्तुर", "भवन नक्सा पास"]
+
+    return {
+        "forecast_fiscal_year": fiscal_year,
+        "baseline_revenue_npr": round(baseline),
+        "target_growth_rate": growth_rate,
+        "projected_revenue_npr": projected,
+        "top_growing_sectors": top_sectors,
+        "source": source,
+    }
+
+
 @router.get('/realtime')
 def get_analytics_realtime():
     return {'total': 0}

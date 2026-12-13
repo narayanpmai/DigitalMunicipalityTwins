@@ -409,7 +409,7 @@ export const SuperAdminPage: React.FC = () => {
       new CustomEvent('fiscalYearsListUpdated', {
         detail: {
           fiscalYears: updatedList.map((x) => ({
-            id: x.id || `fy-${x.name}`,
+            id: (x as any).id || `fy-${x.name}`,
             name: x.name,
             startDateBs: x.startBs,
             endDateBs: x.endBs,

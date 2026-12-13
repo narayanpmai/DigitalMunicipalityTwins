@@ -62,7 +62,7 @@ export const BudgetTrackerPage: React.FC = () => {
   const { data: budgetRows = [], isLoading: isBudgetsLoading } = useQuery<BudgetRow[]>({
     queryKey: ['public-budgets', tenantId, selectedFY],
     queryFn: () =>
-      api.get('/budget', {
+      api.get('/budgets', {
         params: selectedFY !== 'all' ? { fiscalYear: selectedFY } : undefined,
       }),
   });

@@ -533,7 +533,7 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
                   gap: '1.25rem',
                 }}
               >
-                <div style={{ borderBottom: '1px solid #e2e8f0', pb: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
                       नयाँ म्याद थप दर्ता तथा कार्यपालिका अनुमोदन फारम

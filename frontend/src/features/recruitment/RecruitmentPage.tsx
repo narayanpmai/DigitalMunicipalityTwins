@@ -528,6 +528,7 @@ export const RecruitmentPage: React.FC = () => {
     teachingLicenseDocUrl: '',
     councilDocUrl: '',
     experienceDocUrl: '',
+    paymentVoucherNo: '',
     paymentVoucherDocUrl: '',
     agreeTerms: false,
   });
@@ -1957,7 +1958,7 @@ return (
                               {isPendingVerification && (
                                 <button
                                   type="button"
-                                  onClick={() => handleConfirmPayment(app.applicationNo || app.application_no)}
+                                  onClick={() => handleConfirmPayment(app.applicationNo || app.application_no || '')}
                                   style={{
                                     fontSize: '0.68rem',
                                     fontWeight: 700,
@@ -2011,7 +2012,7 @@ return (
                               </span>
                               <button
                                 type="button"
-                                onClick={() => handleConfirmPayment(app.applicationNo || app.application_no)}
+                                onClick={() => handleConfirmPayment(app.applicationNo || app.application_no || '')}
                                 style={{
                                   fontSize: '0.68rem',
                                   fontWeight: 600,
@@ -2035,7 +2036,7 @@ return (
                         <td>
                           {isApproved && (app.receiptNo || app.receipt_no) ? (
                             <button
-                              onClick={() => handleFetchReceipt(app.applicationNo || app.application_no)}
+                              onClick={() => handleFetchReceipt(app.applicationNo || app.application_no || '')}
                               style={{
                                 background: '#eff6ff',
                                 border: '1px solid #bfdbfe',
@@ -2189,7 +2190,7 @@ return (
 
                             {isPaid && (
                               <button
-                                onClick={() => handleFetchReceipt(app.applicationNo || app.application_no)}
+                                onClick={() => handleFetchReceipt(app.applicationNo || app.application_no || '')}
                                 className="rec-icon-btn rec-icon-btn-print"
                                 title="विद्युतीय राजस्व रसिद हेर्नुहोस्"
                                 style={{ background: '#ecfdf5', color: '#059669', borderColor: '#a7f3d0' }}
@@ -3307,7 +3308,7 @@ return (
                             <button
                               type="button"
                               onClick={() => {
-                                const refText = `${savedDraftApp?.applicationNo || savedDraftApp?.application_no || 'PTRM-2083-XXXX'} ${applyForm.fullNameNp || applyForm.fullName || ''}`.trim();
+                                const refText = `${savedDraftApp?.applicationNo || savedDraftApp?.application_no || 'PTRM-2083-XXXX'} ${applyForm.fullNameNp || applyForm.fullNameEn || ''}`.trim();
                                 navigator.clipboard.writeText(refText);
                                 alert(`Remarks विवरण कपी भयो: "${refText}"`);
                               }}
@@ -3317,7 +3318,7 @@ return (
                             </button>
                           </div>
                           <div style={{ background: '#ffffff', border: '1px dashed #ca8a04', borderRadius: '6px', padding: '0.35rem 0.6rem', fontFamily: 'monospace', fontWeight: 800, color: '#0f172a', fontSize: '0.86rem' }}>
-                            {`${savedDraftApp?.applicationNo || savedDraftApp?.application_no || 'PTRM-2083-XXXX'} ${applyForm.fullNameNp || applyForm.fullName || ''}`}
+                            {`${savedDraftApp?.applicationNo || savedDraftApp?.application_no || 'PTRM-2083-XXXX'} ${applyForm.fullNameNp || applyForm.fullNameEn || ''}`}
                           </div>
                           <span style={{ fontSize: '0.67rem', color: '#713f12', marginTop: '0.25rem', display: 'block' }}>
                             * मोबाइल बैंकिङमा भुक्तानी गर्दा Remarks मा यो विवरण हाल्नुभएमा बैंक स्टेटमेन्टमा तुरुन्तै पहिचान हुन्छ।
@@ -5078,7 +5079,7 @@ return (
                                   <div style={{ display: 'flex', gap: '0.35rem' }}>
                                     <button
                                       type="button"
-                                      onClick={() => setPreviewDoc(d)}
+                                      onClick={() => d.url && setPreviewDoc({ url: d.url, label: d.label, isImg: d.isImg })}
                                       style={{ flex: 1, padding: '0.2rem 0.4rem', fontSize: '0.72rem', height: '26px', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#1e293b', fontWeight: 700, borderRadius: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', cursor: 'pointer' }}
                                       title="पूर्वावलोकन हेर्नुहोस्"
                                     >
@@ -5296,7 +5297,7 @@ return (
                                 <div style={{ display: 'flex', gap: '0.35rem' }}>
                                   <button
                                     type="button"
-                                    onClick={() => setPreviewDoc(d)}
+                                    onClick={() => d.url && setPreviewDoc({ url: d.url, label: d.label, isImg: d.isImg })}
                                     style={{ flex: 1, padding: '0.25rem 0.45rem', fontSize: '0.74rem', height: '28px', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#1e293b', fontWeight: 700, borderRadius: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
                                     title="पूर्वावलोकन हेर्नुहोस्"
                                   >

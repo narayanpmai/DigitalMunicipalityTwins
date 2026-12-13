@@ -236,7 +236,7 @@ export const OpenData: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    api.post(`/open-data/download/${dataset.id}`, {}).catch(() => {});
+    api.post(`/open-data/${dataset.id}/download`, {}).catch(() => {});
   };
 
   // Download JSON generator
@@ -250,7 +250,7 @@ export const OpenData: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    api.post(`/open-data/download/${dataset.id}`, {}).catch(() => {});
+    api.post(`/open-data/${dataset.id}/download`, {}).catch(() => {});
   };
 
   return (

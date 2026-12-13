@@ -1176,3 +1176,62 @@ def cad_analysis(id: str, body: dict = Body(default={})):
         ],
         "generatedBy": "Municipal Digital Twin AI — NBC 105:2020 / Guidance 2082 Engine",
     }
+
+
+@router.post(
+    "/{id}/objections",
+    dependencies=[Depends(rate_limit_public("building_permit_objection", 15, 300))],
+)
+def file_building_permit_objection(
+    id: str,
+    body: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Register a 15-day public neighbor objection (सँधियार दाबी-विरोध / उजुरी) on a building permit."""
+    objector_name = str(body.get("objectorName") or body.get("name") or "").strip()
+    reason = str(body.get("reason") or body.get("details") or body.get("message") or "").strip()
+    if not objector_name or not reason:
+        raise HTTPException(status_code=400, detail="उजुरीकर्ताको नाम र दाबी-विरोधको कारण अनिवार्य छ।")
+
+    entry = {
+        "id": f"obj-{uuid.uuid4().hex[:8]}",
+        "objectorName": objector_name,
+        "phone": str(body.get("phone") or body.get("contact") or "").strip(),
+        "plotNo": str(body.get("plotNo") or body.get("kittaNo") or "").strip(),
+        "reason": reason,
+        "status": "दर्ता भएको",
+        "filedAt": datetime.utcnow().isoformat(),
+    }
+
+    try:
+        permit = (
+            ctx.filter_query(db.query(BuildingPermit), BuildingPermit)
+            .filter(BuildingPermit.id == id)
+            .first()
+        )
+        if permit:
+            existing = permit.objections
+            if isinstance(existing, str):
+                try:
+                    existing = json.loads(existing)
+                except Exception:
+                    existing = []
+            items = list(existing or [])
+            items.append(entry)
+            permit.objections = json.dumps(items, ensure_ascii=False)
+            db.commit()
+            db.refresh(permit)
+            return {"success": True, "objection": entry, "permit": _model_to_dict(permit)}
+    except Exception:
+        db.rollback()
+
+    if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
+        for s in SEED_PERMITS:
+            if s["id"] == id:
+                items = list(s.get("objections") or [])
+                items.append(entry)
+                s["objections"] = items
+                return {"success": True, "objection": entry, "permit": s}
+
+    raise HTTPException(status_code=404, detail="नक्सा पास आवेदन फेला परेन।")

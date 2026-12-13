@@ -615,7 +615,6 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
                     backgroundColor: '#ffffff',
-                    divideX: '1px solid #e2e8f0',
                   }}
                 >
                   <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0' }}>

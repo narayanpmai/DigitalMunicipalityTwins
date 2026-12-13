@@ -39,7 +39,6 @@ interface RoadSegment {
 const INITIAL_ROADS: RoadSegment[] = [
   {
     id: 'rd-1',
-    name: 'थाङपालधाप - मानेखर्क - भोताङ मुख्य चक्रपथ',
     roadName: 'थाङपालधाप - मानेखर्क - भोताङ मुख्य चक्रपथ',
     roadCode: 'P5-MR-01',
     startPoint: 'थाङपालधाप बजार',
@@ -54,7 +53,6 @@ const INITIAL_ROADS: RoadSegment[] = [
   },
   {
     id: 'rd-2',
-    name: 'मेलम्ची सिन्धु - गुन्सा कृषि लिंक सडक',
     roadName: 'मेलम्ची सिन्धु - गुन्सा कृषि लिंक सडक',
     roadCode: 'P5-AR-04',
     startPoint: 'गुन्सा पुल',
@@ -69,7 +67,6 @@ const INITIAL_ROADS: RoadSegment[] = [
   },
   {
     id: 'rd-3',
-    name: 'थाङपालकोट - छिम्ती धार्मिक पर्यटन सडक',
     roadName: 'थाङपालकोट - छिम्ती धार्मिक पर्यटन सडक',
     roadCode: 'P5-TR-02',
     startPoint: 'थाङपालकोट गढी',
@@ -84,7 +81,6 @@ const INITIAL_ROADS: RoadSegment[] = [
   },
   {
     id: 'rd-4',
-    name: 'बरुवा - याङ्ग्री हिमाली ग्रामीण सडक',
     roadName: 'बरुवा - याङ्ग्री हिमाली ग्रामीण सडक',
     roadCode: 'P5-RR-09',
     startPoint: 'बरुवा बजार',
@@ -154,8 +150,8 @@ const RAMECHHAP_INITIAL_ROADS: RoadSegment[] = [
     widthM: 7.5,
     surfaceType: 'कालोपत्रे',
     wardNumbers: '७, ८, २, ३',
-    trafficVolume: 'अधिक',
-    condition: 'उत्कृष्ट',
+    trafficVolume: 'उच्च',
+    condition: 'राम्रो',
     annualMaintenanceNpr: 3200000,
   },
   {
@@ -194,7 +190,7 @@ const RAMECHHAP_INITIAL_ROADS: RoadSegment[] = [
     endPoint: 'ल्याङ्ल्याङ (वडा ९)',
     lengthKm: 16.4,
     widthM: 5.0,
-    surfaceType: 'कच्ची',
+    surfaceType: 'कच्ची (माटो)',
     wardNumbers: '४, ९, ७',
     trafficVolume: 'न्यून',
     condition: 'मर्मत आवश्यक',
@@ -207,7 +203,7 @@ const RAMECHHAP_INITIAL_BRIDGES: BridgeItem[] = [
     id: 'rm-br-1',
     name: 'तामाकोशी–सुकाजोर दोभान पक्की मोटरेबल पुल',
     riverName: 'तामाकोशी / सुकाजोर खोला',
-    bridgeType: 'पक्की पुल',
+    bridgeType: 'आरसीसी मोटरेबल',
     spanMeter: 65,
     widthMeter: 8.4,
     ward: 7,

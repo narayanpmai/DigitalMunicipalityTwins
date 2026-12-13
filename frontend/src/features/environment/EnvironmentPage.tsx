@@ -151,8 +151,8 @@ const RAMECHHAP_INITIAL_SITES: RiverMiningSite[] = [
     extractedVolumeCuM: 6500,
     contractAmountNpr: 3100000,
     paidAmountNpr: 1550000,
-    ieeStatus: 'अध्ययनरत',
-    status: 'बन्द/निरीक्षण',
+    ieeStatus: 'नवीकरण प्रक्रियामा',
+    status: 'निलम्बित',
   },
 ];
 

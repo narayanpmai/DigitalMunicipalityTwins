@@ -449,11 +449,23 @@ def _to_camel_project(p: Any) -> Dict[str, Any]:
             "responsibleEngineer": getattr(p, "responsible_engineer", None),
             "engineerPhone": getattr(p, "engineer_phone", None),
             "monitoringRecommendation": getattr(p, "monitoring_recommendation", "pending"),
-            "installmentDetails": getattr(p, "installment_details", None),
-            "monitoringRecords": getattr(p, "monitoring_records", None),
-            "measurementBook": getattr(p, "measurement_book", None),
+            "approvalStage": getattr(p, "approval_stage", "draft") or "draft",
+            "approvalHistory": getattr(p, "approval_history", None) or [],
+            "boqItems": getattr(p, "boq_items", None) or [],
+            "installmentDetails": getattr(p, "installment_details", None) or [],
+            "installments": getattr(p, "installment_details", None) or [],
+            "monitoringRecords": getattr(p, "monitoring_records", None) or [],
+            "measurementBook": getattr(p, "measurement_book", None) or [],
+            "measurementBooks": getattr(p, "measurement_book", None) or [],
             "socialAudit": getattr(p, "social_audit", None),
             "farfarakDetails": getattr(p, "farfarak_details", None),
+            "virementDetails": getattr(p, "virement_details", None),
+            "committeeBankDetails": getattr(p, "committee_bank_details", None),
+            "committeeMembers": getattr(p, "committee_members", None) or [],
+            "technicalEstimateAmount": float(getattr(p, "technical_estimate_amount", 0) or 0),
+            "expenditureAmount": float(getattr(p, "paid_amount", 0) or 0),
+            "photos": getattr(p, "photos", None) or [],
+            "documents": getattr(p, "documents", None) or [],
             "timeExtensions": getattr(p, "time_extensions", None) or [],
             "smsLogs": getattr(p, "sms_logs", None) or [],
             "createdAt": getattr(p, "created_at", datetime.utcnow()).isoformat() if hasattr(getattr(p, "created_at", None), "isoformat") else str(getattr(p, "created_at", "")),
@@ -756,10 +768,21 @@ def update_project(
             if "engineerPhone" in data: p.engineer_phone = data["engineerPhone"]
             if "monitoringRecommendation" in data: p.monitoring_recommendation = data["monitoringRecommendation"]
             if "installmentDetails" in data: p.installment_details = data["installmentDetails"]
+            if "installments" in data: p.installment_details = data["installments"]
             if "monitoringRecords" in data: p.monitoring_records = data["monitoringRecords"]
             if "measurementBook" in data: p.measurement_book = data["measurementBook"]
+            if "measurementBooks" in data: p.measurement_book = data["measurementBooks"]
+            if "boqItems" in data: p.boq_items = data["boqItems"]
+            if "technicalEstimateAmount" in data: p.technical_estimate_amount = float(data["technicalEstimateAmount"] or 0)
             if "socialAudit" in data: p.social_audit = data["socialAudit"]
             if "farfarakDetails" in data: p.farfarak_details = data["farfarakDetails"]
+            if "virementDetails" in data: p.virement_details = data["virementDetails"]
+            if "committeeBankDetails" in data: p.committee_bank_details = data["committeeBankDetails"]
+            if "committeeMembers" in data: p.committee_members = data["committeeMembers"]
+            if "approvalStage" in data: p.approval_stage = data["approvalStage"]
+            if "approvalHistory" in data: p.approval_history = data["approvalHistory"]
+            if "photos" in data: p.photos = data["photos"]
+            if "documents" in data: p.documents = data["documents"]
             if "timeExtensions" in data: p.time_extensions = data["timeExtensions"]
             if "smsLogs" in data: p.sms_logs = data["smsLogs"]
             if "completionDateBs" in data: p.completion_date_bs = data["completionDateBs"]
@@ -890,7 +913,9 @@ def send_project_sms(
     }
 
     try:
-        p = db.query(Project).filter(Project.id == id).first()
+        query = db.query(Project).filter((Project.id == id) | (Project.project_code == id))
+        query = ctx.filter_query(query, Project)
+        p = query.first()
         if p:
             current_logs = list(p.sms_logs or [])
             current_logs.append(sms_record)
@@ -899,7 +924,7 @@ def send_project_sms(
             db.refresh(p)
             return _to_camel_project(p)
     except Exception:
-        pass
+        db.rollback()
 
     if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
         for p in INITIAL_PROJECTS:
@@ -910,6 +935,409 @@ def send_project_sms(
                 return _to_camel_project(p)
 
     raise HTTPException(status_code=404, detail="Project not found")
+
+
+def _find_project_or_seed(id: str, db: Session, ctx: TenantContext):
+    """Return (db_project, seed_dict) for the requested project ID within tenant scope."""
+    try:
+        query = db.query(Project).filter((Project.id == id) | (Project.project_code == id))
+        query = ctx.filter_query(query, Project)
+        p = query.first()
+        if p:
+            return p, None
+    except Exception:
+        db.rollback()
+    if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
+        for seed in INITIAL_PROJECTS:
+            if seed["id"] == id or seed.get("projectCode") == id or seed.get("project_code") == id:
+                return None, seed
+    raise HTTPException(status_code=404, detail="Project not found")
+
+
+@router.post("/{id}/monitoring", dependencies=[Depends(require_staff_access)])
+def add_project_monitoring(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Record a field monitoring visit for a project."""
+    record = {
+        "id": payload.get("id") or f"mon-{uuid.uuid4().hex[:8]}",
+        **payload,
+        "recordedAt": payload.get("recordedAt") or datetime.utcnow().isoformat(),
+    }
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        items = list(p.monitoring_records or [])
+        items.insert(0, record)
+        p.monitoring_records = items
+        if payload.get("progressObserved") is not None:
+            p.progress_percentage = float(payload["progressObserved"])
+        if payload.get("recommendation"):
+            p.monitoring_recommendation = str(payload["recommendation"])
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    items = list(seed.get("monitoringRecords") or [])
+    items.insert(0, record)
+    seed["monitoringRecords"] = items
+    if payload.get("progressObserved") is not None:
+        seed["progressPercentage"] = float(payload["progressObserved"])
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/boq", dependencies=[Depends(require_staff_access)])
+def save_project_boq(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Save BOQ items and optionally sync technical estimate amount."""
+    boq_items = payload.get("boqItems") if isinstance(payload.get("boqItems"), list) else []
+    sync_estimate = bool(payload.get("syncEstimate", True))
+    total_est = sum(float(i.get("totalAmount") or i.get("amount") or 0) for i in boq_items if isinstance(i, dict))
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.boq_items = boq_items
+        if sync_estimate and total_est > 0:
+            p.technical_estimate_amount = total_est
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["boqItems"] = boq_items
+    if sync_estimate and total_est > 0:
+        seed["technicalEstimateAmount"] = total_est
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/measurement-book", dependencies=[Depends(require_staff_access)])
+def add_project_measurement_book(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Append a Measurement Book (MB) entry and update physical progress."""
+    entry = {
+        "id": payload.get("id") or f"mb-{uuid.uuid4().hex[:8]}",
+        **payload,
+        "recordedAt": payload.get("recordedAt") or datetime.utcnow().isoformat(),
+    }
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        items = list(p.measurement_book or [])
+        items.append(entry)
+        p.measurement_book = items
+        if payload.get("cumulativePhysicalPercent") is not None:
+            p.progress_percentage = float(payload["cumulativePhysicalPercent"])
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    items = list(seed.get("measurementBook") or [])
+    items.append(entry)
+    seed["measurementBook"] = items
+    if payload.get("cumulativePhysicalPercent") is not None:
+        seed["progressPercentage"] = float(payload["cumulativePhysicalPercent"])
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/installments", dependencies=[Depends(require_staff_access)])
+def record_project_installment(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Record a project payment installment and recalculate paidAmount & financialProgress."""
+    entry = {
+        "id": payload.get("id") or f"inst-{uuid.uuid4().hex[:8]}",
+        **payload,
+        "recordedAt": payload.get("recordedAt") or datetime.utcnow().isoformat(),
+    }
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        items = list(p.installment_details or [])
+        items.append(entry)
+        p.installment_details = items
+        total_paid = sum(float(i.get("amount") or i.get("netPayable") or 0) for i in items if isinstance(i, dict))
+        p.paid_amount = total_paid
+        denom = float(p.total_agreement_amount or p.budget or 0)
+        if denom > 0:
+            p.financial_progress = round(min(100.0, (total_paid / denom) * 100.0), 2)
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    items = list(seed.get("installmentDetails") or [])
+    items.append(entry)
+    seed["installmentDetails"] = items
+    total_paid = sum(float(i.get("amount") or i.get("netPayable") or 0) for i in items if isinstance(i, dict))
+    seed["paidAmount"] = total_paid
+    denom = float(seed.get("totalAgreementAmount") or seed.get("budget") or 0)
+    if denom > 0:
+        seed["financialProgress"] = round(min(100.0, (total_paid / denom) * 100.0), 2)
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/social-audit", dependencies=[Depends(require_staff_access)])
+def save_project_social_audit(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Save social audit & public hearing record for a project."""
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.social_audit = payload
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["socialAudit"] = payload
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/farfarak", dependencies=[Depends(require_staff_access)])
+def process_project_farfarak(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Process final project completion & clearance (फरफारक)."""
+    done = bool(payload.get("isFarfarakDone", True))
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.farfarak_details = {**payload, "processedAt": datetime.utcnow().isoformat()}
+        if done:
+            p.approval_stage = "completed"
+            p.status = "completed"
+            p.progress_percentage = 100
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["farfarakDetails"] = {**payload, "processedAt": datetime.utcnow().isoformat()}
+    if done:
+        seed["approvalStage"] = "completed"
+        seed["status"] = "completed"
+        seed["progressPercentage"] = 100
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/transfer-budget", dependencies=[Depends(require_staff_access)])
+def transfer_project_budget(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Record budget virement (रकमान्तर) or budget addition on a project."""
+    amount = float(payload.get("amount") or 0)
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="रकम ० भन्दा बढी हुनुपर्छ।")
+    v_type = payload.get("type", "add")
+    record = {
+        "id": f"vir-{uuid.uuid4().hex[:8]}",
+        "type": v_type,
+        "amount": amount,
+        "targetProjectId": payload.get("targetProjectId"),
+        "remarks": payload.get("remarks", ""),
+        "recordedAt": datetime.utcnow().isoformat(),
+    }
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        history = list(p.virement_details or []) if isinstance(p.virement_details, list) else ([] if not p.virement_details else [p.virement_details])
+        history.append(record)
+        p.virement_details = history
+        curr_budget = float(p.budget or 0)
+        p.budget = curr_budget + amount if v_type == "add" else max(0.0, curr_budget - amount)
+        if v_type == "transfer" and payload.get("targetProjectId"):
+            target = ctx.filter_query(db.query(Project), Project).filter(Project.id == payload["targetProjectId"]).first()
+            if target:
+                target.budget = float(target.budget or 0) + amount
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    history = list(seed.get("virementDetails") or []) if isinstance(seed.get("virementDetails"), list) else []
+    history.append(record)
+    seed["virementDetails"] = history
+    curr_budget = float(seed.get("budget") or 0)
+    seed["budget"] = curr_budget + amount if v_type == "add" else max(0.0, curr_budget - amount)
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/photos", dependencies=[Depends(require_staff_access)])
+def add_project_photo(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Attach a geo-tagged progress photo to a project."""
+    photo = {
+        "id": payload.get("id") or f"photo-{uuid.uuid4().hex[:8]}",
+        **payload,
+        "uploadedAt": payload.get("uploadedAt") or datetime.utcnow().isoformat(),
+    }
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        photos = list(p.photos or [])
+        photos.insert(0, photo)
+        p.photos = photos
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    photos = list(seed.get("photos") or [])
+    photos.insert(0, photo)
+    seed["photos"] = photos
+    return _to_camel_project(seed)
+
+
+@router.delete("/{id}/photos/{photo_id}", dependencies=[Depends(require_staff_access)])
+def delete_project_photo(
+    id: str,
+    photo_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Remove a photo from a project."""
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.photos = [ph for ph in (p.photos or []) if str(ph.get("id")) != photo_id]
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["photos"] = [ph for ph in (seed.get("photos") or []) if str(ph.get("id")) != photo_id]
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/documents", dependencies=[Depends(require_staff_access)])
+def add_project_document(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Attach a document to a project."""
+    doc = {
+        "id": payload.get("id") or f"doc-{uuid.uuid4().hex[:8]}",
+        **payload,
+        "uploadedAt": payload.get("uploadedAt") or datetime.utcnow().isoformat(),
+    }
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        docs = list(p.documents or [])
+        docs.insert(0, doc)
+        p.documents = docs
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    docs = list(seed.get("documents") or [])
+    docs.insert(0, doc)
+    seed["documents"] = docs
+    return _to_camel_project(seed)
+
+
+@router.delete("/{id}/documents/{doc_id}", dependencies=[Depends(require_staff_access)])
+def delete_project_document(
+    id: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Delete a document from a project."""
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.documents = [d for d in (p.documents or []) if str(d.get("id")) != doc_id]
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["documents"] = [d for d in (seed.get("documents") or []) if str(d.get("id")) != doc_id]
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/approval", dependencies=[Depends(require_staff_access)])
+def submit_project_approval(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Advance or return a project's approval workflow stage."""
+    stages = ["draft", "ward_recommended", "technical_verified", "committee_formed", "agreement_signed", "ongoing", "completed"]
+    decision = payload.get("decision", "approve")
+    target_stage = payload.get("targetStage")
+    remarks = payload.get("remarks", "")
+    p, seed = _find_project_or_seed(id, db, ctx)
+    curr_stage = (p.approval_stage if p else seed.get("approvalStage")) or "draft"
+    if not target_stage:
+        idx = stages.index(curr_stage) if curr_stage in stages else 0
+        next_idx = min(len(stages) - 1, idx + 1) if decision == "approve" else max(0, idx - 1)
+        target_stage = stages[next_idx]
+    entry = {
+        "id": f"apr-{uuid.uuid4().hex[:8]}",
+        "fromStage": curr_stage,
+        "toStage": target_stage,
+        "stage": target_stage,
+        "decision": decision,
+        "remarks": remarks,
+        "timestamp": datetime.utcnow().isoformat(),
+    }
+    if p:
+        hist = list(p.approval_history or [])
+        hist.insert(0, entry)
+        p.approval_stage = target_stage
+        p.approval_history = hist
+        if target_stage == "completed":
+            p.status = "completed"
+        elif target_stage in ("agreement_signed", "ongoing"):
+            p.status = "ongoing"
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    hist = list(seed.get("approvalHistory") or [])
+    hist.insert(0, entry)
+    seed["approvalStage"] = target_stage
+    seed["approvalHistory"] = hist
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/committee-bank", dependencies=[Depends(require_staff_access)])
+def update_project_committee_bank(
+    id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Update consumer committee bank details."""
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.committee_bank_details = payload
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["committeeBankDetails"] = payload
+    return _to_camel_project(seed)
+
+
+@router.post("/{id}/committee-members", dependencies=[Depends(require_staff_access)])
+def update_project_committee_members(
+    id: str,
+    payload: Any = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Update consumer committee members list."""
+    members = payload if isinstance(payload, list) else (payload.get("members", []) if isinstance(payload, dict) else [])
+    p, seed = _find_project_or_seed(id, db, ctx)
+    if p:
+        p.committee_members = members
+        db.commit()
+        db.refresh(p)
+        return _to_camel_project(p)
+    seed["committeeMembers"] = members
+    return _to_camel_project(seed)
 
 
 @router.delete("/{id}", dependencies=[Depends(require_staff_access)])

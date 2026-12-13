@@ -96,13 +96,16 @@ def get_c360_stats(
 @router.get("/households/")
 def get_households(
     ward_id: Optional[str] = Query(None),
+    ward: Optional[str] = Query(None),
     disaster_risk: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    limit: Optional[int] = Query(None, ge=1, le=1000),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
     current_user: User = Depends(require_staff_access),
 ):
     query = ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).filter(HouseholdMaster.deleted_at.is_(None))
+    effective_ward = ward_id or (ward if ward and ward != "all" else None)
 
     if ctx.scoped_ward:
         scoped_addr_ids = [
@@ -110,11 +113,11 @@ def get_households(
             if _ward_num_from_id(a.ward_id) == ctx.scoped_ward
         ]
         query = query.filter(HouseholdMaster.address_id.in_(scoped_addr_ids))
-    elif ward_id and ward_id != "all":
-        # Link address -> ward_id
+    elif effective_ward and effective_ward != "all":
+        target_ward_num = _ward_num_from_id(effective_ward)
         addr_ids = [
-            a.id for a in ctx.filter_query(db.query(AddressMaster), AddressMaster)
-            .filter(AddressMaster.ward_id == ward_id).all()
+            a.id for a in ctx.filter_query(db.query(AddressMaster), AddressMaster).all()
+            if a.ward_id == effective_ward or (target_ward_num is not None and _ward_num_from_id(a.ward_id) == target_ward_num)
         ]
         query = query.filter(HouseholdMaster.address_id.in_(addr_ids))
 
@@ -291,7 +294,9 @@ def update_household_socio_economic(
 # ── 3. CITIZENS 360 & SERVICE APPLICATIONS ──────────────────────────────────
 @router.get("/citizens")
 def get_c360_citizens(
+    ward: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    limit: Optional[int] = Query(None, ge=1, le=1000),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
     current_user: User = Depends(require_staff_access),
@@ -308,16 +313,19 @@ def get_c360_citizens(
             )
         )
     citizens = query.all()
-    if ctx.scoped_ward:
+    filter_ward_num = ctx.scoped_ward or (_ward_num_from_id(ward) if ward and ward != "all" else None)
+    if filter_ward_num:
         addr_ward_map = {
             a.id: _ward_num_from_id(a.ward_id)
             for a in ctx.filter_query(db.query(AddressMaster), AddressMaster).all()
         }
         allowed_hh_ids = {
             h.id for h in ctx.filter_query(db.query(HouseholdMaster), HouseholdMaster).all()
-            if h.address_id and addr_ward_map.get(h.address_id) == ctx.scoped_ward
+            if h.address_id and addr_ward_map.get(h.address_id) == filter_ward_num
         }
         citizens = [c for c in citizens if c.household_id in allowed_hh_ids]
+    if limit:
+        citizens = citizens[:limit]
 
     results = []
     for c in citizens:
@@ -382,7 +390,9 @@ def get_citizen_360_profile(
 def get_c360_applications(
     citizen_id: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
+    module: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    limit: Optional[int] = Query(None, ge=1, le=1000),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
     current_user: User = Depends(require_staff_access),
@@ -392,6 +402,8 @@ def get_c360_applications(
         query = query.filter(CitizenApplicationLog.citizen_id == citizen_id)
     if status and status != "all":
         query = query.filter(CitizenApplicationLog.status == status)
+    if module and module != "all":
+        query = query.filter(CitizenApplicationLog.service_module.ilike(f"%{module}%"))
     if search:
         s_term = f"%{search.lower()}%"
         query = query.filter(

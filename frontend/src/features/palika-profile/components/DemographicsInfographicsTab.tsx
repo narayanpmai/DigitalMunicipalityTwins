@@ -67,22 +67,22 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
 
   // Fetch official NSO Nepal Census 2021 dataset (multi-tenant aware via X-Tenant-Id header)
   const { data: censusData } = useQuery({
-    queryKey: ['census-2021', tenantId, profile?.name_np],
+    queryKey: ['census-2021', tenantId, profile?.nameNp],
     queryFn: () => demographicsApi.getCensus2021(),
   });
 
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
-  const palikaName = censusData?.overview?.municipality_name_np || profile?.name_np || 'स्थानीय तह';
-  const totalPop = censusData?.overview?.total_population ?? profile?.total_population ?? demo?.totalPopulation ?? (isPanchpokhari ? 20997 : 0);
+  const palikaName = censusData?.overview?.municipality_name_np || profile?.nameNp || profile?.name || 'स्थानीय तह';
+  const totalPop = censusData?.overview?.total_population ?? profile?.totalPopulation ?? demo?.totalPopulation ?? (isPanchpokhari ? 20997 : 0);
   const malePop = censusData?.overview?.male_population ?? demo?.male ?? (isPanchpokhari ? 10614 : 0);
   const femalePop = censusData?.overview?.female_population ?? demo?.female ?? (isPanchpokhari ? 10383 : 0);
   const malePct = censusData?.overview?.male_percent ?? (totalPop ? Math.round((malePop / totalPop) * 1000) / 10 : (isPanchpokhari ? 50.6 : 0));
   const femalePct = censusData?.overview?.female_percent ?? (totalPop ? Math.round((100 - malePct) * 10) / 10 : 0);
-  const totalHouseholds = censusData?.overview?.total_households ?? profile?.total_households ?? demo?.households ?? (isPanchpokhari ? 5914 : 0);
+  const totalHouseholds = censusData?.overview?.total_households ?? profile?.totalHouseholds ?? demo?.households ?? (isPanchpokhari ? 5914 : 0);
   const sexRatio = censusData?.overview?.sex_ratio ?? demo?.sexRatio ?? (isPanchpokhari ? '102.22' : '0');
   const avgFamily = censusData?.overview?.average_household_size ?? demo?.averageFamilySize ?? (isPanchpokhari ? '3.55' : '0');
   const density = censusData?.overview?.population_density ?? demo?.density ?? (isPanchpokhari ? '112' : '0');
-  const areaSqKm = censusData?.overview?.area_sq_km ?? profile?.area_sq_km ?? (isPanchpokhari ? 187.29 : 0);
+  const areaSqKm = censusData?.overview?.area_sq_km ?? profile?.totalAreaSqKm ?? (isPanchpokhari ? 187.29 : 0);
   const literacy = censusData?.overview?.literacy_rate ?? demo?.literacyRate ?? (isPanchpokhari ? 57.7 : 0);
   const maleLit = censusData?.overview?.male_literacy_rate ?? demo?.maleLiteracyRate ?? (isPanchpokhari ? 63.1 : 0);
   const femaleLit = censusData?.overview?.female_literacy_rate ?? demo?.femaleLiteracyRate ?? (isPanchpokhari ? 52.1 : 0);
