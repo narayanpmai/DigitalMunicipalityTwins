@@ -1,0 +1,945 @@
+"""Unified Government of Nepal (GoN) Data Sync Hub Router (SuTRA, Rajaswa SuTRA, PAMS, IEMIS, DHIS2, BIPAD, VERSPIS, COPOMIS)."""
+from datetime import datetime
+import ipaddress
+import socket
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+import urllib.request
+import urllib.error
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+
+from core.database import get_db
+from core.permissions import require_admin_access, require_staff_access
+from core.tenant import TenantContext, get_tenant_context
+from models.asset import PublicAsset
+from models.budget import Budget
+from models.cooperative import Cooperative
+from models.disaster_risk import DisasterIncident
+from models.education import School
+from models.fiscal_year import FiscalYear
+from models.gon_sync import GonConnectorConfig, GonSyncLog
+from models.health import HealthDhis2Report
+from models.revenue import Revenue
+from models.vital_registration import VitalEvent
+
+router = APIRouter(
+    prefix="/api/v1/gon-sync",
+    tags=["GoN Data Sync Hub (SuTRA, PAMS, IEMIS, DHIS2, राजस्व SuTRA)"],
+)
+
+# Canonical Catalog of Nepal Federal/Provincial Government Integration Portals
+GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
+    {
+        "systemCode": "sutra",
+        "systemNameNp": "सूत्र (SuTRA) — बजेट तथा लेखा प्रणाली",
+        "systemNameEn": "SuTRA (Sub-national Treasury Regulatory Application)",
+        "ministryNp": "महालेखा नियन्त्रक कार्यालय (FCGO / अर्थ मन्त्रालय)",
+        "targetModule": "बजेट र वित्तीय (Budget)",
+        "supportsExcelImport": True,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://sutra.fcgo.gov.np/api",
+        "columns": [
+            {"key": "subHeadNo", "label": "बजेट उपशीर्षक / क्रियाकलाप कोड*", "aliases": ["subhead", "code", "क्र.सं", "उपशीर्षक", "activity_code", "budget_head"]},
+            {"key": "title", "label": "कार्यक्रम / बजेट शीर्षकको नाम*", "aliases": ["title", "program", "कार्यक्रम", "शीर्षक", "विवरण", "name"]},
+            {"key": "expenseType", "label": "खर्च प्रकार (चालु/पूँजीगत)", "aliases": ["expensetype", "खर्च प्रकार", "प्रकार", "type"]},
+            {"key": "sector", "label": "विषयगत क्षेत्र", "aliases": ["sector", "क्षेत्र", "lgoa"]},
+            {"key": "sourceOfFund", "label": "स्रोत (आन्तरिक/समानीकरण/सशर्त)", "aliases": ["source", "स्रोत", "funding"]},
+            {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "allocatedAmount", "label": "विनियोजित बजेट (रु.)*", "aliases": ["allocated", "विनियोजित", "बजेट", "budget", "appropriation"]},
+            {"key": "spentAmount", "label": "यथार्थ खर्च (रु.)", "aliases": ["spent", "expenditure", "खर्च", "व्यय"]},
+        ],
+        "sampleRow": {
+            "subHeadNo": "31151-1",
+            "title": "वडा पहुँच सडक स्तरोन्नति कार्यक्रम",
+            "expenseType": "capital",
+            "sector": "पूर्वाधार",
+            "sourceOfFund": "समानीकरण अनुदान",
+            "wardNumber": 1,
+            "allocatedAmount": 2500000,
+            "spentAmount": 1850000,
+        },
+    },
+    {
+        "systemCode": "rajaswa_sutra",
+        "systemNameNp": "राजस्व सूत्र (Rajaswa SuTRA) — कर तथा आय व्यवस्थापन",
+        "systemNameEn": "Rajaswa SuTRA Revenue Portal",
+        "ministryNp": "महालेखा नियन्त्रक कार्यालय / आन्तरिक राजस्व",
+        "targetModule": "कर तथा राजस्व (e-Tax)",
+        "supportsExcelImport": True,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://rajaswa.fcgo.gov.np/api",
+        "columns": [
+            {"key": "receiptNo", "label": "रसिद नं. (Receipt No.)*", "aliases": ["receipt", "रसिद", "voucher", "bill"]},
+            {"key": "revenueHead", "label": "राजस्व शीर्षक कोड / नाम*", "aliases": ["revenuehead", "राजस्व शीर्षक", "शीर्षक", "head"]},
+            {"key": "type", "label": "कर प्रकार (सम्पत्ति/व्यवसाय/सिफारिस)", "aliases": ["type", "प्रकार", "tax_type"]},
+            {"key": "payerName", "label": "करदाताको नाम*", "aliases": ["payer", "करदाता", "नाम", "name"]},
+            {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "baseAmount", "label": "मूल कर रकम (रु.)", "aliases": ["base", "मूल", "principal"]},
+            {"key": "fineAmount", "label": "जरिवाना (रु.)", "aliases": ["fine", "जरिवाना", "penalty"]},
+            {"key": "amount", "label": "कुल असुली रकम (रु.)*", "aliases": ["amount", "रकम", "जम्मा", "total"]},
+            {"key": "paymentMethod", "label": "भुक्तानी माध्यम", "aliases": ["method", "माध्यम", "gateway"]},
+        ],
+        "sampleRow": {
+            "receiptNo": "RS-2081-0001",
+            "revenueHead": "11313 - एकीकृत सम्पत्ति कर",
+            "type": "property_tax",
+            "payerName": "नमुना करदाता",
+            "wardNumber": 1,
+            "baseAmount": 1500,
+            "fineAmount": 0,
+            "amount": 1500,
+            "paymentMethod": "ConnectIPS",
+        },
+    },
+    {
+        "systemCode": "pams",
+        "systemNameNp": "पाम्स (PAMS) — सार्वजनिक सम्पत्ति व्यवस्थापन",
+        "systemNameEn": "PAMS (Public Asset Management System)",
+        "ministryNp": "महालेखा नियन्त्रक कार्यालय (मलेप फारम ४०७–४१८)",
+        "targetModule": "जिन्सी तथा सम्पत्ति (Assets / PAMS)",
+        "supportsExcelImport": True,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://pams.fcgo.gov.np/api",
+        "columns": [
+            {"key": "assetCode", "label": "सम्पत्ति संकेत नं. (Asset Code)*", "aliases": ["assetcode", "संकेत", "code", "जिन्सी नं"]},
+            {"key": "assetName", "label": "सम्पत्ति / जिन्सीको नाम*", "aliases": ["assetname", "सम्पत्ति", "सामान", "नाम", "name"]},
+            {"key": "category", "label": "वर्ग (जग्गा/भवन/सवारी/उपकरण)", "aliases": ["category", "वर्ग"]},
+            {"key": "malepaForm", "label": "मलेप फारम नं.", "aliases": ["malepa", "मलेप", "form"]},
+            {"key": "condition", "label": "हालको अवस्था (good/fair/needs_repair)", "aliases": ["condition", "अवस्था", "status"]},
+            {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "department", "label": "शाखा / कार्यालय", "aliases": ["department", "शाखा"]},
+            {"key": "purchaseCost", "label": "खरिद / मूल्याङ्कन मूल्य (रु.)", "aliases": ["cost", "मूल्य", "price", "value"]},
+        ],
+        "sampleRow": {
+            "assetCode": "PAMS-EQP-001",
+            "assetName": "डिजिटल सर्भे GPS उपकरण",
+            "category": "उपकरण",
+            "malepaForm": "मलेप फारम नं ४०७",
+            "condition": "good",
+            "wardNumber": 0,
+            "department": "पूर्वाधार तथा GIS शाखा",
+            "purchaseCost": 185000,
+        },
+    },
+    {
+        "systemCode": "iemis",
+        "systemNameNp": "IEMIS — एकीकृत शैक्षिक व्यवस्थापन सूचना प्रणाली",
+        "systemNameEn": "IEMIS (Integrated Educational Management Information System)",
+        "ministryNp": "शिक्षा तथा मानव स्रोत विकास केन्द्र (CEHRD)",
+        "targetModule": "शिक्षा (IEMIS / Schools)",
+        "supportsExcelImport": True,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://iemis.cehrd.gov.np/api",
+        "columns": [
+            {"key": "emisCode", "label": "EMIS विद्यालय कोड*", "aliases": ["emis", "schoolcode", "कोड", "code"]},
+            {"key": "name", "label": "विद्यालयको नाम*", "aliases": ["name", "विद्यालय", "school"]},
+            {"key": "type", "label": "प्रकार (सामुदायिक/संस्थागत)", "aliases": ["type", "प्रकार"]},
+            {"key": "level", "label": "तह (आधारभूत/माध्यमिक)", "aliases": ["level", "तह"]},
+            {"key": "wardNumber", "label": "वडा नं.*", "aliases": ["ward", "वडा"]},
+            {"key": "totalStudents", "label": "कुल विद्यार्थी संख्या", "aliases": ["students", "विद्यार्थी"]},
+            {"key": "maleStudents", "label": "छात्र संख्या", "aliases": ["male", "छात्र", "boys"]},
+            {"key": "femaleStudents", "label": "छात्रा संख्या", "aliases": ["female", "छात्रा", "girls"]},
+            {"key": "totalTeachers", "label": "कुल शिक्षक संख्या", "aliases": ["teachers", "शिक्षक"]},
+        ],
+        "sampleRow": {
+            "emisCode": "230150001",
+            "name": "श्री नमुना माध्यमिक विद्यालय",
+            "type": "सामुदायिक",
+            "level": "माध्यमिक (१–१२)",
+            "wardNumber": 1,
+            "totalStudents": 420,
+            "maleStudents": 205,
+            "femaleStudents": 215,
+            "totalTeachers": 18,
+        },
+    },
+    {
+        "systemCode": "dhis2",
+        "systemNameNp": "DHIS2 / HMIS — स्वास्थ्य सूचना व्यवस्थापन प्रणाली",
+        "systemNameEn": "DHIS2 / HMIS Nepal Health Reporting",
+        "ministryNp": "स्वास्थ्य सेवा विभाग (DoHS / स्वास्थ्य मन्त्रालय)",
+        "targetModule": "स्वास्थ्य (HIMS / DHIS2)",
+        "supportsExcelImport": True,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://hmis.gov.np/hmis/api",
+        "columns": [
+            {"key": "dhis2OrgUnitId", "label": "DHIS2 OrgUnit ID", "aliases": ["orgunit", "dhis2", "unit_id"]},
+            {"key": "healthFacilityName", "label": "स्वास्थ्य संस्थाको नाम*", "aliases": ["facility", "संस्था", "अस्पताल", "स्वास्थ्य चौकी"]},
+            {"key": "monthNepali", "label": "नेपाली महिना (उदा: मंसिर)*", "aliases": ["month", "महिना", "period"]},
+            {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "totalOpdVisits", "label": "कुल बहिरङ्ग (OPD) सेवा", "aliases": ["opd", "बहिरङ्ग"]},
+            {"key": "firstAncVisits", "label": "प्रथम ANC गर्भवती जाँच", "aliases": ["anc", "गर्भवती"]},
+            {"key": "institutionalDeliveries", "label": "संस्थागत सुत्केरी", "aliases": ["delivery", "deliveries", "सुत्केरी"]},
+            {"key": "fullyImmunizedChildren", "label": "पूर्ण खोप बालबालिका", "aliases": ["immunization", "immunized", "खोप"]},
+        ],
+        "sampleRow": {
+            "dhis2OrgUnitId": "NP-MUN-001",
+            "healthFacilityName": "आधारभूत अस्पताल / स्वास्थ्य चौकी",
+            "monthNepali": "मंसिर",
+            "wardNumber": 1,
+            "totalOpdVisits": 340,
+            "firstAncVisits": 28,
+            "institutionalDeliveries": 14,
+            "fullyImmunizedChildren": 31,
+        },
+    },
+    {
+        "systemCode": "bipad",
+        "systemNameNp": "BIPAD Portal — राष्ट्रिय विपद् जोखिम सूचना पोर्टल",
+        "systemNameEn": "BIPAD Disaster Risk Reduction Portal",
+        "ministryNp": "NDRRMA (गृह मन्त्रालय)",
+        "targetModule": "विपद् व्यवस्थापन (DRRM)",
+        "supportsExcelImport": False,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://bipadportal.gov.np/api/v1",
+        "columns": [],
+        "sampleRow": {},
+    },
+    {
+        "systemCode": "verspis",
+        "systemNameNp": "VERSPIS — व्यक्तिगत घटना दर्ता तथा सामाजिक सुरक्षा",
+        "systemNameEn": "VERSPIS Vital Events & SSA",
+        "ministryNp": "राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग (DoNIDCR)",
+        "targetModule": "घटना दर्ता र सामाजिक सुरक्षा",
+        "supportsExcelImport": False,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://verspis.donidcr.gov.np/api",
+        "columns": [],
+        "sampleRow": {},
+    },
+    {
+        "systemCode": "copomis",
+        "systemNameNp": "COPOMIS — सहकारी तथा गरिबी व्यवस्थापन सूचना प्रणाली",
+        "systemNameEn": "COPOMIS Cooperatives Portal",
+        "ministryNp": "सहकारी विभाग",
+        "targetModule": "सहकारी व्यवस्थापन (Cooperatives)",
+        "supportsExcelImport": False,
+        "supportsApiSync": True,
+        "defaultApiUrl": "https://copomis.gov.np/api",
+        "columns": [],
+        "sampleRow": {},
+    },
+]
+
+CATALOG_BY_CODE: Dict[str, Dict[str, Any]] = {c["systemCode"]: c for c in GON_SYSTEM_CATALOG}
+
+
+def _safe_float(val: Any) -> float:
+    try:
+        if val is None or val == "":
+            return 0.0
+        return float(str(val).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _safe_int(val: Any) -> int:
+    return int(round(_safe_float(val)))
+
+
+def _is_safe_external_url(raw_url: str) -> Tuple[bool, str]:
+    """Validate URL scheme and guard against SSRF targeting loopback or private network IPs."""
+    if not raw_url:
+        return True, ""
+    parsed = urlparse(raw_url.strip())
+    if parsed.scheme not in ("https", "http"):
+        return False, "अवैध URL प्रोटोकल — केवल https:// वा http:// प्रयोग गर्नुहोस्।"
+    host = (parsed.hostname or "").lower()
+    if not host or host in ("localhost", "0.0.0.0") or host.endswith(".local"):
+        return False, "आन्तरिक/लोकलहोस्ट URL सुरक्षाका कारण अस्वीकृत गरिएको छ।"
+    try:
+        resolved = socket.getaddrinfo(host, None)
+        for item in resolved:
+            ip_str = item[4][0]
+            ip_obj = ipaddress.ip_address(ip_str)
+            if (
+                ip_obj.is_private
+                or ip_obj.is_loopback
+                or ip_obj.is_link_local
+                or ip_obj.is_reserved
+                or ip_obj.is_multicast
+            ):
+                return False, "निजी नेटवर्क IP (SSRF सुरक्षा जाँच) अस्वीकृत गरियो।"
+    except socket.gaierror:
+        # DNS may not resolve in isolated test env; reject raw private literals separately
+        try:
+            ip_obj = ipaddress.ip_address(host)
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local:
+                return False, "निजी IP ठेगाना अस्वीकृत गरियो।"
+        except ValueError:
+            pass
+    return True, ""
+
+
+def _active_fy(db: Session, ctx: TenantContext) -> str:
+    curr = (
+        ctx.filter_query(db.query(FiscalYear), FiscalYear)
+        .filter(FiscalYear.is_current.is_(True))
+        .first()
+    )
+    return curr.year_np if (curr and curr.year_np) else "२०८१/०८२"
+
+
+def _internal_counts(db: Session, ctx: TenantContext) -> Dict[str, int]:
+    return {
+        "sutra": ctx.filter_query(db.query(Budget), Budget).count(),
+        "rajaswa_sutra": ctx.filter_query(db.query(Revenue), Revenue).count(),
+        "pams": ctx.filter_query(db.query(PublicAsset), PublicAsset).count(),
+        "iemis": ctx.filter_query(db.query(School), School).count(),
+        "dhis2": ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).count(),
+        "bipad": ctx.filter_query(db.query(DisasterIncident), DisasterIncident).count(),
+        "verspis": ctx.filter_query(db.query(VitalEvent), VitalEvent).count(),
+        "copomis": ctx.filter_query(db.query(Cooperative), Cooperative).count(),
+    }
+
+
+def _pick(raw: Dict[str, Any], key: str, aliases: List[str]) -> Any:
+    if key in raw and raw[key] not in (None, ""):
+        return raw[key]
+    lower_map = {str(k).strip().lower(): v for k, v in raw.items() if v not in (None, "")}
+    if key.lower() in lower_map:
+        return lower_map[key.lower()]
+    for k_low, val in lower_map.items():
+        if k_low == key.lower():
+            return val
+        for alias in aliases:
+            if alias.lower() in k_low:
+                return val
+    return None
+
+
+def _normalize_row(system_code: str, row: Dict[str, Any], fiscal_year: str) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Normalizes an uploaded Excel/API row into canonical dictionary + validation error (if any)."""
+    spec = CATALOG_BY_CODE.get(system_code)
+    if not spec or not spec["columns"]:
+        return {}, f"'{system_code}' का लागि Excel पार्सर उपलब्ध छैन।"
+
+    norm: Dict[str, Any] = {"fiscalYear": str(row.get("fiscalYear") or fiscal_year)}
+    for col in spec["columns"]:
+        norm[col["key"]] = _pick(row, col["key"], col["aliases"])
+
+    if system_code == "sutra":
+        title = str(norm.get("title") or "").strip()
+        alloc = _safe_float(norm.get("allocatedAmount"))
+        spent = _safe_float(norm.get("spentAmount"))
+        if not title:
+            return norm, "कार्यक्रम / बजेट शीर्षकको नाम खाली छ।"
+        if alloc < 0 or spent < 0:
+            return norm, "बजेट वा खर्च रकम ऋणात्मक हुन सक्दैन।"
+        raw_exp = str(norm.get("expenseType") or "capital").lower()
+        norm["expenseType"] = "recurrent" if ("चालु" in raw_exp or "rec" in raw_exp) else "capital"
+        norm["wardNumber"] = max(0, _safe_int(norm.get("wardNumber")))
+        norm["allocatedAmount"] = alloc
+        norm["spentAmount"] = spent
+        norm["subHeadNo"] = str(norm.get("subHeadNo") or f"SUTRA-{abs(hash(title)) % 10000}")
+        return norm, None
+
+    if system_code == "rajaswa_sutra":
+        payer = str(norm.get("payerName") or "").strip()
+        receipt = str(norm.get("receiptNo") or "").strip()
+        amt = _safe_float(norm.get("amount"))
+        if not receipt:
+            return norm, "रसिद नं. (Receipt No.) अनिवार्य छ।"
+        if not payer:
+            return norm, "करदाताको नाम अनिवार्य छ।"
+        if amt <= 0:
+            return norm, "कुल असुली रकम ० भन्दा बढी हुनुपर्छ।"
+        norm["receiptNo"] = receipt
+        norm["payerName"] = payer
+        norm["wardNumber"] = max(0, _safe_int(norm.get("wardNumber")))
+        norm["baseAmount"] = _safe_float(norm.get("baseAmount")) or amt
+        norm["fineAmount"] = _safe_float(norm.get("fineAmount"))
+        norm["amount"] = amt
+        norm["type"] = str(norm.get("type") or "property_tax")
+        norm["revenueHead"] = str(norm.get("revenueHead") or norm["type"])
+        norm["paymentMethod"] = str(norm.get("paymentMethod") or "Rajaswa-SuTRA")
+        return norm, None
+
+    if system_code == "pams":
+        name = str(norm.get("assetName") or "").strip()
+        code = str(norm.get("assetCode") or "").strip()
+        if not name:
+            return norm, "सम्पत्ति / जिन्सीको नाम अनिवार्य छ।"
+        norm["assetName"] = name
+        norm["assetCode"] = code or f"PAMS-{uuid.uuid4().hex[:6].upper()}"
+        norm["category"] = str(norm.get("category") or "उपकरण")
+        norm["malepaForm"] = str(norm.get("malepaForm") or "मलेप फारम नं ४०७")
+        norm["condition"] = str(norm.get("condition") or "good").lower()
+        norm["wardNumber"] = max(0, _safe_int(norm.get("wardNumber")))
+        norm["purchaseCost"] = max(0.0, _safe_float(norm.get("purchaseCost")))
+        norm["department"] = str(norm.get("department") or "जिन्सी शाखा")
+        return norm, None
+
+    if system_code == "iemis":
+        name = str(norm.get("name") or "").strip()
+        if not name:
+            return norm, "विद्यालयको नाम अनिवार्य छ।"
+        norm["name"] = name
+        norm["emisCode"] = str(norm.get("emisCode") or "").strip() or None
+        norm["wardNumber"] = max(1, _safe_int(norm.get("wardNumber") or 1))
+        norm["type"] = str(norm.get("type") or "सामुदायिक")
+        norm["level"] = str(norm.get("level") or "आधारभूत")
+        norm["maleStudents"] = max(0, _safe_int(norm.get("maleStudents")))
+        norm["femaleStudents"] = max(0, _safe_int(norm.get("femaleStudents")))
+        total_st = max(0, _safe_int(norm.get("totalStudents")))
+        norm["totalStudents"] = total_st or (norm["maleStudents"] + norm["femaleStudents"])
+        norm["totalTeachers"] = max(0, _safe_int(norm.get("totalTeachers")))
+        return norm, None
+
+    if system_code == "dhis2":
+        facility = str(norm.get("healthFacilityName") or "").strip()
+        month = str(norm.get("monthNepali") or "").strip()
+        if not facility or not month:
+            return norm, "स्वास्थ्य संस्थाको नाम र महिना अनिवार्य छ।"
+        norm["healthFacilityName"] = facility
+        norm["monthNepali"] = month
+        norm["wardNumber"] = max(0, _safe_int(norm.get("wardNumber")))
+        norm["totalOpdVisits"] = max(0, _safe_int(norm.get("totalOpdVisits")))
+        norm["firstAncVisits"] = max(0, _safe_int(norm.get("firstAncVisits")))
+        norm["institutionalDeliveries"] = max(0, _safe_int(norm.get("institutionalDeliveries")))
+        norm["fullyImmunizedChildren"] = max(0, _safe_int(norm.get("fullyImmunizedChildren")))
+        return norm, None
+
+    return norm, "असमर्थित प्रणाली।"
+
+
+def _find_existing(db: Session, ctx: TenantContext, system_code: str, norm: Dict[str, Any]) -> Any:
+    if system_code == "sutra":
+        return (
+            ctx.filter_query(db.query(Budget), Budget)
+            .filter(
+                Budget.sub_head_no == norm["subHeadNo"],
+                Budget.fiscal_year == norm["fiscalYear"],
+                Budget.title == norm["title"],
+            )
+            .first()
+        )
+    if system_code == "rajaswa_sutra":
+        return (
+            ctx.filter_query(db.query(Revenue), Revenue)
+            .filter(Revenue.receipt_no == norm["receiptNo"])
+            .first()
+        )
+    if system_code == "pams":
+        return (
+            ctx.filter_query(db.query(PublicAsset), PublicAsset)
+            .filter(PublicAsset.asset_code == norm["assetCode"])
+            .first()
+        )
+    if system_code == "iemis":
+        q = ctx.filter_query(db.query(School), School)
+        if norm.get("emisCode"):
+            found = q.filter(School.emis_code == norm["emisCode"]).first()
+            if found:
+                return found
+        return q.filter(School.name == norm["name"], School.ward_number == norm["wardNumber"]).first()
+    if system_code == "dhis2":
+        return (
+            ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report)
+            .filter(
+                HealthDhis2Report.fiscal_year == norm["fiscalYear"],
+                HealthDhis2Report.month_nepali == norm["monthNepali"],
+                HealthDhis2Report.health_facility_name == norm["healthFacilityName"],
+            )
+            .first()
+        )
+    return None
+
+
+def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[str, Any], existing: Any) -> str:
+    tid = ctx.write_tenant_id
+    if system_code == "sutra":
+        if existing:
+            existing.allocated_amount = norm["allocatedAmount"]
+            existing.spent_amount = norm["spentAmount"]
+            existing.expense_type = norm["expenseType"]
+            existing.sector = norm.get("sector") or existing.sector
+            existing.source_of_fund = norm.get("sourceOfFund") or existing.source_of_fund
+            return "updated"
+        db.add(
+            Budget(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                title=norm["title"],
+                sub_head_no=norm["subHeadNo"],
+                expense_type=norm["expenseType"],
+                fiscal_year=norm["fiscalYear"],
+                sector=norm.get("sector") or "विविध",
+                ward_number=norm["wardNumber"],
+                allocated_amount=norm["allocatedAmount"],
+                released_amount=norm["allocatedAmount"],
+                spent_amount=norm["spentAmount"],
+                source_of_fund=norm.get("sourceOfFund") or "SuTRA Sync",
+                status="approved",
+                approval_state="approved",
+            )
+        )
+        return "inserted"
+
+    if system_code == "rajaswa_sutra":
+        if existing:
+            existing.amount = norm["amount"]
+            existing.base_amount = norm["baseAmount"]
+            existing.fine_amount = norm["fineAmount"]
+            existing.revenue_head = norm["revenueHead"]
+            return "updated"
+        db.add(
+            Revenue(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                receipt_no=norm["receiptNo"],
+                type=norm["type"],
+                payer_name=norm["payerName"],
+                ward_number=norm["wardNumber"],
+                base_amount=norm["baseAmount"],
+                fine_amount=norm["fineAmount"],
+                amount=norm["amount"],
+                payment_method=norm["paymentMethod"],
+                payment_status="completed",
+                fiscal_year=norm["fiscalYear"],
+                revenue_head=norm["revenueHead"],
+            )
+        )
+        return "inserted"
+
+    if system_code == "pams":
+        if existing:
+            existing.asset_name = norm["assetName"]
+            existing.condition = norm["condition"]
+            existing.purchase_cost = norm["purchaseCost"]
+            existing.department = norm["department"]
+            return "updated"
+        db.add(
+            PublicAsset(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                asset_code=norm["assetCode"],
+                asset_name=norm["assetName"],
+                category=norm["category"],
+                malepa_form=norm["malepaForm"],
+                condition=norm["condition"],
+                ward_number=norm["wardNumber"],
+                department=norm["department"],
+                purchase_cost=norm["purchaseCost"],
+                current_book_value=norm["purchaseCost"],
+            )
+        )
+        return "inserted"
+
+    if system_code == "iemis":
+        if existing:
+            existing.total_students = norm["totalStudents"]
+            existing.male_students = norm["maleStudents"]
+            existing.female_students = norm["femaleStudents"]
+            existing.total_teachers = norm["totalTeachers"]
+            existing.level = norm["level"]
+            existing.type = norm["type"]
+            if norm.get("emisCode"):
+                existing.emis_code = norm["emisCode"]
+            return "updated"
+        db.add(
+            School(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                name=norm["name"],
+                emis_code=norm.get("emisCode"),
+                ward_number=norm["wardNumber"],
+                type=norm["type"],
+                level=norm["level"],
+                total_students=norm["totalStudents"],
+                male_students=norm["maleStudents"],
+                female_students=norm["femaleStudents"],
+                total_teachers=norm["totalTeachers"],
+            )
+        )
+        return "inserted"
+
+    if system_code == "dhis2":
+        if existing:
+            existing.total_opd_visits = norm["totalOpdVisits"]
+            existing.first_anc_visits = norm["firstAncVisits"]
+            existing.institutional_deliveries = norm["institutionalDeliveries"]
+            existing.fully_immunized_children = norm["fullyImmunizedChildren"]
+            existing.sync_status = "imported"
+            existing.synced_at = datetime.utcnow()
+            return "updated"
+        db.add(
+            HealthDhis2Report(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                fiscal_year=norm["fiscalYear"],
+                month_nepali=norm["monthNepali"],
+                health_facility_name=norm["healthFacilityName"],
+                ward_number=norm["wardNumber"],
+                dhis2_org_unit_id=norm.get("dhis2OrgUnitId"),
+                total_opd_visits=norm["totalOpdVisits"],
+                first_anc_visits=norm["firstAncVisits"],
+                institutional_deliveries=norm["institutionalDeliveries"],
+                fully_immunized_children=norm["fullyImmunizedChildren"],
+                sync_status="imported",
+                synced_at=datetime.utcnow(),
+            )
+        )
+        return "inserted"
+
+    return "skipped"
+
+
+@router.get("/catalog")
+def get_gon_catalog(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    counts = _internal_counts(db, ctx)
+    configs = ctx.filter_query(db.query(GonConnectorConfig), GonConnectorConfig).all()
+    cfg_by_code = {c.system_code: c for c in configs}
+
+    items = []
+    for spec in GON_SYSTEM_CATALOG:
+        code = spec["systemCode"]
+        cfg = cfg_by_code.get(code)
+        items.append(
+            {
+                **spec,
+                "internalRecordCount": counts.get(code, 0),
+                "connector": cfg.to_safe_dict() if cfg else {
+                    "systemCode": code,
+                    "systemNameNp": spec["systemNameNp"],
+                    "systemNameEn": spec["systemNameEn"],
+                    "syncMode": "dual",
+                    "apiBaseUrl": spec["defaultApiUrl"],
+                    "orgUnitOrPalikaCode": "",
+                    "authType": "none",
+                    "hasApiToken": False,
+                    "apiTokenMasked": "",
+                    "isEnabled": True,
+                    "lastSyncedAt": None,
+                    "lastSyncStatus": None,
+                    "lastSyncMessage": None,
+                },
+            }
+        )
+    return {"systems": items, "activeFiscalYear": _active_fy(db, ctx)}
+
+
+@router.put("/connectors/{system_code}")
+def upsert_connector_config(
+    system_code: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _admin: Any = Depends(require_admin_access),
+):
+    spec = CATALOG_BY_CODE.get(system_code)
+    if not spec:
+        raise HTTPException(status_code=404, detail="अमान्य सरकारी प्रणाली कोड")
+
+    api_url = str(payload.get("apiBaseUrl") or "").strip()
+    ok, err = _is_safe_external_url(api_url)
+    if not ok:
+        raise HTTPException(status_code=400, detail=err)
+
+    cfg = (
+        ctx.filter_query(db.query(GonConnectorConfig), GonConnectorConfig)
+        .filter(GonConnectorConfig.system_code == system_code)
+        .first()
+    )
+    if not cfg:
+        cfg = GonConnectorConfig(
+            id=str(uuid.uuid4()),
+            tenant_id=ctx.write_tenant_id,
+            system_code=system_code,
+            system_name_np=spec["systemNameNp"],
+            system_name_en=spec["systemNameEn"],
+        )
+        db.add(cfg)
+
+    if "syncMode" in payload:
+        cfg.sync_mode = str(payload["syncMode"])
+    cfg.api_base_url = api_url or spec["defaultApiUrl"]
+    if "orgUnitOrPalikaCode" in payload:
+        cfg.org_unit_or_palika_code = str(payload["orgUnitOrPalikaCode"] or "").strip()
+    if "authType" in payload:
+        cfg.auth_type = str(payload["authType"] or "none")
+    if "authUsername" in payload:
+        cfg.auth_username = str(payload["authUsername"] or "").strip()
+    new_token = payload.get("apiToken")
+    if isinstance(new_token, str) and new_token.strip():
+        cfg.secret_token_encrypted = new_token.strip()
+    if isinstance(payload.get("fieldMappings"), dict):
+        cfg.field_mappings = payload["fieldMappings"]
+    if "isEnabled" in payload:
+        cfg.is_enabled = bool(payload["isEnabled"])
+
+    db.commit()
+    db.refresh(cfg)
+    return cfg.to_safe_dict()
+
+
+@router.post("/connectors/{system_code}/test-connection")
+def test_connector_connection(
+    system_code: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _admin: Any = Depends(require_admin_access),
+):
+    spec = CATALOG_BY_CODE.get(system_code)
+    if not spec:
+        raise HTTPException(status_code=404, detail="प्रणाली फेला परेन")
+
+    cfg = (
+        ctx.filter_query(db.query(GonConnectorConfig), GonConnectorConfig)
+        .filter(GonConnectorConfig.system_code == system_code)
+        .first()
+    )
+    target_url = (cfg.api_base_url if cfg and cfg.api_base_url else spec["defaultApiUrl"]).strip()
+    ok, err = _is_safe_external_url(target_url)
+    if not ok:
+        raise HTTPException(status_code=400, detail=err)
+
+    reachable = False
+    http_status = None
+    message = ""
+    try:
+        req = urllib.request.Request(target_url, method="HEAD", headers={"User-Agent": "MunicipalDigitalTwin-GoNSync/1.0"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            http_status = resp.status
+            reachable = 200 <= resp.status < 500
+            message = f"जडान सफल (HTTP {resp.status})"
+    except urllib.error.HTTPError as e:
+        http_status = e.code
+        reachable = e.code < 500
+        message = f"सर्भर प्रतिक्रिया प्राप्त (HTTP {e.code})"
+    except Exception as exc:
+        message = f"बाह्य सरकारी API मा सिधा पहुँच उपलब्ध छैन — Excel Upload/Export मोड प्रयोग गर्नुहोस् ({type(exc).__name__})"
+
+    if cfg:
+        cfg.last_sync_status = "reachable" if reachable else "offline_use_excel"
+        cfg.last_sync_message = message
+        db.commit()
+
+    return {"systemCode": system_code, "url": target_url, "reachable": reachable, "httpStatus": http_status, "message": message}
+
+
+@router.post("/import/preview")
+def preview_excel_import(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    system_code = str(payload.get("systemCode") or "").strip()
+    if system_code not in CATALOG_BY_CODE:
+        raise HTTPException(status_code=400, detail="अमान्य प्रणाली कोड")
+
+    rows: List[Dict[str, Any]] = payload.get("rows") or []
+    fiscal_year = str(payload.get("fiscalYear") or _active_fy(db, ctx))
+
+    evaluated = []
+    summary = {"total": len(rows), "insert": 0, "update": 0, "error": 0}
+    for idx, raw in enumerate(rows[:500]):
+        norm, err = _normalize_row(system_code, raw if isinstance(raw, dict) else {}, fiscal_year)
+        if err:
+            summary["error"] += 1
+            evaluated.append({"rowIndex": idx + 1, "action": "error", "error": err, "normalized": norm})
+            continue
+        existing = _find_existing(db, ctx, system_code, norm)
+        action = "update" if existing else "insert"
+        summary[action] += 1
+        evaluated.append({"rowIndex": idx + 1, "action": action, "error": None, "normalized": norm})
+
+    return {"systemCode": system_code, "fiscalYear": fiscal_year, "summary": summary, "rows": evaluated}
+
+
+@router.post("/import/commit")
+def commit_excel_import(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    system_code = str(payload.get("systemCode") or "").strip()
+    spec = CATALOG_BY_CODE.get(system_code)
+    if not spec:
+        raise HTTPException(status_code=400, detail="अमान्य प्रणाली कोड")
+
+    rows: List[Dict[str, Any]] = payload.get("rows") or []
+    fiscal_year = str(payload.get("fiscalYear") or _active_fy(db, ctx))
+    file_name = str(payload.get("fileName") or f"{system_code}_upload.xlsx")
+
+    inserted = 0
+    updated = 0
+    errors: List[Dict[str, Any]] = []
+
+    for idx, raw in enumerate(rows[:1000]):
+        norm, err = _normalize_row(system_code, raw if isinstance(raw, dict) else {}, fiscal_year)
+        if err:
+            errors.append({"row": idx + 1, "error": err})
+            continue
+        existing = _find_existing(db, ctx, system_code, norm)
+        res = _upsert_row(db, ctx, system_code, norm, existing)
+        if res == "inserted":
+            inserted += 1
+        elif res == "updated":
+            updated += 1
+
+    status_val = "success" if not errors else ("partial" if (inserted + updated) > 0 else "failed")
+    summary_msg = f"{spec['systemNameEn']}: {inserted} नयाँ थपियो, {updated} अद्यावधिक, {len(errors)} त्रुटि।"
+
+    log = GonSyncLog(
+        id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
+        system_code=system_code,
+        direction="import",
+        channel=str(payload.get("channel") or "excel"),
+        fiscal_year=fiscal_year,
+        file_name=file_name,
+        total_rows=len(rows),
+        inserted_count=inserted,
+        updated_count=updated,
+        skipped_count=0,
+        error_count=len(errors),
+        status=status_val,
+        summary_message=summary_msg,
+        error_details=errors[:50],
+        executed_by_user_id=str(getattr(current_user, "id", "")),
+        executed_by_name=str(getattr(current_user, "full_name", None) or getattr(current_user, "email", "")),
+    )
+    db.add(log)
+
+    cfg = (
+        ctx.filter_query(db.query(GonConnectorConfig), GonConnectorConfig)
+        .filter(GonConnectorConfig.system_code == system_code)
+        .first()
+    )
+    if cfg:
+        cfg.last_synced_at = datetime.utcnow()
+        cfg.last_sync_status = status_val
+        cfg.last_sync_message = summary_msg
+
+    db.commit()
+    db.refresh(log)
+    return {
+        "success": status_val in ("success", "partial"),
+        "inserted": inserted,
+        "updated": updated,
+        "errors": errors,
+        "log": log.to_dict(),
+    }
+
+
+@router.get("/export/{system_code}")
+def export_for_gon_portal(
+    system_code: str,
+    limit: int = Query(200, ge=1, le=2000),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    spec = CATALOG_BY_CODE.get(system_code)
+    if not spec:
+        raise HTTPException(status_code=404, detail="प्रणाली फेला परेन")
+
+    rows: List[Dict[str, Any]] = []
+    if system_code == "sutra":
+        for b in ctx.filter_query(db.query(Budget), Budget).limit(limit).all():
+            rows.append(
+                {
+                    "subHeadNo": b.sub_head_no or "",
+                    "title": b.title or "",
+                    "expenseType": b.expense_type or "capital",
+                    "sector": b.sector or "",
+                    "sourceOfFund": b.source_of_fund or "",
+                    "wardNumber": b.ward_number or 0,
+                    "allocatedAmount": float(b.allocated_amount or 0),
+                    "spentAmount": float(b.spent_amount or 0),
+                    "fiscalYear": b.fiscal_year or "",
+                }
+            )
+    elif system_code == "rajaswa_sutra":
+        for r in ctx.filter_query(db.query(Revenue), Revenue).limit(limit).all():
+            rows.append(
+                {
+                    "receiptNo": r.receipt_no or "",
+                    "revenueHead": r.revenue_head or "",
+                    "type": r.type or "",
+                    "payerName": r.payer_name or "",
+                    "wardNumber": r.ward_number or 0,
+                    "baseAmount": float(r.base_amount or 0),
+                    "fineAmount": float(r.fine_amount or 0),
+                    "amount": float(r.amount or 0),
+                    "paymentMethod": r.payment_method or "",
+                }
+            )
+    elif system_code == "pams":
+        for a in ctx.filter_query(db.query(PublicAsset), PublicAsset).limit(limit).all():
+            rows.append(
+                {
+                    "assetCode": a.asset_code or "",
+                    "assetName": a.asset_name or "",
+                    "category": a.category or "",
+                    "malepaForm": a.malepa_form or "",
+                    "condition": a.condition or "good",
+                    "wardNumber": a.ward_number or 0,
+                    "department": a.department or "",
+                    "purchaseCost": float(a.purchase_cost or 0),
+                }
+            )
+    elif system_code == "iemis":
+        for s in ctx.filter_query(db.query(School), School).limit(limit).all():
+            rows.append(
+                {
+                    "emisCode": s.emis_code or "",
+                    "name": s.name or "",
+                    "type": s.type or "",
+                    "level": s.level or "",
+                    "wardNumber": s.ward_number or 1,
+                    "totalStudents": int(s.total_students or 0),
+                    "maleStudents": int(s.male_students or 0),
+                    "femaleStudents": int(s.female_students or 0),
+                    "totalTeachers": int(s.total_teachers or 0),
+                }
+            )
+    elif system_code == "dhis2":
+        for d in ctx.filter_query(db.query(HealthDhis2Report), HealthDhis2Report).limit(limit).all():
+            rows.append(
+                {
+                    "dhis2OrgUnitId": d.dhis2_org_unit_id or "",
+                    "healthFacilityName": d.health_facility_name or "",
+                    "monthNepali": d.month_nepali or "",
+                    "wardNumber": d.ward_number or 0,
+                    "totalOpdVisits": int(d.total_opd_visits or 0),
+                    "firstAncVisits": int(d.first_anc_visits or 0),
+                    "institutionalDeliveries": int(d.institutional_deliveries or 0),
+                    "fullyImmunizedChildren": int(d.fully_immunized_children or 0),
+                    "fiscalYear": d.fiscal_year or "",
+                }
+            )
+
+    return {
+        "systemCode": system_code,
+        "systemNameNp": spec["systemNameNp"],
+        "columns": spec["columns"],
+        "sampleRow": spec["sampleRow"],
+        "totalExported": len(rows),
+        "rows": rows,
+    }
+
+
+@router.get("/logs")
+def list_sync_logs(
+    system_code: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    q = ctx.filter_query(db.query(GonSyncLog), GonSyncLog)
+    if system_code and system_code != "all":
+        q = q.filter(GonSyncLog.system_code == system_code)
+    logs = q.order_by(GonSyncLog.created_at.desc()).limit(limit).all()
+    return {"items": [l.to_dict() for l in logs]}

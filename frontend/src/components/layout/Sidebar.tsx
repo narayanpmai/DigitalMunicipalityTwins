@@ -545,6 +545,14 @@ export const adminNavSections: NavSection[] = [
         roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'ward_user'],
       },
       {
+        label: 'सरकारी प्रणाली Sync',
+        path: '/app/gon-sync',
+        icon: <Database size={16} style={{ color: '#10b981' }} />,
+        badge: 'GoN Hub',
+        badgeColor: '#059669',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer'],
+      },
+      {
         label: 'मद्दत पुस्तिका',
         path: '/app/faq-help',
         icon: <HelpCircle size={16} />,

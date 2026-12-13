@@ -178,6 +178,7 @@ const CflgSportsPage = lazyNamed(() => import('./features/cflg-sports/CflgSports
 const SocialAuditPage = lazyNamed(() => import('./features/social-audit/SocialAuditPage'), 'SocialAuditPage');
 const CircularCorrespondencePage = lazyNamed(() => import('./features/circulars/CircularCorrespondencePage'), 'CircularCorrespondencePage');
 const LgoaCompliancePage = lazyNamed(() => import('./features/lgoa/LgoaCompliancePage'), 'LgoaCompliancePage');
+const GonSyncHubPage = lazyNamed(() => import('./features/gon-sync/GonSyncHubPage'), 'GonSyncHubPage');
 const WardProfileSettingsPage = lazyNamed(() => import('./features/profile/WardProfileSettingsPage'), 'WardProfileSettingsPage');
 
 const ADMIN_ROLES = [
@@ -635,6 +636,7 @@ export const App: React.FC = () => {
           <Route path="/app/social-audit" element={<ErrorBoundary><SocialAuditPage isPublic={false} /></ErrorBoundary>} />
           <Route path="/app/circulars" element={<ErrorBoundary><CircularCorrespondencePage /></ErrorBoundary>} />
           <Route path="/app/lgoa-compliance" element={<ErrorBoundary><LgoaCompliancePage /></ErrorBoundary>} />
+          <Route path="/app/gon-sync" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><GonSyncHubPage /></ErrorBoundary></PrivateRoute>} />
 
           {/* Fallback for any other route inside admin */}
           <Route path="/app/*" element={<Navigate to="/app" replace />} />
