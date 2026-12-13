@@ -14,6 +14,9 @@ export interface ProgressKpiData {
   electrificationPercent: number;
   budgetUtilizationPercent: number;
   revenueGrowthPercent: number;
+  allocatedBudgetTotal?: number;
+  spentBudgetTotal?: number;
+  totalRevenueCollected?: number;
   capitalExpenditurePercent: number;
   recurrentExpenditurePercent: number;
   completedProjectsCount: number;
@@ -30,20 +33,30 @@ export interface ProgressKpiData {
   suspensionBridgeCount: number;
   motorableBridgeCount: number;
   communityBuildingCount: number;
-  wardBuildingCount: number;
-  palikaBuildingCount: number;
   heritageSitesCount: number;
-  waitingShelterCount: number;
-  parkCount: number;
-  irrigationCanalLengthKm: number;
-  blackWireLengthKm: number;
-  conservedLakesCount: number;
-  waterfallsCount: number;
-  teaGardenAreaHectares: number;
-  souvenirHouseCount: number;
-  fishFarmCount: number;
   publicAssetManagementIndex: number;
   gisCoveragePercent: number;
+  judicialCasesTotal?: number;
+  judicialCasesResolved?: number;
+  complaintsTotal?: number;
+  complaintsResolved?: number;
+  cooperativesCount?: number;
+  businessesCount?: number;
+  employmentProjectsCount?: number;
+  employmentPersonDays?: number;
+  vitalEventsCount?: number;
+  ssaBeneficiariesCount?: number;
+  eServicesIssuedCount?: number;
+  ebpsApprovedCount?: number;
+  disasterIncidentsCount?: number;
+  vetAnimalsCount?: number;
+  vetOpdVisitsCount?: number;
+  healthPatientsCount?: number;
+  destinationsCount?: number;
+  hotelsCount?: number;
+  bestPracticesCount?: number;
+  fiveYearRecordsCount?: number;
+  thematicRecordsCount?: number;
   assetConditionSummary?: {
     totalAssets: number;
     goodConditionCount: number;
@@ -53,6 +66,7 @@ export interface ProgressKpiData {
     needsRepairCount: number;
     needsRepairPercent: number;
     bySector?: Array<{
+      moduleKey?: number;
       sector: string;
       total: number;
       good: number;
@@ -63,9 +77,13 @@ export interface ProgressKpiData {
   wardRankings: Array<{
     wardNumber: number;
     wardName: string;
+    population?: number;
+    households?: number;
     score: number;
     rank: number;
     completedProjects: number;
+    totalProjects?: number;
+    thematicRecords?: number;
     budgetUtil: number;
   }>;
 }
@@ -111,7 +129,7 @@ export interface ThematicRecordItem {
 
 export interface GeneratedReportData {
   metadata: {
-    reportType: '1_year' | '5_year' | '10_year';
+    reportType: '1_year' | '5_year' | '10_year' | 'best_practice';
     fiscalYear: string;
     period: string;
     wardNumber: number;
@@ -128,6 +146,7 @@ export interface GeneratedReportData {
   kpis: ProgressKpiData;
   sectorSummaries: Array<{
     moduleKey: number;
+    domain?: string;
     title: string;
     targetCount: number;
     completedCount: number;
@@ -144,6 +163,8 @@ export interface GeneratedReportData {
     growthPercent: number;
     status: string;
   }>;
+  bestPractices?: ThematicRecordItem[];
+  fiveYearHighlights?: ThematicRecordItem[];
   records: ThematicRecordItem[];
 }
 
@@ -151,11 +172,21 @@ export const reportsApi = {
   getDashboardKpis: (ward?: number): Promise<ProgressKpiData> =>
     api.get('/reports/kpis', { params: { ward } }),
 
-  getStats: (): Promise<{ totalIndicators: number; byModuleKey?: Record<string, number>; byModule?: Record<string, number> }> =>
-    api.get('/reports/stats'),
+  getStats: (): Promise<{
+    totalIndicators: number;
+    bestPracticesCount?: number;
+    fiveYearCount?: number;
+    oneYearCount?: number;
+    byModuleKey?: Record<string, number>;
+    byModule?: Record<string, number>;
+    byLgoaDomain?: Record<string, number>;
+  }> => api.get('/reports/stats'),
 
   getThematicRecords: (params?: {
     moduleKey?: number;
+    lgoaDomain?: string;
+    periodType?: string;
+    bestPracticeOnly?: boolean;
     ward?: number;
     fiscalYear?: string;
     condition?: string;
@@ -175,7 +206,7 @@ export const reportsApi = {
     api.delete(`/reports/thematic-records/${id}`),
 
   generateReport: (params: {
-    type: '1_year' | '5_year' | '10_year';
+    type: '1_year' | '5_year' | '10_year' | 'best_practice';
     fiscalYear?: string;
     period?: string;
     ward?: number;

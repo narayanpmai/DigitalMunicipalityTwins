@@ -1,822 +1,690 @@
+/**
+ * LGOA 2074 (स्थानीय सरकार सञ्चालन ऐन, २०७४) Statutory Progress & Best Practices Schema
+ *
+ * Designed for ALL 753 Local Governments of Nepal without tenant-specific hardcoding.
+ * Covers 5 Constitutional/Statutory LGOA Pillars across 19 Universal Municipal Sectors,
+ * plus 1-Year Annual, 5-Year Term (जनप्रतिनिधि कार्यकाल), 10-Year Perspective, and Best Practices tracking.
+ */
+
+export type LgoaDomainId = 'economic' | 'social' | 'infrastructure' | 'environment' | 'governance';
+
+export interface LgoaDomainDef {
+  id: LgoaDomainId;
+  titleNp: string;
+  titleEn: string;
+  legalRef: string;
+  color: string;
+  bgSoft: string;
+  borderColor: string;
+  description: string;
+}
+
+export const LGOA_DOMAINS: LgoaDomainDef[] = [
+  {
+    id: 'economic',
+    titleNp: 'आर्थिक विकास क्षेत्र',
+    titleEn: 'Economic Development',
+    legalRef: 'दफा ११(२) कृषि, पशु, सहकारी, पर्यटन, उद्योग र रोजगारी',
+    color: '#059669',
+    bgSoft: '#ECFDF5',
+    borderColor: '#A7F3D0',
+    description: 'कृषि, सिँचाइ, पशुपन्छी, सहकारी, लघु-उद्यम, पर्यटन र रोजगार प्रवर्द्धन',
+  },
+  {
+    id: 'social',
+    titleNp: 'सामाजिक विकास क्षेत्र',
+    titleEn: 'Social Development',
+    legalRef: 'दफा ११(२) शिक्षा, स्वास्थ्य, खानेपानी, समावेशीकरण र घटना दर्ता',
+    color: '#2563EB',
+    bgSoft: '#EFF6FF',
+    borderColor: '#BFDBFE',
+    description: 'शिक्षा, खेलकुद, स्वास्थ्य (HIMS), खानेपानी (WASH), GESI, SSA र व्यक्तिगत घटना दर्ता',
+  },
+  {
+    id: 'infrastructure',
+    titleNp: 'पूर्वाधार विकास क्षेत्र',
+    titleEn: 'Infrastructure Development',
+    legalRef: 'दफा ११(२) सडक, पुल, भवन, घरनक्सा र ऊर्जा/सञ्चार',
+    color: '#D97706',
+    bgSoft: '#FFFBEB',
+    borderColor: '#FDE68A',
+    description: 'सडक, मोटरेबल/झोलुङ्गे पुल, सरकारी/सामुदायिक भवन, e-BPS र ऊर्जा/ICT',
+  },
+  {
+    id: 'environment',
+    titleNp: 'वन, वातावरण तथा विपद् व्यवस्थापन',
+    titleEn: 'Environment & DRRM',
+    legalRef: 'दफा ११(२) वन, जलाधार, जलवायु, फोहोरमैला र विपद् व्यवस्थापन',
+    color: '#0D9488',
+    bgSoft: '#F0FDFA',
+    borderColor: '#99F6E4',
+    description: 'वन तथा जैविक विविधता, जलाधार/ताल संरक्षण, विपद् पूर्वसूचना र फोहोरमैला व्यवस्थापन',
+  },
+  {
+    id: 'governance',
+    titleNp: 'सुशासन, न्यायिक र ५ वर्षे असल अभ्यास',
+    titleEn: 'Governance, Judicial & Term Showcase',
+    legalRef: 'दफा ११, १२ तथा दफा ४७ (न्यायिक समिति र संस्थागत सुशासन)',
+    color: '#7C3AED',
+    bgSoft: '#F5F3FF',
+    borderColor: '#DDD6FE',
+    description: 'न्यायिक समिति, राजस्व/बेरुजु, डिजिटल सुशासन र जनप्रतिनिधिको ५ वर्षे असल अभ्यास',
+  },
+];
+
 export interface ThematicFieldDef {
   id: string;
   label: string;
-  type: 'text' | 'number' | 'select' | 'boolean' | 'textarea';
-  placeholder?: string;
+  type: 'text' | 'number' | 'select' | 'boolean' | 'textarea' | 'date';
   unit?: string;
-  options?: Array<{ label: string; value: string }>;
+  options?: { value: string; label: string }[];
   defaultValue?: any;
   required?: boolean;
+  placeholder?: string;
 }
 
 export interface ThematicModuleDef {
   key: number;
+  lgoaDomain: LgoaDomainId;
+  lgoaSectionRef: string;
   category: string;
   title: string;
+  titleEn: string;
   desc: string;
-  indicators: string[];
+  color: string;
+  bgColor: string;
+  iconName: string;
   fields: ThematicFieldDef[];
 }
 
-// १० वर्षे आवधिक तथा दीर्घकालीन आर्थिक वर्षहरूको मानक सूची (२०७४ देखि २०८४)
 export const TEN_YEAR_FISCAL_YEARS = [
-  '२०८४/०८५',
-  '२०८३/०८४',
-  '२०८२/०८३',
-  '२०८१/०८२',
-  '२०८०/०८१',
-  '२०७९/०८०',
-  '२०७८/०७९',
-  '२०७७/०७८',
-  '२०७६/०७७',
-  '२०७५/०७६',
   '२०७४/०७५',
-] as const;
+  '२०७५/०७६',
+  '२०७६/०७७',
+  '२०७७/०७८',
+  '२०७८/०७९',
+  '२०७९/०८०',
+  '२०८०/०८१',
+  '२०८१/०८२',
+  '२०८२/०८३',
+  '२०८३/०८४',
+];
+
+export const PERIOD_TYPES = [
+  { value: '1_year', label: '१ वर्षे (वार्षिक प्रगति)', badgeColor: '#0F4C81' },
+  { value: '5_year', label: '५ वर्षे (जनप्रतिनिधि आवधिक)', badgeColor: '#7C3AED' },
+  { value: 'best_practice', label: 'असल अभ्यास / उल्लेखनीय कार्य', badgeColor: '#059669' },
+  { value: '10_year', label: '१० वर्षे (दीर्घकालीन परिदृश्य)', badgeColor: '#D97706' },
+];
+
+const IMPACT_COMMON_FIELDS: ThematicFieldDef[] = [
+  {
+    id: 'baselineStatus',
+    label: 'आधारभूत अवस्था (कार्यकाल/वर्ष सुरु)',
+    type: 'text',
+    placeholder: 'उदा: ४५% पहुँच / कच्ची संरचना',
+  },
+  {
+    id: 'fiveYearTarget',
+    label: '५ वर्षे प्रतिबद्धता / लक्ष्य',
+    type: 'text',
+    placeholder: 'उदा: १००% वडामा पक्की पहुँच',
+  },
+  {
+    id: 'achievedMilestone',
+    label: 'हालसम्मको मुख्य उपलब्धि',
+    type: 'text',
+    placeholder: 'उदा: ८८% सम्पन्न, नागरिक सेवा सुरु',
+  },
+  {
+    id: 'isBestPractice',
+    label: 'असल अभ्यास / गौरवको कार्यको रूपमा सूचीकृत?',
+    type: 'select',
+    defaultValue: 'no',
+    options: [
+      { value: 'yes', label: 'हो — असल अभ्यास / गौरवको कार्य' },
+      { value: 'no', label: 'सामान्य नियमित प्रगति' },
+    ],
+  },
+  {
+    id: 'narrativeHighlight',
+    label: 'सकारात्मक प्रभाव र उल्लेखनीय कथा (Narrative)',
+    type: 'textarea',
+    placeholder: 'जनजीविका, समय/लागत बचत वा सुशासनमा आएको ठोस परिवर्तन लेख्नुहोस्...',
+  },
+];
 
 export const THEMATIC_MODULE_SCHEMAS: ThematicModuleDef[] = [
-  // १. पालिकाको समग्र परिचय
-  {
-    key: 1,
-    category: 'प्रशासन',
-    title: 'पालिकाको समग्र परिचय (Municipality Profile)',
-    desc: 'प्रदेश, जिल्ला, कुल जनसंख्या, लिंग, घरधुरी, क्षेत्रफल, जनघनत्व',
-    indicators: ['कुल जनसंख्या', 'कुल घरधुरी', 'जनघनत्व', 'प्रति वर्ग कि.मि. जनसंख्या', 'वडा अनुसार जनसंख्या'],
-    fields: [
-      { id: 'province', label: 'प्रदेश (Province)', type: 'text', defaultValue: 'बागमती प्रदेश', required: true },
-      { id: 'district', label: 'जिल्ला (District)', type: 'text', defaultValue: 'सिन्धुपाल्चोक', required: true },
-      { id: 'localLevelName', label: 'स्थानीय तहको नाम', type: 'text', defaultValue: 'पाँचपोखरी थाङपाल गाउँपालिका', required: true },
-      { id: 'surveyDate', label: 'सर्वेक्षण मिति (वि.सं.)', type: 'text', placeholder: '२०८०/१२/२०' },
-      { id: 'dataCollector', label: 'तथ्याङ्क संकलनकर्ता', type: 'text', placeholder: 'नाम र पद' },
-      { id: 'totalPopulation', label: 'कुल जनसंख्या', type: 'number', unit: 'जना', defaultValue: 22756 },
-      { id: 'maleCount', label: 'पुरुष जनसंख्या', type: 'number', unit: 'जना', defaultValue: 11210 },
-      { id: 'femaleCount', label: 'महिला जनसंख्या', type: 'number', unit: 'जना', defaultValue: 11546 },
-      { id: 'otherCount', label: 'अन्य लिंगी', type: 'number', unit: 'जना', defaultValue: 0 },
-      { id: 'totalHouseholds', label: 'कुल घरधुरी', type: 'number', unit: 'घर', defaultValue: 5642 },
-      { id: 'areaSqKm', label: 'कुल क्षेत्रफल', type: 'number', unit: 'वर्ग कि.मि.', defaultValue: 400.6 },
-      { id: 'wardCount', label: 'वडा संख्या', type: 'number', unit: 'वटा', defaultValue: 8 },
-      { id: 'density', label: 'जनघनत्व (प्रति वर्ग कि.मि.)', type: 'number', unit: 'जना/कि.मि.²', defaultValue: 56.8 },
-    ],
-  },
-
-  // २. GIS/GPS आधारित विकास योजना विवरण
-  {
-    key: 2,
-    category: 'पूर्वाधार',
-    title: 'GIS/GPS आधारित विकास योजना विवरण',
-    desc: 'योजना कोड, नाम, प्रकार, लागत, खर्च, Before/After फोटो, भिडियो, प्रगति %',
-    indicators: ['कुल योजना संख्या', 'सम्पन्न योजना', 'सञ्चालनमा रहेका योजना', 'सम्पन्न प्रतिशत', 'बजेट उपयोग प्रतिशत', 'लाभग्राही संख्या'],
-    fields: [
-      { id: 'projectType', label: 'योजना प्रकार', type: 'select', options: [
-        { label: 'सडक तथा यातायात', value: 'road' },
-        { label: 'खानेपानी तथा सरसफाइ', value: 'water' },
-        { label: 'भवन तथा आवास', value: 'building' },
-        { label: 'पुल तथा ट्रस', value: 'bridge' },
-        { label: 'सिँचाइ तथा नदी नियन्त्रण', value: 'irrigation' },
-        { label: 'शिक्षा तथा खेलकुद', value: 'education' },
-        { label: 'स्वास्थ्य पूर्वाधार', value: 'health' },
-      ] },
-      { id: 'workStatus', label: 'कार्य अवस्था', type: 'select', options: [
-        { label: 'सम्पन्न (Completed)', value: 'completed' },
-        { label: 'सञ्चालनमा / निर्माणाधीन (Ongoing)', value: 'ongoing' },
-        { label: 'योजना चरण (Planning)', value: 'planned' },
-      ] },
-      { id: 'contractType', label: 'कार्यान्वयन विधि', type: 'select', options: [
-        { label: 'उपभोक्ता समिति (Consumer Committee)', value: 'committee' },
-        { label: 'ठेक्का सम्झौता (Contractor)', value: 'contract' },
-        { label: 'अमानत / साझेदारी', value: 'direct' },
-      ] },
-    ],
-  },
-
-  // ३. शिक्षा क्षेत्र
-  {
-    key: 3,
-    category: 'शिक्षा',
-    title: 'शिक्षा क्षेत्र',
-    desc: 'विद्यालय, विद्यार्थी, शिक्षक, ICT Lab, Smart Classroom, SEE उत्तीर्ण दर',
-    indicators: ['विद्यालय संख्या', 'विद्यार्थी संख्या', 'शिक्षक संख्या', 'SEE उत्तीर्ण दर', 'भर्नादर', 'Dropout Rate', 'ICT भएका विद्यालय', 'Smart Classroom भएका विद्यालय'],
-    fields: [
-      { id: 'schoolType', label: 'विद्यालयको प्रकार', type: 'select', options: [
-        { label: 'माध्यमिक विद्यालय (कक्षा १–१२)', value: 'secondary' },
-        { label: 'आधारभूत विद्यालय (कक्षा १–८)', value: 'basic' },
-        { label: 'प्राथमिक विद्यालय (कक्षा १–५)', value: 'primary' },
-        { label: 'प्राविधिक शिक्षालय (Technical)', value: 'technical' },
-      ] },
-      { id: 'studentsCount', label: 'विद्यार्थी संख्या', type: 'number', unit: 'जना' },
-      { id: 'teachersCount', label: 'शिक्षक संख्या', type: 'number', unit: 'जना' },
-      { id: 'hasIctLab', label: 'ICT Lab कम्प्युटर ल्याब उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasSmartClassroom', label: 'Smart Classroom स्मार्ट कक्षाकोठा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasLibrary', label: 'पुस्तकालय सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasDrinkingWater', label: 'सुरक्षित खानेपानी सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasToilet', label: 'छात्र/छात्रा छुट्टाछुट्टै शौचालय ?', type: 'boolean', defaultValue: true },
-      { id: 'hasInternet', label: 'इन्टरनेट सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'seePassRate', label: 'SEE उत्तीर्ण दर (%)', type: 'number', unit: '%' },
-      { id: 'enrollmentRate', label: 'कुल भर्नादर (%)', type: 'number', unit: '%' },
-      { id: 'dropoutRate', label: 'विद्यार्थी ड्रपआउट दर (%)', type: 'number', unit: '%' },
-    ],
-  },
-
-  // ४. स्वास्थ्य क्षेत्र
-  {
-    key: 4,
-    category: 'स्वास्थ्य',
-    title: 'स्वास्थ्य क्षेत्र',
-    desc: 'स्वास्थ्य संस्था, स्वास्थ्यकर्मी, प्रसूति, खोप, टेलिमेडिसिन, एम्बुलेन्स',
-    indicators: ['संस्थागत सुत्केरी दर', 'खोप दर', 'स्वास्थ्य पहुँच', 'स्वास्थ्य संस्था संख्या', 'प्रति जनसंख्या स्वास्थ्यकर्मी अनुपात'],
-    fields: [
-      { id: 'facilityType', label: 'स्वास्थ्य संस्था प्रकार', type: 'select', options: [
-        { label: '१५ शय्या आधारभूत अस्पताल', value: 'hospital_15bed' },
-        { label: 'स्वास्थ्य चौकी (Health Post)', value: 'health_post' },
-        { label: 'आधारभूत स्वास्थ्य सेवा केन्द्र', value: 'basic_center' },
-        { label: 'आयुर्वेद औषधालय', value: 'ayurveda' },
-      ] },
-      { id: 'healthWorkersCount', label: 'स्वास्थ्यकर्मी संख्या', type: 'number', unit: 'जना' },
-      { id: 'bedsCount', label: 'शैया (Beds) संख्या', type: 'number', unit: 'शय्या' },
-      { id: 'hasBirthingCenter', label: 'प्रसूति सेवा (Birthing Center) २४/७ उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasVaccination', label: 'नियमित खोप कार्यक्रम उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasTelemedicine', label: 'विशेषज्ञ टेलिमेडिसिन सेवा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasAmbulance', label: 'एम्बुलेन्स सेवा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'medicineAvailabilityPercent', label: 'निःशुल्क अत्यावश्यक औषधि उपलब्धता (%)', type: 'number', unit: '%', defaultValue: 95 },
-      { id: 'institutionalDeliveryRate', label: 'संस्थागत सुत्केरी दर (%)', type: 'number', unit: '%', defaultValue: 92 },
-      { id: 'immunizationRate', label: 'पूर्ण खोप दर (%)', type: 'number', unit: '%', defaultValue: 98 },
-    ],
-  },
-
-  // ५. कृषि
+  // ════════════════════════════════════════════════════════════════════════════
+  // १. आर्थिक विकास क्षेत्र (ECONOMIC DEVELOPMENT)
+  // ════════════════════════════════════════════════════════════════════════════
   {
     key: 5,
-    category: 'कृषि',
-    title: 'कृषि तथा बाली उत्पादन',
-    desc: 'किसान, सिँचित क्षेत्रफल, किबी/बाली, टनेल, बीउ, आम्दानी',
-    indicators: ['किसान संख्या', 'उत्पादन वृद्धि', 'कृषि आय', 'सिँचाइ भएको क्षेत्रफल', 'टनेल संख्या'],
+    lgoaDomain: 'economic',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ज, ड',
+    category: 'कृषि र सिँचाइ',
+    title: 'कृषि, सिँचाइ र खाद्य सुरक्षा',
+    titleEn: 'Agriculture, Irrigation & Food Security',
+    desc: 'पकेट क्षेत्र, सिँचाइ कुलो/लिफ्ट, शीतभण्डार, बीउ/मल अनुदान र उत्पादकत्व वृद्धि',
+    color: '#15803D',
+    bgColor: '#F0FDF4',
+    iconName: 'Sprout',
     fields: [
-      { id: 'farmerName', label: 'किसान / समूह / सहकारीको नाम', type: 'text' },
-      { id: 'cultivableAreaRopani', label: 'खेतीयोग्य क्षेत्रफल (रोपनी वा हेक्टर)', type: 'number', unit: 'रोपनी' },
-      { id: 'hasIrrigation', label: 'सिँचाइ सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'cropType', label: 'प्रमुख बाली प्रकार', type: 'text', placeholder: 'उदा: किबी, आलु, तरकारी, मकै, कोदो' },
-      { id: 'tunnelsCount', label: 'प्लास्टिक टनेल संख्या', type: 'number', unit: 'वटा' },
-      { id: 'seedsDistributedKg', label: 'वितरण गरिएको उन्नत बीउ (केजी)', type: 'number', unit: 'केजी' },
-      { id: 'equipmentDistributed', label: 'कृषि उपकरण वितरण (मिनीटिलर, कटर आदि)', type: 'text' },
-      { id: 'annualAgriIncome', label: 'वार्षिक कृषि आम्दानी (रु)', type: 'number', unit: 'रु' },
-      { id: 'productionGrowthPercent', label: 'उत्पादन वृद्धि प्रतिशत (%)', type: 'number', unit: '%' },
+      {
+        id: 'subSector',
+        label: 'उप-क्षेत्र',
+        type: 'select',
+        options: [
+          { value: 'pocket_crop', label: 'बाली पकेट क्षेत्र / व्यावसायिक खेती' },
+          { value: 'irrigation', label: 'सिँचाइ कुलो / लिफ्ट सिँचाइ' },
+          { value: 'cold_storage', label: 'शीतभण्डार / संकलन केन्द्र' },
+          { value: 'mechanization', label: 'कृषि यान्त्रिकीकरण तथा बीउ-मल' },
+        ],
+      },
+      { id: 'irrigatedOrPocketArea', label: 'सिञ्चित / पकेट क्षेत्रफल', type: 'number', unit: 'हेक्टर/रोपनी' },
+      { id: 'productionGrowthPercent', label: 'उत्पादन वृद्धिदर', type: 'number', unit: '%' },
+      { id: 'subsidyFarmersCount', label: 'अनुदान/सेवा प्राप्त कृषक संख्या', type: 'number', unit: 'जना' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
-
-  // ६. पशुपालन
   {
     key: 6,
-    category: 'कृषि',
-    title: 'पशुपालन तथा डेरी उत्पादन',
-    desc: 'चौंरी/याक, पशु संख्या, बीमा, नस्ल सुधार, दूध उत्पादन',
-    indicators: ['पशु संख्या', 'बीमा भएका पशु', 'दूध उत्पादन', 'नस्ल सुधार संख्या'],
+    lgoaDomain: 'economic',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ज, ट',
+    category: 'पशुपन्छी र भेटेरिनरी',
+    title: 'पशुपन्छी तथा भेटेरिनरी अस्पताल सेवा',
+    titleEn: 'Livestock & Veterinary Services',
+    desc: 'भेटेरिनरी OPD, खोप अभियान, नश्ल सुधार (AI), दुग्ध/मासु/मत्स्य उत्पादन र पशु बीमा',
+    color: '#0369A1',
+    bgColor: '#F0F9FF',
+    iconName: 'Stethoscope',
     fields: [
-      { id: 'animalType', label: 'पशुको प्रकार', type: 'select', options: [
-        { label: 'चौंरी / याक (उच्च हिमाली)', value: 'yak_chauri' },
-        { label: 'उन्नत गाई (Cow)', value: 'cow' },
-        { label: 'भैंसी (Buffalo)', value: 'buffalo' },
-        { label: 'बाख्रा / भेडा (Goat/Sheep)', value: 'goat_sheep' },
-        { label: 'कुखुरा / हाँस (Poultry)', value: 'poultry' },
-      ] },
-      { id: 'animalCount', label: 'कुल पशु संख्या', type: 'number', unit: 'वटा' },
-      { id: 'insuredAnimalCount', label: 'बीमा गरिएका पशु संख्या', type: 'number', unit: 'वटा' },
-      { id: 'breedImprovementCount', label: 'नस्ल सुधार (कृत्रिम गर्भाधान) संख्या', type: 'number', unit: 'वटा' },
-      { id: 'dailyMilkProductionLiters', label: 'दैनिक दूध/डेरी उत्पादन (लिटर)', type: 'number', unit: 'लिटर' },
+      {
+        id: 'serviceFocus',
+        label: 'मुख्य कार्यक्रम',
+        type: 'select',
+        options: [
+          { value: 'vet_hospital', label: 'भेटेरिनरी अस्पताल / OPD उपचार' },
+          { value: 'vaccination_ai', label: 'पशु खोप तथा कृत्रिम गर्भाधान (AI)' },
+          { value: 'dairy_meat_fish', label: 'दुग्ध, बाख्रा, कुखुरा वा मत्स्य पकेट' },
+          { value: 'livestock_insurance', label: 'पशुधन बीमा तथा अनुदान' },
+        ],
+      },
+      { id: 'treatedOrVaccinatedAnimals', label: 'उपचार / खोप प्राप्त पशु संख्या', type: 'number', unit: 'संख्या' },
+      { id: 'improvedBreedCount', label: 'नश्ल सुधार (AI) / फार्म संख्या', type: 'number', unit: 'संख्या' },
+      { id: 'milkOrFishOutput', label: 'वार्षिक उत्पादन (दूध/माछा/मासु)', type: 'number', unit: 'मे.टन/लि.' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
-
-  // ७. पर्यटन
+  {
+    key: 34,
+    lgoaDomain: 'economic',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ञ, ण',
+    category: 'सहकारी र उद्यम',
+    title: 'सहकारी, लघु-उद्यम, उद्योग र वाणिज्य',
+    titleEn: 'Cooperatives, MSMEs & Local Commerce',
+    desc: 'सहकारी नियमन (COPOMIS), एक गाउँ एक उत्पादन, कोसेली घर, बाजार अनुगमन र उद्यमशीलता',
+    color: '#047857',
+    bgColor: '#ECFDF5',
+    iconName: 'Store',
+    fields: [
+      {
+        id: 'sectorType',
+        label: 'उप-क्षेत्र',
+        type: 'select',
+        options: [
+          { value: 'cooperative', label: 'सहकारी दर्ता, अडिट र नियमन' },
+          { value: 'msme', label: 'लघु/घरेलु उद्यम तथा कोसेली घर' },
+          { value: 'market_monitoring', label: 'बजार अनुगमन तथा उपभोक्ता हित' },
+          { value: 'startup_grant', label: 'बीउ पूँजी / सहुलियतपूर्ण कर्जा' },
+        ],
+      },
+      { id: 'activeEnterprisesCount', label: 'सक्रिय सहकारी / उद्यम संख्या', type: 'number', unit: 'वटा' },
+      { id: 'womenYouthLedCount', label: 'महिला/युवा नेतृत्व उद्यम', type: 'number', unit: 'वटा' },
+      { id: 'annualTurnoverLakhs', label: 'अनुमानित वार्षिक कारोबार', type: 'number', unit: 'लाख रु.' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
   {
     key: 7,
-    category: 'पर्यटन',
-    title: 'पर्यटन तथा पदमार्ग',
-    desc: 'पर्यटकीय स्थल, पदमार्ग, होमस्टे, पर्यटक संख्या, आय',
-    indicators: ['पर्यटकीय स्थल संख्या', 'पर्यटक वृद्धि', 'पर्यटन आय', 'होमस्टे संख्या'],
+    lgoaDomain: 'economic',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ढ, त',
+    category: 'पर्यटन र संस्कृति',
+    title: 'पर्यटन, संस्कृति, सम्पदा र स्थानीय पहिचान',
+    titleEn: 'Tourism, Culture & Heritage Preservation',
+    desc: 'पदमार्ग, होमस्टे, सांस्कृतिक संग्रहालय, मठ-मन्दिर/गुम्बा, पार्क र आन्तरिक/बाह्य पर्यटक वृद्धि',
+    color: '#B45309',
+    bgColor: '#FFFBEB',
+    iconName: 'Mountain',
     fields: [
-      { id: 'siteName', label: 'पर्यटकीय स्थलको नाम', type: 'text' },
-      { id: 'trailLengthKm', label: 'पदमार्ग लम्बाइ (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'homestaysCount', label: 'दर्ता भएका होमस्टे संख्या', type: 'number', unit: 'वटा' },
-      { id: 'annualVisitors', label: 'वार्षिक पर्यटक संख्या (जना)', type: 'number', unit: 'जना' },
-      { id: 'touristGrowthPercent', label: 'पर्यटक आगमन वृद्धि प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'annualTourismIncome', label: 'वार्षिक पर्यटन आय (रु)', type: 'number', unit: 'रु' },
+      {
+        id: 'heritageCategory',
+        label: 'क्षेत्रको प्रकार',
+        type: 'select',
+        options: [
+          { value: 'trekking_eco', label: 'पदमार्ग / दृश्य अवलोकन / इको-पार्क' },
+          { value: 'heritage_temple', label: 'मन्दिर, गुम्बा, पाटी-पौवा र संग्रहालय' },
+          { value: 'homestay_hotel', label: 'होमस्टे / पर्यटन सूचना केन्द्र' },
+          { value: 'festival_promotion', label: 'महोत्सव तथा सांस्कृतिक प्रवर्द्धन' },
+        ],
+      },
+      { id: 'annualVisitors', label: 'वार्षिक पर्यटक / आगन्तुक संख्या', type: 'number', unit: 'जना' },
+      { id: 'trailLengthKm', label: 'निर्माण/सुधार पदमार्ग वा क्षेत्र', type: 'number', unit: 'कि.मि./वटा' },
+      { id: 'homestayBeds', label: 'सञ्चालित होमस्टे / शय्या', type: 'number', unit: 'वटा' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
-
-  // ८. सडक पूर्वाधार
   {
-    key: 8,
-    category: 'पूर्वाधार',
-    title: 'सडक पूर्वाधार',
-    desc: 'सडक नाम, GPS Track, कालोपत्रे, ग्राभेल, कच्ची लम्बाइ',
-    indicators: ['कुल सडक लम्बाइ', 'कालोपत्रे सडक %', 'ग्राभेल सडक %', 'कच्ची सडक %', 'सम्पत्ति अवस्था सूचकाङ्क'],
+    key: 35,
+    lgoaDomain: 'economic',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ध, न',
+    category: 'रोजगारी र सीप',
+    title: 'रोजगारी (PMEP), सीप विकास र श्रम प्रवर्द्धन',
+    titleEn: 'Employment (PMEP), Skills & Labor',
+    desc: 'प्रधानमन्त्री रोजगार कार्यक्रम, रोजगार सेवा केन्द्र, वैदेशिक रोजगार सीप र युवा स्वरोजगार',
+    color: '#0D9488',
+    bgColor: '#F0FDFA',
+    iconName: 'Briefcase',
     fields: [
-      { id: 'roadType', label: 'सडक वर्गीकरण', type: 'select', options: [
-        { label: 'गाउँपालिका चक्रपथ / मुख्य सडक', value: 'main' },
-        { label: 'वडा जोड्ने सडक', value: 'ward_connect' },
-        { label: 'कृषि तथा पर्यटकीय सडक', value: 'agri_tourism' },
-      ] },
-      { id: 'totalLengthKm', label: 'कुल सडक लम्बाइ (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'widthMeters', label: 'सडक चौडाइ (मिटर)', type: 'number', unit: 'मिटर' },
-      { id: 'blacktoppedKm', label: 'कालोपत्रे गरिएको लम्बाइ (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'gravelKm', label: 'ग्राभेल गरिएको लम्बाइ (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'dirtKm', label: 'कच्ची सडक लम्बाइ (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'assetCondition', label: '🟢🟡🔴 सम्पत्ति अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो अवस्थामा (Good — नियमित उपयोगयोग्य)', value: 'good' },
-        { label: '🟡 सामान्य मर्मत आवश्यक (Fair — Minor Repair)', value: 'fair' },
-        { label: '🔴 तत्काल मर्मत / पुनर्निर्माण आवश्यक (Poor)', value: 'poor' },
-      ] },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के वार्षिक मर्मतसम्भार कोष उपलब्ध छ ?', type: 'boolean', defaultValue: false },
-      { id: 'estimatedRemainingLifeYears', label: 'अनुमानित बाँकी आयु (वर्ष)', type: 'number', unit: 'वर्ष', placeholder: '10' },
+      { id: 'pmepPersonDays', label: 'सिर्जित रोजगारी कार्यदिन (Person-Days)', type: 'number', unit: 'कार्यदिन' },
+      { id: 'employedYouthCount', label: 'रोजगारी प्राप्त व्यक्ति संख्या', type: 'number', unit: 'जना' },
+      { id: 'skillTrainedCount', label: 'व्यावसायिक सीप तालिम प्राप्त', type: 'number', unit: 'जना' },
+      { id: 'foreignReturneeReintegrated', label: 'वैदेशिक रोजगारबाट फर्किएकाको पुनर्स्थापना', type: 'number', unit: 'जना' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
 
-  // ९. खानेपानी
+  // ════════════════════════════════════════════════════════════════════════════
+  // २. सामाजिक विकास क्षेत्र (SOCIAL DEVELOPMENT)
+  // ════════════════════════════════════════════════════════════════════════════
+  {
+    key: 3,
+    lgoaDomain: 'social',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ज, ब',
+    category: 'शिक्षा र खेलकुद',
+    title: 'शिक्षा, साक्षरता र युवा तथा खेलकुद',
+    titleEn: 'Education, Literacy, Youth & Sports',
+    desc: 'विद्यालय पूर्वाधार, ICT प्रयोगशाला, दिवा खाजा, छात्रवृत्ति, खेलकुद रंगशाला र गुणस्तर सुधार',
+    color: '#1D4ED8',
+    bgColor: '#EFF6FF',
+    iconName: 'GraduationCap',
+    fields: [
+      {
+        id: 'focusArea',
+        label: 'कार्यक्रमको क्षेत्र',
+        type: 'select',
+        options: [
+          { value: 'school_infra', label: 'विद्यालय भवन / कक्षाकोठा / खेलमैदान' },
+          { value: 'ict_stem', label: 'ICT ल्याब, विज्ञान प्रयोगशाला र डिजिटल शिक्षा' },
+          { value: 'scholarship_retention', label: 'छात्रवृत्ति, दिवा खाजा र भर्ना अभियान' },
+          { value: 'youth_sports', label: 'खेलकुद प्रतियोगिता र युवा क्लब' },
+        ],
+      },
+      { id: 'benefitedSchools', label: 'समेटिएका विद्यालय / संस्था', type: 'number', unit: 'वटा' },
+      { id: 'benefitedStudents', label: 'लाभान्वित विद्यार्थी / युवा', type: 'number', unit: 'जना' },
+      { id: 'passOrLiteracyRate', label: 'उत्तीर्ण दर / साक्षरता उपलब्धि', type: 'number', unit: '%' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 4,
+    lgoaDomain: 'social',
+    lgoaSectionRef: 'दफा ११(२) खण्ड झ, प',
+    category: 'स्वास्थ्य र पोषण',
+    title: 'स्वास्थ्य, अस्पताल (HIMS) तथा पोषण',
+    titleEn: 'Health, Hospital (HIMS) & Nutrition',
+    desc: 'आधारभूत अस्पताल, बर्थिङ सेन्टर, एम्बुलेन्स, निःशुल्क औषधि, खोप र स्वास्थ्य बीमा पहुँच',
+    color: '#DC2626',
+    bgColor: '#FEF2F2',
+    iconName: 'HeartPulse',
+    fields: [
+      {
+        id: 'healthProgram',
+        label: 'सेवा प्रकार',
+        type: 'select',
+        options: [
+          { value: 'hospital_hims', label: 'अस्पताल / स्वास्थ्य चौकी / HIMS' },
+          { value: 'maternal_child', label: 'मातृ-शिशु, बर्थिङ सेन्टर र पूर्ण खोप' },
+          { value: 'ambulance_emergency', label: 'एम्बुलेन्स, ल्याब र आकस्मिक सेवा' },
+          { value: 'nutrition_hib', label: 'पोषण अभियान तथा स्वास्थ्य बीमा' },
+        ],
+      },
+      { id: 'opdOrServicePatients', label: 'वार्षिक सेवाप्राप्त बिरामी/नागरिक', type: 'number', unit: 'जना' },
+      { id: 'institutionalDeliveryRate', label: 'संस्थागत सुत्केरी / पूर्ण खोप दर', type: 'number', unit: '%' },
+      { id: 'freeMedicineTypes', label: 'उपलब्ध निःशुल्क औषधि प्रकार', type: 'number', unit: 'प्रकार' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
   {
     key: 9,
-    category: 'पूर्वाधार',
-    title: 'खानेपानी (एक घर एक धारा)',
-    desc: 'एक घर एक धारा, मुहान, धारा संख्या, लाभग्राही घरधुरी',
-    indicators: ['खानेपानी पहुँच %', 'लाभग्राही घरधुरी', 'सञ्चालनमा रहेका योजना', 'सम्पत्ति अवस्था सूचकाङ्क'],
+    lgoaDomain: 'social',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ब, ख',
+    category: 'खानेपानी र WASH',
+    title: 'खानेपानी, सरसफाइ तथा स्वच्छता (WASH)',
+    titleEn: 'Drinking Water & WASH',
+    desc: 'एक घर एक धारा अभियान, लिफ्ट खानेपानी, मुहान संरक्षण, पूर्ण सरसफाइ र सार्वजनिक शौचालय',
+    color: '#0284C7',
+    bgColor: '#E0F2FE',
+    iconName: 'Droplets',
     fields: [
-      { id: 'waterSource', label: 'पानीको मुख्य स्रोत', type: 'select', options: [
-        { label: 'प्राकृतिक मुहान (Spring)', value: 'spring' },
-        { label: 'नदी / खोला लिफ्टिङ (Lifting)', value: 'lifting' },
-        { label: 'डिप बोरिङ (Deep Boring)', value: 'boring' },
-        { label: 'आकाशे पानी संकलन (Rainwater)', value: 'rainwater' },
-      ] },
-      { id: 'tapCount', label: 'वितरण गरिएको निजी धारा संख्या', type: 'number', unit: 'धारा' },
-      { id: 'beneficiaryHouseholds', label: 'लाभान्वित कुल घरधुरी', type: 'number', unit: 'घर' },
-      { id: 'operationalStatus', label: 'सञ्चालन अवस्था', type: 'select', options: [
-        { label: 'नियमित सञ्चालनमा', value: 'operational' },
-        { label: 'आंशिक सञ्चालनमा', value: 'partial' },
-        { label: 'मर्मत आवश्यक', value: 'needs_repair' },
-      ] },
-      { id: 'coveragePercent', label: 'खानेपानी कभरेज प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'assetCondition', label: '🟢🟡🔴 पूर्वाधार अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — नियमित आपूर्ति भइरहेको', value: 'good' },
-        { label: '🟡 सामान्य — आंशिक मर्मत आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — पाइप फुटेको / मुहान सुकेको', value: 'poor' },
-      ] },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के उपभोक्ता समितिको मर्मत कोष उपलब्ध छ ?', type: 'boolean', defaultValue: false },
-      { id: 'estimatedRemainingLifeYears', label: 'अनुमानित बाँकी आयु (वर्ष)', type: 'number', unit: 'वर्ष' },
+      { id: 'tapsInstalled', label: 'जडान गरिएका निजी धारा संख्या', type: 'number', unit: 'धारा' },
+      { id: 'pipelineLengthKm', label: 'पाइपलाइन विस्तार लम्बाइ', type: 'number', unit: 'कि.मि.' },
+      { id: 'reservoirsBuilt', label: 'इन्टेक / ट्याङ्की निर्माण', type: 'number', unit: 'वटा' },
+      { id: 'waterQualityTested', label: 'पानी गुणस्तर परीक्षण स्थिति', type: 'text', placeholder: 'WHO मापदण्ड अनुरूप' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
-
-  // १०. विद्युत तथा सञ्चार
-  {
-    key: 10,
-    category: 'पूर्वाधार',
-    title: 'विद्युत तथा सञ्चार',
-    desc: 'विद्युतीकरण %, इन्टरनेट, मोबाइल नेटवर्क, CCTV, Wi-Fi',
-    indicators: ['विद्युतीकरण %', 'इन्टरनेट पहुँच %', 'CCTV संख्या'],
-    fields: [
-      { id: 'isElectrified', label: 'के यस बस्तीमा राष्ट्रिय प्रसारण बिजुली पुगेको छ ?', type: 'boolean', defaultValue: true },
-      { id: 'hasInternet', label: 'के ब्रोडब्यान्ड / फाइबर इन्टरनेट उपलब्ध छ ?', type: 'boolean', defaultValue: true },
-      { id: 'mobileNetwork', label: 'मोबाइल नेटवर्क स्तर (4G/5G/2G)', type: 'select', options: [
-        { label: '4G LTE पूर्ण पहुँच', value: '4g_full' },
-        { label: '4G आंशिक पहुँच', value: '4g_partial' },
-        { label: '2G/3G मात्र', value: '2g_3g' },
-      ] },
-      { id: 'cctvCount', label: 'जडान गरिएका CCTV क्यामेरा संख्या', type: 'number', unit: 'वटा' },
-      { id: 'hasPublicWifi', label: 'सार्वजनिक नि:शुल्क Wi-Fi उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'blackWireExtensionKm', label: 'विद्युत सुरक्षित कालो तार विस्तार (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'transformersCount', label: 'ट्रान्सफर्मर संख्या', type: 'number', unit: 'वटा' },
-    ],
-  },
-
-  // ११. वातावरण तथा जलवायु
-  {
-    key: 11,
-    category: 'वातावरण',
-    title: 'वातावरण तथा जलवायु',
-    desc: 'वन क्षेत्र, वृक्षारोपण, नदी संरक्षण, फोहोर व्यवस्थापन',
-    indicators: ['वन क्षेत्रफल', 'वृक्षारोपण संख्या', 'फोहोर व्यवस्थापन प्रतिशत', 'संरक्षण क्षेत्र'],
-    fields: [
-      { id: 'forestAreaHectares', label: 'सामुदायिक / कबुलियती वन क्षेत्रफल (हेक्टर)', type: 'number', unit: 'हेक्टर' },
-      { id: 'plantationTreesCount', label: 'रोपिएका नयाँ विरुवा संख्या', type: 'number', unit: 'विरुवा' },
-      { id: 'riverConservationWork', label: 'नदी तथा जलाधार संरक्षण कार्य', type: 'text' },
-      { id: 'wasteManagementPercent', label: 'फोहोरमैला संकलन तथा व्यवस्थापन (%)', type: 'number', unit: '%' },
-      { id: 'landslideProneArea', label: 'पहिरो जोखिम क्षेत्र पहिचान', type: 'text' },
-      { id: 'floodProneArea', label: 'बाढी कटान जोखिम क्षेत्र', type: 'text' },
-    ],
-  },
-
-  // १२. विपद् व्यवस्थापन
-  {
-    key: 12,
-    category: 'विपद्',
-    title: 'विपद् व्यवस्थापन तथा पूर्वतयारी',
-    desc: 'जोखिम नक्साङ्कन, प्रभावित परिवार, राहत, पूर्वतयारी',
-    indicators: ['उच्च जोखिम क्षेत्र', 'प्रभावित परिवार', 'राहत वितरण प्रतिशत', 'जोखिम नक्साङ्कन'],
-    fields: [
-      { id: 'disasterType', label: 'विपद्को प्रकार', type: 'select', options: [
-        { label: 'पहिरो (Landslide)', value: 'landslide' },
-        { label: 'बाढी तथा कटान (Flood)', value: 'flood' },
-        { label: 'भूकम्पीय जोखिम (Earthquake)', value: 'earthquake' },
-        { label: 'हावाहुरी तथा आगलागी (Fire/Storm)', value: 'fire' },
-      ] },
-      { id: 'riskLevel', label: 'जोखिम स्तर (Risk Level)', type: 'select', options: [
-        { label: 'उच्च जोखिम (High)', value: 'high' },
-        { label: 'मध्यम जोखिम (Medium)', value: 'medium' },
-        { label: 'सामान्य / न्यून (Low)', value: 'low' },
-      ] },
-      { id: 'affectedFamiliesCount', label: 'प्रभावित परिवार संख्या', type: 'number', unit: 'परिवार' },
-      { id: 'reliefDistributionPercent', label: 'राहत तथा पुनर्स्थापना वितरण प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'preparednessProgram', label: 'सञ्चालन गरिएको पूर्वतयारी कार्यक्रम', type: 'text' },
-    ],
-  },
-
-  // १३. सामाजिक समावेशीकरण
   {
     key: 13,
-    category: 'समावेशीकरण',
-    title: 'सामाजिक समावेशीकरण',
-    desc: 'महिला, दलित, जनजाति, अपाङ्गता बजेट तथा कार्यक्रम',
-    indicators: ['महिला सहभागिता %', 'दलित लाभग्राही', 'जनजाति लाभग्राही', 'अपाङ्गता लाभग्राही', 'समावेशी बजेट %'],
+    lgoaDomain: 'social',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ल, स',
+    category: 'समावेशीकरण र SSA',
+    title: 'सामाजिक समावेशीकरण, लक्षित वर्ग र घटना दर्ता',
+    titleEn: 'Social Inclusion, SSA & Vital Events',
+    desc: 'महिला, बालबालिका, ज्येष्ठ नागरिक, अपाङ्गता, दलित/आदिवासी लक्षित कार्यक्रम, सामाजिक सुरक्षा र घटना दर्ता',
+    color: '#9333EA',
+    bgColor: '#FAF5FF',
+    iconName: 'Users',
     fields: [
-      { id: 'womenParticipationPercent', label: 'कार्यक्रमहरूमा महिला सहभागिता (%)', type: 'number', unit: '%' },
-      { id: 'dalitBeneficiaries', label: 'दलित समुदायका प्रत्यक्ष लाभग्राही संख्या', type: 'number', unit: 'जना' },
-      { id: 'janajatiBeneficiaries', label: 'आदिवासी जनजाति लाभग्राही संख्या', type: 'number', unit: 'जना' },
-      { id: 'disabilityBeneficiaries', label: 'अपाङ्गता भएका लाभग्राही संख्या', type: 'number', unit: 'जना' },
-      { id: 'inclusiveBudgetPercent', label: 'कुल बजेटमा समावेशी विनियोजन प्रतिशत (%)', type: 'number', unit: '%' },
+      {
+        id: 'targetGroup',
+        label: 'लक्षित क्षेत्र',
+        type: 'select',
+        options: [
+          { value: 'women_child', label: 'महिला सशक्तीकरण तथा बालमैत्री स्थानीय तह' },
+          { value: 'ssa_vital', label: 'सामाजिक सुरक्षा भत्ता (SSA) तथा घटना दर्ता' },
+          { value: 'disability_senior', label: 'ज्येष्ठ नागरिक तथा अपाङ्गता सहायता' },
+          { value: 'dalit_marginalized', label: 'दलित, जनजाति र विपन्न उत्थान' },
+        ],
+      },
+      { id: 'ssaRecipientsCount', label: 'भत्ता / कार्ड प्राप्त लाभग्राही', type: 'number', unit: 'जना' },
+      { id: 'vitalEventsRegistered', label: 'दर्ता गरिएका व्यक्तिगत घटना', type: 'number', unit: 'संख्या' },
+      { id: 'inclusionGrantAmount', label: 'लक्षित वर्ग सशक्तीकरण खर्च', type: 'number', unit: 'रु.' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
 
-  // १४. वित्तीय प्रगति
+  // ════════════════════════════════════════════════════════════════════════════
+  // ३. पूर्वाधार विकास क्षेत्र (INFRASTRUCTURE DEVELOPMENT)
+  // ════════════════════════════════════════════════════════════════════════════
   {
-    key: 14,
-    category: 'प्रशासन',
-    title: 'वित्तीय प्रगति',
-    desc: 'विनियोजित बजेट, खर्च %, अनुदान, आन्तरिक राजस्व',
-    indicators: ['बजेट उपयोग %', 'राजस्व वृद्धि %', 'पूँजीगत खर्च %', 'चालु खर्च %'],
+    key: 8,
+    lgoaDomain: 'infrastructure',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ढ, ट',
+    category: 'सडक र पुल',
+    title: 'सडक, मोटरेबल/झोलुङ्गे पुल तथा यातायात',
+    titleEn: 'Roads, Bridges & Rural Transport',
+    desc: 'कालोपत्रे/ढलान/ग्राभेल सडक, बाह्रै महिना चल्ने वडा पहुँच मार्ग, मोटरेबल तथा झोलुङ्गे पुल',
+    color: '#D97706',
+    bgColor: '#FFFBEB',
+    iconName: 'Navigation',
     fields: [
-      { id: 'allocatedBudgetNpr', label: 'कुल विनियोजित बजेट (रु)', type: 'number', unit: 'रु' },
-      { id: 'totalExpendedNpr', label: 'कुल यथार्थ खर्च (रु)', type: 'number', unit: 'रु' },
-      { id: 'capitalExpenditurePercent', label: 'पूँजीगत (विकास) खर्च प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'recurrentExpenditurePercent', label: 'चालु खर्च प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'internalRevenueNpr', label: 'आन्तरिक राजस्व संकलन (रु)', type: 'number', unit: 'रु' },
-      { id: 'revenueGrowthPercent', label: 'राजस्व वृद्धि प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'federalGrantNpr', label: 'संघीय सरकार वित्तीय अनुदान (रु)', type: 'number', unit: 'रु' },
-      { id: 'provincialGrantNpr', label: 'प्रदेश सरकार वित्तीय अनुदान (रु)', type: 'number', unit: 'रु' },
+      {
+        id: 'infraSubType',
+        label: 'पूर्वाधारको प्रकार',
+        type: 'select',
+        options: [
+          { value: 'blacktop_rcc', label: 'कालोपत्रे / RCC ढलान सडक' },
+          { value: 'gravel_drain', label: 'ग्राभेल / स्तरोन्नति र नाला' },
+          { value: 'motorable_bridge', label: 'मोटरेबल पुल / कल्भर्ट' },
+          { value: 'suspension_bridge', label: 'झोलुङ्गे पुल / यात्रु प्रतिक्षालय' },
+        ],
+      },
+      { id: 'lengthOrSpanMeters', label: 'लम्बाइ / स्पान', type: 'number', unit: 'कि.मि. / मि.' },
+      { id: 'allWeatherWardsConnected', label: 'बाह्रमासे यातायात जोडिएका वडा', type: 'number', unit: 'वडा' },
+      { id: 'technicalAuditStatus', label: 'ल्याब / प्राविधिक परीक्षण स्थिति', type: 'text', placeholder: 'पास / गुणस्तर प्रमाणित' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
-
-  // १५. डिजिटल सुशासन
-  {
-    key: 15,
-    category: 'सुशासन',
-    title: 'डिजिटल सुशासन',
-    desc: 'Website, Mobile App, E-Services, डिजिटल बडापत्र',
-    indicators: ['Online सेवा संख्या', 'सेवाग्राही संख्या', 'सेवा प्रवाह समय', 'गुनासो समाधान प्रतिशत', 'डिजिटल सेवा सूचकाङ्क'],
-    fields: [
-      { id: 'hasActiveWebsite', label: 'अद्यावधिक वेबसाइट सञ्चालनमा छ ?', type: 'boolean', defaultValue: true },
-      { id: 'hasMobileApp', label: 'नागरिक मोबाइल एप सञ्चालनमा छ ?', type: 'boolean', defaultValue: true },
-      { id: 'onlineServicesCount', label: 'अनलाइन उपलब्ध सेवा संख्या (वटा)', type: 'number', unit: 'वटा' },
-      { id: 'hasEAttendance', label: 'विद्युतीय हाजिरी (E-Attendance) अनिवार्य ?', type: 'boolean', defaultValue: true },
-      { id: 'hasDigitalBadapatra', label: 'डिजिटल नागरिक बडापत्र जडान ?', type: 'boolean', defaultValue: true },
-      { id: 'grievanceResolutionPercent', label: 'गुनासो समाधान प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'digitalServiceIndex', label: 'डिजिटल सेवा सूचकाङ्क (०-१००)', type: 'number', unit: 'स्कोर' },
-    ],
-  },
-
-  // १६. वडा अनुसार प्रगति
-  {
-    key: 16,
-    category: 'प्रशासन',
-    title: 'वडा अनुसार प्रगति',
-    desc: 'वडास्तरीय योजना संख्या, बजेट, सडक, खानेपानी प्रगति',
-    indicators: ['वडा प्रगति %', 'सम्पन्न योजना %', 'बजेट उपयोग %', 'वडा विकास सूचकाङ्क'],
-    fields: [
-      { id: 'targetProjectsCount', label: 'वडामा छनोट भएका कुल योजना संख्या', type: 'number', unit: 'वटा' },
-      { id: 'completedProjectsCount', label: 'सम्पन्न भएका योजना संख्या', type: 'number', unit: 'वटा' },
-      { id: 'wardBudgetUtilizationPercent', label: 'वडा बजेट उपयोग प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'wardDevelopmentIndex', label: 'वडा समग्र विकास सूचकाङ्क (०-१००)', type: 'number', unit: 'स्कोर' },
-    ],
-  },
-
-  // १७. नागरिक सन्तुष्टि सर्वेक्षण
-  {
-    key: 17,
-    category: 'सुशासन',
-    title: 'नागरिक सन्तुष्टि सर्वेक्षण',
-    desc: 'QR Code आधारित शिक्षा, स्वास्थ्य, सडक सन्तुष्टि ८६.४%',
-    indicators: ['नागरिक सन्तुष्टि सूचकाङ्क', 'गुनासो संख्या', 'समाधान प्रतिशत', 'सेवा गुणस्तर सूचकाङ्क'],
-    fields: [
-      { id: 'educationSatisfactionScore', label: 'शिक्षा सेवा सन्तुष्टि (१ देखि ५ स्कोर)', type: 'number', unit: '/५' },
-      { id: 'healthSatisfactionScore', label: 'स्वास्थ्य सेवा सन्तुष्टि (१ देखि ५ स्कोर)', type: 'number', unit: '/५' },
-      { id: 'roadSatisfactionScore', label: 'सडक पूर्वाधार सन्तुष्टि (१ देखि ५ स्कोर)', type: 'number', unit: '/५' },
-      { id: 'waterSatisfactionScore', label: 'खानेपानी सेवा सन्तुष्टि (१ देखि ५ स्कोर)', type: 'number', unit: '/५' },
-      { id: 'overallSatisfactionPercent', label: 'समग्र नागरिक सन्तुष्टि सूचकाङ्क (%)', type: 'number', unit: '%' },
-      { id: 'citizenFeedbackNotes', label: 'नागरिकहरूको प्रमुख सुझाव तथा प्रतिक्रिया', type: 'textarea' },
-    ],
-  },
-
-  // १८. Before vs After (२०७४–२०८४)
-  {
-    key: 18,
-    category: 'योजना',
-    title: 'Before vs After (२०७४–२०८४) ऐतिहासिक तुलना',
-    desc: 'आधाररेखा २०७९ र हालको अवस्था २०८४ को तुलना — सडक, खानेपानी, विद्युत, शिक्षा, स्वास्थ्य, राजस्व, डिजिटल, रोजगार',
-    indicators: ['सडक सञ्जाल वृद्धि', 'खानेपानी कभरेज', 'विद्युतीकरण', 'डिजिटल सेवा पहुँच', 'राजस्व आत्मनिर्भरता', 'रोजगार वृद्धि', 'SEE उत्तीर्ण दर', 'संस्थागत सुत्केरी दर', 'पर्यटक संख्या वृद्धि'],
-    fields: [
-      { id: 'baselinePeriod', label: 'आधाररेखा अवधि (Baseline Period)', type: 'text', defaultValue: '२०७४/२०७९' },
-      { id: 'currentPeriod', label: 'हालको मूल्याङ्कन वर्ष (Current Period)', type: 'text', defaultValue: '२०८४' },
-
-      // --- पूर्वाधार तुलना ---
-      { id: 'roadLengthBefore', label: '🛣️ सडक लम्बाइ: पहिले (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'roadLengthAfter', label: '🛣️ सडक लम्बाइ: अहिले (कि.मि.)', type: 'number', unit: 'कि.मि.' },
-      { id: 'waterCoverageBefore', label: '💧 खानेपानी कभरेज: पहिले (%)', type: 'number', unit: '%' },
-      { id: 'waterCoverageAfter', label: '💧 खानेपानी कभरेज: अहिले (%)', type: 'number', unit: '%' },
-      { id: 'electricityCoverageBefore', label: '⚡ विद्युतीकरण: पहिले (%)', type: 'number', unit: '%' },
-      { id: 'electricityCoverageAfter', label: '⚡ विद्युतीकरण: अहिले (%)', type: 'number', unit: '%' },
-      { id: 'bridgesBuiltCount', label: '🌉 निर्माण गरिएका पुल संख्या (दशकमा)', type: 'number', unit: 'वटा' },
-
-      // --- शिक्षा तुलना ---
-      { id: 'seePassRateBefore', label: '📚 SEE उत्तीर्ण दर: पहिले (%)', type: 'number', unit: '%' },
-      { id: 'seePassRateAfter', label: '📚 SEE उत्तीर्ण दर: अहिले (%)', type: 'number', unit: '%' },
-      { id: 'ictLabsBefore', label: '💻 ICT Lab भएका विद्यालय: पहिले', type: 'number', unit: 'वटा' },
-      { id: 'ictLabsAfter', label: '💻 ICT Lab भएका विद्यालय: अहिले', type: 'number', unit: 'वटा' },
-
-      // --- स्वास्थ्य तुलना ---
-      { id: 'institutionalDeliveryBefore', label: '🏥 संस्थागत सुत्केरी दर: पहिले (%)', type: 'number', unit: '%' },
-      { id: 'institutionalDeliveryAfter', label: '🏥 संस्थागत सुत्केरी दर: अहिले (%)', type: 'number', unit: '%' },
-
-      // --- आर्थिक तथा रोजगार तुलना ---
-      { id: 'municipalRevenueBefore', label: '💰 स्वयं राजस्व: पहिले (रु लाखमा)', type: 'number', unit: 'लाख रु' },
-      { id: 'municipalRevenueAfter', label: '💰 स्वयं राजस्व: अहिले (रु लाखमा)', type: 'number', unit: 'लाख रु' },
-      { id: 'jobsCreatedCount', label: '👷 दशकमा सिर्जना भएको रोजगारी (जना)', type: 'number', unit: 'जना' },
-      { id: 'annualTourismIncomeBefore', label: '🏔️ पर्यटन आय: पहिले (रु लाखमा)', type: 'number', unit: 'लाख रु' },
-      { id: 'annualTourismIncomeAfter', label: '🏔️ पर्यटन आय: अहिले (रु लाखमा)', type: 'number', unit: 'लाख रु' },
-
-      // --- डिजिटल सुशासन ---
-      { id: 'onlineServicesBefore', label: '🖥️ अनलाइन सेवा संख्या: पहिले', type: 'number', unit: 'सेवा' },
-      { id: 'onlineServicesAfter', label: '🖥️ अनलाइन सेवा संख्या: अहिले', type: 'number', unit: 'सेवा' },
-      { id: 'citizenTimeSavedHoursPerYear', label: '⏱️ डिजिटल सेवाले नागरिकको वार्षिक बचत समय (घण्टा)', type: 'number', unit: 'घण्टा' },
-
-      // --- समग्र उपलब्धि ---
-      { id: 'keyTransformationsSummary', label: '📝 दशकका मुख्य रणनीतिक उपलब्धिहरू', type: 'textarea' },
-      { id: 'remainingChallenges', label: '⚠️ अझै बाँकी प्रमुख चुनौतीहरू', type: 'textarea' },
-    ],
-  },
-
-  // १९. जनप्रतिनिधि तथा सुशासन कार्यसम्पादन मूल्याङ्कन
-  {
-    key: 19,
-    category: 'सुशासन',
-    title: 'जनप्रतिनिधि तथा सुशासन कार्यसम्पादन',
-    desc: 'सार्वजनिक सुनुवाइ, सामाजिक परीक्षण, गुनासो फर्स्यौट, वडा सेवा प्रवाह मूल्याङ्कन',
-    indicators: ['जनप्रतिनिधि कार्यसम्पादन %', 'सार्वजनिक सुनुवाइ संख्या', 'सामाजिक परीक्षण सम्पन्न %', 'गुनासो समाधान दर %'],
-    fields: [
-      { id: 'auditType', label: 'मूल्याङ्कन / कार्यक्रम प्रकार', type: 'select', options: [
-        { label: 'सार्वजनिक सुनुवाइ (Public Hearing)', value: 'public_hearing' },
-        { label: 'सामाजिक परीक्षण (Social Audit)', value: 'social_audit' },
-        { label: 'कार्यसम्पादन मूल्याङ्कन (Performance Audit)', value: 'performance_audit' },
-        { label: 'सुशासन तथा पारदर्शिता समीक्षा', value: 'governance_review' },
-      ] },
-      { id: 'participantsCount', label: 'सहभागी नागरिक संख्या', type: 'number', unit: 'जना' },
-      { id: 'issuesRaisedCount', label: 'उठेका गुनासा / सवाल संख्या', type: 'number', unit: 'वटा' },
-      { id: 'issuesResolvedCount', label: 'समाधान गरिएका सवाल संख्या', type: 'number', unit: 'वटा' },
-      { id: 'performanceScorePercent', label: 'कार्यसम्पादन स्कोर (%)', type: 'number', unit: '%' },
-      { id: 'auditSummary', label: 'निष्कर्ष तथा प्रतिबद्धता विवरण', type: 'textarea' },
-    ],
-  },
-
-  // २०. झोलुङ्गे पुल (Suspension Bridge)
-  {
-    key: 20,
-    category: 'पूर्वाधार',
-    title: 'झोलुङ्गे पुल (Suspension Bridge)',
-    desc: 'नदी नाम, लम्बाइ, चौडाइ, भार क्षमता, लाभग्राही, Before/After',
-    indicators: ['झोलुङ्गे पुल संख्या', 'सञ्चालनमा रहेका पुल', 'मर्मत आवश्यक पुल', 'लाभान्वित घरधुरी', 'लाभान्वित जनसंख्या', 'विद्यालय पहुँच सुधार', 'स्वास्थ्य पहुँच सुधार', 'औसत यात्रा समय घटेको (%)', 'सम्पत्ति अवस्था सूचकाङ्क'],
-    fields: [
-      { id: 'bridgeName', label: 'पुलको नाम*', type: 'text', required: true, placeholder: 'उदा: याङरी खोला झोलुङ्गे पुल' },
-      { id: 'riverName', label: 'नदी / खोलाको नाम*', type: 'text', required: true, placeholder: 'उदा: याङरी खोला' },
-      { id: 'constructionYear', label: 'निर्माण वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'constructingAgency', label: 'निर्माण संस्था / उपभोक्ता समिति', type: 'text', placeholder: 'सस्पेन्सन ब्रिज डिभिजन / समिति' },
-      { id: 'bridgeLengthMeters', label: 'पुलको लम्बाइ (मिटर)*', type: 'number', unit: 'मिटर', required: true },
-      { id: 'bridgeWidthMeters', label: 'पुलको चौडाइ (मिटर)', type: 'number', unit: 'मिटर', defaultValue: 1.2 },
-      { id: 'designCapacityTons', label: 'डिजाइन क्षमता (टन वा व्यक्ति)', type: 'number', unit: 'टन' },
-      { id: 'operationalStatus', label: 'सञ्चालन अवस्था', type: 'select', options: [
-        { label: 'नियमित सञ्चालनमा (Operational)', value: 'operational' },
-        { label: 'आंशिक सञ्चालनमा', value: 'partial' },
-        { label: 'मर्मत आवश्यक (Needs Repair)', value: 'needs_repair' },
-      ] },
-      { id: 'travelTimeReducedPercent', label: 'औसत यात्रा समय घटेको (%)', type: 'number', unit: '%', defaultValue: 60 },
-      { id: 'schoolAccessImproved', label: 'के विद्यालय पहुँचमा सुधार भएको छ ?', type: 'boolean', defaultValue: true },
-      { id: 'healthAccessImproved', label: 'के स्वास्थ्य संस्था पहुँचमा सुधार भएको छ ?', type: 'boolean', defaultValue: true },
-      { id: 'assetCondition', label: '🟢🟡🔴 पुलको संरचनागत अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — सुरक्षित तथा पूर्ण सञ्चालनयोग्य', value: 'good' },
-        { label: '🟡 सामान्य — केही तारहरू/बोर्ड मर्मत आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — तत्काल मर्मत/बन्द गर्नुपर्ने', value: 'poor' },
-      ] },
-      { id: 'lastInspectionYear', label: 'अन्तिम सुरक्षा निरीक्षण वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के मर्मतसम्भार कोष / जिम्मेवारी निर्धारण भएको छ ?', type: 'boolean', defaultValue: false },
-    ],
-  },
-
-  // २१. मोटरेबल पुल (Motorable Bridge)
-  {
-    key: 21,
-    category: 'पूर्वाधार',
-    title: 'मोटरेबल पुल (Motorable Bridge)',
-    desc: 'सडक, आरसीसी/ट्रस, लम्बाइ, भार, लाभान्वित बस्ती, समय बचत',
-    indicators: ['मोटरेबल पुल संख्या', 'सडक सञ्जाल जोडिएका बस्ती', 'लाभान्वित जनसंख्या', 'यात्रा समय बचत', 'आर्थिक पहुँच वृद्धि', 'सम्पत्ति अवस्था सूचकाङ्क'],
-    fields: [
-      { id: 'bridgeName', label: 'मोटरेबल पुलको नाम*', type: 'text', required: true },
-      { id: 'roadName', label: 'जोडिएको सडकको नाम', type: 'text' },
-      { id: 'bridgeStructureType', label: 'पुलको प्रकार', type: 'select', options: [
-        { label: 'आरसीसी गार्डर पुल (RCC Girder)', value: 'rcc_girder' },
-        { label: 'स्टिल ट्रस पुल (Steel Truss)', value: 'steel_truss' },
-        { label: 'प्रि-स्ट्रेस्ड कंक्रिट पुल', value: 'pre_stressed' },
-      ] },
-      { id: 'lengthMeters', label: 'पुलको लम्बाइ (मिटर)*', type: 'number', unit: 'मिटर' },
-      { id: 'widthMeters', label: 'चौडाइ (मिटर)', type: 'number', unit: 'मिटर' },
-      { id: 'loadCapacityTons', label: 'भार क्षमता (टन)*', type: 'number', unit: 'टन' },
-      { id: 'settlementsConnectedCount', label: 'सडक सञ्जालमा जोडिएका नयाँ बस्ती संख्या', type: 'number', unit: 'बस्ती' },
-      { id: 'travelTimeSavedMinutes', label: 'यात्रा समय बचत (मिनेट)', type: 'number', unit: 'मिनेट' },
-      { id: 'assetCondition', label: '🟢🟡🔴 पुलको संरचनागत अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — पूर्ण भार वहन क्षमतासहित सञ्चालनयोग्य', value: 'good' },
-        { label: '🟡 सामान्य — तत्काल मर्मत नचाहिने तर अनुगमन आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — भार सीमा घटाउनु वा बन्द गर्नुपर्ने', value: 'poor' },
-      ] },
-      { id: 'lastInspectionYear', label: 'अन्तिम इन्जिनियरिङ निरीक्षण वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के मर्मतसम्भार जिम्मेवारी र कोष तोकिएको छ ?', type: 'boolean', defaultValue: false },
-      { id: 'estimatedRemainingLifeYears', label: 'अनुमानित बाँकी संरचना आयु (वर्ष)', type: 'number', unit: 'वर्ष' },
-    ],
-  },
-
-  // २२. सामुदायिक भवन
-  {
-    key: 22,
-    category: 'भवन',
-    title: 'सामुदायिक भवन',
-    desc: 'क्षमता, अपाङ्गमैत्री, इन्टरनेट, बहुउद्देश्यीय प्रयोग',
-    indicators: ['सामुदायिक भवन संख्या', 'नियमित प्रयोग हुने भवन', 'क्षमता उपयोग (%)', 'अपाङ्गमैत्री भवन (%)', 'सम्पत्ति अवस्था सूचकाङ्क'],
-    fields: [
-      { id: 'buildingName', label: 'सामुदायिक भवनको नाम*', type: 'text', required: true },
-      { id: 'buildingType', label: 'भवनको प्रकार', type: 'select', options: [
-        { label: 'बहुउद्देश्यीय सामुदायिक भवन', value: 'multipurpose' },
-        { label: 'विपद् सुरक्षित आश्रयस्थल (Evacuation Center)', value: 'evacuation' },
-        { label: 'महिला तथा आमा समूह भवन', value: 'women_group' },
-        { label: 'ज्येष्ठ नागरिक मिलन केन्द्र', value: 'senior_center' },
-      ] },
-      { id: 'capacityPersons', label: 'बैठक / आश्रय क्षमता (व्यक्ति)*', type: 'number', unit: 'जना' },
-      { id: 'isDisabilityFriendly', label: 'अपाङ्गमैत्री (र्याम्प/शौचालय) छ ?', type: 'boolean', defaultValue: true },
-      { id: 'hasInternet', label: 'इन्टरनेट सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'usageStatus', label: 'प्रयोगको नियमितता', type: 'select', options: [
-        { label: 'नियमित प्रयोग भइरहेको', value: 'regular' },
-        { label: 'कहिलेकाहीँ प्रयोग हुने', value: 'occasional' },
-        { label: 'प्रयोगविहीन', value: 'abandoned' },
-      ] },
-      { id: 'assetCondition', label: '🟢🟡🔴 भवनको संरचनागत अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — पूर्ण प्रयोगयोग्य तथा सुरक्षित', value: 'good' },
-        { label: '🟡 सामान्य — साधारण मर्मत / रंगरोगन आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — संरचनागत क्षति / तत्काल मर्मत आवश्यक', value: 'poor' },
-      ] },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के भवन मर्मतसम्भार कोष वा जिम्मेवारी तोकिएको छ ?', type: 'boolean', defaultValue: false },
-    ],
-  },
-
-  // २३. धार्मिक तथा सांस्कृतिक सम्पदा
-  {
-    key: 23,
-    category: 'संस्कृति',
-    title: 'धार्मिक तथा सांस्कृतिक सम्पदा',
-    desc: 'गुम्बा, मन्दिर, ऐतिहासिक महत्व, संरक्षण अवस्था, आगन्तुक',
-    indicators: ['सम्पदा संख्या', 'संरक्षण गरिएका सम्पदा', 'पर्यटक संख्या', 'धार्मिक कार्यक्रम संख्या'],
-    fields: [
-      { id: 'heritageName', label: 'सम्पदाको नाम*', type: 'text', required: true },
-      { id: 'heritageType', label: 'सम्पदाको प्रकार', type: 'select', options: [
-        { label: 'बौद्ध गुम्बा / छोर्तेन / माने', value: 'gumba' },
-        { label: 'हिन्दू मन्दिर / धाम', value: 'temple' },
-        { label: 'प्राकृतिक पवित्र कुण्ड / पोखरी', value: 'holy_pond' },
-        { label: 'ऐतिहासिक किल्ला / गढी', value: 'historical_fort' },
-      ] },
-      { id: 'historicalImportance', label: 'ऐतिहासिक तथा सांस्कृतिक महत्व', type: 'textarea' },
-      { id: 'conservationStatus', label: 'संरक्षण तथा पुनर्निर्माण अवस्था', type: 'select', options: [
-        { label: 'पूर्ण संरक्षण तथा जिर्णोद्धार सम्पन्न', value: 'fully_restored' },
-        { label: 'संरक्षण कार्य जारी', value: 'in_progress' },
-        { label: 'मर्मत तथा जिर्णोद्धार आवश्यक', value: 'needs_restoration' },
-      ] },
-      { id: 'annualVisitorsCount', label: 'वार्षिक दर्शनार्थी / पर्यटक संख्या', type: 'number', unit: 'जना' },
-    ],
-  },
-
-  // २४. प्रतिक्षालय (Waiting Shelter)
-  {
-    key: 24,
-    category: 'पूर्वाधार',
-    title: 'प्रतिक्षालय (Waiting Shelter)',
-    desc: 'यात्रु बिसौनी, क्षमता, बस सेवा, दैनिक प्रयोगकर्ता',
-    indicators: ['प्रतिक्षालय संख्या', 'सञ्चालनमा रहेका प्रतिक्षालय', 'दैनिक प्रयोगकर्ता', 'सेवा पहुँच', 'सम्पत्ति अवस्था सूचकाङ्क'],
-    fields: [
-      { id: 'shelterLocation', label: 'प्रतिक्षालय रहेको स्थान*', type: 'text', required: true },
-      { id: 'roadName', label: 'जोडिएको सडकको नाम', type: 'text' },
-      { id: 'capacityPersons', label: 'यात्रु क्षमता (व्यक्ति)', type: 'number', unit: 'जना' },
-      { id: 'busServiceAvailable', label: 'नियमित बस / सार्वजनिक यातायात उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'dailyUsersCount', label: 'दैनिक औसत प्रयोगकर्ता (यात्रु संख्या)', type: 'number', unit: 'जना' },
-      { id: 'assetCondition', label: '🟢🟡🔴 प्रतिक्षालयको अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — सफा तथा पूर्ण प्रयोगयोग्य', value: 'good' },
-        { label: '🟡 सामान्य — रंगरोगन वा साधारण मर्मत आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — भाँचिएको / प्रयोगयोग्य नभएको', value: 'poor' },
-      ] },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-    ],
-  },
-
-  // २५. पार्क तथा बाल उद्यान
-  {
-    key: 25,
-    category: 'पर्यटन',
-    title: 'पार्क तथा बाल उद्यान',
-    desc: 'हरियाली क्षेत्रफल, खेल सामग्री, शौचालय, खानेपानी, CCTV',
-    indicators: ['पार्क संख्या', 'हरियाली क्षेत्रफल', 'दैनिक आगन्तुक', 'बालमैत्री पार्क (%)'],
-    fields: [
-      { id: 'parkName', label: 'पार्कको नाम*', type: 'text', required: true },
-      { id: 'areaSqMeters', label: 'कुल क्षेत्रफल (वर्ग मिटर)*', type: 'number', unit: 'वर्ग मिटर' },
-      { id: 'hasChildrenPlayground', label: 'बाल उद्यान तथा खेल सामग्री उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'greeneryAreaPercent', label: 'हरियाली क्षेत्र प्रतिशत (%)', type: 'number', unit: '%' },
-      { id: 'hasToilet', label: 'शौचालय सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasDrinkingWater', label: 'पिउने पानी सुविधा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasCctv', label: 'CCTV सुरक्षा क्यामेरा जडान ?', type: 'boolean', defaultValue: true },
-      { id: 'dailyVisitorsCount', label: 'दैनिक औसत आगन्तुक संख्या', type: 'number', unit: 'जना' },
-    ],
-  },
-
-  // २६. सिँचाइ कुलो
-  {
-    key: 26,
-    category: 'कृषि',
-    title: 'सिँचाइ कुलो पूर्वाधार',
-    desc: 'GPS Line, कुल लम्बाइ, सिँचित क्षेत्रफल, लाभान्वित किसान',
-    indicators: ['कुलो संख्या', 'कुल लम्बाइ', 'सिँचित क्षेत्रफल', 'लाभान्वित किसान', 'कृषि उत्पादन वृद्धि', 'सम्पत्ति अवस्था सूचकाङ्क'],
-    fields: [
-      { id: 'canalName', label: 'कुलोको नाम*', type: 'text', required: true },
-      { id: 'lengthMeters', label: 'कुलोको कुल लम्बाइ (मिटर वा कि.मि.)*', type: 'number', unit: 'मिटर' },
-      { id: 'waterSource', label: 'पानीको मुहान / स्रोत नदी', type: 'text' },
-      { id: 'irrigatedAreaHectares', label: 'सिँचित कुल क्षेत्रफल (हेक्टर वा रोपनी)*', type: 'number', unit: 'रोपनी' },
-      { id: 'beneficiaryFarmersCount', label: 'लाभान्वित किसान परिवार संख्या', type: 'number', unit: 'परिवार' },
-      { id: 'canalCondition', label: 'कुलोको अवस्था (पक्की आरसीसी / पाइप / कच्ची)', type: 'select', options: [
-        { label: 'आरसीसी पक्की कुलो', value: 'rcc' },
-        { label: 'पाइपलाइन सिँचाइ', value: 'pipe' },
-        { label: 'ढुङ्गा माटोको कच्ची कुलो', value: 'earthen' },
-      ] },
-      { id: 'assetCondition', label: '🟢🟡🔴 कुलोको संरचनागत अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — नियमित पानी बग्ने अवस्थामा', value: 'good' },
-        { label: '🟡 सामान्य — केही ठाउँमा मर्मत आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — भत्किएको / पानी नबग्ने अवस्था', value: 'poor' },
-      ] },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के उपभोक्ता समितिको मर्मत कोष उपलब्ध छ ?', type: 'boolean', defaultValue: false },
-    ],
-  },
-
-  // २७. विद्युत कालो तार विस्तार
-  {
-    key: 27,
-    category: 'पूर्वाधार',
-    title: 'विद्युत कालो तार (ABC Cable) विस्तार',
-    desc: 'एबीसी केबल लम्बाइ, ट्रान्सफर्मर, पोल, सुरक्षित विद्युतीकरण',
-    indicators: ['विद्युतीकरण प्रतिशत', 'नयाँ घरधुरी', 'विद्युत लाइन लम्बाइ', 'ट्रान्सफर्मर संख्या', 'सम्पत्ति अवस्था सूचकाङ्क'],
-    fields: [
-      { id: 'extensionLocation', label: 'विस्तार गरिएको स्थान / बस्ती*', type: 'text', required: true },
-      { id: 'cableLengthKm', label: 'कालो तार (ABC Cable) विस्तार लम्बाइ (कि.मि.)*', type: 'number', unit: 'कि.मि.' },
-      { id: 'transformersCount', label: 'जडान गरिएका ट्रान्सफर्मर संख्या', type: 'number', unit: 'वटा' },
-      { id: 'polesCount', label: 'गाडिएका विद्युत पोल संख्या', type: 'number', unit: 'वटा' },
-      { id: 'beneficiaryHouseholds', label: 'लाभान्वित नयाँ घरधुरी संख्या', type: 'number', unit: 'घर' },
-      { id: 'assetCondition', label: '🟢🟡🔴 विद्युत लाइनको अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — नियमित विद्युत आपूर्ति, कुनै समस्या छैन', value: 'good' },
-        { label: '🟡 सामान्य — केही पोल/तार मर्मत आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — बारम्बार विद्युत कटौती / ट्रान्सफर्मर जलेको', value: 'poor' },
-      ] },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत / निरीक्षण वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'maintenanceFundAvailable', label: 'के विद्युत प्राधिकरणसँग मर्मत सम्झौता छ ?', type: 'boolean', defaultValue: true },
-    ],
-  },
-
-  // २८. ताल तथा पोखरी संरक्षण
-  {
-    key: 28,
-    category: 'वातावरण',
-    title: 'ताल तथा पोखरी संरक्षण (पवित्र पाँचपोखरी)',
-    desc: 'पाँचपोखरी ५ वटै ताल, GPS Polygon, जैविक विविधता, ड्रोन फोटो',
-    indicators: ['संरक्षण गरिएका ताल', 'क्षेत्रफल', 'पर्यटक संख्या', 'जैविक विविधता सूचक'],
-    fields: [
-      { id: 'lakeName', label: 'ताल / पोखरीको नाम*', type: 'text', required: true },
-      { id: 'areaSqMeters', label: 'क्षेत्रफल (वर्ग मिटर)*', type: 'number', unit: 'वर्ग मिटर' },
-      { id: 'conservationWorksDone', label: 'सम्पन्न गरिएका संरक्षण कार्यहरू', type: 'textarea' },
-      { id: 'biodiversityStatus', label: 'जैविक विविधता तथा वन्यजन्तु अवस्था', type: 'text' },
-      { id: 'tourismActivities', label: 'पर्यटकीय तथा धार्मिक गतिविधिहरू', type: 'text' },
-      { id: 'dronePhotographed', label: 'ड्रोनबाट नक्साङ्कन तथा अनुगमन गरिएको ?', type: 'boolean', defaultValue: true },
-    ],
-  },
-
-  // २९. प्राकृतिक तथा कृत्रिम झरना संरक्षण
-  {
-    key: 29,
-    category: 'पर्यटन',
-    title: 'प्राकृतिक तथा कृत्रिम झरना संरक्षण',
-    desc: 'झरना उचाइ, पानीको मात्रा, सिँढी/रेलिङ, पर्यटक संख्या',
-    indicators: ['झरना संख्या', 'संरक्षण भएका झरना', 'पर्यटक संख्या', 'पर्यटन आम्दानी'],
-    fields: [
-      { id: 'waterfallName', label: 'झरनाको नाम*', type: 'text', required: true },
-      { id: 'waterfallType', label: 'झरनाको प्रकार', type: 'select', options: [
-        { label: 'प्राकृतिक झरना (Natural Waterfall)', value: 'natural' },
-        { label: 'कृत्रिम / व्यवस्थापन गरिएको झरना', value: 'artificial' },
-      ] },
-      { id: 'heightMeters', label: 'झरनाको उचाइ (मिटर)*', type: 'number', unit: 'मिटर' },
-      { id: 'hasSafeTrailAndRailing', label: 'सुरक्षित सिँढी, रेलिङ तथा भ्युपोइन्ट निर्मित ?', type: 'boolean', defaultValue: true },
-      { id: 'annualVisitorsCount', label: 'वार्षिक पर्यटक संख्या (जना)', type: 'number', unit: 'जना' },
-    ],
-  },
-
-  // ३०. चिया बगान
-  {
-    key: 30,
-    category: 'कृषि',
-    title: 'चिया बगान (Tea Gardens)',
-    desc: 'अग्र्यानिक चिया, GPS Polygon, क्षेत्रफल, उत्पादन, रोजगार',
-    indicators: ['चिया क्षेत्रफल', 'उत्पादन', 'किसान संख्या', 'रोजगार', 'आम्दानी'],
-    fields: [
-      { id: 'gardenName', label: 'चिया बगानको नाम*', type: 'text', required: true },
-      { id: 'areaHectares', label: 'बगानको कुल क्षेत्रफल (हेक्टर)*', type: 'number', unit: 'हेक्टर' },
-      { id: 'farmerMembersCount', label: 'आवद्ध किसान संख्या', type: 'number', unit: 'जना' },
-      { id: 'annualProductionKg', label: 'वार्षिक तयारी चिया उत्पादन (केजी)*', type: 'number', unit: 'केजी' },
-      { id: 'hasProcessingCenter', label: 'स्थानीय प्रशोधन केन्द्र उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'jobsCreatedCount', label: 'सिर्जना भएको रोजगारी संख्या (जना)', type: 'number', unit: 'जना' },
-      { id: 'isOrganicCertified', label: 'अग्र्यानिक प्रमाणीकरण भएको ?', type: 'boolean', defaultValue: true },
-    ],
-  },
-
-  // ३१. कोसेली घर
-  {
-    key: 31,
-    category: 'पर्यटन',
-    title: 'कोसेली घर (Souvenir Houses)',
-    desc: 'स्थानीय रैथाने उत्पादन, महिला समूह, वार्षिक बिक्री कारोबार',
-    indicators: ['कोसेली घर संख्या', 'स्थानीय उत्पादन संख्या', 'महिला सहभागिता', 'वार्षिक कारोबार'],
-    fields: [
-      { id: 'houseName', label: 'कोसेली घरको नाम*', type: 'text', required: true },
-      { id: 'operationalStatus', label: 'सञ्चालन अवस्था', type: 'select', options: [
-        { label: 'नियमित सञ्चालनमा', value: 'regular' },
-        { label: 'मौसमी सञ्चालनमा', value: 'seasonal' },
-      ] },
-      { id: 'localProductsList', label: 'प्रमुख रैथाने उत्पादनहरू', type: 'textarea', placeholder: 'उदा: अग्र्यानिक चिया, किबी जाम, चौंरी घ्यु, हस्तकला' },
-      { id: 'womenGroupsCount', label: 'आवद्ध महिला समूह संख्या', type: 'number', unit: 'समूह' },
-      { id: 'annualTurnoverNpr', label: 'वार्षिक कुल कारोबार (रु)', type: 'number', unit: 'रु' },
-    ],
-  },
-
-  // ३२. माछा फार्म
-  {
-    key: 32,
-    category: 'कृषि',
-    title: 'माछा फार्म (Rainbow Trout Fisheries)',
-    desc: 'रेन्बो ट्राउट, पोखरी संख्या, उत्पादन, किसान आम्दानी',
-    indicators: ['माछा उत्पादन', 'माछा किसान', 'वार्षिक आम्दानी', 'उत्पादन वृद्धि'],
-    fields: [
-      { id: 'farmName', label: 'माछा फार्मको नाम*', type: 'text', required: true },
-      { id: 'pondsCount', label: 'रेस्वे पोखरी संख्या*', type: 'number', unit: 'पोखरी' },
-      { id: 'species', label: 'माछाको प्रजाति', type: 'text', defaultValue: 'रेन्बो ट्राउट (Rainbow Trout)' },
-      { id: 'annualProductionKg', label: 'वार्षिक उत्पादन (केजी)*', type: 'number', unit: 'केजी' },
-      { id: 'annualIncomeNpr', label: 'वार्षिक आम्दानी (रु)', type: 'number', unit: 'रु' },
-      { id: 'productionGrowthPercent', label: 'उत्पादन वृद्धि प्रतिशत (%)', type: 'number', unit: '%' },
-    ],
-  },
-
-  // ३३. वडा तथा पालिका भवन
   {
     key: 33,
-    category: 'भवन',
-    title: 'वडा तथा पालिका भवन (Municipal Buildings)',
-    desc: 'प्रशासनिक भवन, तला, बैठक हल, सौर्य ऊर्जा, अपाङ्गमैत्री, CCTV',
-    indicators: ['वडा भवन संख्या', 'पालिका भवन संख्या', 'डिजिटल सेवा उपलब्धता', 'CCTV जडान प्रतिशत', 'अपाङ्गमैत्री भवन', 'सेवा कक्ष संख्या', 'नागरिक सेवा क्षमता', 'डिजिटल पूर्वाधार सूचकाङ्क', 'सम्पत्ति अवस्था सूचकाङ्क'],
+    lgoaDomain: 'infrastructure',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ड, ढ',
+    category: 'भवन र e-BPS',
+    title: 'प्रशासनिक/सामुदायिक भवन, सहरी विकास र घरनक्सा',
+    titleEn: 'Buildings, Urban Planning & e-BPS',
+    desc: 'पालिका तथा वडा कार्यालय भवन, सामुदायिक हल, भूकम्प प्रतिरोधी मापदण्ड र अनलाइन नक्सापास (e-BPS)',
+    color: '#4F46E5',
+    bgColor: '#EEF2FF',
+    iconName: 'Building2',
     fields: [
-      { id: 'buildingName', label: 'भवनको नाम*', type: 'text', required: true },
-      { id: 'buildingType', label: 'भवनको वर्गीकरण', type: 'select', options: [
-        { label: 'पालिका केन्द्रीय प्रशासनिक भवन', value: 'palika_central' },
-        { label: 'वडा कार्यालय प्रशासनिक भवन', value: 'ward_office' },
-        { label: 'सेवा केन्द्र भवन', value: 'service_center' },
-      ] },
-      { id: 'floorAreaSqFt', label: 'भवनको कुल क्षेत्रफल (वर्ग फिट)*', type: 'number', unit: 'वर्ग फिट' },
-      { id: 'storeysCount', label: 'तला संख्या (Storeys)', type: 'number', unit: 'तला' },
-      { id: 'meetingHallCapacity', label: 'बैठक / सभा हल क्षमता (व्यक्ति)', type: 'number', unit: 'जना' },
-      { id: 'serviceRoomsCount', label: 'नागरिक सेवा कक्ष संख्या', type: 'number', unit: 'कोठा' },
-      { id: 'hasInternet', label: 'इन्टरनेट तथा डिजिटल सेवा उपलब्ध ?', type: 'boolean', defaultValue: true },
-      { id: 'hasCctv', label: 'CCTV सुरक्षा निगरानी जडान ?', type: 'boolean', defaultValue: true },
-      { id: 'hasSolarBackup', label: 'सौर्य ऊर्जा / ब्याकअप जडान ?', type: 'boolean', defaultValue: true },
-      { id: 'isDisabilityFriendly', label: 'अपाङ्गमैत्री (र्याम्प/लिफ्ट) सुविधा ?', type: 'boolean', defaultValue: true },
-      { id: 'parkingVehiclesCapacity', label: 'पार्किङ क्षमता (सवारी साधन संख्या)', type: 'number', unit: 'सवारी' },
-      { id: 'assetCondition', label: '🟢🟡🔴 भवनको संरचनागत अवस्था (Asset Condition)', type: 'select', options: [
-        { label: '🟢 राम्रो — पूर्ण प्रयोगयोग्य, सुरक्षित र सफा', value: 'good' },
-        { label: '🟡 सामान्य — रंगरोगन / सामान्य मर्मत आवश्यक', value: 'fair' },
-        { label: '🔴 खराब — संरचनागत क्षति, तत्काल मर्मत आवश्यक', value: 'poor' },
-      ] },
-      { id: 'constructionYear', label: 'भवन निर्माण वर्ष (वि.सं.)', type: 'text', placeholder: '२०७५' },
-      { id: 'lastMaintenanceYear', label: 'अन्तिम मर्मत / रंगरोगन वर्ष (वि.सं.)', type: 'text', placeholder: '२०८०' },
-      { id: 'estimatedRemainingLifeYears', label: 'अनुमानित बाँकी भवन आयु (वर्ष)', type: 'number', unit: 'वर्ष', placeholder: '25' },
+      {
+        id: 'buildingCategory',
+        label: 'भवन / सेवा प्रकार',
+        type: 'select',
+        options: [
+          { value: 'admin_building', label: 'पालिका / वडा प्रशासनिक भवन' },
+          { value: 'community_hall', label: 'सामुदायिक भवन / सभाहल' },
+          { value: 'ebps_urban', label: 'अनलाइन घरनक्सा (e-BPS) तथा सहरी योजना' },
+          { value: 'land_use', label: 'भू-उपयोग नक्सा र जग्गा वर्गीकरण' },
+        ],
+      },
+      { id: 'buildingCountOrPermits', label: 'निर्मित भवन / स्वीकृत नक्सा संख्या', type: 'number', unit: 'संख्या' },
+      { id: 'earthquakeCodeCompliant', label: 'भूकम्प प्रतिरोधी (NBC) पालना %', type: 'number', unit: '%' },
+      { id: 'disabilityFriendly', label: 'अपाङ्गता तथा बालमैत्री संरचना', type: 'boolean', defaultValue: true },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 10,
+    lgoaDomain: 'infrastructure',
+    lgoaSectionRef: 'दफा ११(२) खण्ड त, थ',
+    category: 'ऊर्जा र ICT',
+    title: 'विद्युत, वैकल्पिक ऊर्जा तथा सूचना-सञ्चार (ICT)',
+    titleEn: 'Electrification, Clean Energy & ICT',
+    desc: 'ग्रामीण विद्युतीकरण, कालो तार (ABC Cable), सौर्य ऊर्जा, सडक बत्ती र वडा/विद्यालयमा ब्रोडब्यान्ड इन्टरनेट',
+    color: '#EA580C',
+    bgColor: '#FFF7ED',
+    iconName: 'Zap',
+    fields: [
+      {
+        id: 'energyCategory',
+        label: 'ऊर्जा / सञ्चार प्रकार',
+        type: 'select',
+        options: [
+          { value: 'abc_grid', label: 'विद्युत लाइन विस्तार / कालो तार (ABC)' },
+          { value: 'solar_micro', label: 'सौर्य बत्ती / लघुजलविद्युत / बायोग्यास' },
+          { value: 'broadband_ict', label: 'फाइबर इन्टरनेट / निःशुल्क वाइफाइ / CCTV' },
+        ],
+      },
+      { id: 'electrifiedHouseholds', label: 'लाभान्वित घरधुरी / कार्यालय', type: 'number', unit: 'संख्या' },
+      { id: 'cableOrFiberKm', label: 'तार / अप्टिकल फाइबर लम्बाइ', type: 'number', unit: 'कि.मि.' },
+      { id: 'coveragePercent', label: 'वडा/पालिका कुल पहुँच %', type: 'number', unit: '%' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // ४. वन, वातावरण तथा विपद् व्यवस्थापन (ENVIRONMENT & DRRM)
+  // ════════════════════════════════════════════════════════════════════════════
+  {
+    key: 11,
+    lgoaDomain: 'environment',
+    lgoaSectionRef: 'दफा ११(२) खण्ड द, ध',
+    category: 'वन र जलवायु',
+    title: 'वन, जलाधार, ताल-पोखरी र जलवायु अनुकूलन',
+    titleEn: 'Forests, Watersheds, Lakes & Climate',
+    desc: 'सामुदायिक वन, वृक्षारोपण, मुहान र ताल/पोखरी संरक्षण, तटबन्धन र हरित ग्यास न्यूनीकरण पहल',
+    color: '#059669',
+    bgColor: '#ECFDF5',
+    iconName: 'Leaf',
+    fields: [
+      { id: 'treesPlanted', label: 'वृक्षारोपण संख्या', type: 'number', unit: 'बिरुवा' },
+      { id: 'conservedSourcesOrLakes', label: 'संरक्षित ताल, पोखरी र पानी मुहान', type: 'number', unit: 'वटा' },
+      { id: 'greenAreaHectares', label: 'संरक्षित वन / हरियाली क्षेत्रफल', type: 'number', unit: 'हेक्टर' },
+      { id: 'climateAdaptationPlan', label: 'LAPA / जलवायु अनुकूलन कार्यान्वयन', type: 'boolean', defaultValue: true },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 12,
+    lgoaDomain: 'environment',
+    lgoaSectionRef: 'दफा ११(२) खण्ड प',
+    category: 'विपद् व्यवस्थापन',
+    title: 'विपद् जोखिम न्यूनीकरण, पूर्वसूचना र प्रतिकार्य',
+    titleEn: 'DRRM, Early Warning & Rescue',
+    desc: 'विपद् कोष परिचालन, आश्रय स्थल, भू-क्षय/पहिरो रोकथाम (Gabion), पूर्वसूचना साइरन र खोज-उद्धार सामग्री',
+    color: '#B91C1C',
+    bgColor: '#FEF2F2',
+    iconName: 'ShieldAlert',
+    fields: [
+      { id: 'mitigationStructures', label: 'नियन्त्रण संरचना (ग्याबियन/रिटेनिङ)', type: 'number', unit: 'वटा' },
+      { id: 'safeSheltersCount', label: 'तयार आश्रय स्थल / राहत गोदाम', type: 'number', unit: 'वटा' },
+      { id: 'earlyWarningStations', label: 'पूर्वसूचना प्रणाली / वेदर स्टेसन', type: 'number', unit: 'वटा' },
+      { id: 'drrmFundSpent', label: 'विपद् कोष परिचालन रकम', type: 'number', unit: 'रु.' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 36,
+    lgoaDomain: 'environment',
+    lgoaSectionRef: 'दफा ११(२) खण्ड ब',
+    category: 'फोहोरमैला व्यवस्थापन',
+    title: 'फोहोरमैला व्यवस्थापन तथा हरित स्वच्छता',
+    titleEn: 'Solid Waste Management & Green Sanitation',
+    desc: 'फोहोर वर्गीकरण, संकलन सवारी, कम्पोस्ट मल प्लान्ट, प्लास्टिक न्यूनीकरण र हरित वडा घोषणा',
+    color: '#0F766E',
+    bgColor: '#F0FDFA',
+    iconName: 'Recycle',
+    fields: [
+      { id: 'collectionTrucksOrBins', label: 'संकलन सवारी / डस्टबिन', type: 'number', unit: 'संख्या' },
+      { id: 'segregationRatePercent', label: 'कुहिने/नकुहिने वर्गीकरण दर', type: 'number', unit: '%' },
+      { id: 'compostOrLandfillSites', label: 'प्रशोधन केन्द्र / ल्यान्डफिल साइट', type: 'number', unit: 'वटा' },
+      { id: 'coveredMarketWards', label: 'नियमित संकलन क्षेत्र / वडा', type: 'number', unit: 'वडा' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+
+  // ════════════════════════════════════════════════════════════════════════════
+  // ५. सुशासन, न्यायिक, संस्थागत विकास र ५ वर्षे असल अभ्यास (GOVERNANCE)
+  // ════════════════════════════════════════════════════════════════════════════
+  {
+    key: 37,
+    lgoaDomain: 'governance',
+    lgoaSectionRef: 'दफा ४७ (न्यायिक समिति)',
+    category: 'न्यायिक समिति',
+    title: 'न्यायिक समिति, मेलमिलाप तथा कानुनी सुशासन',
+    titleEn: 'Judicial Committee & Mediation (Sec. 47)',
+    desc: 'वडा मेलमिलाप केन्द्र, इजलास व्यवस्थापन, विवाद दर्ता र छिटो न्याय निरुपण/मेलमिलाप प्रगति',
+    color: '#6D28D9',
+    bgColor: '#F5F3FF',
+    iconName: 'Scale',
+    fields: [
+      { id: 'casesRegistered', label: 'दर्ता भएका कुल विवाद संख्या', type: 'number', unit: 'मुद्दा' },
+      { id: 'casesResolvedByMediation', label: 'मेलमिलापबाट समाधान भएका', type: 'number', unit: 'मुद्दा' },
+      { id: 'mediationCentersActive', label: 'सक्रिय वडा मेलमिलाप केन्द्र', type: 'number', unit: 'वडा' },
+      { id: 'trainedMediators', label: 'सूचीकृत तालिमप्राप्त मेलमिलापकर्ता', type: 'number', unit: 'जना' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 14,
+    lgoaDomain: 'governance',
+    lgoaSectionRef: 'दफा ११(२) खण्ड घ, ७१',
+    category: 'वित्तीय र राजस्व',
+    title: 'वित्तीय प्रगति, आन्तरिक राजस्व र बेरुजु फस्र्यौट',
+    titleEn: 'Finance, Internal Revenue & Audit',
+    desc: 'e-Tax कर संकलन, पूँजीगत खर्च प्रगति, आन्तरिक आय वृद्धि र महालेखा बेरुजु न्यूनीकरण',
+    color: '#4338CA',
+    bgColor: '#EEF2FF',
+    iconName: 'Landmark',
+    fields: [
+      { id: 'allocatedBudgetRs', label: 'कुल विनियोजित बजेट', type: 'number', unit: 'रु.' },
+      { id: 'capitalExpPercent', label: 'पूँजीगत खर्च प्रगति', type: 'number', unit: '%' },
+      { id: 'internalRevenueCollected', label: 'संकलित आन्तरिक राजस्व', type: 'number', unit: 'रु.' },
+      { id: 'auditArrearReductionPct', label: 'बेरुजु फस्र्यौट प्रतिशत', type: 'number', unit: '%' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 15,
+    lgoaDomain: 'governance',
+    lgoaSectionRef: 'दफा ११(२) खण्ड छ, ७७',
+    category: 'डिजिटल सुशासन',
+    title: 'डिजिटल सुशासन, ई-सेवा र नागरिक सन्तुष्टि',
+    titleEn: 'Digital Governance & e-Services',
+    desc: 'अनलाइन ई-सिफारिस, दर्ता-चलानी, ई-अफिस टिप्पणी, सूचनाको हक (RTI), सार्वजनिक सुनुवाइ र गुनासो समाधान',
+    color: '#0F4C81',
+    bgColor: '#F0F9FF',
+    iconName: 'Globe',
+    fields: [
+      { id: 'onlineServicesCount', label: 'डिजिटलाइज्ड सेवा संख्या', type: 'number', unit: 'सेवा' },
+      { id: 'grievancesResolvedPercent', label: 'नागरिक गुनासो फर्स्यौट दर', type: 'number', unit: '%' },
+      { id: 'socialAuditCount', label: 'सार्वजनिक सुनुवाइ / सामाजिक परीक्षण', type: 'number', unit: 'पटक' },
+      { id: 'citizenSatisfactionScore', label: 'नागरिक सन्तुष्टि सूचकाङ्क', type: 'number', unit: '/१००' },
+      ...IMPACT_COMMON_FIELDS,
+    ],
+  },
+  {
+    key: 19,
+    lgoaDomain: 'governance',
+    lgoaSectionRef: 'आवधिक तथा ५ वर्षे जनप्रतिनिधि प्रतिवेदन',
+    category: '५ वर्षे गौरव र असल अभ्यास',
+    title: 'जनप्रतिनिधिको ५ वर्षे प्रतिबद्धता बनाम उपलब्धि र असल अभ्यास',
+    titleEn: '5-Year Term Manifesto vs Achievement & Best Practices',
+    desc: 'जनप्रतिनिधिले ५ वर्षे कार्यकालमा गरेका प्रतिबद्धता, नीतिगत सुधार, नवप्रवर्तन र नमुना असल अभ्यासहरू',
+    color: '#BE123C',
+    bgColor: '#FFF1F2',
+    iconName: 'Award',
+    fields: [
+      {
+        id: 'initiativeType',
+        label: 'नवप्रवर्तन / कार्यको प्रकृति',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'manifesto_flagship', label: '५ वर्षे घोषणापत्र / गौरवको आयोजना' },
+          { value: 'policy_reform', label: 'नीतिगत / कानुनी तथा प्रणाली सुधार' },
+          { value: 'service_innovation', label: 'डिजिटल / नागरिकमैत्री सेवा नवप्रवर्तन' },
+          { value: 'social_transformation', label: 'सामाजिक-आर्थिक रूपान्तरण (Best Practice)' },
+        ],
+      },
+      { id: 'manifestoTotalPledges', label: 'लक्ष्य / प्रतिबद्धता संख्या', type: 'number', unit: 'वटा' },
+      { id: 'manifestoCompletedPledges', label: 'पूरा भएका प्रतिबद्धता संख्या', type: 'number', unit: 'वटा' },
+      { id: 'costOrTimeSavingNote', label: 'बचत / कार्यक्षमता लाभ', type: 'text', placeholder: 'उदा: सेवा समय ३ दिनबाट ३० मिनेटमा घट्यो' },
+      { id: 'replicabilityNote', label: 'अन्य पालिकाले सिक्न सक्ने पक्ष', type: 'text', placeholder: 'नमुना अभ्यासको अनुकरणीय पक्ष' },
+      ...IMPACT_COMMON_FIELDS,
     ],
   },
 ];
+
+/**
+ * Resolves any legacy moduleKey (1..33) to its consolidated LGOA 2074 canonical module key
+ * so historical database rows never get orphaned or hidden in UI/reports.
+ */
+export const LEGACY_MODULE_KEY_MAP: Record<number, number> = {
+  1: 15,  // Profile -> Digital Governance / Summary
+  2: 33,  // GIS Infra -> Buildings & Infra
+  16: 19, // Ward progress -> 5-Year Term Showcase
+  17: 15, // Citizen satisfaction -> Digital Governance & e-Services
+  18: 19, // Before vs After -> 5-Year Term Showcase
+  20: 8,  // Suspension Bridge -> Roads & Bridges
+  21: 8,  // Motorable Bridge -> Roads & Bridges
+  22: 33, // Community Building -> Buildings & Urban Planning
+  23: 7,  // Cultural Heritage -> Tourism, Culture & Heritage
+  24: 8,  // Waiting Shelter -> Roads & Bridges
+  25: 7,  // Parks -> Tourism, Culture & Heritage
+  26: 5,  // Irrigation -> Agriculture & Irrigation
+  27: 10, // ABC Cable -> Energy & ICT
+  28: 11, // Lakes Conservation -> Environment & Watershed
+  29: 7,  // Waterfalls -> Tourism & Heritage
+  30: 5,  // Tea Gardens -> Agriculture & Irrigation
+  31: 7,  // Souvenir House -> Tourism & Heritage
+  32: 6,  // Fisheries -> Livestock & Veterinary
+};
+
+export function resolveCanonicalModuleKey(moduleKey: number): number {
+  return LEGACY_MODULE_KEY_MAP[moduleKey] || moduleKey;
+}
+
+export function getModuleSchema(moduleKey: number): ThematicModuleDef {
+  const canonical = resolveCanonicalModuleKey(moduleKey);
+  return (
+    THEMATIC_MODULE_SCHEMAS.find((m) => m.key === canonical) ||
+    THEMATIC_MODULE_SCHEMAS[THEMATIC_MODULE_SCHEMAS.length - 1]
+  );
+}
+
+export function getLgoaDomain(domainId: LgoaDomainId): LgoaDomainDef {
+  return LGOA_DOMAINS.find((d) => d.id === domainId) || LGOA_DOMAINS[0];
+}

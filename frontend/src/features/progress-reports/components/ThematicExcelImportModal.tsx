@@ -13,8 +13,10 @@ import {
   FileText,
   Table,
 } from 'lucide-react';
-import { THEMATIC_MODULE_SCHEMAS, TEN_YEAR_FISCAL_YEARS, type ThematicModuleDef } from '../thematicModuleSchemas';
+import { THEMATIC_MODULE_SCHEMAS, TEN_YEAR_FISCAL_YEARS, getModuleSchema, type ThematicModuleDef } from '../thematicModuleSchemas';
 import { reportsApi, type ThematicRecordItem } from '../../../api/reports';
+import { useTenant } from '../../../context/TenantContext';
+import { useFiscalYear } from '../../../context/FiscalYearContext';
 
 interface ThematicExcelImportModalProps {
   isOpen: boolean;
@@ -27,13 +29,19 @@ interface ThematicExcelImportModalProps {
 export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> = ({
   isOpen,
   onClose,
-  initialModuleKey = 1,
+  initialModuleKey = 5,
   initialWard = 0,
   onImportSuccess,
 }) => {
-  const [selectedModuleKey, setSelectedModuleKey] = useState<number>(initialModuleKey || 1);
+  const { settings, tenantId } = useTenant();
+  const { activeFiscalYear, currentFiscalYear } = useFiscalYear();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह कार्यपालिकाको कार्यालय';
+  const defaultFy = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
+  const tenantPrefix = (tenantId || 'MUN').slice(0, 4).toUpperCase();
+
+  const [selectedModuleKey, setSelectedModuleKey] = useState<number>(initialModuleKey || 5);
   const [selectedWard, setSelectedWard] = useState<number>(initialWard || 1);
-  const [fiscalYear, setFiscalYear] = useState<string>('२०८१/०८२');
+  const [fiscalYear, setFiscalYear] = useState<string>(defaultFy);
   const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string>('');
   const [parsedRecords, setParsedRecords] = useState<Partial<ThematicRecordItem>[]>([]);
@@ -43,8 +51,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
 
   if (!isOpen) return null;
 
-  const currentModule: ThematicModuleDef =
-    THEMATIC_MODULE_SCHEMAS.find((m) => m.key === selectedModuleKey) || THEMATIC_MODULE_SCHEMAS[0];
+  const currentModule: ThematicModuleDef = getModuleSchema(selectedModuleKey);
 
   // ── 1. GENERATE & DOWNLOAD EXCEL TEMPLATE ─────────────────────────────────
   const handleDownloadTemplate = () => {
@@ -53,7 +60,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
       'योजना/सम्पत्तिको नाम [assetName] *',
       'आर्थिक वर्ष [fiscalYear] (उदा: २०८०/०८१) *',
       'टोल वा बस्ती [toleBasti]',
-      'वडा नं [wardNumber] (१-८) *',
+      'वडा नं [wardNumber] *',
       'कुल लागत रु [constructionCost]',
       'कुल खर्च रु [expenditureAmount]',
       'भौतिक प्रगति % [physicalProgressPercent]',
@@ -71,7 +78,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
     const sampleRow1: any[] = [
       `${currentModule.title.split('(')[0].trim()} नमुना योजना १`,
       fiscalYear || '२०८१/०८२',
-      'थाङपाल टोल',
+      'नमूना बस्ती/टोल',
       selectedWard > 0 ? selectedWard : 1,
       1500000,
       1420000,
@@ -79,7 +86,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
       120,
       580,
       'good',
-      'उपभोक्ता समिति / गाउँपालिका',
+      'उपभोक्ता समिति / पालिका',
     ];
     currentModule.fields.forEach((f) => {
       if (f.defaultValue !== undefined) {
@@ -97,7 +104,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
     const sampleRow2: any[] = [
       `${currentModule.title.split('(')[0].trim()} नमुना योजना २`,
       '२०७९/०८०',
-      'गुन्सा बस्ती',
+      'बस्ती टोल २',
       selectedWard > 0 ? selectedWard : 2,
       2800000,
       2750000,
@@ -105,7 +112,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
       240,
       1120,
       'excellent',
-      'गाउँपालिका योजना शाखा',
+      'पालिका योजना शाखा',
     ];
     currentModule.fields.forEach((f) => {
       if (f.defaultValue !== undefined) {
@@ -128,7 +135,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
     XLSX.utils.book_append_sheet(workbook, worksheet, 'फाराम_डेटा');
 
     const cleanTitle = currentModule.title.replace(/[\/\(\)\s]+/g, '_').substring(0, 25);
-    XLSX.writeFile(workbook, `P5_Module_${currentModule.key}_${cleanTitle}_Template.xlsx`);
+    XLSX.writeFile(workbook, `${tenantPrefix}_LGOA_M${currentModule.key}_${cleanTitle}_Template.xlsx`);
   };
 
   // ── 2. HANDLE FILE UPLOAD & PARSING ───────────────────────────────────────
@@ -183,7 +190,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
           const beneficiaryHouseholds = Number(getValue(['beneficiaryHouseholds', 'घरधुरी'])) || 0;
           const beneficiaryPopulation = Number(getValue(['beneficiaryPopulation', 'जनसंख्या', 'लाभग्राही'])) || 0;
           const condition = getValue(['condition', 'अवस्था']) || 'good';
-          const responsibleAgency = getValue(['responsibleAgency', 'जिम्मेवार', 'निकाय']) || 'पाँचपोखरी थाङपाल गाउँपालिका';
+          const responsibleAgency = getValue(['responsibleAgency', 'जिम्मेवार', 'निकाय']) || palikaName;
 
           const thematicData: Record<string, any> = {};
           currentModule.fields.forEach((f) => {

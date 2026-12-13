@@ -1,67 +1,118 @@
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, Camera, Sparkles, CheckCircle2 } from 'lucide-react';
-import { THEMATIC_MODULE_SCHEMAS, TEN_YEAR_FISCAL_YEARS, type ThematicModuleDef } from '../thematicModuleSchemas';
+import { X, Camera, Sparkles, CheckCircle2 } from 'lucide-react';
+import {
+  THEMATIC_MODULE_SCHEMAS,
+  TEN_YEAR_FISCAL_YEARS,
+  PERIOD_TYPES,
+  getModuleSchema,
+  getLgoaDomain,
+  resolveCanonicalModuleKey,
+  type ThematicModuleDef,
+} from '../thematicModuleSchemas';
+import { useTenant } from '../../../context/TenantContext';
+import { useFiscalYear } from '../../../context/FiscalYearContext';
 
 interface ThematicDynamicFormModalProps {
   initialModuleKey: number;
+  initialPeriodType?: string;
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (recordData: any) => void;
   isPending: boolean;
 }
 
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '0.5rem 0.65rem',
+  borderRadius: '8px',
+  border: '1px solid #CBD5E1',
+  fontSize: '0.85rem',
+  color: '#0F172A',
+  backgroundColor: '#FFFFFF',
+  boxSizing: 'border-box',
+};
+
+const labelStyle: React.CSSProperties = {
+  fontSize: '0.78rem',
+  fontWeight: 700,
+  color: '#1E293B',
+  display: 'block',
+  marginBottom: '0.28rem',
+};
+
 export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> = ({
   initialModuleKey,
+  initialPeriodType = '1_year',
   isOpen,
   onClose,
   onSubmit,
   isPending,
 }) => {
-  const [selectedModuleKey, setSelectedModuleKey] = useState<number>(initialModuleKey || 20);
+  const { settings, tenantId } = useTenant();
+  const { activeFiscalYear, currentFiscalYear } = useFiscalYear();
 
-  // Universal Mandatory Fields State
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह कार्यपालिकाको कार्यालय';
+  const wardCount = Math.max(1, Number(settings?.ward_count || 9));
+  const defaultFiscalYear = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
+  const tenantPrefix = (tenantId || 'MUN').slice(0, 4).toUpperCase();
+
+  const [selectedModuleKey, setSelectedModuleKey] = useState<number>(() =>
+    resolveCanonicalModuleKey(initialModuleKey || 5)
+  );
+
+  // Universal Fields State (zero tenant-specific hardcoded data)
   const [universalData, setUniversalData] = useState({
     assetUniqueId: '',
     planCode: '',
-    fiscalYear: '२०८१/०८२',
-    wardNumber: 3,
+    fiscalYear: defaultFiscalYear,
+    periodType: initialPeriodType || '1_year',
+    wardNumber: 1,
     toleBasti: '',
-    startDate: '२०८०/०१/१५',
-    completionDate: '२०८०/११/२०',
-    contractorOrCommittee: 'स्थानीय उपभोक्ता समिति',
-    constructionCost: 4500000,
-    expenditureAmount: 4350000,
-    physicalProgressPercent: 100,
-    beneficiaryHouseholds: 350,
-    beneficiaryPopulation: 1600,
-    condition: 'excellent',
-    lastMaintenanceDate: '२०८१/०२/१०',
-    responsibleAgency: 'पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय',
-    lat: 27.9745,
-    lng: 85.7489,
-    gpsAccuracy: 1.5,
-    elevationMeters: 1680,
+    startDate: '',
+    completionDate: '',
+    contractorOrCommittee: '',
+    constructionCost: '',
+    expenditureAmount: '',
+    physicalProgressPercent: '100',
+    beneficiaryHouseholds: '',
+    beneficiaryPopulation: '',
+    condition: 'good',
+    lastMaintenanceDate: '',
+    responsibleAgency: palikaName,
+    lat: '',
+    lng: '',
+    gpsAccuracy: '',
+    elevationMeters: '',
     geomType: 'point',
-    beforePhotoUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb186156a?w=800',
-    afterPhotoUrl: 'https://images.unsplash.com/photo-1545558014-8692077e9b5c?w=800',
+    beforePhotoUrl: '',
+    afterPhotoUrl: '',
     videoUrl: '',
     dronePhotoUrl: '',
-    digitalSignature: 'योजना शाखा प्रमुख / प्राविधिक अधिकृत',
+    digitalSignature: '',
   });
 
-  // Dynamic Thematic Specific Fields State
   const [thematicValues, setThematicValues] = useState<Record<string, any>>({});
   const [assetName, setAssetName] = useState('');
 
-  const currentModuleDef: ThematicModuleDef =
-    THEMATIC_MODULE_SCHEMAS.find((m) => m.key === selectedModuleKey) || THEMATIC_MODULE_SCHEMAS[0];
+  const currentModuleDef: ThematicModuleDef = getModuleSchema(selectedModuleKey);
+  const currentDomain = getLgoaDomain(currentModuleDef.lgoaDomain);
 
-  // Initialize or update fields when module changes
   useEffect(() => {
     if (initialModuleKey) {
-      setSelectedModuleKey(initialModuleKey);
+      setSelectedModuleKey(resolveCanonicalModuleKey(initialModuleKey));
     }
   }, [initialModuleKey]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setUniversalData((prev) => ({
+        ...prev,
+        fiscalYear: prev.fiscalYear || defaultFiscalYear,
+        periodType: initialPeriodType || prev.periodType || '1_year',
+        responsibleAgency: prev.responsibleAgency || palikaName,
+      }));
+    }
+  }, [isOpen, defaultFiscalYear, palikaName, initialPeriodType]);
 
   useEffect(() => {
     const defaults: Record<string, any> = {};
@@ -70,18 +121,13 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
     });
     setThematicValues(defaults);
 
-    // Default asset name template
-    if (!assetName || assetName.includes('पुल') || assetName.includes('विद्यालय') || assetName.includes('योजना')) {
-      setAssetName(`${currentModuleDef.title} - वडा नं. ${universalData.wardNumber}`);
-    }
-
-    // Default Unique ID template
+    const shortCode = Date.now().toString().slice(-4);
     setUniversalData((prev) => ({
       ...prev,
-      assetUniqueId: `P5-M${currentModuleDef.key}-W${prev.wardNumber}-${Date.now().toString().slice(-4)}`,
-      planCode: `P5-W${prev.wardNumber}-PLN-${currentModuleDef.key}`,
+      assetUniqueId: `${tenantPrefix}-M${currentModuleDef.key}-W${prev.wardNumber}-${shortCode}`,
+      planCode: `${tenantPrefix}-W${prev.wardNumber}-LGOA-${currentModuleDef.key}`,
     }));
-  }, [selectedModuleKey]);
+  }, [selectedModuleKey, tenantPrefix]);
 
   if (!isOpen) return null;
 
@@ -96,36 +142,48 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!assetName.trim()) {
-      alert('कृपया सम्पत्ति / योजनाको नाम अनिवार्य रूपमा लेख्नुहोस्!');
       return;
     }
 
+    const numOrZero = (v: string | number) => (v === '' || v === null || v === undefined ? 0 : Number(v));
+    const optionalNum = (v: string | number) =>
+      v === '' || v === null || v === undefined ? undefined : Number(v);
+
     const payload = {
       ...universalData,
-      assetName,
+      assetName: assetName.trim(),
       moduleKey: currentModuleDef.key,
       moduleTitleNepali: currentModuleDef.title,
-      thematicData: thematicValues,
-      constructionCost: Number(universalData.constructionCost),
-      expenditureAmount: Number(universalData.expenditureAmount),
-      physicalProgressPercent: Number(universalData.physicalProgressPercent),
-      beneficiaryHouseholds: Number(universalData.beneficiaryHouseholds),
-      beneficiaryPopulation: Number(universalData.beneficiaryPopulation),
-      lat: Number(universalData.lat),
-      lng: Number(universalData.lng),
-      gpsAccuracy: Number(universalData.gpsAccuracy),
-      elevationMeters: Number(universalData.elevationMeters),
+      thematicData: {
+        ...thematicValues,
+        lgoaDomain: currentModuleDef.lgoaDomain,
+        lgoaSectionRef: currentModuleDef.lgoaSectionRef,
+      },
+      wardNumber: Number(universalData.wardNumber) || 0,
+      constructionCost: numOrZero(universalData.constructionCost),
+      expenditureAmount: numOrZero(universalData.expenditureAmount),
+      physicalProgressPercent: numOrZero(universalData.physicalProgressPercent),
+      beneficiaryHouseholds: numOrZero(universalData.beneficiaryHouseholds),
+      beneficiaryPopulation: numOrZero(universalData.beneficiaryPopulation),
+      lat: optionalNum(universalData.lat),
+      lng: optionalNum(universalData.lng),
+      gpsAccuracy: optionalNum(universalData.gpsAccuracy),
+      elevationMeters: optionalNum(universalData.elevationMeters),
     };
 
     onSubmit(payload);
   };
+
+  const fiscalOptions = Array.from(
+    new Set([defaultFiscalYear, ...TEN_YEAR_FISCAL_YEARS])
+  );
 
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(0,0,0,0.6)',
+        backgroundColor: 'rgba(15, 23, 42, 0.65)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -135,275 +193,284 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
     >
       <div
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: '#FFFFFF',
           borderRadius: '16px',
-          maxWidth: '920px',
           width: '100%',
+          maxWidth: '940px',
           maxHeight: '92vh',
           overflowY: 'auto',
-          boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
+          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        {/* Modal Header */}
+        {/* Header */}
         <div
           style={{
-            padding: '1.25rem 1.75rem',
-            borderBottom: '1px solid var(--border)',
+            padding: '1.2rem 1.6rem',
+            borderBottom: '1px solid #E2E8F0',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            backgroundColor: '#0F4C81',
-            color: '#ffffff',
+            background: `linear-gradient(135deg, ${currentDomain.color} 0%, #0F4C81 100%)`,
+            color: '#FFFFFF',
             borderTopLeftRadius: '16px',
             borderTopRightRadius: '16px',
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-              <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(255,255,255,0.2)', padding: '0.15rem 0.6rem', borderRadius: '12px', fontWeight: 700 }}>
-                मोड्युल नं. {currentModuleDef.key} • {currentModuleDef.category}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  padding: '0.15rem 0.6rem',
+                  borderRadius: '999px',
+                  fontWeight: 700,
+                }}
+              >
+                {currentDomain.titleNp} • {currentModuleDef.lgoaSectionRef}
               </span>
-              <span style={{ fontSize: '0.75rem', opacity: 0.9 }}>
-                डाटामा आधारित राजनीति र प्रमाणमा आधारित विकास
+              <span style={{ fontSize: '0.72rem', opacity: 0.92 }}>
+                {palikaName}
               </span>
             </div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#FFFFFF' }}>
               {currentModuleDef.title}
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ffffff', opacity: 0.8 }}
+            aria-label="Close"
+            style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '8px', padding: '0.35rem', cursor: 'pointer', color: '#FFFFFF' }}
           >
-            <X size={24} />
+            <X size={20} />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          {/* Module Switcher Dropdown */}
-          <div style={{ backgroundColor: '#F8FAFC', padding: '1rem', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F4C81', display: 'block', marginBottom: '0.4rem' }}>
-              विषयगत मोड्युल परिवर्तन गर्नुहोस् (Change Module)
-            </label>
-            <select
-              value={selectedModuleKey}
-              onChange={(e) => setSelectedModuleKey(Number(e.target.value))}
-              style={{
-                width: '100%',
-                padding: '0.55rem 0.85rem',
-                borderRadius: '8px',
-                border: '1px solid var(--border)',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                backgroundColor: '#ffffff',
-              }}
-            >
-              {THEMATIC_MODULE_SCHEMAS.map((m) => (
-                <option key={m.key} value={m.key}>
-                  {m.key}. {m.title} [{m.category}]
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* ══════════════════════════════════════════════════════════════ */}
-          {/* खण्ड १: अनिवार्य साझा विवरणहरू (UNIVERSAL MANDATORY FIELDS)   */}
-          {/* ══════════════════════════════════════════════════════════════ */}
-          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', backgroundColor: '#ffffff' }}>
-            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={18} color="#0F4C81" />
-              <span>खण्ड १: अनिवार्य सम्पत्ति तथा आयोजना विवरण (Universal Mandatory Fields)</span>
+        <form onSubmit={handleSubmit} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {/* Module & Report Period Selector */}
+          <div
+            style={{
+              backgroundColor: '#F8FAFC',
+              padding: '0.9rem 1rem',
+              borderRadius: '12px',
+              border: '1px solid #E2E8F0',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: '0.85rem',
+            }}
+          >
+            <div>
+              <label style={{ ...labelStyle, color: '#0F4C81' }}>
+                विषयगत क्षेत्र (LGOA २०७४ क्षेत्र)
+              </label>
+              <select
+                value={currentModuleDef.key}
+                onChange={(e) => setSelectedModuleKey(Number(e.target.value))}
+                style={{ ...inputStyle, fontWeight: 600 }}
+              >
+                {THEMATIC_MODULE_SCHEMAS.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.title} ({getLgoaDomain(m.lgoaDomain).titleNp})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  सम्पत्ति / योजनाको नाम*
-                </label>
+            <div>
+              <label style={{ ...labelStyle, color: '#0F4C81' }}>
+                प्रतिवेदन / प्रविष्टि प्रकार (Period / Highlight)
+              </label>
+              <select
+                value={universalData.periodType}
+                onChange={(e) => handleUniversalChange('periodType', e.target.value)}
+                style={{ ...inputStyle, fontWeight: 600 }}
+              >
+                {PERIOD_TYPES.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* खण्ड १: साझा विवरण */}
+          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.15rem', backgroundColor: '#FFFFFF' }}>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Sparkles size={17} color="#0F4C81" />
+              <span>खण्ड १: आयोजना, उपलब्धि तथा बजेट विवरण (Core LGOA Record)</span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>आयोजना / उपलब्धि / असल अभ्यासको शीर्षक*</label>
                 <input
                   type="text"
                   required
-                  placeholder="उदा: याङरी खोला झोलुङ्गे पुल निर्माण"
+                  placeholder="उदा: एक घर एक धारा खानेपानी अभियान / न्यायिक मेलमिलाप सुधार कार्यक्रम"
                   value={assetName}
                   onChange={(e) => setAssetName(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  सम्पत्तिको Unique ID*
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={universalData.assetUniqueId}
-                  onChange={(e) => handleUniversalChange('assetUniqueId', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem', fontFamily: 'monospace', fontWeight: 700 }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  योजना कोड (Plan Code)
-                </label>
-                <input
-                  type="text"
-                  value={universalData.planCode}
-                  onChange={(e) => handleUniversalChange('planCode', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  आर्थिक वर्ष*
-                </label>
+                <label style={labelStyle}>आर्थिक वर्ष*</label>
                 <select
                   value={universalData.fiscalYear}
                   onChange={(e) => handleUniversalChange('fiscalYear', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 >
-                  {TEN_YEAR_FISCAL_YEARS.map((fy) => (
+                  {fiscalOptions.map((fy) => (
                     <option key={fy} value={fy}>
-                      आ.व. {fy} {fy === '२०८१/०८२' ? '(चालु)' : fy === '२०७४/०७५' ? '(१० वर्षे बेसलाइन)' : ''}
+                      आ.व. {fy} {fy === defaultFiscalYear ? '(चालु)' : ''}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  वडा नं.*
-                </label>
+                <label style={labelStyle}>वडा नं.*</label>
                 <select
                   value={universalData.wardNumber}
                   onChange={(e) => handleUniversalChange('wardNumber', Number(e.target.value))}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
-                    <option key={w} value={w}>वडा नं. {w}</option>
+                  <option value={0}>पालिकास्तर / समग्र पालिका</option>
+                  {Array.from({ length: wardCount }, (_, idx) => idx + 1).map((w) => (
+                    <option key={w} value={w}>
+                      वडा नं. {w}
+                    </option>
                   ))}
-                  <option value={0}>पालिकास्तर</option>
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  टोल / बस्ती (Tole/Basti)
-                </label>
+                <label style={labelStyle}>टोल / बस्ती / कार्यस्थल</label>
                 <input
                   type="text"
-                  placeholder="उदा: याङरी बजार"
+                  placeholder="टोल वा स्थानको नाम"
                   value={universalData.toleBasti}
                   onChange={(e) => handleUniversalChange('toleBasti', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  निर्माण लागत (रु)*
-                </label>
+                <label style={labelStyle}>जिम्मेवार शाखा / उपभोक्ता समिति</label>
+                <input
+                  type="text"
+                  placeholder={palikaName}
+                  value={universalData.responsibleAgency}
+                  onChange={(e) => handleUniversalChange('responsibleAgency', e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>विनियोजित / अनुमानित लागत (रु.)</label>
                 <input
                   type="number"
+                  min="0"
+                  placeholder="0"
                   value={universalData.constructionCost}
                   onChange={(e) => handleUniversalChange('constructionCost', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  हालसम्मको खर्च (रु)*
-                </label>
+                <label style={labelStyle}>यथार्थ खर्च रकम (रु.)</label>
                 <input
                   type="number"
+                  min="0"
+                  placeholder="0"
                   value={universalData.expenditureAmount}
                   onChange={(e) => handleUniversalChange('expenditureAmount', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  कार्य सम्पन्न प्रतिशत (%)*
-                </label>
+                <label style={labelStyle}>भौतिक प्रगति (%)*</label>
                 <input
                   type="number"
                   min="0"
                   max="100"
                   value={universalData.physicalProgressPercent}
                   onChange={(e) => handleUniversalChange('physicalProgressPercent', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  हालको अवस्था (Condition)*
-                </label>
+                <label style={labelStyle}>हालको अवस्था (Status / Condition)*</label>
                 <select
                   value={universalData.condition}
                   onChange={(e) => handleUniversalChange('condition', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 >
-                  <option value="excellent">उत्कृष्ट (Excellent)</option>
-                  <option value="good">राम्रो (Good)</option>
-                  <option value="fair">सामान्य (Fair)</option>
-                  <option value="needs_repair">मर्मत आवश्यक (Needs Repair)</option>
-                  <option value="abandoned">प्रयोगविहीन (Abandoned)</option>
+                  <option value="excellent">उत्कृष्ट / पूर्ण सफल (Excellent)</option>
+                  <option value="good">राम्रो / चालु (Good)</option>
+                  <option value="fair">सामान्य / प्रगतिमा (Fair)</option>
+                  <option value="needs_repair">सुधार / मर्मत आवश्यक (Needs Attention)</option>
                 </select>
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  लाभान्वित घरधुरी संख्या
-                </label>
+                <label style={labelStyle}>लाभान्वित घरधुरी संख्या</label>
                 <input
                   type="number"
+                  min="0"
+                  placeholder="0"
                   value={universalData.beneficiaryHouseholds}
                   onChange={(e) => handleUniversalChange('beneficiaryHouseholds', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  लाभान्वित जनसंख्या (व्यक्ति)
-                </label>
+                <label style={labelStyle}>लाभान्वित जनसंख्या (व्यक्ति)</label>
                 <input
                   type="number"
+                  min="0"
+                  placeholder="0"
                   value={universalData.beneficiaryPopulation}
                   onChange={(e) => handleUniversalChange('beneficiaryPopulation', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
             </div>
           </div>
 
-          {/* ══════════════════════════════════════════════════════════════ */}
-          {/* खण्ड २: विषयगत विशिष्ट विवरणहरू (DYNAMIC THEMATIC FIELDS)      */}
-          {/* ══════════════════════════════════════════════════════════════ */}
-          <div style={{ border: '1px solid #BCD5EB', borderRadius: '12px', padding: '1.25rem', backgroundColor: '#F0F7FD' }}>
-            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #BCD5EB', paddingBottom: '0.5rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {/* खण्ड २: विषयगत सूचक तथा ५ वर्षे प्रभाव */}
+          <div style={{ border: `1px solid ${currentDomain.borderColor}`, borderRadius: '12px', padding: '1.15rem', backgroundColor: currentDomain.bgSoft }}>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: currentDomain.color, borderBottom: `1px solid ${currentDomain.borderColor}`, paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <CheckCircle2 size={18} color="#0F4C81" />
-                <span>खण्ड २: {currentModuleDef.title} का विशिष्ट सूचक तथा विवरणहरू</span>
+                <CheckCircle2 size={17} color={currentDomain.color} />
+                <span>खण्ड २: {currentModuleDef.title} — विशिष्ट सूचक र ५ वर्षे प्रभाव</span>
               </div>
-              <span style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 600 }}>
-                {currentModuleDef.fields.length} वटा विशिष्ट फिल्डहरू
+              <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
+                {currentModuleDef.fields.length} वटा सूचकहरू
               </span>
             </div>
 
-            {/* Render Every Field of the Selected Module Dynamically! */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
               {currentModuleDef.fields.map((f) => (
-                <div key={f.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1F2937' }}>
+                <div
+                  key={f.id}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.25rem',
+                    gridColumn: f.type === 'textarea' ? '1 / -1' : undefined,
+                  }}
+                >
+                  <label style={labelStyle}>
                     {f.label} {f.unit ? `(${f.unit})` : ''} {f.required ? '*' : ''}
                   </label>
 
@@ -414,7 +481,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                       placeholder={f.placeholder || f.label}
                       value={thematicValues[f.id] || ''}
                       onChange={(e) => handleFieldChange(f.id, e.target.value)}
-                      style={{ padding: '0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                      style={inputStyle}
                     />
                   )}
 
@@ -427,10 +494,10 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                         placeholder={f.placeholder || '0'}
                         value={thematicValues[f.id] !== undefined ? thematicValues[f.id] : ''}
                         onChange={(e) => handleFieldChange(f.id, e.target.value === '' ? '' : Number(e.target.value))}
-                        style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                        style={inputStyle}
                       />
                       {f.unit && (
-                        <span style={{ position: 'absolute', right: '10px', top: '8px', fontSize: '0.75rem', color: '#6B7280', fontWeight: 600 }}>
+                        <span style={{ position: 'absolute', right: '10px', top: '8px', fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>
                           {f.unit}
                         </span>
                       )}
@@ -441,7 +508,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                     <select
                       value={thematicValues[f.id] || f.options?.[0]?.value}
                       onChange={(e) => handleFieldChange(f.id, e.target.value)}
-                      style={{ padding: '0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                      style={inputStyle}
                     >
                       {f.options?.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -452,7 +519,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                   )}
 
                   {f.type === 'boolean' && (
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.2rem' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.15rem' }}>
                       <button
                         type="button"
                         onClick={() => handleFieldChange(f.id, true)}
@@ -460,14 +527,14 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                           padding: '0.35rem 0.85rem',
                           borderRadius: '6px',
                           border: `1px solid ${thematicValues[f.id] === true ? '#10B981' : '#CBD5E1'}`,
-                          backgroundColor: thematicValues[f.id] === true ? '#ECFDF5' : '#ffffff',
-                          color: thematicValues[f.id] === true ? '#065F46' : '#6B7280',
+                          backgroundColor: thematicValues[f.id] === true ? '#ECFDF5' : '#FFFFFF',
+                          color: thematicValues[f.id] === true ? '#065F46' : '#475569',
                           fontWeight: 700,
                           fontSize: '0.8rem',
                           cursor: 'pointer',
                         }}
                       >
-                        ✓ छ / हो (Yes)
+                        ✓ छ / हो
                       </button>
                       <button
                         type="button"
@@ -476,14 +543,14 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                           padding: '0.35rem 0.85rem',
                           borderRadius: '6px',
                           border: `1px solid ${thematicValues[f.id] === false ? '#EF4444' : '#CBD5E1'}`,
-                          backgroundColor: thematicValues[f.id] === false ? '#FEF2F2' : '#ffffff',
-                          color: thematicValues[f.id] === false ? '#991B1B' : '#6B7280',
+                          backgroundColor: thematicValues[f.id] === false ? '#FEF2F2' : '#FFFFFF',
+                          color: thematicValues[f.id] === false ? '#991B1B' : '#475569',
                           fontWeight: 700,
                           fontSize: '0.8rem',
                           cursor: 'pointer',
                         }}
                       >
-                        ✗ छैन / होइन (No)
+                        ✗ छैन / होइन
                       </button>
                     </div>
                   )}
@@ -494,7 +561,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                       placeholder={f.placeholder || f.label}
                       value={thematicValues[f.id] || ''}
                       onChange={(e) => handleFieldChange(f.id, e.target.value)}
-                      style={{ padding: '0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                      style={inputStyle}
                     />
                   )}
                 </div>
@@ -502,132 +569,97 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
             </div>
           </div>
 
-          {/* ══════════════════════════════════════════════════════════════ */}
-          {/* खण्ड ३: GIS/GPS तथा मिडिया प्रमाण (GIS/MEDIA EVIDENCE)       */}
-          {/* ══════════════════════════════════════════════════════════════ */}
-          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', backgroundColor: '#ffffff' }}>
-            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Camera size={18} color="#0F4C81" />
-              <span>खण्ड ३: GIS/GPS अवस्थिति तथा फोटो/भिडियो प्रमाण (Media Evidence)</span>
+          {/* खण्ड ३: GIS र फोटो प्रमाण (ऐच्छिक) */}
+          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.15rem', backgroundColor: '#FFFFFF' }}>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Camera size={17} color="#0F4C81" />
+              <span>खण्ड ३: GIS नक्सा बिन्दु तथा Before / After फोटो प्रमाण (ऐच्छिक)</span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.85rem' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  GPS Latitude (अक्षांश)
-                </label>
+                <label style={labelStyle}>GPS Latitude (अक्षांश)</label>
                 <input
                   type="number"
                   step="any"
+                  placeholder="उदा: 27.9745"
                   value={universalData.lat}
                   onChange={(e) => handleUniversalChange('lat', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  GPS Longitude (देशान्तर)
-                </label>
+                <label style={labelStyle}>GPS Longitude (देशान्तर)</label>
                 <input
                   type="number"
                   step="any"
+                  placeholder="उदा: 85.7489"
                   value={universalData.lng}
                   onChange={(e) => handleUniversalChange('lng', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  उचाइ Elevation (मिटर)
-                </label>
-                <input
-                  type="number"
-                  value={universalData.elevationMeters}
-                  onChange={(e) => handleUniversalChange('elevationMeters', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  ज्यामिति प्रकार
-                </label>
-                <select
-                  value={universalData.geomType}
-                  onChange={(e) => handleUniversalChange('geomType', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
-                >
-                  <option value="point">बिन्दु (Point)</option>
-                  <option value="line">रेखा (Line Track)</option>
-                  <option value="polygon">क्षेत्रफल (Polygon)</option>
-                </select>
-              </div>
-
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  Before Photo URL (पहिलेको अवस्थाको फोटो)*
-                </label>
-                <input
-                  type="url"
-                  value={universalData.beforePhotoUrl}
-                  onChange={(e) => handleUniversalChange('beforePhotoUrl', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
-                />
-              </div>
-
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  After Photo URL (सम्पन्न पछिको फोटो)*
-                </label>
-                <input
-                  type="url"
-                  value={universalData.afterPhotoUrl}
-                  onChange={(e) => handleUniversalChange('afterPhotoUrl', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  भिडियो लिङ्क (Video URL)
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={universalData.videoUrl}
-                  onChange={(e) => handleUniversalChange('videoUrl', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginBottom: '0.25rem' }}>
-                  डिजिटल हस्ताक्षर / प्रमाणितकर्ता
-                </label>
+                <label style={labelStyle}>रेकर्ड कोड (Unique ID)</label>
                 <input
                   type="text"
+                  required
+                  value={universalData.assetUniqueId}
+                  onChange={(e) => handleUniversalChange('assetUniqueId', e.target.value)}
+                  style={{ ...inputStyle, fontFamily: 'monospace', fontWeight: 700 }}
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>प्रमाणितकर्ता / शाखा प्रमुख</label>
+                <input
+                  type="text"
+                  placeholder="शाखा प्रमुख वा जनप्रतिनिधि नाम"
                   value={universalData.digitalSignature}
                   onChange={(e) => handleUniversalChange('digitalSignature', e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '0.85rem' }}
+                  style={inputStyle}
+                />
+              </div>
+
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>Before Photo URL (पहिलेको फोटो लिङ्क - ऐच्छिक)</label>
+                <input
+                  type="url"
+                  placeholder="https://... (छैन भने खाली छोड्नुहोस्)"
+                  value={universalData.beforePhotoUrl}
+                  onChange={(e) => handleUniversalChange('beforePhotoUrl', e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
+
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>After Photo URL (सम्पन्न पछिको फोटो लिङ्क - ऐच्छिक)</label>
+                <input
+                  type="url"
+                  placeholder="https://... (छैन भने खाली छोड्नुहोस्)"
+                  value={universalData.afterPhotoUrl}
+                  onChange={(e) => handleUniversalChange('afterPhotoUrl', e.target.value)}
+                  style={inputStyle}
                 />
               </div>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.25rem' }}>
             <button
               type="button"
               onClick={onClose}
               style={{
-                padding: '0.65rem 1.5rem',
+                padding: '0.6rem 1.4rem',
                 borderRadius: '8px',
-                border: '1px solid var(--border)',
-                backgroundColor: '#ffffff',
-                fontWeight: 600,
-                fontSize: '0.875rem',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#334155',
+                fontWeight: 700,
+                fontSize: '0.85rem',
                 cursor: 'pointer',
               }}
             >
@@ -638,18 +670,18 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
               type="submit"
               disabled={isPending}
               style={{
-                padding: '0.65rem 1.85rem',
+                padding: '0.6rem 1.7rem',
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor: '#0F4C81',
-                color: '#ffffff',
+                color: '#FFFFFF',
                 fontWeight: 700,
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(15, 76, 129, 0.3)',
+                fontSize: '0.88rem',
+                cursor: isPending ? 'not-allowed' : 'pointer',
+                boxShadow: '0 4px 12px rgba(15, 76, 129, 0.28)',
               }}
             >
-              {isPending ? 'सेभ हुँदैछ...' : `फाराम सुरक्षित गर्नुहोस् (${currentModuleDef.title})`}
+              {isPending ? 'सेभ हुँदैछ...' : 'डेटाबेसमा सुरक्षित गर्नुहोस्'}
             </button>
           </div>
         </form>
