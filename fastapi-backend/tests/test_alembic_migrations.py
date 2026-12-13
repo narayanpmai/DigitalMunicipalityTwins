@@ -17,7 +17,7 @@ def test_alembic_single_linear_head():
     cfg = _alembic_config()
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0004_gon_sync_hub"]
+    assert heads == ["0005_action_plans_me"]
     # Linearity: migrations must form a single straight chain from baseline.
     rev_hims = script.get_revision("0002_hospital_hims_config")
     assert rev_hims.down_revision == "0001_baseline"
@@ -25,6 +25,8 @@ def test_alembic_single_linear_head():
     assert rev_vet.down_revision == "0002_hospital_hims_config"
     rev_gon = script.get_revision("0004_gon_sync_hub")
     assert rev_gon.down_revision == "0003_veterinary_hospital"
+    rev_ap = script.get_revision("0005_action_plans_me")
+    assert rev_ap.down_revision == "0004_gon_sync_hub"
 
 
 def test_alembic_offline_sql_generation_succeeds(capsys):
@@ -46,4 +48,7 @@ def test_alembic_offline_sql_generation_succeeds(capsys):
     assert "vet_hospital_bills" in ddl
     assert "gon_connector_configs" in ddl
     assert "gon_sync_logs" in ddl
+    assert "action_plan_items" in ddl
+    assert "branch_monthly_progress_reports" in ddl
+    assert "quarterly_executive_reports" in ddl
     assert "INSERT INTO alembic_version" in ddl

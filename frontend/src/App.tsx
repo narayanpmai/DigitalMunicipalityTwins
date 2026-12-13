@@ -179,6 +179,7 @@ const SocialAuditPage = lazyNamed(() => import('./features/social-audit/SocialAu
 const CircularCorrespondencePage = lazyNamed(() => import('./features/circulars/CircularCorrespondencePage'), 'CircularCorrespondencePage');
 const LgoaCompliancePage = lazyNamed(() => import('./features/lgoa/LgoaCompliancePage'), 'LgoaCompliancePage');
 const GonSyncHubPage = lazyNamed(() => import('./features/gon-sync/GonSyncHubPage'), 'GonSyncHubPage');
+const ActionPlansPage = lazyNamed(() => import('./features/action-plans/ActionPlansPage'), 'ActionPlansPage');
 const WardProfileSettingsPage = lazyNamed(() => import('./features/profile/WardProfileSettingsPage'), 'WardProfileSettingsPage');
 
 const ADMIN_ROLES = [
@@ -563,6 +564,7 @@ export const App: React.FC = () => {
           <Route path="/app/museum" element={<ErrorBoundary><MuseumPage /></ErrorBoundary>} />
           <Route path="/app/legal-repository" element={<ErrorBoundary><LegalRepository /></ErrorBoundary>} />
           <Route path="/app/budget-tracker" element={<ErrorBoundary><BudgetTrackerPage /></ErrorBoundary>} />
+          <Route path="/app/action-plans" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/meetings" element={<ErrorBoundary><MeetingDecisionPage /></ErrorBoundary>} />
           <Route path="/app/verify-certificate" element={<ErrorBoundary><CertificateVerification /></ErrorBoundary>} />
           <Route path="/app/social-inclusion" element={<ErrorBoundary><SocialInclusionPage /></ErrorBoundary>} />

@@ -245,6 +245,15 @@ export const adminNavSections: NavSection[] = [
         featureId: 'f_planning',
       },
       {
+        label: 'कार्ययोजना र मासिक प्रगति',
+        path: '/app/action-plans',
+        icon: <ClipboardList size={16} style={{ color: '#0ea5e9' }} />,
+        badge: 'RedBook',
+        badgeColor: '#0284c7',
+        featureId: 'f_planning',
+        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'engineer', 'accountant', 'education_officer', 'health_officer', 'agriculture_officer'],
+      },
+      {
         label: 'ई-बोलपत्र (खरिद)',
         path: '/app/procurement',
         icon: <FileText size={16} />,
