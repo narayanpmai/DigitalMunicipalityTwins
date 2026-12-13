@@ -224,6 +224,14 @@ export const adminNavSections: NavSection[] = [
         roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'education_officer', 'agriculture_officer'],
       },
       {
+        label: 'सूचना, समाचार र गतिविधि',
+        path: '/app/notices-news',
+        icon: <BookOpen size={16} style={{ color: '#0284c7' }} />,
+        badge: 'CMS',
+        badgeColor: '#0284c7',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer'],
+      },
+      {
         label: 'QR प्रमाणपत्र जाँच',
         path: '/app/verify-certificate',
         icon: <QrCode size={16} />,
@@ -724,6 +732,13 @@ export const publicNavSections: NavSection[] = [
         icon: <GraduationCap size={16} style={{ color: '#10b981' }} />,
         badge: 'तालिम',
         badgeColor: '#059669',
+      },
+      {
+        label: 'सूचना, समाचार र गतिविधि',
+        path: '/notices',
+        icon: <BookOpen size={16} style={{ color: '#0284c7' }} />,
+        badge: 'ताजा',
+        badgeColor: '#0284c7',
       },
     ],
   },

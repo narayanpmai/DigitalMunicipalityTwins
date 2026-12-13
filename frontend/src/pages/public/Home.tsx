@@ -58,7 +58,7 @@ export const Home: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const { settings, tenantId } = useTenant();
   const [searchQuery, setSearchQuery] = useState('');
-  const [noticeTab, setNoticeTab] = useState<'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
+  const [noticeTab, setNoticeTab] = useState<'notices' | 'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
   const [showCommandDashboard, setShowCommandDashboard] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
@@ -187,9 +187,28 @@ export const Home: React.FC = () => {
     staleTime: 3 * 60 * 1000,
   });
 
+  const { data: publicNotices = [] } = useQuery<any[]>({
+    queryKey: ['home-public-notices', tenantId],
+    queryFn: () =>
+      api
+        .get('/public-notices/public', { params: { limit: 12 } })
+        .then((r: any) => (Array.isArray(r) ? r : r?.items || []))
+        .catch(() => []),
+    staleTime: 2 * 60 * 1000,
+  });
+
   // Automatically display a populated tab by default when procurement notices are empty
-  const activeNoticeTab: 'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' =
-    noticeTab ?? (procurements.length > 0 ? 'procurement' : projects.length > 0 ? 'projects' : vacancies.length > 0 ? 'vacancies' : 'badapatra');
+  const activeNoticeTab: 'notices' | 'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' =
+    noticeTab ??
+    (publicNotices.length > 0
+      ? 'notices'
+      : procurements.length > 0
+        ? 'procurement'
+        : projects.length > 0
+          ? 'projects'
+          : vacancies.length > 0
+            ? 'vacancies'
+            : 'badapatra');
 
   const { data: sensors = [] } = useQuery<SensorItem[]>({
     queryKey: ['home-sensors', tenantId],
@@ -348,6 +367,23 @@ export const Home: React.FC = () => {
   // Breaking news items built strictly from active tenant DB data
   const tickerItems = useMemo(() => {
     const list: { label: string; to: string; tag: string }[] = [];
+    publicNotices
+      .filter((n: any) => n.isBreakingTicker || n.isPinned)
+      .slice(0, 4)
+      .forEach((n: any) => {
+        const tagMap: Record<string, string> = {
+          notice: 'सूचना',
+          news: 'समाचार',
+          press_release: 'विज्ञप्ति',
+          activity: 'गतिविधि',
+          event: 'कार्यक्रम',
+        };
+        list.push({
+          label: `${n.title}${n.publishedDateBs ? ` (${n.publishedDateBs})` : ''}`,
+          to: '/notices',
+          tag: tagMap[n.category] || 'सूचना',
+        });
+      });
     vacancies.slice(0, 2).forEach((v: any) => {
       list.push({
         label: `अनलाइन दरखास्त खुला: ${v.title || 'पदपूर्ति विज्ञापन'}${v.vacancyNo ? ` (वि.नं. ${v.vacancyNo})` : ''} — यहाँबाट आवेदन दिनुहोस्`,
@@ -376,7 +412,7 @@ export const Home: React.FC = () => {
       );
     }
     return list;
-  }, [vacancies, procurements, projects, palikaName]);
+  }, [publicNotices, vacancies, procurements, projects, palikaName]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -974,6 +1010,7 @@ export const Home: React.FC = () => {
             {/* Tabs Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: '#f1f5f9', borderBottom: `2px solid ${GOV.navy}` }}>
               {[
+                { id: 'notices', label: `सूचना, समाचार र गतिविधि (${toNepaliDigits(publicNotices.length)})` },
                 { id: 'vacancies', label: `अनलाइन दरखास्त (${toNepaliDigits(vacancies.length)})`, highlight: true },
                 { id: 'procurement', label: `ई-बोलपत्र / खरिद (${toNepaliDigits(procurements.length)})` },
                 { id: 'projects', label: `योजना तथा कार्यक्रम (${toNepaliDigits(projects.length)})` },
@@ -1011,6 +1048,35 @@ export const Home: React.FC = () => {
             </div>
 
             <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {activeNoticeTab === 'notices' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
+                  {publicNotices.length > 0 ? publicNotices.slice(0, 5).map((n: any, i: number) => (
+                    <Link
+                      key={n.id || i}
+                      to="/notices"
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #bae6fd', textDecoration: 'none', color: 'inherit', backgroundColor: '#f0f9ff' }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '2px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: GOV.navy, color: '#ffffff', padding: '1px 6px', borderRadius: '4px' }}>
+                            {n.category === 'news' ? 'समाचार' : n.category === 'press_release' ? 'विज्ञप्ति' : n.category === 'activity' ? 'गतिविधि' : 'सूचना'}
+                          </span>
+                          {n.publishedDateBs && <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: 700 }}>{n.publishedDateBs}</span>}
+                          {n.attachmentUrl && <span style={{ fontSize: '0.68rem', backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>PDF</span>}
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: '0.88rem', color: GOV.text }}>{n.title}</div>
+                      </div>
+                      <span style={{ fontSize: '0.74rem', color: GOV.navy, fontWeight: 800, flexShrink: 0 }}>हेर्नुहोस् →</span>
+                    </Link>
+                  )) : (
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '1.75rem 1rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1', gap: '0.5rem' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: GOV.text }}>हाल नयाँ सूचना वा समाचार प्रकाशित गरिएको छैन।</div>
+                      <Link to="/notices" style={{ color: GOV.navy, fontWeight: 700, fontSize: '0.82rem' }}>सूचना, समाचार तथा गतिविधि केन्द्र खोल्नुहोस् →</Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {activeNoticeTab === 'vacancies' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
                   {vacancies.length > 0 ? vacancies.slice(0, 5).map((v: any, i: number) => (

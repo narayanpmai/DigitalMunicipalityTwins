@@ -59,6 +59,7 @@ const MEGA_MENU_GROUPS = [
       { label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', to: '/citizen-portal', icon: <UserCheck size={14} />, highlight: true },
       { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
       { label: 'खुला नागरिक तालिम पोर्टल', to: '/open-training', icon: <GraduationCap size={14} />, highlight: true },
+      { label: 'सूचना, समाचार र गतिविधि', to: '/notices', icon: <BookOpen size={14} />, highlight: true },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
       { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
       { label: 'व्यवसाय दर्ता र इजाजत', to: '/business-registration', icon: <Briefcase size={14} /> },

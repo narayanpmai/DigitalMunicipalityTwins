@@ -421,6 +421,17 @@ export const ALL_53_MODULES: ModuleItem[] = [
     path: '/open-training',
     isStaffOnly: false,
   },
+  {
+    id: 'citizen-public-notices',
+    title: 'सूचना, समाचार र गतिविधि केन्द्र',
+    category: 'citizen',
+    badge: 'ताजा सूचना',
+    badgeColor: '#0284c7',
+    description: 'पालिकाका आधिकारिक सूचना (PDF), प्रेस विज्ञप्ति, ताजा समाचार र फोटो ग्यालरीसहित गतिविधि विवरण।',
+    icon: <BookOpen size={22} color="#0284c7" />,
+    path: '/notices',
+    isStaffOnly: false,
+  },
 
   // ── 5. योजना, बजेट तथा आयोजना चक्र (Planning & Projects) - 4 ───────────────
   {

@@ -182,6 +182,7 @@ const GonSyncHubPage = lazyNamed(() => import('./features/gon-sync/GonSyncHubPag
 const ActionPlansPage = lazyNamed(() => import('./features/action-plans/ActionPlansPage'), 'ActionPlansPage');
 const OpenProcurementPortalPage = lazyNamed(() => import('./features/open-portal/OpenProcurementPortalPage'), 'OpenProcurementPortalPage');
 const OpenTrainingPortalPage = lazyNamed(() => import('./features/open-portal/OpenTrainingPortalPage'), 'OpenTrainingPortalPage');
+const PublicNoticesNewsPage = lazyNamed(() => import('./features/open-portal/PublicNoticesNewsPage'), 'PublicNoticesNewsPage');
 const WardProfileSettingsPage = lazyNamed(() => import('./features/profile/WardProfileSettingsPage'), 'WardProfileSettingsPage');
 
 const ADMIN_ROLES = [
@@ -351,6 +352,8 @@ export const App: React.FC = () => {
           <Route path="/procurement" element={<PublicProcurement />} />
           <Route path="/open-procurement" element={<ErrorBoundary><OpenProcurementPortalPage isPublic={true} /></ErrorBoundary>} />
           <Route path="/open-training" element={<ErrorBoundary><OpenTrainingPortalPage isPublic={true} /></ErrorBoundary>} />
+          <Route path="/notices" element={<ErrorBoundary><PublicNoticesNewsPage isPublic={true} /></ErrorBoundary>} />
+          <Route path="/news-events" element={<Navigate to="/notices" replace />} />
           <Route path="/revenue" element={<ErrorBoundary><RevenueTaxPage /></ErrorBoundary>} />
           <Route path="/tax" element={<ErrorBoundary><RevenueTaxPage /></ErrorBoundary>} />
           <Route path="/revenue.html" element={<Navigate to="/revenue" replace />} />
@@ -573,6 +576,7 @@ export const App: React.FC = () => {
           <Route path="/app/branch-progress" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="reporting" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/open-procurement" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><OpenProcurementPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/open-training" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><OpenTrainingPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/notices-news" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><PublicNoticesNewsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/meetings" element={<ErrorBoundary><MeetingDecisionPage /></ErrorBoundary>} />
           <Route path="/app/verify-certificate" element={<ErrorBoundary><CertificateVerification /></ErrorBoundary>} />
           <Route path="/app/social-inclusion" element={<ErrorBoundary><SocialInclusionPage /></ErrorBoundary>} />
