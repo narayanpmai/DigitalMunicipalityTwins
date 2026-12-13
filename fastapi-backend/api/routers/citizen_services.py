@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import List, Optional, Dict, Any
 from datetime import datetime
+import os
+import time
 import uuid
 
 from core.database import get_db
@@ -15,6 +17,60 @@ router = APIRouter(
     prefix="/api/v1/citizen-services",
     tags=["Citizen Services (नागरिक ई-सेवा तथा सिफारिस)"]
 )
+
+_SIFARISH_UPLOAD_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "uploads",
+    "sifarish_docs",
+)
+os.makedirs(_SIFARISH_UPLOAD_DIR, exist_ok=True)
+_ALLOWED_DOC_EXTS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _has_valid_magic_bytes(ext_lower: str, data: bytes) -> bool:
+    if len(data) < 4:
+        return False
+    if ext_lower == ".pdf":
+        return data.startswith(b"%PDF")
+    if ext_lower in (".jpg", ".jpeg"):
+        return data.startswith(b"\xff\xd8\xff")
+    if ext_lower == ".png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext_lower == ".webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return False
+
+
+@router.post(
+    "/upload-document",
+    dependencies=[Depends(rate_limit_public("citizen_sifarish_upload", 25, 300))],
+)
+async def upload_sifarish_supporting_document(file: UploadFile = File(...)):
+    """Securely upload a citizen sifarish supporting document (PDF/JPG/PNG/WEBP, max 5 MB, magic-byte verified)."""
+    raw_name = file.filename or "document.pdf"
+    _, ext = os.path.splitext(raw_name)
+    ext_lower = ext.lower()
+    if ext_lower not in _ALLOWED_DOC_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail="अमान्य फाइल प्रकार! केवल PDF, JPG, JPEG, PNG वा WEBP मात्र अपलोड गर्न सकिन्छ।",
+        )
+    contents = await file.read()
+    if len(contents) == 0 or len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="फाइल आकार ५ MB भित्र हुनुपर्छ।")
+    if not _has_valid_magic_bytes(ext_lower, contents):
+        raise HTTPException(status_code=400, detail="फाइलको भित्री संरचना (signature) अमान्य छ।")
+
+    safe_filename = f"sifdoc-{int(time.time() * 1000)}-{os.urandom(4).hex()}{ext_lower}"
+    dest_path = os.path.join(_SIFARISH_UPLOAD_DIR, safe_filename)
+    with open(dest_path, "wb") as f:
+        f.write(contents)
+    return {
+        "url": f"/uploads/sifarish_docs/{safe_filename}",
+        "filename": safe_filename,
+        "originalName": os.path.basename(raw_name),
+        "size": len(contents),
+    }
 
 SERVICE_TYPE_MAP = {
     "birth": "birth_certificate",

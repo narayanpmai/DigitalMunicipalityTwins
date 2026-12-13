@@ -8402,28 +8402,30 @@ export const HouseholdRegistryTab: React.FC<HouseholdRegistryTabProps> = ({ isPu
                       <span>{gpsLoading ? 'उपग्रह सिग्नल खोजिँदैछ...' : '📍 GPS Current Location लिनुहोस्'}</span>
                     </button>
 
-                    {/* Simulation button for sub-5m test demonstration */}
-                    <button
-                      type="button"
-                      onClick={handleSimulateAccurateGps}
-                      title="खुला ठाउँको ३-४ मिटर उच्च परिशुद्धता GPS परीक्षण गर्नुहोस्"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        backgroundColor: 'rgba(56, 189, 248, 0.12)',
-                        color: '#38bdf8',
-                        padding: '0.45rem 0.75rem',
-                        borderRadius: '8px',
-                        border: '1px solid rgba(56, 189, 248, 0.35)',
-                        fontWeight: 600,
-                        fontSize: '0.74rem',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Sparkles size={13} />
-                      <span>परीक्षण: ≤ 5m GPS सिमुलेट</span>
-                    </button>
+                    {/* Dev-only simulation button for sub-5m indoor GPS testing */}
+                    {import.meta.env.DEV && (
+                      <button
+                        type="button"
+                        onClick={handleSimulateAccurateGps}
+                        title="खुला ठाउँको ३-४ मिटर उच्च परिशुद्धता GPS परीक्षण गर्नुहोस् (DEV ONLY)"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                          color: '#38bdf8',
+                          padding: '0.45rem 0.75rem',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(56, 189, 248, 0.35)',
+                          fontWeight: 600,
+                          fontSize: '0.74rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Sparkles size={13} />
+                        <span>परीक्षण: ≤ 5m GPS सिमुलेट</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

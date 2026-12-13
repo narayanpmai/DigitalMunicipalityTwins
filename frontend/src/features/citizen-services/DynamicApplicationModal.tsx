@@ -20,6 +20,7 @@ import {
 import { SifarishTemplate } from './sifarishTemplates';
 import { OfficialSifarishLetterhead } from './OfficialSifarishLetterhead';
 import { useTenant } from '../../context/TenantContext';
+import { api } from '../../api/client';
 
 interface DynamicApplicationModalProps {
   template: SifarishTemplate;
@@ -65,8 +66,9 @@ export const DynamicApplicationModal: React.FC<DynamicApplicationModalProps> = (
 
   // Step 3: Uploaded Documents Checklist
   const [uploadedDocs, setUploadedDocs] = useState<
-    Record<string, { fileName: string; size: string; uploadedAt: string }>
+    Record<string, { fileName: string; url: string; size: string; uploadedAt: string }>
   >({});
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
 
   // Submission States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,17 +98,34 @@ export const DynamicApplicationModal: React.FC<DynamicApplicationModalProps> = (
     });
   };
 
-  const handleSimulateFileUpload = (docName: string, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (docName: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMessage('फाइल आकार ५ MB भन्दा बढी हुन सक्दैन।');
+      return;
+    }
+    setUploadingDoc(docName);
+    setErrorMessage('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res: any = await api.post('/citizen-services/upload-document', fd);
+      const data = res?.data || res;
       setUploadedDocs((prev) => ({
         ...prev,
         [docName]: {
           fileName: file.name,
+          url: data?.url || '',
           size: `${(file.size / 1024).toFixed(1)} KB`,
           uploadedAt: new Date().toLocaleTimeString('ne-NP'),
         },
       }));
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.detail || err?.message || 'कागजात अपलोड गर्न सकिएन।');
+    } finally {
+      setUploadingDoc(null);
+      e.target.value = '';
     }
   };
 
@@ -141,6 +160,7 @@ export const DynamicApplicationModal: React.FC<DynamicApplicationModalProps> = (
         documents: Object.entries(uploadedDocs).map(([docType, info]) => ({
           type: docType,
           fileName: info.fileName,
+          url: info.url,
           size: info.size,
           uploadedAt: info.uploadedAt,
         })),
@@ -934,12 +954,19 @@ export const DynamicApplicationModal: React.FC<DynamicApplicationModalProps> = (
                             }}
                           >
                             <UploadCloud size={14} />
-                            <span>{uploaded ? 'परिवर्तन गर्नुहोस्' : 'फाइल छान्नुहोस्'}</span>
+                            <span>
+                              {uploadingDoc === doc
+                                ? 'अपलोड हुँदैछ...'
+                                : uploaded
+                                ? 'परिवर्तन गर्नुहोस्'
+                                : 'फाइल छान्नुहोस्'}
+                            </span>
                             <input
                               type="file"
-                              accept=".pdf,.jpg,.jpeg,.png"
+                              accept=".pdf,.jpg,.jpeg,.png,.webp"
+                              disabled={uploadingDoc === doc}
                               style={{ display: 'none' }}
-                              onChange={(e) => handleSimulateFileUpload(doc, e)}
+                              onChange={(e) => handleFileUpload(doc, e)}
                             />
                           </label>
                         </div>

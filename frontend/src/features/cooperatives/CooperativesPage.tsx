@@ -75,6 +75,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
 
   // Modals state
   const [selectedCoop, setSelectedCoop] = useState<Cooperative | null>(null);
+  const [editingCoopId, setEditingCoopId] = useState<string | null>(null);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [showFinancialModal, setShowFinancialModal] = useState(false);
   const [showInspectionModal, setShowInspectionModal] = useState(false);
@@ -279,7 +280,31 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
       setShowRegisterModal(false);
+      setEditingCoopId(null);
       alert('नयाँ सहकारी संस्था सफलतापूर्वक दर्ता भयो!');
+    }
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => cooperativesApi.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
+      setShowRegisterModal(false);
+      setEditingCoopId(null);
+      alert('सहकारी संस्थाको विवरण सफलतापूर्वक अद्यावधिक गरियो!');
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.detail || 'विवरण अद्यावधिक गर्दा त्रुटि भयो।');
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => cooperativesApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.detail || 'विवरण हटाउँदा त्रुटि भयो।');
     }
   });
 
@@ -436,7 +461,31 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
             </button>
           ) : (
             <button
-              onClick={() => setShowRegisterModal(true)}
+              onClick={() => {
+                setEditingCoopId(null);
+                setNewCoopForm({
+                  name: '',
+                  name_en: '',
+                  coop_type: 'बचत तथा ऋण',
+                  ward_number: 1,
+                  tole_address: '',
+                  chairperson_name: '',
+                  chairperson_phone: '',
+                  manager_name: '',
+                  manager_phone: '',
+                  total_members_male: 50,
+                  total_members_female: 60,
+                  share_capital: 1000000,
+                  total_deposit: 5000000,
+                  total_loan_outstanding: 4500000,
+                  reserve_fund: 300000,
+                  liquidity_ratio: 16.5,
+                  npl_ratio: 2.5,
+                  latitude: 27.9350,
+                  longitude: 85.6350,
+                });
+                setShowRegisterModal(true);
+              }}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -874,7 +923,29 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                               </button>
                               <button
                                 onClick={() => {
-                                  alert('डेटा सम्पादन सुविधा छिट्टै उपलब्ध हुनेछ (Edit Action)');
+                                  setEditingCoopId(c.id);
+                                  setNewCoopForm({
+                                    name: c.name || '',
+                                    name_en: c.name_en || '',
+                                    coop_type: c.coop_type || 'बचत तथा ऋण',
+                                    ward_number: Number(c.ward_number || 1),
+                                    tole_address: c.tole_address || '',
+                                    chairperson_name: c.chairperson_name || '',
+                                    chairperson_phone: c.chairperson_phone || '',
+                                    manager_name: c.manager_name || '',
+                                    manager_phone: c.manager_phone || '',
+                                    total_members_male: Number(c.total_members_male || 0),
+                                    total_members_female: Number(c.total_members_female || 0),
+                                    share_capital: Number(c.share_capital || 0),
+                                    total_deposit: Number(c.total_deposit || 0),
+                                    total_loan_outstanding: Number(c.total_loan_outstanding || 0),
+                                    reserve_fund: Number(c.reserve_fund || 0),
+                                    liquidity_ratio: Number(c.liquidity_ratio || 0),
+                                    npl_ratio: Number(c.npl_ratio || 0),
+                                    latitude: Number(c.latitude || 27.9350),
+                                    longitude: Number(c.longitude || 85.6350),
+                                  });
+                                  setShowRegisterModal(true);
                                 }}
                                 title="विवरण सम्पादन (Edit)"
                                 style={{ padding: '6px 8px', background: '#fffbeb', color: '#d97706', border: '1px solid #fde68a', borderRadius: '6px', cursor: 'pointer' }}
@@ -883,8 +954,8 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                               </button>
                               <button
                                 onClick={() => {
-                                  if (window.confirm('के तपाईं यो विवरण मेटाउन निश्चित हुनुहुन्छ? (Delete Action)')) {
-                                    alert('विवरण सफलतापूर्वक हटाइयो।');
+                                  if (window.confirm(`के तपाईं "${c.name}" मेटाउन निश्चित हुनुहुन्छ?`)) {
+                                    deleteMutation.mutate(c.id);
                                   }
                                 }}
                                 title="विवरण हटाउनुहोस् (Delete)"
@@ -1335,8 +1406,10 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
           <div style={{ background: '#fff', width: '100%', maxWidth: '650px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '12px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', color: '#0f172a' }}>नयाँ सहकारी संस्था दर्ता फारम</h3>
-              <button onClick={() => setShowRegisterModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', color: '#0f172a' }}>
+                {editingCoopId ? 'सहकारी संस्था विवरण सम्पादन फारम' : 'नयाँ सहकारी संस्था दर्ता फारम'}
+              </h3>
+              <button onClick={() => { setShowRegisterModal(false); setEditingCoopId(null); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
                 <X size={20} />
               </button>
             </div>
@@ -1344,7 +1417,11 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                registerMutation.mutate(newCoopForm);
+                if (editingCoopId) {
+                  updateMutation.mutate({ id: editingCoopId, data: newCoopForm });
+                } else {
+                  registerMutation.mutate(newCoopForm);
+                }
               }}
               style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', fontSize: '13px' }}
             >
@@ -1443,17 +1520,19 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
               <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
                 <button
                   type="button"
-                  onClick={() => setShowRegisterModal(false)}
+                  onClick={() => { setShowRegisterModal(false); setEditingCoopId(null); }}
                   style={{ padding: '8px 16px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
                 >
                   रद्द गर्नुहोस्
                 </button>
                 <button
                   type="submit"
-                  disabled={registerMutation.isPending}
+                  disabled={registerMutation.isPending || updateMutation.isPending}
                   style={{ padding: '8px 20px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
                 >
-                  {registerMutation.isPending ? 'दर्ता हुँदैछ...' : 'दर्ता सम्पन्न गर्नुहोस्'}
+                  {editingCoopId
+                    ? (updateMutation.isPending ? 'अद्यावधिक हुँदैछ...' : 'परिवर्तन सुरक्षित गर्नुहोस्')
+                    : (registerMutation.isPending ? 'दर्ता हुँदैछ...' : 'दर्ता सम्पन्न गर्नुहोस्')}
                 </button>
               </div>
             </form>

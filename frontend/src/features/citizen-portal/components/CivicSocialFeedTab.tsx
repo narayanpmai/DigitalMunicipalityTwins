@@ -236,7 +236,7 @@ const buildPalikaInitialPosts = (palikaName: string, totalWards: number): Social
 
 export const CivicSocialFeedTab: React.FC = () => {
   const { tenantId, settings } = useTenant();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, login } = useAuth();
   const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'f07c2bcc-81ad-4e27-aeff-1a65f04e9f06';
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const totalWards = Number(settings?.total_wards) > 0 ? Number(settings?.total_wards) : (isPanchpokhari ? 8 : 9);
@@ -269,9 +269,8 @@ export const CivicSocialFeedTab: React.FC = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Current Citizen User Auth State
-  const [demoLoggedIn, setDemoLoggedIn] = useState(false);
-  const isLoggedIn = isAuthenticated || demoLoggedIn;
+  // Current Citizen User Auth State (Real JWT Citizen Auth only — no spoofable demo OTP)
+  const isLoggedIn = isAuthenticated;
 
   const currentUser = myCitizen
     ? {
@@ -292,18 +291,46 @@ export const CivicSocialFeedTab: React.FC = () => {
         isVerified: true,
       }
     : {
-        name: demoLoggedIn ? 'प्रमाणीकृत नागरिक' : 'अतिथि नागरिक (Guest)',
+        name: 'अतिथि नागरिक (Guest)',
         wardNo: 1,
         tole: palikaName,
         phone: '-',
-        code: demoLoggedIn ? 'OTP प्रमाणित' : 'लगइन / दर्ता बाँकी',
-        isVerified: demoLoggedIn,
+        code: 'लगइन / दर्ता बाँकी',
+        isVerified: false,
       };
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginPhone, setLoginPhone] = useState('');
-  const [loginOtp, setLoginOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
+  const [loginSecret, setLoginSecret] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const handleRealCitizenLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginPhone.trim() || !loginSecret.trim()) return;
+    setIsLoggingIn(true);
+    setLoginError('');
+    try {
+      const res: any = await api.post('/auth/citizen-login', {
+        identifier: loginPhone.trim(),
+        secret: loginSecret.trim(),
+        tenant_subdomain: tenantId,
+      });
+      const data = res?.data || res;
+      const token = data?.access_token || data?.token;
+      if (token && data?.user) {
+        login(data.user, token);
+        setIsLoginModalOpen(false);
+        setLoginSecret('');
+      } else {
+        setLoginError('प्रमाणीकरण टोकन प्राप्त भएन।');
+      }
+    } catch (err: any) {
+      setLoginError(err?.response?.data?.detail || 'गलत मोबाइल नम्बर/इमेल वा पासवर्ड/PIN।');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
 
   // Feed State
   const [posts, setPosts] = useState<SocialPost[]>(() =>
@@ -517,28 +544,7 @@ export const CivicSocialFeedTab: React.FC = () => {
             </div>
 
             {isLoggedIn ? (
-              demoLoggedIn && !isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={() => setDemoLoggedIn(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    backgroundColor: '#f1f5f9',
-                    border: 'none',
-                    color: '#64748b',
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <LogOut size={13} />
-                  <span>बाहिरिनुहोस्</span>
-                </button>
-              ) : (
+              (
                 <Link
                   to="/citizen-portal"
                   style={{
@@ -1376,53 +1382,46 @@ export const CivicSocialFeedTab: React.FC = () => {
               नागरिक सेवा पोर्टल लगइन
             </h3>
             <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0 0 1rem 0' }}>
-              आफ्नो दर्ता भएको मोबाइल नम्बर हाल्नुहोस्। ६-अंकको OTP कोड पठाइनेछ।
+              दर्ता भएको मोबाइल नम्बर वा इमेल र आफ्नो पासवर्ड/PIN प्रविष्ट गर्नुहोस्।
             </p>
 
+            {loginError && (
+              <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.75rem', fontWeight: 600, padding: '8px 10px', borderRadius: '8px', marginBottom: '0.75rem', textAlign: 'left' }}>
+                {loginError}
+              </div>
+            )}
+
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!otpSent) {
-                  setOtpSent(true);
-                } else {
-                  setDemoLoggedIn(true);
-                  setIsLoginModalOpen(false);
-                  setOtpSent(false);
-                }
-              }}
+              onSubmit={handleRealCitizenLogin}
               style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', textAlign: 'left' }}
             >
               <div>
-                <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>मोबाइल नम्बर:</label>
+                <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>मोबाइल नम्बर वा इमेल:</label>
                 <input
-                  type="tel"
+                  type="text"
                   required
-                  placeholder="९८xxxxxxxx"
+                  placeholder="98xxxxxxxx वा name@example.com"
                   value={loginPhone}
                   onChange={(e) => setLoginPhone(e.target.value)}
-                  style={{ width: '100%', height: '38px', padding: '0 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                  style={{ width: '100%', height: '38px', padding: '0 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', boxSizing: 'border-box' }}
                 />
               </div>
 
-              {otpSent && (
-                <div>
-                  <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>एसएमएसमा आएको OTP कोड:</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="उदा. ४२८१५०"
-                    value={loginOtp}
-                    onChange={(e) => setLoginOtp(e.target.value)}
-                    style={{ width: '100%', height: '38px', padding: '0 10px', borderRadius: '8px', border: '1px solid #7c3aed', fontSize: '0.9rem', letterSpacing: '2px', textAlign: 'center' }}
-                  />
-                  <span style={{ fontSize: '0.65rem', color: '#16a34a', marginTop: '2px', display: 'block' }}>
-                    ✓ डेमो OTP कोड पठाइयो (कुनै पनि ६ अंक हाल्नुहोस्)
-                  </span>
-                </div>
-              )}
+              <div>
+                <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>पासवर्ड वा PIN:</label>
+                <input
+                  type="password"
+                  required
+                  placeholder="आफ्नो पासवर्ड/PIN हाल्नुहोस्"
+                  value={loginSecret}
+                  onChange={(e) => setLoginSecret(e.target.value)}
+                  style={{ width: '100%', height: '38px', padding: '0 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                />
+              </div>
 
               <button
                 type="submit"
+                disabled={isLoggingIn}
                 style={{
                   backgroundColor: '#0284c7',
                   color: '#ffffff',
@@ -1431,18 +1430,25 @@ export const CivicSocialFeedTab: React.FC = () => {
                   borderRadius: '8px',
                   fontWeight: 800,
                   fontSize: '0.85rem',
-                  cursor: 'pointer',
+                  cursor: isLoggingIn ? 'wait' : 'pointer',
                   marginTop: '0.5rem',
                 }}
               >
-                {otpSent ? 'OTP प्रमाणीकरण गरी लगइन गर्नुहोस्' : 'OTP कोड पठाउनुहोस्'}
+                {isLoggingIn ? 'प्रमाणीकरण हुँदैछ...' : 'लगइन गर्नुहोस्'}
               </button>
+
+              <div style={{ textAlign: 'center', fontSize: '0.74rem', color: '#475569', marginTop: '2px' }}>
+                नयाँ नागरिक हुनुहुन्छ?{' '}
+                <Link to="/register" onClick={() => setIsLoginModalOpen(false)} style={{ color: '#0284c7', fontWeight: 700 }}>
+                  यहाँ दर्ता गर्नुहोस्
+                </Link>
+              </div>
 
               <button
                 type="button"
                 onClick={() => {
                   setIsLoginModalOpen(false);
-                  setOtpSent(false);
+                  setLoginError('');
                 }}
                 style={{
                   backgroundColor: 'transparent',

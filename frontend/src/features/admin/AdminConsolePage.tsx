@@ -156,7 +156,7 @@ interface AdminConsolePageProps {
 
 export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }) => {
   const queryClient = useQueryClient();
-  const { tenantId } = useTenant();
+  const { tenantId, settings } = useTenant();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = normalizeAdminTab(searchParams.get('tab'));
 
@@ -323,6 +323,96 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
       : [...currentPermissions, featureId];
 
     updateRolePermissionsMutation.mutate({ roleName: roleId, permissions: updated });
+  };
+
+  // Live DB-backed Ward & Branch Feature Matrices (stored in PostgreSQL system_settings)
+  const totalTenantWards = Math.max(1, Math.min(33, Number(settings?.total_wards || 8)));
+  const wardNumbersList = useMemo(
+    () => Array.from({ length: totalTenantWards }, (_, i) => i + 1),
+    [totalTenantWards]
+  );
+
+  const { data: adminSettingsMap = {} } = useQuery<Record<string, string>>({
+    queryKey: ['admin-feature-matrices', tenantId],
+    queryFn: async () => {
+      const res: any = await api.get('/settings');
+      return (res && typeof res === 'object' && !Array.isArray(res)) ? (res.data || res) : {};
+    },
+  });
+
+  const [wardFeatureMatrix, setWardFeatureMatrix] = useState<Record<string, number[]>>({});
+  const [branchFeatureMatrix, setBranchFeatureMatrix] = useState<Record<string, string[]>>({});
+  const [matrixSavedMsg, setMatrixSavedMsg] = useState<string>('');
+
+  useEffect(() => {
+    try {
+      const rawWard = adminSettingsMap.ward_feature_matrix;
+      if (rawWard) {
+        const parsed = JSON.parse(rawWard);
+        if (parsed && typeof parsed === 'object') setWardFeatureMatrix(parsed);
+      } else {
+        const defaults: Record<string, number[]> = {};
+        FEATURES.slice(0, 8).forEach((f) => {
+          defaults[f.id] = wardNumbersList;
+        });
+        setWardFeatureMatrix(defaults);
+      }
+    } catch {
+      setWardFeatureMatrix({});
+    }
+    try {
+      const rawBranch = adminSettingsMap.branch_feature_matrix;
+      if (rawBranch) {
+        const parsedB = JSON.parse(rawBranch);
+        if (parsedB && typeof parsedB === 'object') setBranchFeatureMatrix(parsedB);
+      } else {
+        setBranchFeatureMatrix({});
+      }
+    } catch {
+      setBranchFeatureMatrix({});
+    }
+  }, [adminSettingsMap.ward_feature_matrix, adminSettingsMap.branch_feature_matrix, totalTenantWards]);
+
+  const saveFeatureMatrixMutation = useMutation({
+    mutationFn: async ({ key, value, description }: { key: string; value: string; description: string }) =>
+      api.post('/settings', { key, value, description }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-feature-matrices', tenantId] });
+      setMatrixSavedMsg('✓ सुविधा म्यापिङ डेटाबेसमा सुरक्षित गरियो');
+      setTimeout(() => setMatrixSavedMsg(''), 2500);
+    },
+  });
+
+  const handleToggleWardFeature = (featureId: string, wardNo: number) => {
+    setWardFeatureMatrix((prev) => {
+      const current = prev[featureId] || [];
+      const nextWards = current.includes(wardNo)
+        ? current.filter((w) => w !== wardNo)
+        : [...current, wardNo].sort((a, b) => a - b);
+      const next = { ...prev, [featureId]: nextWards };
+      saveFeatureMatrixMutation.mutate({
+        key: 'ward_feature_matrix',
+        value: JSON.stringify(next),
+        description: 'Ward-level module feature access matrix',
+      });
+      return next;
+    });
+  };
+
+  const handleToggleBranchFeature = (branchId: string, featureId: string) => {
+    setBranchFeatureMatrix((prev) => {
+      const current = prev[branchId] || [];
+      const nextFeatures = current.includes(featureId)
+        ? current.filter((f) => f !== featureId)
+        : [...current, featureId];
+      const next = { ...prev, [branchId]: nextFeatures };
+      saveFeatureMatrixMutation.mutate({
+        key: 'branch_feature_matrix',
+        value: JSON.stringify(next),
+        description: 'Branch-level module feature assignment matrix',
+      });
+      return next;
+    });
   };
 
   const handleGrantAllPermissions = () => {
@@ -1559,21 +1649,28 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
           </div>
 
           <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '1.5rem', boxShadow: '0 4px 14px rgba(0,0,0,0.03)', overflowX: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>वडा अनुसार सुविधा व्यवस्थापन (Ward-Based Feature Mapping)</h3>
-              <span style={{ fontSize: '0.7rem', backgroundColor: '#fef3c7', color: '#d97706', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: 700, border: '1px solid #fde68a' }}>
-                🚧 निर्माणाधीन
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>वडा अनुसार सुविधा व्यवस्थापन (Ward-Based Feature Mapping)</h3>
+                <span style={{ fontSize: '0.7rem', backgroundColor: '#dcfce7', color: '#15803d', padding: '0.2rem 0.55rem', borderRadius: '4px', fontWeight: 700, border: '1px solid #bbf7d0' }}>
+                  ✓ Live DB सक्रिय
+                </span>
+              </div>
+              {matrixSavedMsg && (
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#15803d', backgroundColor: '#f0fdf4', padding: '4px 10px', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
+                  {matrixSavedMsg}
+                </span>
+              )}
             </div>
-            <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.5rem' }}>
-              कुन-कुन वडाहरूले प्रणालीको कुन सुविधा प्रयोग गर्न पाउने भन्ने नियन्त्रण गर्न। (हाल परीक्षणको लागि मात्र)
+            <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
+              कुन-कुन वडाहरूले प्रणालीको कुन सुविधा प्रयोग गर्न पाउने भन्ने नियन्त्रण गर्नुहोस् (परिवर्तन स्वतः PostgreSQL डेटाबेसमा सुरक्षित हुन्छ)।
             </p>
             <div className="dt-responsive-table-wrapper">
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
                 <thead>
                   <tr>
                     <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700 }}>सुविधाहरू (Features)</th>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(ward => (
+                    {wardNumbersList.map(ward => (
                       <th key={ward} style={{ padding: '0.75rem', textAlign: 'center', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700 }}>वडा {ward}</th>
                     ))}
                   </tr>
@@ -1582,11 +1679,20 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                   {FEATURES.slice(0, 8).map((feature, idx) => (
                     <tr key={feature.id} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
                       <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155' }}>{feature.name}</td>
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map(ward => (
-                        <td key={ward} style={{ padding: '0.75rem', textAlign: 'center' }}>
-                          <input type="checkbox" defaultChecked={Math.random() > 0.3} style={{ width: '1.1rem', height: '1.1rem', cursor: 'pointer', accentColor: 'var(--primary)' }} disabled title="यो सुविधा छिट्टै आउँदैछ" />
-                        </td>
-                      ))}
+                      {wardNumbersList.map(ward => {
+                        const checked = (wardFeatureMatrix[feature.id] || []).includes(ward);
+                        return (
+                          <td key={ward} style={{ padding: '0.75rem', textAlign: 'center' }}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => handleToggleWardFeature(feature.id, ward)}
+                              style={{ width: '1.1rem', height: '1.1rem', cursor: 'pointer', accentColor: 'var(--primary)' }}
+                              title={`वडा ${ward} का लागि ${feature.name} ${checked ? 'निष्क्रिय' : 'सक्रिय'} गर्नुहोस्`}
+                            />
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                 </tbody>
@@ -1595,36 +1701,58 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
           </div>
 
           <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '1.5rem', boxShadow: '0 4px 14px rgba(0,0,0,0.03)', overflowX: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>शाखा अनुसार सुविधा व्यवस्थापन (Branch-Based Feature Mapping)</h3>
-              <span style={{ fontSize: '0.7rem', backgroundColor: '#fef3c7', color: '#d97706', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: 700, border: '1px solid #fde68a' }}>
-                🚧 निर्माणाधीन
+              <span style={{ fontSize: '0.7rem', backgroundColor: '#dcfce7', color: '#15803d', padding: '0.2rem 0.55rem', borderRadius: '4px', fontWeight: 700, border: '1px solid #bbf7d0' }}>
+                ✓ Live DB सक्रिय
               </span>
             </div>
-            <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.5rem' }}>
-              गाउँपालिकाका विभिन्न शाखाहरूलाई उनीहरूको कार्यक्षेत्र अनुसार प्रणालीका मोड्युलहरू असाइन गर्न। (हाल परीक्षणको लागि मात्र)
+            <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
+              पालिकाका शाखाहरूलाई उनीहरूको कार्यक्षेत्र अनुसार प्रणालीका मोड्युलहरू असाइन गर्नुहोस् (चिप्समा क्लिक गरी सक्रिय/निष्क्रिय गर्नुहोस्)।
             </p>
             <div className="dt-responsive-table-wrapper">
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
                 <thead>
                   <tr>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700 }}>शाखा / महाशाखा</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700, width: '240px' }}>शाखा / महाशाखा</th>
                     <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700 }}>तोकिएका सुविधाहरू (Assigned Features)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {branches.slice(0, 4).map((branch, idx) => (
-                    <tr key={branch.id} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                      <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155' }}>{branch.name}</td>
-                      <td style={{ padding: '0.75rem' }}>
-                        <select multiple style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '8px', opacity: 0.7 }} disabled title="यो सुविधा छिट्टै आउँदैछ">
-                          {FEATURES.map(f => (
-                            <option key={f.id} value={f.id}>{f.name}</option>
-                          ))}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
+                  {branches.slice(0, 8).map((branch, idx) => {
+                    const assigned = branchFeatureMatrix[String(branch.id)] || [];
+                    return (
+                      <tr key={branch.id} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
+                        <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155' }}>{branch.name}</td>
+                        <td style={{ padding: '0.75rem' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                            {FEATURES.slice(0, 10).map(f => {
+                              const active = assigned.includes(f.id);
+                              return (
+                                <button
+                                  key={f.id}
+                                  type="button"
+                                  onClick={() => handleToggleBranchFeature(String(branch.id), f.id)}
+                                  style={{
+                                    padding: '4px 10px',
+                                    borderRadius: '999px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    border: active ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                                    backgroundColor: active ? '#eff6ff' : '#ffffff',
+                                    color: active ? '#1d4ed8' : '#64748b',
+                                  }}
+                                >
+                                  {active ? '✓ ' : '+ '}{f.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

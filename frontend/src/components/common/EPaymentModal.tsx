@@ -28,18 +28,18 @@ export const EPaymentModal: React.FC<EPaymentModalProps> = ({
 
   const handleProcessPayment = () => {
     setStep('processing');
-    const generatedTxn = `TXN-${selectedGateway.toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const generatedTxn = `SANDBOX-${selectedGateway.toUpperCase()}-${Date.now().toString().slice(-6)}`;
     setTxnId(generatedTxn);
 
-    // Simulate gateway verification
+    // Sandbox test gateway verification
     setTimeout(() => {
       setStep('success');
       onSuccess({
         txnId: generatedTxn,
-        gateway: selectedGateway,
+        gateway: `${selectedGateway}_sandbox`,
         paidAmount: amountNpr,
       });
-    }, 1800);
+    }, 1200);
   };
 
   const handleDone = () => {
@@ -102,6 +102,26 @@ export const EPaymentModal: React.FC<EPaymentModalProps> = ({
 
         {/* Content Body */}
         <div style={{ padding: '1.5rem' }}>
+          <div
+            style={{
+              backgroundColor: '#fffbeb',
+              border: '1px solid #fde68a',
+              color: '#92400e',
+              borderRadius: '8px',
+              padding: '0.55rem 0.75rem',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+            }}
+          >
+            <AlertCircle size={15} style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Sandbox / परीक्षण मोड:</strong> यो परीक्षण गेटवे हो (वास्तविक बैंक रकम कटौती हुँदैन; आधिकारिक राजस्वको लागि बैंक भौचर/काउन्टर रुजु अनिवार्य छ)।
+            </span>
+          </div>
           {step === 'select' && (
             <>
               {/* Payment Summary Box */}
@@ -322,7 +342,7 @@ export const EPaymentModal: React.FC<EPaymentModalProps> = ({
                 <div><strong>कारोबार संकेत (Txn ID):</strong> <span style={{ fontFamily: 'monospace', color: '#2563eb' }}>{txnId}</span></div>
                 <div><strong>भुक्तानी गेटवे:</strong> {selectedGateway.toUpperCase()}</div>
                 <div><strong>दाखिला रकम:</strong> रु. {Number(amountNpr).toLocaleString('ne-NP')}</div>
-                <div><strong>अवस्था:</strong> <span style={{ color: '#15803d', fontWeight: 700 }}>सम्पन्न (PAID)</span></div>
+                <div><strong>अवस्था:</strong> <span style={{ color: '#b45309', fontWeight: 700 }}>परीक्षण दर्ज (SANDBOX / PENDING VERIFICATION)</span></div>
               </div>
 
               <button
