@@ -86,6 +86,33 @@ export interface QuarterlyRollupResponse {
   }>;
 }
 
+export interface ParsedBudgetExcelRow {
+  subHeadNo: string;
+  sector: string;
+  subSector: string;
+  branchName: string;
+  programTitle: string;
+  wardNumber: number;
+  measurableUnit: string;
+  annualPhysicalTarget: number;
+  annualBudgetNpr: number;
+  procurementMethod: string;
+  quarterFocus: string;
+}
+
+export interface ParseBudgetExcelResponse {
+  fileName: string;
+  detectedFormat: string;
+  totalRawRows: number;
+  looksLikeNonBudget: boolean;
+  detectedBannerText?: string;
+  warnings: string[];
+  headerRowIndex: number;
+  columns: Array<{ index: number; name: string }>;
+  suggestedMapping: Record<string, number | null>;
+  parsedItems: ParsedBudgetExcelRow[];
+}
+
 export const actionPlansApi = {
   listPlans: (params?: {
     fiscalYear?: string;
@@ -125,6 +152,31 @@ export const actionPlansApi = {
 
   bulkImportPlans: (payload: { fiscalYear: string; rows: Partial<ActionPlanItem>[] }): Promise<{ success: boolean; inserted: number }> =>
     api.post('/action-plans/bulk-import', payload),
+
+  parseBudgetExcel: (file: File, amountUnit = 'npr', columnMap?: Record<string, number | null>): Promise<ParseBudgetExcelResponse> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('amountUnit', amountUnit);
+    if (columnMap) {
+      fd.append('columnMapJson', JSON.stringify(columnMap));
+    }
+    return api.post('/action-plans/parse-budget-excel', fd);
+  },
+
+  importBudgetRows: (payload: {
+    fiscalYear: string;
+    quarterSplitMode?: 'balanced' | 'equal';
+    syncRedBook?: boolean;
+    defaultContractDateBs?: string;
+    rows: ParsedBudgetExcelRow[];
+  }): Promise<{
+    fiscalYear: string;
+    createdCount: number;
+    updatedCount: number;
+    budgetsCreated: number;
+    budgetsUpdated: number;
+    freezeRiskCount: number;
+  }> => api.post('/action-plans/import-budget-rows', payload),
 
   deletePlan: (id: string): Promise<{ success: boolean }> =>
     api.delete(`/action-plans/${id}`),

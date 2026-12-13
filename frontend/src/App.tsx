@@ -564,7 +564,9 @@ export const App: React.FC = () => {
           <Route path="/app/museum" element={<ErrorBoundary><MuseumPage /></ErrorBoundary>} />
           <Route path="/app/legal-repository" element={<ErrorBoundary><LegalRepository /></ErrorBoundary>} />
           <Route path="/app/budget-tracker" element={<ErrorBoundary><BudgetTrackerPage /></ErrorBoundary>} />
-          <Route path="/app/action-plans" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/action-plans" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="plans" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/procurement-plan" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="procurement" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/branch-progress" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="reporting" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/meetings" element={<ErrorBoundary><MeetingDecisionPage /></ErrorBoundary>} />
           <Route path="/app/verify-certificate" element={<ErrorBoundary><CertificateVerification /></ErrorBoundary>} />
           <Route path="/app/social-inclusion" element={<ErrorBoundary><SocialInclusionPage /></ErrorBoundary>} />

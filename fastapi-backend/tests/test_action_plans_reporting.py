@@ -191,3 +191,79 @@ def test_red_book_link_freeze_risk_procurement_push_sla_and_quarterly_rollup(cli
         db.query(QuarterlyExecutiveReport).filter(QuarterlyExecutiveReport.tenant_id == tenant).delete(synchronize_session=False)
         db.commit()
         db.close()
+
+
+def test_parse_budget_excel_rejects_attendance_and_imports_sectoral_red_book_idempotently(client):
+    tenant = "helambu"
+    admin = make_test_user(UserRole.CAO, tenant_id=tenant, user_id="cao-ap-excel")
+    app.dependency_overrides[get_current_user] = lambda: admin
+
+    tag = uuid.uuid4().hex[:6].upper()
+    fy_test = f"२०८३/०८४-{tag}"
+    db = SessionLocal()
+    try:
+        # 1. HTML-.xls resembling an annual attendance grid must be flagged as non-budget
+        att_html = (
+            "<html><body><table>"
+            "<tr><th>महिना</th><th>१</th><th>२</th><th>३</th></tr>"
+            "<tr><td>बैशाख</td><td>उ</td><td>काज</td><td>सा.बि.</td></tr>"
+            "</table></body></html>"
+        ).encode("utf-8")
+        r_att = client.post(
+            "/api/v1/action-plans/parse-budget-excel",
+            headers={"X-Tenant-Id": tenant},
+            files={"file": ("AttendanceReport (1).xls", att_html, "application/vnd.ms-excel")},
+            data={"amountUnit": "npr"},
+        )
+        assert r_att.status_code == 200
+        assert r_att.json()["detectedFormat"] == "html-xls"
+        assert r_att.json()["looksLikeNonBudget"] is True
+        assert r_att.json()["parsedItems"] == []
+
+        # 2. HTML-.xls sectoral Red Book budget export parses Nepali numerals & infers branches
+        rb_html = (
+            "<html><body><table>"
+            "<tr><th>उपशीर्षक</th><th>कार्यक्रमको नाम</th><th>वडा</th><th>विनियोजित बजेट</th></tr>"
+            "<tr><td colspan='4'>क्षेत्र: पूर्वाधार विकास</td></tr>"
+            f"<tr><td>31151</td><td>कालोपत्रे सडक स्तरोन्नति {tag}</td><td>२</td><td>२५,००,०००</td></tr>"
+            "<tr><td colspan='4'>क्षेत्र: सामाजिक विकास</td></tr>"
+            f"<tr><td>22522</td><td>स्वास्थ्य चौकी उपकरण खरिद {tag}</td><td>१</td><td>६,००,०००</td></tr>"
+            "<tr><td></td><td>कुल जम्मा</td><td></td><td>३१,००,०००</td></tr>"
+            "</table></body></html>"
+        ).encode("utf-8")
+        r_rb = client.post(
+            "/api/v1/action-plans/parse-budget-excel",
+            headers={"X-Tenant-Id": tenant},
+            files={"file": ("RedBook_2083_84.xls", rb_html, "application/vnd.ms-excel")},
+            data={"amountUnit": "npr"},
+        )
+        assert r_rb.status_code == 200
+        parsed = r_rb.json()["parsedItems"]
+        assert len(parsed) == 2
+        assert parsed[0]["annualBudgetNpr"] == 2500000.0
+        assert parsed[0]["branchName"] == "पूर्वाधार विकास तथा इन्जिनियरिङ शाखा"
+        assert parsed[1]["branchName"] == "स्वास्थ्य शाखा"
+
+        # 3. Commit parsed rows into Red Book + Action Plans twice (idempotent check)
+        imp1 = client.post(
+            "/api/v1/action-plans/import-budget-rows",
+            headers={"X-Tenant-Id": tenant},
+            json={"fiscalYear": fy_test, "syncRedBook": True, "rows": parsed},
+        )
+        assert imp1.status_code == 201
+        assert imp1.json()["createdCount"] == 2
+        assert imp1.json()["budgetsCreated"] == 2
+
+        imp2 = client.post(
+            "/api/v1/action-plans/import-budget-rows",
+            headers={"X-Tenant-Id": tenant},
+            json={"fiscalYear": fy_test, "syncRedBook": True, "rows": parsed},
+        )
+        assert imp2.status_code == 201
+        assert imp2.json()["createdCount"] == 0
+        assert imp2.json()["updatedCount"] == 2
+    finally:
+        db.query(ActionPlanItem).filter(ActionPlanItem.fiscal_year == fy_test).delete(synchronize_session=False)
+        db.query(Budget).filter(Budget.fiscal_year == fy_test).delete(synchronize_session=False)
+        db.commit()
+        db.close()

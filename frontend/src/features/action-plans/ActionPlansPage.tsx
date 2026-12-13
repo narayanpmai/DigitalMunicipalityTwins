@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import {
   ClipboardList,
@@ -23,6 +24,8 @@ import {
   actionPlansApi,
   type ActionPlanItem,
   type BranchMonthlyReportItem,
+  type ParseBudgetExcelResponse,
+  type ParsedBudgetExcelRow,
 } from '../../api/actionPlans';
 import { useTenant } from '../../context/TenantContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
@@ -87,7 +90,33 @@ const formatNpr = (amt: number): string => {
   return `रु. ${v.toLocaleString()}`;
 };
 
-export const ActionPlansPage: React.FC = () => {
+type StandaloneMode = 'plans' | 'procurement' | 'reporting' | 'all';
+
+const MODE_TITLES: Record<StandaloneMode, { title: string; subtitle: string; badge: string }> = {
+  plans: {
+    title: 'वार्षिक कार्ययोजना (Red Book लिङ्क र क्षेत्रगत बजेट)',
+    subtitle: 'आ.व. अनुसार Red Book / SuTRA Excel आयात, क्षेत्र/शाखा विभाजन, नतिजामुखी एकाइ र Q1–Q4 लक्ष्य',
+    badge: 'Red Book + क्षेत्रगत कार्ययोजना',
+  },
+  procurement: {
+    title: 'वार्षिक खरिद योजना (Procurement Plan — साउन–पुस लक्ष्य)',
+    subtitle: 'पुस मसान्तभित्र सम्झौता, Budget Freeze Risk नियन्त्रण र ई-बोलपत्र (/app/procurement) पठाउने प्रणाली',
+    badge: 'साउन–पुस खरिद कार्यतालिका',
+  },
+  reporting: {
+    title: 'शाखागत मासिक (७-दिने SLA) र त्रैमासिक प्रगति प्रतिवेदन',
+    subtitle: 'शाखाहरूको मासिक ७-दिने म्याद अनुगमन, CAO स्वीकृति समीक्षा र त्रैमासिक/चौमासिक Rollup प्रिन्ट',
+    badge: '७-दिने CAO SLA + त्रैमासिक Rollup',
+  },
+  all: {
+    title: 'वार्षिक कार्ययोजना, खरिद योजना तथा मासिक / त्रैमासिक प्रगति प्रणाली',
+    subtitle: 'बजेट फ्रिज नियन्त्रण (Q1–Q2 सम्झौता), नतिजामुखी लक्ष्य र प्रमुख प्रशासकीय अधिकृत (CAO) समीक्षा चक्र',
+    badge: 'Red Book + साउन–पुस खरिद कार्यतालिका + ७-दिने मासिक SLA',
+  },
+};
+
+export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({ standaloneMode = 'all' }) => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { settings, tenantId } = useTenant();
   const { activeFiscalYear, currentFiscalYear, fiscalYears } = useFiscalYear();
@@ -99,12 +128,22 @@ export const ActionPlansPage: React.FC = () => {
   const logoUrl =
     settings?.logo_url ||
     'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png';
-  const defaultFy = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
+  const defaultFy = activeFiscalYear || currentFiscalYear?.name || '२०८३/०८४';
   const isCaoOrAdmin = ['super_admin', 'admin', 'cao', 'planning_officer'].includes(
     String(user?.role || '').toLowerCase()
   );
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('plans');
+  const initialTab: ActiveTab =
+    standaloneMode === 'procurement' ? 'procurement' : standaloneMode === 'reporting' ? 'monthly' : 'plans';
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
+
+  useEffect(() => {
+    if (standaloneMode === 'plans') setActiveTab('plans');
+    else if (standaloneMode === 'procurement') setActiveTab('procurement');
+    else if (standaloneMode === 'reporting') {
+      setActiveTab((prev) => (prev === 'quarterly' ? 'quarterly' : 'monthly'));
+    }
+  }, [standaloneMode]);
   const [selectedFY, setSelectedFY] = useState<string>(defaultFy);
   const [selectedBranch, setSelectedBranch] = useState<string>('all');
   const [freezeRiskOnly, setFreezeRiskOnly] = useState<boolean>(false);
@@ -116,6 +155,16 @@ export const ActionPlansPage: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showRedBookModal, setShowRedBookModal] = useState(false);
   const [showMonthlyModal, setShowMonthlyModal] = useState(false);
+  const [showExcelPreviewModal, setShowExcelPreviewModal] = useState(false);
+  const [excelFileObj, setExcelFileObj] = useState<File | null>(null);
+  const [excelAmountUnit, setExcelAmountUnit] = useState<'npr' | 'thousand' | 'lakh'>('npr');
+  const [excelQuarterSplit, setExcelQuarterSplit] = useState<'balanced' | 'equal'>('balanced');
+  const [excelSyncRedBook, setExcelSyncRedBook] = useState<boolean>(true);
+  const [excelDefaultContractBs, setExcelDefaultContractBs] = useState<string>('२०८३-०८-२५');
+  const [excelParseResult, setExcelParseResult] = useState<ParseBudgetExcelResponse | null>(null);
+  const [excelColumnMap, setExcelColumnMap] = useState<Record<string, number | null>>({});
+  const [excelPreviewRows, setExcelPreviewRows] = useState<ParsedBudgetExcelRow[]>([]);
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
   // Manual Plan Form State
@@ -320,24 +369,53 @@ export const ActionPlansPage: React.FC = () => {
     XLSX.writeFile(wb, `ActionPlan_Branch_Template_${selectedFY.replace('/', '-')}.xlsx`);
   };
 
-  const handleExcelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const runExcelParse = async (
+    file: File,
+    unit: 'npr' | 'thousand' | 'lakh',
+    colMap?: Record<string, number | null>
+  ) => {
+    setIsParsingExcel(true);
+    try {
+      const res = await actionPlansApi.parseBudgetExcel(file, unit, colMap);
+      setExcelParseResult(res);
+      setExcelColumnMap(res.suggestedMapping || {});
+      setExcelPreviewRows(res.parsedItems || []);
+      setShowExcelPreviewModal(true);
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.response?.data?.detail || err.message });
+    } finally {
+      setIsParsingExcel(false);
+    }
+  };
+
+  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const wb = XLSX.read(evt.target?.result, { type: 'array' });
-        const rows = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-        if (!rows.length) return;
-        const res = await actionPlansApi.bulkImportPlans({ fiscalYear: selectedFY, rows });
-        invalidateAll();
-        setNotice({ type: 'success', text: `Excel बाट ${res.inserted} वटा कार्ययोजना आयात भयो।` });
-      } catch (err: any) {
-        setNotice({ type: 'error', text: err?.response?.data?.detail || err.message });
-      }
-    };
-    reader.readAsArrayBuffer(file);
+    e.target.value = '';
+    setExcelFileObj(file);
+    await runExcelParse(file, excelAmountUnit);
   };
+
+  const importExcelRowsMutation = useMutation({
+    mutationFn: () =>
+      actionPlansApi.importBudgetRows({
+        fiscalYear: selectedFY,
+        quarterSplitMode: excelQuarterSplit,
+        syncRedBook: excelSyncRedBook,
+        defaultContractDateBs: excelDefaultContractBs,
+        rows: excelPreviewRows,
+      }),
+    onSuccess: (res) => {
+      invalidateAll();
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      setShowExcelPreviewModal(false);
+      setNotice({
+        type: 'success',
+        text: `आ.व. ${res.fiscalYear}: ${res.createdCount} नयाँ र ${res.updatedCount} अद्यावधिक कार्ययोजना (Red Book: ${res.budgetsCreated} नयाँ / ${res.budgetsUpdated} अद्यावधिक) सफलतापूर्वक सुरक्षित गरियो।`,
+      });
+    },
+    onError: (e: any) => setNotice({ type: 'error', text: e?.response?.data?.detail || e.message }),
+  });
 
   const handleExportQuarterlyExcel = () => {
     if (!rollupData) return;
@@ -374,18 +452,31 @@ export const ActionPlansPage: React.FC = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
               <span style={{ backgroundColor: 'rgba(16, 185, 129, 0.22)', border: '1px solid rgba(16,185,129,0.5)', color: '#A7F3D0', padding: '0.16rem 0.6rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 800 }}>
-                Red Book + साउन–पुस खरिद कार्यतालिका + ७-दिने मासिक SLA
+                {MODE_TITLES[standaloneMode].badge}
               </span>
               <span style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#E2E8F0', padding: '0.16rem 0.6rem', borderRadius: '999px', fontSize: '0.73rem' }}>
                 {palikaName}
               </span>
             </div>
             <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#FFFFFF' }}>
-              वार्षिक कार्ययोजना, खरिद योजना तथा मासिक / त्रैमासिक प्रगति प्रणाली
+              {MODE_TITLES[standaloneMode].title}
             </h1>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#CBD5E1' }}>
-              बजेट फ्रिज नियन्त्रण (Q1–Q2 सम्झौता), नतिजामुखी लक्ष्य र प्रमुख प्रशासकीय अधिकृत (CAO) समीक्षा चक्र
+              {MODE_TITLES[standaloneMode].subtitle}
             </p>
+            {standaloneMode !== 'all' && (
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.65rem' }}>
+                <button type="button" onClick={() => navigate('/app/action-plans')} style={{ padding: '0.3rem 0.7rem', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.3)', backgroundColor: standaloneMode === 'plans' ? '#FFFFFF' : 'rgba(255,255,255,0.12)', color: standaloneMode === 'plans' ? '#0F4C81' : '#FFFFFF', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}>
+                  वार्षिक कार्ययोजना
+                </button>
+                <button type="button" onClick={() => navigate('/app/procurement-plan')} style={{ padding: '0.3rem 0.7rem', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.3)', backgroundColor: standaloneMode === 'procurement' ? '#FFFFFF' : 'rgba(255,255,255,0.12)', color: standaloneMode === 'procurement' ? '#0F4C81' : '#FFFFFF', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}>
+                  वार्षिक खरिद योजना
+                </button>
+                <button type="button" onClick={() => navigate('/app/branch-progress')} style={{ padding: '0.3rem 0.7rem', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.3)', backgroundColor: standaloneMode === 'reporting' ? '#FFFFFF' : 'rgba(255,255,255,0.12)', color: standaloneMode === 'reporting' ? '#0F4C81' : '#FFFFFF', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}>
+                  मासिक / त्रैमासिक प्रगति
+                </button>
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -457,14 +548,21 @@ export const ActionPlansPage: React.FC = () => {
         </div>
       )}
 
-      {/* Balanced 2x2 Tab Dock */}
+      {/* Balanced Tab Dock (All mode shows 2x2; Reporting standalone shows Monthly + Quarterly 2-tab switch) */}
+      {(standaloneMode === 'all' || standaloneMode === 'reporting') && (
       <div className="no-print" style={{ ...cardStyle, padding: '0.65rem', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' }}>
-        {[
-          { id: 'plans' as ActiveTab, label: '१. Red Book वार्षिक कार्ययोजना (Q1–Q4 र नतिजा लक्ष्य)', icon: ClipboardList },
-          { id: 'procurement' as ActiveTab, label: '२. वार्षिक खरिद योजना (साउन–पुस टाइमलाइन र टेन्डर)', icon: ShoppingCart },
-          { id: 'monthly' as ActiveTab, label: '३. शाखा मासिक प्रतिवेदन (७-दिने म्याद र CAO समीक्षा)', icon: Clock },
-          { id: 'quarterly' as ActiveTab, label: '४. त्रैमासिक / चौमासिक प्रतिवेदन (Rollup र Print)', icon: Printer },
-        ].map((t) => {
+        {(standaloneMode === 'reporting'
+          ? [
+              { id: 'monthly' as ActiveTab, label: '१. शाखा मासिक प्रतिवेदन (७-दिने म्याद र CAO समीक्षा)', icon: Clock },
+              { id: 'quarterly' as ActiveTab, label: '२. त्रैमासिक / चौमासिक प्रतिवेदन (Rollup र Print)', icon: Printer },
+            ]
+          : [
+              { id: 'plans' as ActiveTab, label: '१. Red Book वार्षिक कार्ययोजना (Q1–Q4 र नतिजा लक्ष्य)', icon: ClipboardList },
+              { id: 'procurement' as ActiveTab, label: '२. वार्षिक खरिद योजना (साउन–पुस टाइमलाइन र टेन्डर)', icon: ShoppingCart },
+              { id: 'monthly' as ActiveTab, label: '३. शाखा मासिक प्रतिवेदन (७-दिने म्याद र CAO समीक्षा)', icon: Clock },
+              { id: 'quarterly' as ActiveTab, label: '४. त्रैमासिक / चौमासिक प्रतिवेदन (Rollup र Print)', icon: Printer },
+            ]
+        ).map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
           return (
@@ -493,6 +591,7 @@ export const ActionPlansPage: React.FC = () => {
           );
         })}
       </div>
+      )}
 
       {/* TAB 1: RED BOOK ANNUAL ACTION PLAN */}
       {activeTab === 'plans' && (
@@ -519,10 +618,10 @@ export const ActionPlansPage: React.FC = () => {
               <button type="button" onClick={handleDownloadTemplate} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.8rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
                 <Download size={14} /> Excel टेम्प्लेट
               </button>
-              <button type="button" onClick={() => excelInputRef.current?.click()} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.8rem', borderRadius: '8px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#065F46', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
-                <Upload size={14} /> Excel अपलोड
+              <button type="button" onClick={() => excelInputRef.current?.click()} disabled={isParsingExcel} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.8rem', borderRadius: '8px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#065F46', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
+                <Upload size={14} /> {isParsingExcel ? 'पढिँदैछ...' : 'Red Book / SuTRA (.xls/.xlsx) अपलोड'}
               </button>
-              <input ref={excelInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} style={{ display: 'none' }} />
+              <input ref={excelInputRef} type="file" accept=".xlsx,.xlsm,.xls,.csv,.htm,.html" onChange={handleExcelUpload} style={{ display: 'none' }} />
               <button type="button" onClick={() => setShowRedBookModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.85rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
                 <RefreshCw size={14} /> Red Book बाट तान्नुहोस्
               </button>
@@ -1116,6 +1215,158 @@ export const ActionPlansPage: React.FC = () => {
                 style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', cursor: 'pointer', fontWeight: 700 }}
               >
                 CAO समक्ष पेश गर्नुहोस्
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: SMART RED BOOK / SUTRA EXCEL PREVIEW & COLUMN MAPPER */}
+      {showExcelPreviewModal && excelParseResult && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1350, padding: '1rem' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '1020px', padding: '1.35rem', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+              <div>
+                <h3 style={{ margin: 0, fontWeight: 800, color: '#0F172A' }}>
+                  Red Book / क्षेत्रगत बजेट Excel प्रिभ्यु र स्तम्भ म्यापिङ (आ.व. {selectedFY})
+                </h3>
+                <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>
+                  फाइल: <strong>{excelParseResult.fileName}</strong> • ढाँचा: <code>{excelParseResult.detectedFormat}</code> • कुल हरफ: {excelParseResult.totalRawRows} • भेटिएका कार्यक्रम: <strong>{excelPreviewRows.length}</strong>
+                </div>
+              </div>
+              <button type="button" onClick={() => setShowExcelPreviewModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+
+            {excelParseResult.warnings.length > 0 && (
+              <div style={{ padding: '0.75rem 0.9rem', borderRadius: '10px', backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', fontSize: '0.82rem', fontWeight: 700 }}>
+                {excelParseResult.warnings.map((w, idx) => (
+                  <div key={idx}>{w}</div>
+                ))}
+                {excelParseResult.detectedBannerText && (
+                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#7F1D1D', fontWeight: 600 }}>
+                    फाइलभित्र देखिएको शीर्षक: {excelParseResult.detectedBannerText}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Column Mapper & Import Options */}
+            <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F4C81' }}>
+                १. फाइलका स्तम्भ (Columns) र आयात विकल्प मिलाउनुहोस्:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.55rem' }}>
+                {[
+                  { key: 'programCol', label: 'कार्यक्रम / योजनाको नाम*' },
+                  { key: 'budgetCol', label: 'विनियोजित बजेट (रकम)*' },
+                  { key: 'sectorCol', label: 'क्षेत्र (Sector)' },
+                  { key: 'subHeadCol', label: 'उपशीर्षक / कोड नं.' },
+                  { key: 'branchCol', label: 'शाखा' },
+                  { key: 'wardCol', label: 'वडा नं.' },
+                  { key: 'unitCol', label: 'मापन एकाइ' },
+                  { key: 'targetCol', label: 'वार्षिक लक्ष्य परिमाण' },
+                ].map((f) => (
+                  <div key={f.key}>
+                    <label style={labelStyle}>{f.label}</label>
+                    <select
+                      value={excelColumnMap[f.key] ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value === '' ? null : Number(e.target.value);
+                        const nextMap = { ...excelColumnMap, [f.key]: val };
+                        setExcelColumnMap(nextMap);
+                        if (excelFileObj) {
+                          runExcelParse(excelFileObj, excelAmountUnit, nextMap);
+                        }
+                      }}
+                      style={inputStyle}
+                    >
+                      <option value="">-- स्वचालित / नछानिएको --</option>
+                      {excelParseResult.columns.map((c) => (
+                        <option key={c.index} value={c.index}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', alignItems: 'center', paddingTop: '0.35rem', borderTop: '1px solid #E2E8F0' }}>
+                <div>
+                  <label style={labelStyle}>रकम एकाइ</label>
+                  <select
+                    value={excelAmountUnit}
+                    onChange={(e) => {
+                      const u = e.target.value as 'npr' | 'thousand' | 'lakh';
+                      setExcelAmountUnit(u);
+                      if (excelFileObj) runExcelParse(excelFileObj, u, excelColumnMap);
+                    }}
+                    style={{ ...inputStyle, width: '165px' }}
+                  >
+                    <option value="npr">रु. (Exact NPR)</option>
+                    <option value="thousand">हजार रु. (x १,०००)</option>
+                    <option value="lakh">लाख रु. (x १,००,०००)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>त्रैमासिक बाँडफाँट (Q1–Q4)</label>
+                  <select value={excelQuarterSplit} onChange={(e) => setExcelQuarterSplit(e.target.value as 'balanced' | 'equal')} style={{ ...inputStyle, width: '215px' }}>
+                    <option value="balanced">साउन–पुस केन्द्रित (15/35/35/15%)</option>
+                    <option value="equal">समान त्रैमासिक (25/25/25/25%)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>लक्ष्य सम्झौता मिति (BS)</label>
+                  <input type="text" value={excelDefaultContractBs} onChange={(e) => setExcelDefaultContractBs(e.target.value)} style={{ ...inputStyle, width: '140px' }} />
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: 700, color: '#065F46', marginTop: '1rem', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={excelSyncRedBook} onChange={(e) => setExcelSyncRedBook(e.target.checked)} />
+                  Red Book बजेट तालिकामा पनि स्वतः सिङ्क गर्नुहोस्
+                </label>
+              </div>
+            </div>
+
+            {/* Preview Table */}
+            {excelPreviewRows.length > 0 && (
+              <div style={{ overflowX: 'auto', maxHeight: '300px', border: '1px solid #E2E8F0', borderRadius: '10px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
+                  <thead style={{ position: 'sticky', top: 0, backgroundColor: '#F1F5F9' }}>
+                    <tr>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>कोड</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>कार्यक्रम / योजना</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>क्षेत्र</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>शाखा</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'right' }}>बजेट (रु.)</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'center' }}>हटाउनुहोस्</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {excelPreviewRows.slice(0, 120).map((r, idx) => (
+                      <tr key={idx} style={{ borderTop: '1px solid #E2E8F0' }}>
+                        <td style={{ padding: '0.4rem' }}>{r.subHeadNo || '-'}</td>
+                        <td style={{ padding: '0.4rem', fontWeight: 700 }}>{r.programTitle}</td>
+                        <td style={{ padding: '0.4rem' }}>{r.sector}</td>
+                        <td style={{ padding: '0.4rem' }}>{r.branchName}</td>
+                        <td style={{ padding: '0.4rem', textAlign: 'right', fontWeight: 700 }}>{formatNpr(r.annualBudgetNpr)}</td>
+                        <td style={{ padding: '0.4rem', textAlign: 'center' }}>
+                          <button type="button" onClick={() => setExcelPreviewRows((prev) => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', color: '#DC2626', cursor: 'pointer' }}>
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <button type="button" onClick={() => setShowExcelPreviewModal(false)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', cursor: 'pointer', fontWeight: 700 }}>बन्द गर्नुहोस्</button>
+              <button
+                type="button"
+                disabled={excelPreviewRows.length === 0 || importExcelRowsMutation.isPending}
+                onClick={() => importExcelRowsMutation.mutate()}
+                style={{ padding: '0.5rem 1.25rem', borderRadius: '8px', border: 'none', backgroundColor: '#0F4C81', color: '#FFFFFF', cursor: excelPreviewRows.length === 0 ? 'not-allowed' : 'pointer', fontWeight: 700, opacity: excelPreviewRows.length === 0 ? 0.5 : 1 }}
+              >
+                {importExcelRowsMutation.isPending ? 'आयात हुँदैछ...' : `आ.व. ${selectedFY} मा (${excelPreviewRows.length} वटा) कार्ययोजना सिर्जना गर्नुहोस्`}
               </button>
             </div>
           </div>
