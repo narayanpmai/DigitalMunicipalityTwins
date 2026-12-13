@@ -410,6 +410,17 @@ export const ALL_53_MODULES: ModuleItem[] = [
     path: '/recruitment',
     isStaffOnly: false,
   },
+  {
+    id: 'citizen-open-training',
+    title: 'खुला नागरिक तालिम पोर्टल',
+    category: 'citizen',
+    badge: 'तालिम/QR',
+    badgeColor: '#059669',
+    description: 'सीप विकास र स्वरोजगार तालिमको अनलाइन आवेदन, छनोट सूची तथा QR प्रमाणपत्र प्रमाणीकरण।',
+    icon: <GraduationCap size={22} color="#059669" />,
+    path: '/open-training',
+    isStaffOnly: false,
+  },
 
   // ── 5. योजना, बजेट तथा आयोजना चक्र (Planning & Projects) - 4 ───────────────
   {
@@ -448,6 +459,17 @@ export const ALL_53_MODULES: ModuleItem[] = [
     description: 'सार्वजनिक खरिद, बोलपत्र सूचना (Tender/EOI/RFQ), ठेक्का सम्झौता तथा आपूर्तिकर्ता विवरण।',
     icon: <FileText size={22} color="#6366f1" />,
     path: '/procurement',
+    isStaffOnly: false,
+  },
+  {
+    id: 'plan-open-procurement',
+    title: 'सार्वजनिक ई-खरिद, परामर्श र रोस्टर',
+    category: 'projects',
+    badge: 'दरभाउ/ToR',
+    badgeColor: '#0284c7',
+    description: 'आपूर्तिकर्ता/परामर्शदाता सूचीकृत दर्ता, अनलाइन सिलबन्दी दरभाउ पेश र परामर्श प्रस्ताव पोर्टल।',
+    icon: <Briefcase size={22} color="#0284c7" />,
+    path: '/open-procurement',
     isStaffOnly: false,
   },
 

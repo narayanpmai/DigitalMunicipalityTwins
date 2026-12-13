@@ -216,6 +216,14 @@ export const adminNavSections: NavSection[] = [
         roles: ['super_admin', 'admin', 'cao'],
       },
       {
+        label: 'खुला नागरिक तालिम',
+        path: '/app/open-training',
+        icon: <GraduationCap size={16} style={{ color: '#10b981' }} />,
+        badge: 'तालिम/QR',
+        badgeColor: '#059669',
+        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'education_officer', 'agriculture_officer'],
+      },
+      {
         label: 'QR प्रमाणपत्र जाँच',
         path: '/app/verify-certificate',
         icon: <QrCode size={16} />,
@@ -277,6 +285,15 @@ export const adminNavSections: NavSection[] = [
         icon: <FileText size={16} />,
         featureId: 'f_planning',
         roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'accountant'],
+      },
+      {
+        label: 'सार्वजनिक ई-खरिद र रोस्टर',
+        path: '/app/open-procurement',
+        icon: <Briefcase size={16} style={{ color: '#0ea5e9' }} />,
+        badge: 'खरिद/ToR',
+        badgeColor: '#0284c7',
+        featureId: 'f_planning',
+        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'accountant', 'engineer'],
       },
       {
         label: 'घर-नक्सा (e-BPS)',
@@ -701,6 +718,13 @@ export const publicNavSections: NavSection[] = [
         badge: 'दरखास्त खुला',
         badgeColor: '#d97706',
       },
+      {
+        label: 'खुला नागरिक तालिम पोर्टल',
+        path: '/open-training',
+        icon: <GraduationCap size={16} style={{ color: '#10b981' }} />,
+        badge: 'तालिम',
+        badgeColor: '#059669',
+      },
     ],
   },
   {
@@ -722,6 +746,13 @@ export const publicNavSections: NavSection[] = [
         label: 'ई-बोलपत्र तथा सार्वजनिक खरिद',
         path: '/procurement',
         icon: <FileText size={16} />,
+      },
+      {
+        label: 'सार्वजनिक ई-खरिद र परामर्श पोर्टल',
+        path: '/open-procurement',
+        icon: <Briefcase size={16} style={{ color: '#0ea5e9' }} />,
+        badge: 'रोस्टर/ToR',
+        badgeColor: '#0284c7',
       },
     ],
   },

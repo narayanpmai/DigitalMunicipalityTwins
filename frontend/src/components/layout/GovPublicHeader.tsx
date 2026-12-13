@@ -58,6 +58,7 @@ const MEGA_MENU_GROUPS = [
     items: [
       { label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', to: '/citizen-portal', icon: <UserCheck size={14} />, highlight: true },
       { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
+      { label: 'खुला नागरिक तालिम पोर्टल', to: '/open-training', icon: <GraduationCap size={14} />, highlight: true },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
       { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
       { label: 'व्यवसाय दर्ता र इजाजत', to: '/business-registration', icon: <Briefcase size={14} /> },
@@ -70,6 +71,7 @@ const MEGA_MENU_GROUPS = [
     items: [
       { label: 'वार्षिक योजना तथा कार्यक्रम', to: '/projects', icon: <Layers size={14} /> },
       { label: 'ई-बोलपत्र र सार्वजनिक खरिद', to: '/procurement', icon: <Landmark size={14} /> },
+      { label: 'सार्वजनिक ई-खरिद र रोस्टर', to: '/open-procurement', icon: <Briefcase size={14} /> },
       { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
       { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
       { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
