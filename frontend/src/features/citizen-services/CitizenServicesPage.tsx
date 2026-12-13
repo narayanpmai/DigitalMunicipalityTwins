@@ -28,14 +28,17 @@ import {
   Paperclip,
   Map,
   Smartphone,
+  FileEdit,
 } from 'lucide-react';
 import { SIFARISH_TEMPLATES, SifarishTemplate } from './sifarishTemplates';
 import { OfficialSifarishLetterhead } from './OfficialSifarishLetterhead';
+import { OpenFormatComposer } from './OpenFormatComposer';
 import { DynamicApplicationModal } from './DynamicApplicationModal';
 import { DynamicServiceForm } from '../../components/common/DynamicServiceForm';
 import { citizenServicesApi, type CitizenServiceApplication } from '../../api/citizenServices';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
 import { useWardScope } from '../../utils/wardScope';
 
 interface ServiceItem {
@@ -53,10 +56,12 @@ interface ServiceItem {
 export const CitizenServicesPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { settings } = useTenant();
   const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
+  const palikaName = (settings as any)?.palika_name || 'स्थानीय तह कार्यालय';
   
   // Main Navigation Tabs
-  const [activeTab, setActiveTab] = useState<'catalog' | 'templates' | 'management' | 'dynamic'>('catalog');
+  const [activeTab, setActiveTab] = useState<'catalog' | 'templates' | 'open_format' | 'management' | 'dynamic'>('catalog');
 
   // Filter & Search states
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -789,11 +794,11 @@ export const CitizenServicesPage: React.FC = () => {
         )}
       </div>
 
-      {/* ─── THREE MAIN EXECUTIVE TABS (Unified Responsive Grid) ─── */}
+      {/* ─── MAIN EXECUTIVE TABS (Unified Responsive Grid) ─── */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
           gap: '0.85rem',
           marginBottom: '1rem',
         }}
@@ -920,6 +925,69 @@ export const CitizenServicesPage: React.FC = () => {
             </div>
             <div style={{ fontSize: '0.74rem', opacity: activeTab === 'templates' ? 0.9 : 0.65, marginTop: '2px' }}>
               मानक सिफारिस ढाँचा र मुद्रण
+            </div>
+          </div>
+        </button>
+
+        {/* Tab 4 (New): Open Custom Letterhead Format (खुल्ला ढाँचा) */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('open_format')}
+          style={{
+            padding: '0.85rem 1.15rem',
+            borderRadius: '14px',
+            border: activeTab === 'open_format' ? '1.5px solid #0f766e' : '1.5px solid #e2e8f0',
+            background: activeTab === 'open_format'
+              ? 'linear-gradient(135deg, #0f766e 0%, #059669 100%)'
+              : '#ffffff',
+            color: activeTab === 'open_format' ? '#ffffff' : '#1e293b',
+            cursor: 'pointer',
+            textAlign: 'left',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.85rem',
+            boxShadow: activeTab === 'open_format'
+              ? '0 6px 20px -4px rgba(5, 150, 105, 0.35)'
+              : '0 2px 6px rgba(0,0,0,0.03)',
+            transition: 'all 0.18s ease',
+          }}
+        >
+          <div
+            style={{
+              width: '42px',
+              height: '42px',
+              borderRadius: '11px',
+              background: activeTab === 'open_format' ? 'rgba(255,255,255,0.2)' : '#ecfdf5',
+              color: activeTab === 'open_format' ? '#ffffff' : '#059669',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <FileEdit size={22} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                ३. खुल्ला ढाँचा (Open Format)
+              </div>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  background: activeTab === 'open_format' ? 'rgba(255,255,255,0.25)' : '#d1fae5',
+                  color: activeTab === 'open_format' ? '#ffffff' : '#065f46',
+                  flexShrink: 0,
+                }}
+              >
+                कस्टम पत्र
+              </span>
+            </div>
+            <div style={{ fontSize: '0.74rem', opacity: activeTab === 'open_format' ? 0.9 : 0.65, marginTop: '2px' }}>
+              Dynamic Letterhead र खुल्ला पत्राचार
             </div>
           </div>
         </button>
@@ -1233,7 +1301,7 @@ export const CitizenServicesPage: React.FC = () => {
                 नेपाल सरकार स्थानीय सरकार सञ्चालन ऐन २०७४ बमोजिमका आधिकारिक ढाँचाहरू
               </h3>
               <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#1d4ed8' }}>
-                यहाँ पाँचपोखरी थाङपाल गाउँपालिकाका सबै वडा कार्यालयहरूमा प्रयोग हुने १२+ मानक सिफारिस पत्रहरू उपलब्ध छन्। खाली ढाँचा हेर्न, A4 प्रिन्ट गर्न वा सिधै अनलाइन भर्न सकिन्छ।
+                यहाँ {palikaName}का सबै वडा कार्यालयहरूमा प्रयोग हुने १२+ मानक सिफारिस पत्रहरू उपलब्ध छन्। खाली ढाँचा हेर्न, A4 प्रिन्ट गर्न वा सिधै अनलाइन भर्न सकिन्छ।
               </p>
             </div>
           </div>
@@ -1330,6 +1398,23 @@ export const CitizenServicesPage: React.FC = () => {
             ))}
           </div>
         </div>
+      )}
+
+      {/* TAB: OPEN / CUSTOM LETTER FORMAT (खुल्ला ढाँचा) */}
+      {activeTab === 'open_format' && (
+        <OpenFormatComposer
+          onSaved={(appNo) => {
+            fetchApplications();
+            setTrackingNumber(appNo);
+          }}
+          onFullScreenPreview={(tpl, applicantData) =>
+            setSelectedTemplateForPreview({
+              template: tpl,
+              applicantData,
+              isOfficialIssued: true,
+            })
+          }
+        />
       )}
 
       {/* ───────────────────────────────────────────────────────────────────────────
@@ -1796,8 +1881,8 @@ export const CitizenServicesPage: React.FC = () => {
               template={selectedTemplateForPreview.template}
               applicantData={
                 selectedTemplateForPreview.applicantData || {
-                  applicantName: 'सुनिता तामाङ',
-                  wardNumber: '३',
+                  applicantName: '[निवेदकको पूरा नाम]',
+                  wardNumber: assignedWard ? String(assignedWard) : '',
                   purpose: selectedTemplateForPreview.template.title,
                 }
               }

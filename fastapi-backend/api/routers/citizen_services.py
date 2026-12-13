@@ -34,6 +34,8 @@ SERVICE_TYPE_MAP = {
     "घरजग्गा": "property",
     "business": "business",
     "व्यवसाय": "business",
+    "open_format": "open_format",
+    "खुल्ला": "open_format",
     "other": "other"
 }
 

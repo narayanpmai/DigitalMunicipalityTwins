@@ -11,6 +11,7 @@ export type CitizenServiceType =
   | 'migration'
   | 'property'
   | 'business'
+  | 'open_format'
   | 'other';
 
 export interface CitizenServiceApplication {

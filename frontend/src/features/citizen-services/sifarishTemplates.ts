@@ -19,7 +19,7 @@ export interface SifarishTemplate {
   id: string;
   code: string;
   title: string;
-  category: 'recommendation' | 'property' | 'business' | 'vital_events' | 'social';
+  category: 'recommendation' | 'property' | 'business' | 'vital_events' | 'social' | 'open_format';
   serviceType: string;
   department: string;
   legalReference: string;
@@ -910,6 +910,26 @@ export const SIFARISH_TEMPLATES: SifarishTemplate[] = [
       { key: 'disasterType', label: 'विपद्को प्रकार *', type: 'text', placeholder: 'उदा: बाढी / पहिरो / आगलागी / चट्याङ', required: true },
       { key: 'incidentDateBs', label: 'घटना मिति (वि.सं.) *', type: 'text', placeholder: 'उदा: २०८१/०४/१५', required: true },
       { key: 'estimatedLoss', label: 'अनुमानित क्षति रकम (रु.) *', type: 'number', placeholder: 'उदा: ३५००००', required: true },
+    ],
+  },
+  {
+    id: 'sif_open_format',
+    code: 'SIF-OPEN-00',
+    title: 'खुल्ला ढाँचा सिफारिस / पत्राचार (Open Custom Letter Format)',
+    category: 'open_format',
+    serviceType: 'open_format',
+    department: 'कार्यपालिका / सम्बन्धित वडा कार्यालय',
+    legalReference: '',
+    timeEstimate: 'तत्काल',
+    feeNpr: 'free',
+    recipient: 'श्री जो जससँग सम्बन्ध छ।',
+    subject: 'सिफारिस / प्रमाणित / पत्राचार सम्बन्धमा।',
+    bodyTemplate: '{{customBody}}',
+    requiredDocs: ['निवेदन तथा सम्बन्धित प्रमाण कागजात'],
+    specificFields: [
+      { key: 'customSubject', label: 'पत्रको विषय *', type: 'text', required: true },
+      { key: 'customRecipient', label: 'सम्बोधन *', type: 'textarea', required: true },
+      { key: 'customBody', label: 'पत्रको व्यहोरा *', type: 'textarea', required: true },
     ],
   },
 ];

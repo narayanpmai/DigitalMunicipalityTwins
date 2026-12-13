@@ -17,6 +17,8 @@ import {
 import { SifarishTemplate } from './sifarishTemplates';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
+import { useFiscalYear } from '../../context/FiscalYearContext';
+import { getNepalTodayBs, toNepaliDigits } from '../../utils/nepaliCalendar';
 import { isPanchpokhariTenant } from '../../api/client';
 
 export interface PalikaLetterheadConfig {
@@ -193,6 +195,12 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
     }
   } catch {}
 
+  let activeFiscalYearFromCtx = '';
+  try {
+    const fyCtx = useFiscalYear();
+    activeFiscalYearFromCtx = fyCtx?.activeFiscalYear || '';
+  } catch {}
+
   // Preset fallback only for built-in municipalities; never fall back to Panchpokhari for other palikas
   const isPanchpokhari = isPanchpokhariTenant(activeTenantId);
   const preset: Partial<PalikaLetterheadConfig> =
@@ -245,10 +253,10 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
       localGovType: activeSettings.local_gov_type || preset.localGovType || 'स्थानीय सरकार',
       palikaName,
       palikaNameEn,
-      officeTitle: preset.officeTitle || (isNagarpalika ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँकार्यपालिकाको कार्यालय'),
+      officeTitle: activeSettings.office_title || preset.officeTitle || (isNagarpalika ? 'नगर कार्यपालिकाको कार्यालय' : 'गाउँकार्यपालिकाको कार्यालय'),
       location,
-      provinceCountry: province.includes('नेपाल') ? province : `${province}, नेपाल`,
-      establishedYear: preset.establishedYear || '२०७३',
+      provinceCountry: activeSettings.province_country || (province.includes('नेपाल') ? province : `${province}, नेपाल`),
+      establishedYear: toNepaliDigits(String(activeSettings.established_year || preset.establishedYear || '२०७३')),
       slogan,
       website,
       email,
@@ -259,19 +267,38 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
   }, [tenantSettings, activeTenantId, preset, isPanchpokhari, syncTick]);
 
   const data = applicantData.formData || {};
-  const wardNo = applicantData.wardNumber || data.wardNumber || '';
-  const name = applicantData.applicantName || 'सेवाग्राहीको पूरा नाम';
-  const appNo = applicantData.applicationNo || `${(activeTenantId || 'PAL').toUpperCase().slice(0, 4)}-SIF-2083-001`;
-  const dispatchNo = applicantData.dispatchNo || data.dispatchNo || '१२८';
-  const fiscalYear = '२०८३/०८४';
-  const nepaliDate = '२०८३/०५/१६';
-  const nepaliYear = nepaliDate.split('/')[0] || '२०८३';
+  const headerLevel = data.headerLevel as 'palika' | 'ward' | undefined;
+  const rawWardStr = String(applicantData.wardNumber || data.wardNumber || '');
+  const wardNo = headerLevel === 'palika' ? '' : (rawWardStr && rawWardStr !== '0' ? rawWardStr : '');
+  const name = applicantData.applicantName || (isOfficialIssued ? 'सम्बन्धित व्यक्ति' : '[निवेदकको पूरा नाम]');
+  const liveTodayBs = toNepaliDigits(getNepalTodayBs().replace(/-/g, '/'));
+  const fiscalYear = toNepaliDigits(
+    String(
+      data.fiscalYear ||
+        (applicantData as any).fiscalYear ||
+        activeFiscalYearFromCtx ||
+        tenantSettings?.active_fiscal_year ||
+        '२०८२/०८३'
+    )
+  );
+  const nepaliDate = toNepaliDigits(
+    String(data.issueDateBs || data.issuedDateBs || (applicantData as any).issueDateBs || liveTodayBs)
+  );
+  const nepaliYear = nepaliDate.split(/[/-]/)[0] || liveTodayBs.split('/')[0] || '२०८३';
+  const appNo =
+    applicantData.applicationNo ||
+    `${(activeTenantId || 'PAL').toUpperCase().slice(0, 4)}-SIF-${toNepaliDigits(nepaliYear)}-DRAFT`;
+  const dispatchNo =
+    applicantData.dispatchNo ||
+    data.dispatchNo ||
+    (isOfficialIssued && applicantData.applicationNo ? applicantData.applicationNo : '....................');
   const nepalSambat = getNepalSambat(nepaliYear);
+  const headerColor = tenantSettings?.letterhead_primary_color || '#dc2626';
 
   // Office title: If issued by a specific ward, show ward office title
   const displayOfficeTitle = wardNo
-    ? `${wardNo} नं. वडा कार्यालय`
-    : palikaConfig.officeTitle || 'गाउँकार्यपालिकाको कार्यालय';
+    ? `${toNepaliDigits(String(wardNo))} नं. वडा कार्यालय`
+    : data.customOfficeTitle || palikaConfig.officeTitle || 'गाउँकार्यपालिकाको कार्यालय';
 
   // Replace placeholders in templates (body, recipient, subject)
   const interpolateText = (rawText: string) => {
@@ -288,31 +315,32 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
       '{{district}}': resolvedDistrict,
       'सिन्धुपाल्चोक': resolvedDistrict,
       'Sindhupalchok': resolvedDistrict,
-      '{{wardNumber}}': String(wardNo || '३'),
+      '{{wardNumber}}': wardNo ? toNepaliDigits(String(wardNo)) : '....',
       '{{applicantName}}': name,
       '{{formerVdc}}': data.formerVdc || (isPanchpokhari ? 'थाङपालधाप' : 'साबिक गा.वि.स./न.पा.'),
-      '{{formerWard}}': String(data.formerWard || '२'),
-      '{{fatherName}}': data.fatherName || 'रामबहादुर तामाङ',
-      '{{motherName}}': data.motherName || 'माया तामाङ',
-      '{{grandfatherName}}': data.grandfatherName || 'कमानसिंह तामाङ',
-      '{{dobBs}}': data.dobBs || '२०५८/०४/१२',
-      '{{age}}': String(data.age || '२३'),
-      '{{citizenshipNo}}': data.citizenshipNo || '२३-०१-७५-००१२३',
-      '{{kittaNo}}': data.kittaNo || '१२८',
+      '{{formerWard}}': String(data.formerWard || '....'),
+      '{{fatherName}}': data.fatherName || '....................',
+      '{{motherName}}': data.motherName || '....................',
+      '{{grandfatherName}}': data.grandfatherName || '....................',
+      '{{dobBs}}': data.dobBs || '............',
+      '{{age}}': String(data.age || '....'),
+      '{{citizenshipNo}}': data.citizenshipNo || '............',
+      '{{kittaNo}}': data.kittaNo || '........',
       '{{buildingType}}': data.buildingType === 'rcc' ? 'पक्की आरसीसी' : data.buildingType || 'पक्की घर',
-      '{{nearestPoleNo}}': data.nearestPoleNo || (isPanchpokhari ? 'P-5-104' : 'POLE-104'),
-      '{{toleName}}': data.toleName || (isPanchpokhari ? 'मानेडाँडा' : 'मुख्य टोल'),
+      '{{nearestPoleNo}}': data.nearestPoleNo || '........',
+      '{{toleName}}': data.toleName || '............',
       '{{businessName}}': data.businessName || `${palikaConfig.palikaName} उद्यम`,
-      '{{annualIncome}}': data.annualIncome ? `रु. ${data.annualIncome}` : 'रु. ९०,०००',
-      '{{pensionNo}}': data.pensionNo || 'P-12849',
-      '{{groomName}}': data.groomName || 'दावा तामाङ',
-      '{{groomCitizenshipNo}}': data.groomCitizenshipNo || '२३-०१-७०-००३२१',
-      '{{brideName}}': data.brideName || 'सुशीला तामाङ',
-      '{{brideCitizenshipNo}}': data.brideCitizenshipNo || '२३-०१-७४-००५६७',
-      '{{brideAddress}}': data.brideAddress || 'स्थानीय ठेगाना',
-      '{{marriageDateBs}}': data.marriageDateBs || '२०७८/०१/१२',
-      '{{deceasedName}}': data.deceasedName || 'कान्छा तामाङ',
-      '{{deceasedDateBs}}': data.deceasedDateBs || '२०८०/१०/१२',
+      '{{annualIncome}}': data.annualIncome ? `रु. ${data.annualIncome}` : 'रु. ............',
+      '{{pensionNo}}': data.pensionNo || '........',
+      '{{groomName}}': data.groomName || '....................',
+      '{{groomCitizenshipNo}}': data.groomCitizenshipNo || '............',
+      '{{brideName}}': data.brideName || '....................',
+      '{{brideCitizenshipNo}}': data.brideCitizenshipNo || '............',
+      '{{brideAddress}}': data.brideAddress || '............',
+      '{{marriageDateBs}}': data.marriageDateBs || '............',
+      '{{deceasedName}}': data.deceasedName || '....................',
+      '{{deceasedDateBs}}': data.deceasedDateBs || '............',
+      '{{customBody}}': data.customBody || '',
     };
 
     Object.entries(replacements).forEach(([placeholder, val]) => {
@@ -321,7 +349,11 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
 
     return text;
   };
-  const getInterpolatedBody = () => interpolateText(template.bodyTemplate);
+  const resolvedRecipient = data.customRecipient !== undefined ? String(data.customRecipient) : template.recipient;
+  const resolvedSubject = data.customSubject !== undefined ? String(data.customSubject) : template.subject;
+  const resolvedLegalRef = data.customLegalReference !== undefined ? String(data.customLegalReference) : template.legalReference;
+  const getInterpolatedBody = () =>
+    data.customBody !== undefined ? interpolateText(String(data.customBody)) : interpolateText(template.bodyTemplate);
 
   const handlePrint = () => {
     window.print();
@@ -333,20 +365,20 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
       {
         name: name,
         relation: 'स्वयं (निवेदक)',
-        dob: data.dobBs || '२०५८/०४/१२',
-        citizenshipNo: data.citizenshipNo || '२३-०१-७५-००१२३',
+        dob: data.dobBs || '-',
+        citizenshipNo: data.citizenshipNo || '-',
       },
       {
-        name: data.fatherName || 'रामबहादुर तामाङ',
+        name: data.fatherName || '-',
         relation: 'बुवा',
-        dob: '२०३२/०१/१०',
-        citizenshipNo: '२३-०१-७०-०१४५',
+        dob: '-',
+        citizenshipNo: '-',
       },
       {
-        name: data.motherName || 'माया तामाङ',
+        name: data.motherName || '-',
         relation: 'आमा',
-        dob: '२०३६/०३/१५',
-        citizenshipNo: '२३-०१-७२-०८९२',
+        dob: '-',
+        citizenshipNo: '-',
       },
     ];
 
@@ -572,24 +604,22 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                 padding: '0 0.5rem',
               }}
             >
-              {/* स्थानीय सरकार */}
               <div
                 style={{
                   fontSize: '0.98rem',
                   fontWeight: 800,
-                  color: '#dc2626',
+                  color: headerColor,
                   marginBottom: '1px',
                 }}
               >
                 {palikaConfig.localGovType || 'स्थानीय सरकार'}
               </div>
 
-              {/* पाँचपोखरी थाङ्गपाल गाउँपालिका */}
               <div
                 style={{
                   fontSize: '1.5rem',
                   fontWeight: 900,
-                  color: '#dc2626',
+                  color: headerColor,
                   letterSpacing: '0.2px',
                   marginBottom: '1px',
                 }}
@@ -597,12 +627,11 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                 {palikaConfig.palikaName}
               </div>
 
-              {/* PANCHPOKHARI THANGPAL RURAL MUNICIPALITY */}
               <div
                 style={{
                   fontSize: '1rem',
                   fontWeight: 800,
-                  color: '#dc2626',
+                  color: headerColor,
                   letterSpacing: '0.4px',
                   textTransform: 'uppercase',
                   marginBottom: '2px',
@@ -611,24 +640,22 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                 {palikaConfig.palikaNameEn}
               </div>
 
-              {/* गाउँकार्यपालिकाको कार्यालय / ... नं. वडा कार्यालय */}
               <div
                 style={{
                   fontSize: '1.35rem',
                   fontWeight: 900,
-                  color: '#dc2626',
+                  color: headerColor,
                   marginBottom: '2px',
                 }}
               >
                 {displayOfficeTitle}
               </div>
 
-              {/* थाङ्गपालधाप, सिन्धुपाल्चोक */}
               <div
                 style={{
                   fontSize: '1.05rem',
                   fontWeight: 800,
-                  color: '#dc2626',
+                  color: headerColor,
                 }}
               >
                 {palikaConfig.location}
@@ -679,8 +706,8 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
               </div>
             </div>
 
-            {/* Right: बाग्मती प्रदेश, नेपाल / २०७३ in RED */}
-            <div style={{ textAlign: 'right', lineHeight: 1.35, color: '#dc2626' }}>
+            {/* Right: Province, Country & Established Year */}
+            <div style={{ textAlign: 'right', lineHeight: 1.35, color: headerColor }}>
               <div style={{ fontWeight: 800 }}>{palikaConfig.provinceCountry}</div>
               <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>{palikaConfig.establishedYear}</div>
             </div>
@@ -721,7 +748,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
           {/* Recipient */}
           <div style={{ marginBottom: '1.2rem', fontSize: '0.98rem', lineHeight: 1.5 }}>
             <div style={{ whiteSpace: 'pre-line', fontWeight: 700, color: '#0f172a' }}>
-              {interpolateText(template.recipient)}
+              {interpolateText(resolvedRecipient)}
             </div>
           </div>
 
@@ -735,25 +762,27 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
               color: '#0f172a',
             }}
           >
-            <u>विषय: {interpolateText(template.subject)}</u>
+            <u>विषय: {interpolateText(resolvedSubject)}</u>
           </div>
 
           {/* Legal Act Citation */}
-          <div
-            style={{
-              fontSize: '0.8rem',
-              color: '#475569',
-              fontStyle: 'italic',
-              marginBottom: '0.85rem',
-              textAlign: 'center',
-              backgroundColor: '#f8fafc',
-              padding: '0.2rem 0.5rem',
-              borderRadius: '4px',
-              border: '1px dashed #cbd5e1',
-            }}
-          >
-            कानुनी आधार: {template.legalReference}
-          </div>
+          {resolvedLegalRef && !data.hideLegalRef && (
+            <div
+              style={{
+                fontSize: '0.8rem',
+                color: '#475569',
+                fontStyle: 'italic',
+                marginBottom: '0.85rem',
+                textAlign: 'center',
+                backgroundColor: '#f8fafc',
+                padding: '0.2rem 0.5rem',
+                borderRadius: '4px',
+                border: '1px dashed #cbd5e1',
+              }}
+            >
+              कानुनी आधार: {resolvedLegalRef}
+            </div>
+          )}
 
           {/* Body Paragraphs */}
           <div
@@ -949,12 +978,17 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                   </span>
                 </div>
                 <div style={{ fontSize: '0.66rem', color: '#334155', lineHeight: 1.4 }}>
-                  <div><strong>हस्ताक्षरकर्ता:</strong> {applicantData.processedBy || 'रामकृष्ण श्रेष्ठ (वडा सचिव)'}</div>
-                  <div><strong>पद/निकाय:</strong> {displayOfficeTitle}</div>
+                  <div>
+                    <strong>हस्ताक्षरकर्ता:</strong>{' '}
+                    {applicantData.processedBy ||
+                      data.signatoryName ||
+                      (wardNo ? 'वडा अध्यक्ष / वडा सचिव' : 'प्रमुख प्रशासकीय अधिकृत')}
+                  </div>
+                  <div><strong>पद/निकाय:</strong> {data.signatoryPost || displayOfficeTitle}</div>
                   <div style={{ fontFamily: 'monospace', color: '#047857', fontSize: '0.62rem' }}>
                     <strong>टोकन ह्यास:</strong> SHA256:{Math.abs(appNo.split('').reduce((acc, char) => ((acc << 5) - acc + char.charCodeAt(0)) | 0, 0)).toString(16).padStart(12, 'a7e9')}f...
                   </div>
-                  <div><strong>मिति/समय:</strong> {nepaliDate} १०:४५ बजे (प्रमाणित)</div>
+                  <div><strong>प्रमाणित मिति:</strong> {nepaliDate}</div>
                 </div>
               </div>
 
@@ -966,10 +1000,10 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
                   fontSize: '0.94rem',
                 }}
               >
-                ( {applicantData.processedBy || 'वडा अध्यक्ष / वडा सचिव'} )
+                ( {applicantData.processedBy || data.signatoryName || (wardNo ? 'वडा अध्यक्ष / वडा सचिव' : 'प्रमुख प्रशासकीय अधिकृत')} )
               </div>
               <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-                {displayOfficeTitle}
+                {data.signatoryPost || displayOfficeTitle}
               </div>
             </div>
           </div>
@@ -985,13 +1019,13 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
             borderTop: '1px solid #e2e8f0',
           }}
         >
-          {/* Centered Slogan in Bold Red */}
+          {/* Centered Slogan */}
           <div
             style={{
               textAlign: 'center',
               fontSize: '0.92rem',
               fontWeight: 800,
-              color: '#dc2626',
+              color: headerColor,
               marginBottom: '0.4rem',
               letterSpacing: '0.2px',
             }}
