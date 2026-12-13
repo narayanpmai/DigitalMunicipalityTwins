@@ -39,13 +39,36 @@ router = APIRouter(
 
 
 @router.get('/sources')
-def get_revenue_sources():
-    return []
+def get_revenue_sources(
+    fiscalYear: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    q = ctx.filter_query(db.query(Revenue), Revenue)
+    if fiscalYear and fiscalYear != "all":
+        q = q.filter(Revenue.fiscal_year == fiscalYear)
+    rows = q.all()
+    grouped: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        head = r.revenue_head or r.type or "अन्य"
+        entry = grouped.setdefault(head, {"name": head, "receiptsCount": 0, "totalCollected": 0.0})
+        entry["receiptsCount"] += 1
+        entry["totalCollected"] += float(r.amount or 0)
+    return sorted(grouped.values(), key=lambda x: -x["totalCollected"])
 
 
 @router.get('/sources/stats')
-def get_revenue_sources_stats():
-    return {'total': 0}
+def get_revenue_sources_stats(
+    fiscalYear: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    sources = get_revenue_sources(fiscalYear=fiscalYear, db=db, ctx=ctx)
+    return {
+        "total": len(sources),
+        "totalAmount": round(sum(s["totalCollected"] for s in sources), 2),
+        "sources": sources,
+    }
 
 
 # ── Seed Data (Representative sample for Panchpokhari Thangpal) ────────────────
@@ -261,16 +284,14 @@ SEED_RECORDS = [
 
 
 def _get_db_or_seed(db: Session, ctx: TenantContext):
-    """Try DB first, fall back to seed data only for Panchpokhari."""
-    try:
-        results = ctx.filter_query(db.query(Revenue), Revenue).limit(200).all()
-        if results:
-            return [_model_to_dict(r) for r in results]
-    except Exception:
-        pass
-    if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
-        return SEED_RECORDS
-    return []
+    """Strictly query PostgreSQL Revenue rows for the active tenant (zero static seed fallbacks)."""
+    results = (
+        ctx.filter_query(db.query(Revenue), Revenue)
+        .order_by(Revenue.collected_at.desc())
+        .limit(500)
+        .all()
+    )
+    return [_model_to_dict(r) for r in results]
 
 
 def _model_to_dict(r: Revenue) -> dict:

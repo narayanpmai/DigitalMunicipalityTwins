@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Coins,
@@ -21,7 +21,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   Calendar,
-  Eye
+  Eye,
+  RefreshCw
 } from 'lucide-react';
 import { revenueApi, RevenueRecord, RevenueStats } from '../../api/revenue';
 import { TaxCalculatorCard } from './components/TaxCalculatorCard';
@@ -52,6 +53,7 @@ const PAYMENT_METHODS = [
 
 export const RevenueTaxPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const verifyParam = searchParams.get('verify');
 
@@ -421,28 +423,51 @@ export const RevenueTaxPage: React.FC = () => {
           </button>
 
           {window.location.pathname.startsWith('/app') && (
-            <button
-              type="button"
-              onClick={() => setShowManualAddModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.65rem 1.25rem',
-                backgroundColor: '#0d9488',
-                border: 'none',
-                borderRadius: '8px',
-                color: '#ffffff',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '0.85rem',
-                boxShadow: '0 4px 12px rgba(13, 148, 136, 0.3)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <Plus size={17} />
-              <span>नयाँ रसिद जारी</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/app/gon-sync')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.65rem 1rem',
+                  backgroundColor: '#1e3a8a',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                }}
+              >
+                <RefreshCw size={16} />
+                <span>राजस्व SuTRA Sync</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowManualAddModal(true)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  padding: '0.65rem 1.25rem',
+                  backgroundColor: '#0d9488',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  boxShadow: '0 4px 12px rgba(13, 148, 136, 0.3)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <Plus size={17} />
+                <span>नयाँ रसिद जारी</span>
+              </button>
+            </>
           )}
         </div>
       </div>

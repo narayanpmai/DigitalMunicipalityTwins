@@ -21,7 +21,7 @@ import { gonSyncApi, type GonPreviewRow, type GonSystemSpec } from '../../api/go
 import { useTenant } from '../../context/TenantContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 
-type HubTab = 'systems' | 'importer' | 'settings_logs';
+type HubTab = 'systems' | 'importer' | 'reconciliation' | 'settings_logs';
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: '#FFFFFF',
@@ -81,6 +81,12 @@ export const GonSyncHubPage: React.FC = () => {
   const { data: logsData } = useQuery({
     queryKey: ['gon-sync-logs', tenantId],
     queryFn: () => gonSyncApi.getLogs(),
+  });
+
+  const { data: reconData, isLoading: isReconLoading } = useQuery({
+    queryKey: ['gon-sutra-reconciliation', tenantId, importFiscalYear],
+    queryFn: () => gonSyncApi.getSutraReconciliation(importFiscalYear),
+    enabled: activeTab === 'reconciliation',
   });
 
   const systems = catalogData?.systems || [];
@@ -148,6 +154,21 @@ export const GonSyncHubPage: React.FC = () => {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['gon-sync-catalog'] });
       setStatusBanner({ type: res.reachable ? 'success' : 'error', text: res.message });
+    },
+    onError: (err: any) => {
+      setStatusBanner({ type: 'error', text: err?.response?.data?.detail || err.message });
+    },
+  });
+
+  const syncProjectsMutation = useMutation({
+    mutationFn: () => gonSyncApi.syncSutraToProjects({ fiscalYear: importFiscalYear }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['gon-sutra-reconciliation'] });
+      queryClient.invalidateQueries({ queryKey: ['gon-sync-logs'] });
+      setStatusBanner({
+        type: 'success',
+        text: `SuTRA → योजना सिङ्क सफल: ${res.created} नयाँ योजना सिर्जना भयो, ${res.updated} अद्यावधिक भयो।`,
+      });
     },
     onError: (err: any) => {
       setStatusBanner({ type: 'error', text: err?.response?.data?.detail || err.message });
@@ -278,12 +299,13 @@ export const GonSyncHubPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3-Tab Navigation Dock */}
-      <div style={{ ...cardStyle, padding: '0.65rem', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.5rem' }}>
+      {/* Balanced 4-Tab Navigation Dock (2 x 2 Grid) */}
+      <div style={{ ...cardStyle, padding: '0.65rem', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' }}>
         {[
           { id: 'systems' as HubTab, label: '१. सरकारी प्रणाली म्याट्रिक्स (८ पोर्टल)', icon: Cloud },
           { id: 'importer' as HubTab, label: '२. Excel / CSV Dry-Run अपलोड र सिङ्क', icon: FileSpreadsheet },
-          { id: 'settings_logs' as HubTab, label: '३. API कनेक्टर सेटिङ र अडिट लग', icon: Settings },
+          { id: 'reconciliation' as HubTab, label: '३. SuTRA ↔ योजना ↔ राजस्व मिलान (Reconciliation)', icon: ArrowRightLeft },
+          { id: 'settings_logs' as HubTab, label: '४. API कनेक्टर सेटिङ र अडिट लग', icon: Settings },
         ].map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -551,7 +573,123 @@ export const GonSyncHubPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: API CONNECTORS & AUDIT LOGS */}
+      {/* TAB 3: SUTRA <-> PROJECT <-> RAJASWA RECONCILIATION */}
+      {activeTab === 'reconciliation' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ ...cardStyle, padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0F172A' }}>
+                SuTRA बजेट ↔ विकास योजना ↔ राजस्व SuTRA क्रस-मिलान (Reconciliation)
+              </h2>
+              <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#64748B' }}>
+                SuTRA बाट आयातित पूँजीगत बजेटलाई दोहोरो प्रविष्टि बिना सोझै योजना प्रणाली (Project Lifecycle) मा सिङ्क गर्नुहोस्।
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                value={importFiscalYear}
+                onChange={(e) => setImportFiscalYear(e.target.value)}
+                placeholder="आ.व."
+                style={{ ...inputStyle, width: '130px', fontWeight: 700 }}
+              />
+              <button
+                type="button"
+                disabled={syncProjectsMutation.isPending}
+                onClick={() => syncProjectsMutation.mutate()}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.55rem 1.05rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#059669',
+                  color: '#FFFFFF',
+                  fontWeight: 800,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <RefreshCw size={15} />
+                {syncProjectsMutation.isPending ? 'सिङ्क हुँदैछ...' : 'पूँजीगत बजेट → योजना सिङ्क'}
+              </button>
+            </div>
+          </div>
+
+          {isReconLoading || !reconData ? (
+            <div style={{ ...cardStyle, padding: '2rem', textAlign: 'center', color: '#64748B' }}>
+              वित्तीय मिलान तथ्याङ्क संकलन हुँदैछ...
+            </div>
+          ) : (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                <div style={{ ...cardStyle, padding: '1rem', borderTop: '4px solid #0F4C81' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 700 }}>SuTRA कुल विनियोजित बजेट</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 800, marginTop: '0.25rem' }}>
+                    रु. {(reconData.sutraSummary.totalAllocated / 100000).toFixed(2)} लाख
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '0.2rem' }}>
+                    खर्च: रु. {(reconData.sutraSummary.totalSpent / 100000).toFixed(2)} लाख ({reconData.sutraSummary.burnRatePercent}%)
+                  </div>
+                </div>
+                <div style={{ ...cardStyle, padding: '1rem', borderTop: '4px solid #059669' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 700 }}>योजना लिङ्क स्थिति</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#059669', marginTop: '0.25rem' }}>
+                    {reconData.projectSummary.linkedCount} / {reconData.projectSummary.totalProjects} लिङ्क
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: '#D97706', marginTop: '0.2rem', fontWeight: 700 }}>
+                    सिङ्क हुन बाँकी पूँजीगत बजेट: {reconData.projectSummary.unmatchedCapitalBudgetCount}
+                  </div>
+                </div>
+                <div style={{ ...cardStyle, padding: '1rem', borderTop: '4px solid #7C3AED' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 700 }}>राजस्व SuTRA कुल असुली</div>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#6D28D9', marginTop: '0.25rem' }}>
+                    रु. {(reconData.rajaswaSummary.totalCollected / 100000).toFixed(2)} लाख
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '0.2rem' }}>
+                    कुल रसिद: {reconData.rajaswaSummary.totalReceipts} वटा
+                  </div>
+                </div>
+              </div>
+
+              {reconData.unmatchedCapitalBudgets.length > 0 && (
+                <div style={{ ...cardStyle, padding: '1.15rem' }}>
+                  <h3 style={{ margin: '0 0 0.65rem', fontSize: '0.96rem', fontWeight: 800, color: '#B45309' }}>
+                    योजना प्रणालीमा सिङ्क हुन बाँकी पूँजीगत बजेट शीर्षक ({reconData.unmatchedCapitalBudgets.length})
+                  </h3>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: '#FFFBEB', borderBottom: '2px solid #FDE68A', textAlign: 'left' }}>
+                          <th style={{ padding: '0.5rem' }}>उपशीर्षक कोड</th>
+                          <th style={{ padding: '0.5rem' }}>कार्यक्रम / बजेट नाम</th>
+                          <th style={{ padding: '0.5rem' }}>वडा</th>
+                          <th style={{ padding: '0.5rem', textAlign: 'right' }}>विनियोजित (रु.)</th>
+                          <th style={{ padding: '0.5rem', textAlign: 'right' }}>खर्च (रु.)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reconData.unmatchedCapitalBudgets.map((u) => (
+                          <tr key={u.budgetId} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                            <td style={{ padding: '0.5rem', fontFamily: 'monospace' }}>{u.subHeadNo || '-'}</td>
+                            <td style={{ padding: '0.5rem', fontWeight: 700 }}>{u.title}</td>
+                            <td style={{ padding: '0.5rem' }}>{u.wardNumber > 0 ? `वडा ${u.wardNumber}` : 'पालिका'}</td>
+                            <td style={{ padding: '0.5rem', textAlign: 'right' }}>{u.allocatedAmount.toLocaleString()}</td>
+                            <td style={{ padding: '0.5rem', textAlign: 'right' }}>{u.spentAmount.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 4: API CONNECTORS & AUDIT LOGS */}
       {activeTab === 'settings_logs' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.1rem' }}>
           {/* Connector Settings Form */}

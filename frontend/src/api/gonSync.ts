@@ -110,4 +110,61 @@ export const gonSyncApi = {
 
   getLogs: (systemCode?: string): Promise<{ items: GonSyncLogItem[] }> =>
     api.get('/gon-sync/logs', { params: systemCode && systemCode !== 'all' ? { system_code: systemCode } : undefined }),
+
+  getSutraReconciliation: (fiscalYear?: string): Promise<{
+    fiscalYear: string;
+    sutraSummary: {
+      totalLines: number;
+      totalAllocated: number;
+      totalSpent: number;
+      burnRatePercent: number;
+      capitalAllocated: number;
+      capitalSpent: number;
+      recurrentAllocated: number;
+      recurrentSpent: number;
+      bySource: Array<{ name: string; amount: number }>;
+    };
+    projectSummary: {
+      totalProjects: number;
+      linkedCount: number;
+      unmatchedCapitalBudgetCount: number;
+      projectsTotalBudget: number;
+      projectsTotalPaid: number;
+    };
+    rajaswaSummary: {
+      totalReceipts: number;
+      totalCollected: number;
+      declaredSourcesCount: number;
+      byHead: Array<{ head: string; amount: number }>;
+    };
+    matchedLines: Array<{
+      budgetId: string;
+      subHeadNo: string;
+      budgetTitle: string;
+      budgetAllocated: number;
+      budgetSpent: number;
+      projectId: string;
+      projectCode: string;
+      projectName: string;
+      projectBudget: number;
+      projectPaid: number;
+      variance: number;
+    }>;
+    unmatchedCapitalBudgets: Array<{
+      budgetId: string;
+      subHeadNo: string;
+      title: string;
+      sector: string;
+      wardNumber: number;
+      fiscalYear: string;
+      allocatedAmount: number;
+      spentAmount: number;
+    }>;
+  }> => api.get('/gon-sync/sutra/reconciliation', { params: fiscalYear && fiscalYear !== 'all' ? { fiscalYear } : undefined }),
+
+  syncSutraToProjects: (payload?: {
+    fiscalYear?: string;
+    budgetIds?: string[];
+  }): Promise<{ success: boolean; created: number; updated: number; log: GonSyncLogItem }> =>
+    api.post('/gon-sync/sutra/sync-to-projects', payload || {}),
 };

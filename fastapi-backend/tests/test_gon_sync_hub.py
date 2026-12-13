@@ -162,3 +162,95 @@ def test_extra_stubs_replaced_with_live_db(client):
     assert res.status_code == 200
     assert res.json()["demoMode"] is False
     assert res.json()["provider"] != "mock"
+
+
+def test_revenue_no_seed_fallback_and_sutra_project_reconciliation(client):
+    from models.project import Project
+    from models.revenue import Revenue
+
+    # Empty/unknown tenant must return [] on revenue & sources (never static SEED_RECORDS)
+    empty_rev = client.get("/api/v1/revenue", headers={"X-Tenant-Id": "unknown-rev-tenant"})
+    assert empty_rev.status_code == 200
+    assert empty_rev.json() == []
+
+    tenant = "helambu"
+    admin = make_test_user(UserRole.ADMIN, tenant_id=tenant, user_id="admin-sutra-rec")
+    app.dependency_overrides[get_current_user] = lambda: admin
+
+    tag = uuid.uuid4().hex[:6].upper()
+    db = SessionLocal()
+    try:
+        # Import 1 SuTRA capital budget line + 1 Rajaswa receipt
+        b_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "sutra",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"sutra_cap_{tag}.xlsx",
+                "rows": [
+                    {
+                        "subHeadNo": f"CAP-{tag}",
+                        "title": f"Capital Sync Plan {tag}",
+                        "expenseType": "capital",
+                        "wardNumber": 3,
+                        "allocatedAmount": 3000000,
+                        "spentAmount": 1200000,
+                    }
+                ],
+            },
+        )
+        assert b_res.status_code == 200
+        assert b_res.json()["inserted"] == 1
+
+        r_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "rajaswa_sutra",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"raj_{tag}.xlsx",
+                "rows": [
+                    {
+                        "receiptNo": f"RS-{tag}",
+                        "revenueHead": f"11313 Property Tax {tag}",
+                        "type": "property_tax",
+                        "payerName": "Test Taxpayer",
+                        "wardNumber": 3,
+                        "amount": 4500,
+                    }
+                ],
+            },
+        )
+        assert r_res.status_code == 200
+        assert r_res.json()["inserted"] == 1
+
+        # Reconciliation sees the unmatched capital budget + revenue source
+        rec1 = client.get("/api/v1/gon-sync/sutra/reconciliation?fiscalYear=२०८१/०८२", headers={"X-Tenant-Id": tenant})
+        assert rec1.status_code == 200
+        d1 = rec1.json()
+        assert any(u["subHeadNo"] == f"CAP-{tag}" for u in d1["unmatchedCapitalBudgets"])
+        assert any(h["head"] == f"11313 Property Tax {tag}" for h in d1["rajaswaSummary"]["byHead"])
+
+        # Auto-sync capital SuTRA line to Project Lifecycle
+        sync_res = client.post(
+            "/api/v1/gon-sync/sutra/sync-to-projects",
+            headers={"X-Tenant-Id": tenant},
+            json={"fiscalYear": "२०८१/०८२"},
+        )
+        assert sync_res.status_code == 200
+        assert sync_res.json()["created"] >= 1
+
+        # Verify project now linked in reconciliation
+        rec2 = client.get("/api/v1/gon-sync/sutra/reconciliation?fiscalYear=२०८१/०८२", headers={"X-Tenant-Id": tenant})
+        assert rec2.status_code == 200
+        d2 = rec2.json()
+        assert not any(u["subHeadNo"] == f"CAP-{tag}" for u in d2["unmatchedCapitalBudgets"])
+        assert any(m["subHeadNo"] == f"CAP-{tag}" for m in d2["matchedLines"])
+    finally:
+        db.query(Project).filter(Project.project_code == f"CAP-{tag}").delete(synchronize_session=False)
+        db.query(Budget).filter(Budget.sub_head_no == f"CAP-{tag}").delete(synchronize_session=False)
+        db.query(Revenue).filter(Revenue.receipt_no == f"RS-{tag}").delete(synchronize_session=False)
+        db.query(GonSyncLog).filter(GonSyncLog.file_name.in_([f"sutra_cap_{tag}.xlsx", f"raj_{tag}.xlsx", "Budget->Project Auto-Sync"])).delete(synchronize_session=False)
+        db.commit()
+        db.close()

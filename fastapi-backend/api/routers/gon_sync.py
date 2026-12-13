@@ -15,13 +15,14 @@ from core.database import get_db
 from core.permissions import require_admin_access, require_staff_access
 from core.tenant import TenantContext, get_tenant_context
 from models.asset import PublicAsset
-from models.budget import Budget
+from models.budget import Budget, BudgetSource
 from models.cooperative import Cooperative
 from models.disaster_risk import DisasterIncident
 from models.education import School
 from models.fiscal_year import FiscalYear
 from models.gon_sync import GonConnectorConfig, GonSyncLog
 from models.health import HealthDhis2Report
+from models.project import Project
 from models.revenue import Revenue
 from models.vital_registration import VitalEvent
 
@@ -461,7 +462,7 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
             return "updated"
         db.add(
             Budget(
-                id=str(uuid.uuid4()),
+                id=uuid.uuid4(),
                 tenant_id=tid,
                 title=norm["title"],
                 sub_head_no=norm["subHeadNo"],
@@ -488,7 +489,7 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
             return "updated"
         db.add(
             Revenue(
-                id=str(uuid.uuid4()),
+                id=uuid.uuid4(),
                 tenant_id=tid,
                 receipt_no=norm["receiptNo"],
                 type=norm["type"],
@@ -943,3 +944,223 @@ def list_sync_logs(
         q = q.filter(GonSyncLog.system_code == system_code)
     logs = q.order_by(GonSyncLog.created_at.desc()).limit(limit).all()
     return {"items": [l.to_dict() for l in logs]}
+
+
+@router.get("/sutra/reconciliation")
+def get_sutra_reconciliation(
+    fiscalYear: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """
+    SuTRA <-> Project Lifecycle <-> Rajaswa SuTRA Cross-Reconciliation Matrix.
+    Compares federal/local SuTRA budget allocations & expenditures against linked
+    municipal Projects and Rajaswa revenue collections strictly from PostgreSQL.
+    """
+    fy = fiscalYear if (fiscalYear and fiscalYear != "all") else None
+
+    b_q = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
+    p_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
+    r_q = ctx.filter_query(db.query(Revenue), Revenue)
+    if fy:
+        b_q = b_q.filter(Budget.fiscal_year == fy)
+        p_q = p_q.filter(Project.fiscal_year == fy)
+        r_q = r_q.filter(Revenue.fiscal_year == fy)
+
+    budgets = b_q.all()
+    projects = p_q.all()
+    revenues = r_q.all()
+    sources = ctx.filter_query(db.query(BudgetSource), BudgetSource).all()
+
+    proj_by_budget_id = {str(p.budget_id): p for p in projects if p.budget_id}
+    proj_by_code = {str(p.project_code): p for p in projects if p.project_code}
+
+    matched_lines = []
+    unmatched_capital_budgets = []
+    total_allocated = 0.0
+    total_spent = 0.0
+    capital_allocated = 0.0
+    capital_spent = 0.0
+    recurrent_allocated = 0.0
+    recurrent_spent = 0.0
+
+    for b in budgets:
+        alloc = _safe_float(b.allocated_amount)
+        spent = _safe_float(b.spent_amount)
+        total_allocated += alloc
+        total_spent += spent
+        is_cap = "rec" not in str(b.expense_type or "").lower() and "चालु" not in str(b.expense_type or "")
+        if is_cap:
+            capital_allocated += alloc
+            capital_spent += spent
+        else:
+            recurrent_allocated += alloc
+            recurrent_spent += spent
+
+        linked_proj = proj_by_budget_id.get(str(b.id)) or (proj_by_code.get(str(b.sub_head_no)) if b.sub_head_no else None)
+        if linked_proj:
+            p_budget = _safe_float(linked_proj.budget)
+            p_paid = _safe_float(linked_proj.paid_amount)
+            matched_lines.append(
+                {
+                    "budgetId": str(b.id),
+                    "subHeadNo": b.sub_head_no or "",
+                    "budgetTitle": b.title,
+                    "budgetAllocated": alloc,
+                    "budgetSpent": spent,
+                    "projectId": str(linked_proj.id),
+                    "projectCode": linked_proj.project_code or "",
+                    "projectName": linked_proj.name,
+                    "projectBudget": p_budget,
+                    "projectPaid": p_paid,
+                    "variance": round(spent - p_paid, 2),
+                }
+            )
+        elif is_cap:
+            unmatched_capital_budgets.append(
+                {
+                    "budgetId": str(b.id),
+                    "subHeadNo": b.sub_head_no or "",
+                    "title": b.title,
+                    "sector": b.sector or "",
+                    "wardNumber": b.ward_number or 0,
+                    "fiscalYear": b.fiscal_year or "",
+                    "allocatedAmount": alloc,
+                    "spentAmount": spent,
+                }
+            )
+
+    rev_total = sum(_safe_float(r.amount) for r in revenues)
+    rev_by_head: Dict[str, float] = {}
+    for r in revenues:
+        h = r.revenue_head or r.type or "अन्य"
+        rev_by_head[h] = rev_by_head.get(h, 0.0) + _safe_float(r.amount)
+
+    by_source: Dict[str, float] = {}
+    for b in budgets:
+        src = b.source_of_fund or "आन्तरिक / अन्य स्रोत"
+        by_source[src] = by_source.get(src, 0.0) + _safe_float(b.allocated_amount)
+
+    projects_total_budget = sum(_safe_float(p.budget) for p in projects)
+    projects_total_paid = sum(_safe_float(p.paid_amount) for p in projects)
+
+    return {
+        "fiscalYear": fy or _active_fy(db, ctx),
+        "sutraSummary": {
+            "totalLines": len(budgets),
+            "totalAllocated": round(total_allocated, 2),
+            "totalSpent": round(total_spent, 2),
+            "burnRatePercent": round((total_spent / total_allocated) * 100.0, 2) if total_allocated > 0 else 0.0,
+            "capitalAllocated": round(capital_allocated, 2),
+            "capitalSpent": round(capital_spent, 2),
+            "recurrentAllocated": round(recurrent_allocated, 2),
+            "recurrentSpent": round(recurrent_spent, 2),
+            "bySource": [{"name": k, "amount": round(v, 2)} for k, v in sorted(by_source.items(), key=lambda x: -x[1])],
+        },
+        "projectSummary": {
+            "totalProjects": len(projects),
+            "linkedCount": len(matched_lines),
+            "unmatchedCapitalBudgetCount": len(unmatched_capital_budgets),
+            "projectsTotalBudget": round(projects_total_budget, 2),
+            "projectsTotalPaid": round(projects_total_paid, 2),
+        },
+        "rajaswaSummary": {
+            "totalReceipts": len(revenues),
+            "totalCollected": round(rev_total, 2),
+            "declaredSourcesCount": len(sources),
+            "byHead": [{"head": k, "amount": round(v, 2)} for k, v in sorted(rev_by_head.items(), key=lambda x: -x[1])],
+        },
+        "matchedLines": matched_lines[:100],
+        "unmatchedCapitalBudgets": unmatched_capital_budgets[:100],
+    }
+
+
+@router.post("/sutra/sync-to-projects")
+def sync_sutra_capital_budgets_to_projects(
+    payload: Optional[Dict[str, Any]] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    """
+    Promotes approved capital SuTRA Budget lines directly into the Project Lifecycle table
+    without double data entry, linking budget_id and sub_head_no -> project_code.
+    """
+    body = payload or {}
+    fy = body.get("fiscalYear")
+    requested_ids = set(str(x) for x in (body.get("budgetIds") or []) if x)
+
+    b_q = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
+    if fy and fy != "all":
+        b_q = b_q.filter(Budget.fiscal_year == fy)
+    budgets = b_q.all()
+
+    p_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
+    projects = p_q.all()
+    proj_by_budget_id = {str(p.budget_id): p for p in projects if p.budget_id}
+    proj_by_code = {str(p.project_code): p for p in projects if p.project_code}
+
+    created = 0
+    updated = 0
+    for b in budgets:
+        if requested_ids and str(b.id) not in requested_ids:
+            continue
+        is_cap = "rec" not in str(b.expense_type or "").lower() and "चालु" not in str(b.expense_type or "")
+        if not is_cap:
+            continue
+
+        code = b.sub_head_no or f"SUTRA-{str(b.id)[:8].upper()}"
+        existing = proj_by_budget_id.get(str(b.id)) or proj_by_code.get(code)
+        alloc = _safe_float(b.allocated_amount)
+        spent = _safe_float(b.spent_amount)
+
+        if existing:
+            existing.budget = alloc
+            existing.paid_amount = spent
+            existing.budget_id = str(b.id)
+            if alloc > 0:
+                existing.financial_progress = round((spent / alloc) * 100.0, 1)
+            updated += 1
+        else:
+            new_p = Project(
+                id=str(uuid.uuid4()),
+                tenant_id=ctx.write_tenant_id,
+                project_code=code,
+                name=b.title,
+                ward_number=_safe_int(b.ward_number or 0),
+                sector=b.sector or "पूर्वाधार विकास",
+                status="ongoing" if spent < alloc else "completed",
+                budget=alloc,
+                funding_source=b.source_of_fund or "SuTRA बजेट",
+                budget_source=b.source_of_fund or "SuTRA बजेट",
+                budget_sub_head=code,
+                fiscal_year=b.fiscal_year or _active_fy(db, ctx),
+                paid_amount=spent,
+                financial_progress=round((spent / alloc) * 100.0, 1) if alloc > 0 else 0.0,
+                budget_id=str(b.id),
+            )
+            db.add(new_p)
+            created += 1
+
+    log = GonSyncLog(
+        id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
+        system_code="sutra",
+        direction="sync_to_projects",
+        channel="internal_bridge",
+        fiscal_year=fy or _active_fy(db, ctx),
+        file_name="Budget->Project Auto-Sync",
+        total_rows=created + updated,
+        inserted_count=created,
+        updated_count=updated,
+        skipped_count=0,
+        error_count=0,
+        status="success",
+        summary_message=f"SuTRA पूँजीगत बजेटबाट योजना प्रणालीमा सिङ्क: {created} नयाँ योजना सिर्जना, {updated} अद्यावधिक।",
+        executed_by_user_id=str(getattr(current_user, "id", "")),
+        executed_by_name=str(getattr(current_user, "full_name", None) or getattr(current_user, "email", "")),
+    )
+    db.add(log)
+    db.commit()
+    return {"success": True, "created": created, "updated": updated, "log": log.to_dict()}

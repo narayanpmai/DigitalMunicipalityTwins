@@ -165,8 +165,10 @@ def create_budget(
 
     new_budget = Budget(
         id=bid,
-        tenant_id=eff_tenant,
+        tenant_id=ctx.write_tenant_id,
         title=payload.get("title", "नयाँ बजेट उपशीर्षक"),
+        sub_head_no=payload.get("subHeadNo") or payload.get("sub_head_no"),
+        expense_type=payload.get("expenseType") or payload.get("expense_type") or "capital",
         fiscal_year=payload.get("fiscalYear", "२०८१/०८२"),
         type=normalize_budget_type(payload.get("type")),
         status=normalize_budget_status(payload.get("status")),
@@ -175,9 +177,9 @@ def create_budget(
         allocated_amount=alloc,
         released_amount=rel,
         spent_amount=spent,
-        source_of_fund=payload.get("sourceOfFund", "गाउँपालिका आन्तरिक स्रोत"),
+        source_of_fund=payload.get("sourceOfFund", "आन्तरिक स्रोत"),
         description=payload.get("description", ""),
-        approved_by=payload.get("approvedBy", "गाउँसभा"),
+        approved_by=payload.get("approvedBy", "सभा"),
         approved_at=datetime.utcnow() if payload.get("status") == "approved" else None,
         created_at=datetime.utcnow(),
         updated_at=datetime.utcnow()
@@ -195,21 +197,43 @@ def bulk_import_budgets(
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     """
-    SuTRA / Excel Bulk Importer for Municipal Budgets
-    Supports importing lists of budget heads and program allocations.
+    SuTRA / Excel Bulk Importer for Municipal Budgets.
+    Deduplicates/upserts matching (sub_head_no, fiscal_year, title) rows cleanly.
     """
     imported = 0
-    eff_tenant = ctx.effective_tenant_id
+    updated = 0
     for item in items:
         alloc = float(item.get("allocatedAmount") or item.get("allocated_amount") or item.get("budget") or 0)
         rel = float(item.get("releasedAmount") or item.get("released_amount") or alloc)
         spent = float(item.get("spentAmount") or item.get("spent_amount") or 0)
-        
+        title = item.get("title") or item.get("programName") or item.get("budgetHead") or "बजेट कार्यक्रम"
+        fy = item.get("fiscalYear") or item.get("fiscal_year") or "२०८१/०८२"
+        sub_head = item.get("subHeadNo") or item.get("sub_head_no")
+        exp_type = item.get("expenseType") or item.get("expense_type") or "capital"
+
+        existing = None
+        if sub_head:
+            existing = (
+                ctx.filter_query(db.query(Budget), Budget)
+                .filter(Budget.sub_head_no == sub_head, Budget.fiscal_year == fy, Budget.title == title)
+                .first()
+            )
+        if existing:
+            existing.allocated_amount = alloc
+            existing.released_amount = rel
+            existing.spent_amount = spent
+            existing.expense_type = exp_type
+            existing.updated_at = datetime.utcnow()
+            updated += 1
+            continue
+
         b = Budget(
             id=uuid.uuid4(),
-            tenant_id=eff_tenant,
-            title=item.get("title") or item.get("programName") or item.get("budgetHead") or "बजेट कार्यक्रम",
-            fiscal_year=item.get("fiscalYear") or item.get("fiscal_year") or "२०८१/०८२",
+            tenant_id=ctx.write_tenant_id,
+            title=title,
+            sub_head_no=sub_head,
+            expense_type=exp_type,
+            fiscal_year=fy,
             type=normalize_budget_type(item.get("type")),
             status=normalize_budget_status(item.get("status") or "approved"),
             sector=item.get("sector") or "पूर्वाधार विकास",
@@ -217,9 +241,9 @@ def bulk_import_budgets(
             allocated_amount=alloc,
             released_amount=rel,
             spent_amount=spent,
-            source_of_fund=item.get("sourceOfFund") or item.get("source") or "गाउँपालिका आन्तरिक स्रोत",
+            source_of_fund=item.get("sourceOfFund") or item.get("source") or "आन्तरिक स्रोत",
             description=item.get("description", ""),
-            approved_by=item.get("approvedBy", "गाउँसभा"),
+            approved_by=item.get("approvedBy", "सभा"),
             approved_at=datetime.utcnow(),
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
@@ -228,7 +252,13 @@ def bulk_import_budgets(
         imported += 1
 
     db.commit()
-    return {"success": True, "message": f"Successfully imported {imported} budget lines", "count": imported}
+    return {
+        "success": True,
+        "message": f"SuTRA आयात सफल: {imported} नयाँ थपियो, {updated} अद्यावधिक",
+        "count": imported + updated,
+        "inserted": imported,
+        "updated": updated,
+    }
 
 
 # ═══════════════════════════════════════════════════════════════════════════
