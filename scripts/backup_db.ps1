@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Panchpokhari Thangpal Rural Municipality (पाँचपोखरी थाङपाल गाउँपालिका)
 # Production PostGIS Database & Uploads Backup Utility
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/backup_db.ps1
@@ -228,6 +228,13 @@ try {
         Remove-Item (Join-Path $backupDir "$prefix.meta.json") -Force -ErrorAction SilentlyContinue
         Remove-Item (Join-Path $backupDir "$prefix.sql") -Force -ErrorAction SilentlyContinue
         Write-Host "Cleaned up old backup: $($old.Name)" -ForegroundColor DarkGray
+    }
+
+    # Also prune older uploads zip snapshots beyond latest 5 (prevents multi-GB bloat)
+    $oldUploadZips = Get-ChildItem -Path $backupDir -Filter "p5_uploads_*.zip" | Sort-Object CreationTime -Descending | Select-Object -Skip 5
+    foreach ($oldZip in $oldUploadZips) {
+        Remove-Item $oldZip.FullName -Force -ErrorAction SilentlyContinue
+        Write-Host "Cleaned up old uploads archive: $($oldZip.Name)" -ForegroundColor DarkGray
     }
 
     # Also clean legacy backups beyond latest 7
