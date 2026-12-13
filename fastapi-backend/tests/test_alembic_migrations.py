@@ -17,10 +17,12 @@ def test_alembic_single_linear_head():
     cfg = _alembic_config()
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0002_hospital_hims_config"]
-    # Linearity: the hospital HIMS migration must sit directly on the baseline.
-    rev = script.get_revision("0002_hospital_hims_config")
-    assert rev.down_revision == "0001_baseline"
+    assert heads == ["0003_veterinary_hospital"]
+    # Linearity: migrations must form a single straight chain from baseline.
+    rev_hims = script.get_revision("0002_hospital_hims_config")
+    assert rev_hims.down_revision == "0001_baseline"
+    rev_vet = script.get_revision("0003_veterinary_hospital")
+    assert rev_vet.down_revision == "0002_hospital_hims_config"
 
 
 def test_alembic_offline_sql_generation_succeeds(capsys):
@@ -35,4 +37,9 @@ def test_alembic_offline_sql_generation_succeeds(capsys):
     assert "health_departments" in ddl
     assert "health_blood_stock" in ddl
     assert "health_immunization_schedule" in ddl
+    assert "vet_hospital_animals" in ddl
+    assert "vet_hospital_opd_visits" in ddl
+    assert "vet_hospital_ehr_records" in ddl
+    assert "vet_hospital_pharmacy_pricing" in ddl
+    assert "vet_hospital_bills" in ddl
     assert "INSERT INTO alembic_version" in ddl

@@ -1039,7 +1039,7 @@ def delete_vet_medicine(
 # 4. Veterinary Medicine Distribution
 # ==========================================
 
-@router.get("/vet-distributions")
+@router.get("/vet-distributions", dependencies=[Depends(require_staff_access)])
 def get_vet_distributions(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
@@ -1099,30 +1099,17 @@ def distribute_vet_medicine(
 # 5. Artificial Insemination (AI) Records
 # ==========================================
 
-@router.get("/vet-ai-records")
+@router.get("/vet-ai-records", dependencies=[Depends(require_staff_access)])
 def get_vet_ai_records(
     ward: Optional[int] = None,
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
-    try:
-        query = ctx.filter_query(db.query(VetAiRecord), VetAiRecord)
-        if query.count() == 0 and any(k in (ctx.tenant_id or "").lower() for k in ("panchpokhari", "f07c2bcc")):
-            seeds = [
-                VetAiRecord(id='AI-2081-01', tenant_id="panchpokhari", farmer_name='सुवास तामाङ', contact_phone='9841234567', ward_number=3, animal_type='गाई (Cow)', breed='होलिस्टिन फ्रिजियन (HF 75%)', straw_number='NLDB-HF-9812', ai_date_bs='२०८१/०६/१०', expected_calving_date_bs='२०८२/०३/१८', technician_name='रामेश्वर थापा (पशु प्राविधिक)', status='सफल (Confirmed)', remarks='पहिलो प्रयासमै गर्भधारण सफल', created_at=datetime.utcnow()),
-                VetAiRecord(id='AI-2081-02', tenant_id="panchpokhari", farmer_name='पासाङ ल्हामु शेर्पा', contact_phone='9861987654', ward_number=1, animal_type='चौँरी (Chauri)', breed='अल्पाइन याक क्रस', straw_number='YAK-ST-4421', ai_date_bs='२०८१/०५/२४', expected_calving_date_bs='२०८२/०२/२८', technician_name='सोनाम लामा (जेटीए)', status='निरीक्षण बाँकी (Pending)', remarks='गर्भ परीक्षण बाँकी', created_at=datetime.utcnow()),
-                VetAiRecord(id='AI-2081-03', tenant_id="panchpokhari", farmer_name='केशव पराजुली', contact_phone='9851123456', ward_number=6, animal_type='भैंसी (Buffalo)', breed='मुर्रा नश्ल (Murrah)', straw_number='MUR-BUF-119', ai_date_bs='२०८१/०६/०२', expected_calving_date_bs='२०८२/०४/१५', technician_name='रामेश्वर थापा (पशु प्राविधिक)', status='पुनः गर्भाधान आवश्यक (Repeat)', remarks='दोस्रो पटक आवश्यक', created_at=datetime.utcnow())
-            ]
-            db.add_all(seeds)
-            db.commit()
-            query = ctx.filter_query(db.query(VetAiRecord), VetAiRecord)
-        if ward:
-            query = query.filter(VetAiRecord.ward_number == ward)
-        records = query.order_by(desc(VetAiRecord.created_at)).all()
-        return [r.to_dict() for r in records]
-    except Exception as e:
-        print("get_vet_ai_records error:", e)
-        return []
+    query = ctx.filter_query(db.query(VetAiRecord), VetAiRecord)
+    if ward:
+        query = query.filter(VetAiRecord.ward_number == ward)
+    records = query.order_by(desc(VetAiRecord.created_at)).all()
+    return [r.to_dict() for r in records]
 
 
 @router.post("/vet-ai-records", dependencies=[Depends(require_staff_access)])
@@ -1208,31 +1195,17 @@ def delete_vet_ai_record(
 # 6. Animal Vaccination Records
 # ==========================================
 
-@router.get("/vet-vaccinations")
+@router.get("/vet-vaccinations", dependencies=[Depends(require_staff_access)])
 def get_vet_vaccinations(
     ward: Optional[int] = None,
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
-    try:
-        query = ctx.filter_query(db.query(VetVaccinationRecord), VetVaccinationRecord)
-        if query.count() == 0 and any(k in (ctx.tenant_id or "").lower() for k in ("panchpokhari", "f07c2bcc")):
-            seeds = [
-                VetVaccinationRecord(id='VAC-2081-101', tenant_id="panchpokhari", vaccine_name='पीपीआर (PPR) विरुद्धको खोप', ear_tag_number='NP-PKT-81-00214', animal_type='बाख्रा (Goat)', farmer_name='दलबहादुर तामाङ', ward_number=3, vaccinated_date_bs='२०८१/०६/१२', booster_due_date_bs='२०८२/०६/१२', batch_number='PPR-2024-B9', technician_name='गोविन्द अधिकारी (भेटेरिनरी जेटीए)', status='सम्पन्न (Completed)', created_at=datetime.utcnow()),
-                VetVaccinationRecord(id='VAC-2081-102', tenant_id="panchpokhari", vaccine_name='खोरेत (FMD) विरुद्धको खोप', ear_tag_number='NP-PKT-81-00892', animal_type='गाई (Cow)', farmer_name='माया गुरुङ', ward_number=2, vaccinated_date_bs='२०८१/०५/१८', booster_due_date_bs='२०८१/११/१८', batch_number='FMD-2024-C1', technician_name='रामेश्वर थापा (पशु प्राविधिक)', status='बूस्टर बाँकी (Booster Due)', created_at=datetime.utcnow()),
-                VetVaccinationRecord(id='VAC-2081-103', tenant_id="panchpokhari", vaccine_name='रेबिज (Anti-Rabies) खोप', ear_tag_number='NP-PKT-81-01140', animal_type='कुकुर (Canine)', farmer_name='सुन्दर श्रेष्ठ', ward_number=5, vaccinated_date_bs='२०८१/०६/०५', booster_due_date_bs='२०८२/०६/०५', batch_number='RAB-2024-A3', technician_name='गोविन्द अधिकारी (भेटेरिनरी जेटीए)', status='सम्पन्न (Completed)', created_at=datetime.utcnow()),
-                VetVaccinationRecord(id='VAC-2081-104', tenant_id="panchpokhari", vaccine_name='लम्पि स्किन (LSD) खोप', ear_tag_number='NP-PKT-81-00431', animal_type='भैंसी (Buffalo)', farmer_name='गोपाल पण्डित', ward_number=7, vaccinated_date_bs='२०८१/०६/०१', booster_due_date_bs='२०८२/०६/०१', batch_number='LSD-2024-X4', technician_name='रामेश्वर थापा (पशु प्राविधिक)', status='सम्पन्न (Completed)', created_at=datetime.utcnow())
-            ]
-            db.add_all(seeds)
-            db.commit()
-            query = ctx.filter_query(db.query(VetVaccinationRecord), VetVaccinationRecord)
-        if ward:
-            query = query.filter(VetVaccinationRecord.ward_number == ward)
-        records = query.order_by(desc(VetVaccinationRecord.created_at)).all()
-        return [r.to_dict() for r in records]
-    except Exception as e:
-        print("get_vet_vaccinations error:", e)
-        return []
+    query = ctx.filter_query(db.query(VetVaccinationRecord), VetVaccinationRecord)
+    if ward:
+        query = query.filter(VetVaccinationRecord.ward_number == ward)
+    records = query.order_by(desc(VetVaccinationRecord.created_at)).all()
+    return [r.to_dict() for r in records]
 
 
 @router.post("/vet-vaccinations", dependencies=[Depends(require_staff_access)])
@@ -1319,29 +1292,17 @@ def delete_vet_vaccination(
 # 7. Clinical Diagnoses & OPD
 # ==========================================
 
-@router.get("/vet-diagnoses")
+@router.get("/vet-diagnoses", dependencies=[Depends(require_staff_access)])
 def get_vet_diagnoses(
     ward: Optional[int] = None,
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db)
 ):
-    try:
-        query = ctx.filter_query(db.query(VetDiagnosisRecord), VetDiagnosisRecord)
-        if query.count() == 0 and any(k in (ctx.tenant_id or "").lower() for k in ("panchpokhari", "f07c2bcc")):
-            seeds = [
-                VetDiagnosisRecord(id='DX-2081-501', tenant_id="panchpokhari", farmer_name='हरिप्रसाद दाहाल', ward_number=2, animal_type='गाई (Cow)', symptoms='उच्च ज्वरो, दानापानी नखाने, दुध उत्पादनमा भारी गिरावट', suspected_disease='थुनेलो (Mastitis)', prescribed_medicine='इन्ट्राम्यामारी ट्युब + एन्टिबायोटिक पेन्सिलिन', dosage_instructions='बिहान-बेलुका थुन सफा गरी ट्युब चढाउने', doctor_technician='रामेश्वर थापा (पशु प्राविधिक)', date_bs='२०८१/०६/०८', follow_up_date_bs='२०८१/०६/१५', status='निको भएको (Recovered)', created_at=datetime.utcnow()),
-                VetDiagnosisRecord(id='DX-2081-502', tenant_id="panchpokhari", farmer_name='पेम्बा दोर्जे तामाङ', ward_number=1, animal_type='चौँरी (Chauri)', symptoms='पेट फुल्ने, छटपटाउने, सास फेर्न गाह्रो', suspected_disease='टिम्प्यानी (Bloat / Tympany)', prescribed_medicine='ब्लोटोसिल (Bloatosil) + तरल प्याराफिन', dosage_instructions='तत्काल १०० मिलि मुखबाट खुवाउने', doctor_technician='डा. सञ्जय श्रेष्ठ (पशु चिकित्सक)', date_bs='२०८१/०६/१४', follow_up_date_bs='२०८१/०६/१६', status='उपचार जारी (Under Treatment)', created_at=datetime.utcnow())
-            ]
-            db.add_all(seeds)
-            db.commit()
-            query = ctx.filter_query(db.query(VetDiagnosisRecord), VetDiagnosisRecord)
-        if ward:
-            query = query.filter(VetDiagnosisRecord.ward_number == ward)
-        records = query.order_by(desc(VetDiagnosisRecord.created_at)).all()
-        return [r.to_dict() for r in records]
-    except Exception as e:
-        print("get_vet_diagnoses error:", e)
-        return []
+    query = ctx.filter_query(db.query(VetDiagnosisRecord), VetDiagnosisRecord)
+    if ward:
+        query = query.filter(VetDiagnosisRecord.ward_number == ward)
+    records = query.order_by(desc(VetDiagnosisRecord.created_at)).all()
+    return [r.to_dict() for r in records]
 
 
 @router.post("/vet-diagnoses", dependencies=[Depends(require_staff_access)])
@@ -1430,12 +1391,15 @@ def delete_vet_diagnosis(
 # ==========================================
 
 @router.get("/vet-summary")
-def get_vet_summary(db: Session = Depends(get_db)):
-    medicines = db.query(AgricultureVetMedicine).all()
-    distributions = db.query(AgricultureVetDistribution).all()
-    ai_records = db.query(VetAiRecord).all()
-    vaccinations = db.query(VetVaccinationRecord).all()
-    diagnoses = db.query(VetDiagnosisRecord).all()
+def get_vet_summary(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    medicines = ctx.filter_query(db.query(AgricultureVetMedicine), AgricultureVetMedicine).all()
+    distributions = ctx.filter_query(db.query(AgricultureVetDistribution), AgricultureVetDistribution).all()
+    ai_records = ctx.filter_query(db.query(VetAiRecord), VetAiRecord).all()
+    vaccinations = ctx.filter_query(db.query(VetVaccinationRecord), VetVaccinationRecord).all()
+    diagnoses = ctx.filter_query(db.query(VetDiagnosisRecord), VetDiagnosisRecord).all()
 
     now_date = datetime.utcnow().date()
     expiring_threshold = now_date + timedelta(days=45)

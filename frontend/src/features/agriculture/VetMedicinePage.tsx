@@ -2,14 +2,35 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
-import { 
-  agricultureApi, 
-  VetMedicine, 
+import {
+  agricultureApi,
+  VetMedicine,
   VetDistribution,
   VetAiRecord,
   VetVaccinationRecord,
   VetDiagnosisRecord
 } from '../../api/agriculture';
+import {
+  vetHospitalApi,
+  VetAnimalFullHistory,
+  VetAnimalRecord,
+  VetBillRecord,
+  VetOpdVisit,
+} from '../../api/vetHospital';
+import { VetRegistrationTab } from './vet/VetRegistrationTab';
+import { VetOpdQueueTab } from './vet/VetOpdQueueTab';
+import { VetEhrTab } from './vet/VetEhrTab';
+import { VetBillingPharmacyTab } from './vet/VetBillingPharmacyTab';
+import {
+  VetAnimalEhrPrintModal,
+  VetBillReceiptModal,
+  VetOpdSlipModal,
+} from './vet/VetHospitalPrintModals';
+import {
+  getTodayBsNepali,
+  getVetHospitalBranding,
+  VET_SPECIES_OPTIONS,
+} from './vet/vetConstants';
 import {
   Plus,
   Search,
@@ -34,225 +55,13 @@ import {
   Stethoscope,
   BadgeCheck,
   Sparkles,
-  Eye
+  Eye,
+  Receipt,
+  ClipboardList,
 } from 'lucide-react';
 import './agriculture-pro.css';
 
-const ANIMAL_TYPES = [
-  { label: 'गाई (Cow)', icon: '🐄' },
-  { label: 'भैंसी (Buffalo)', icon: '🐃' },
-  { label: 'बाख्रा (Goat)', icon: '🐐' },
-  { label: 'याक / चौँरी (Yak/Chauri)', icon: '🐂' },
-  { label: 'भेडा (Sheep)', icon: '🐑' },
-  { label: 'कुखुरा / हाँस (Poultry)', icon: '🐔' },
-  { label: 'सुँगुर / बङ्गुर (Pig)', icon: '🐖' },
-  { label: 'कुकुर / अन्य (Canine/Other)', icon: '🐕' }
-];
-
-const INITIAL_AI_RECORDS: VetAiRecord[] = [
-  { 
-    id: 'AI-2081-01', 
-    farmerName: 'सुवास तामाङ', 
-    contactPhone: '9841234567', 
-    wardNumber: 3, 
-    animalType: 'गाई (Cow)', 
-    breed: 'होलिस्टिन फ्रिजियन (HF 75%)', 
-    strawNumber: 'NLDB-HF-9812', 
-    aiDateBs: '२०८१/०६/१०', 
-    expectedCalvingDateBs: '२०८२/०३/१८', 
-    technicianName: 'रामेश्वर थापा (पशु प्राविधिक)', 
-    status: 'सफल (Confirmed)', 
-    remarks: 'पहिलो प्रयासमै गर्भधारण सफल' 
-  },
-  { 
-    id: 'AI-2081-02', 
-    farmerName: 'पासाङ ल्हामु शेर्पा', 
-    contactPhone: '9861987654', 
-    wardNumber: 1, 
-    animalType: 'चौँरी (Chauri)', 
-    breed: 'अल्पाइन याक क्रस', 
-    strawNumber: 'YAK-ST-4421', 
-    aiDateBs: '२०८१/०५/२४', 
-    expectedCalvingDateBs: '२०८२/०२/२८', 
-    technicianName: 'सोनाम लामा (जेटीए)', 
-    status: 'निरीक्षण बाँकी (Pending)', 
-    remarks: 'गर्भ परीक्षण बाँकी' 
-  },
-  { 
-    id: 'AI-2081-03', 
-    farmerName: 'केशव पराजुली', 
-    contactPhone: '9851123456', 
-    wardNumber: 6, 
-    animalType: 'भैंसी (Buffalo)', 
-    breed: 'मुर्रा नश्ल (Murrah)', 
-    strawNumber: 'MUR-BUF-119', 
-    aiDateBs: '२०८१/०६/०२', 
-    expectedCalvingDateBs: '२०८२/०४/१५', 
-    technicianName: 'रामेश्वर थापा (पशु प्राविधिक)', 
-    status: 'पुनः गर्भाधान आवश्यक (Repeat)', 
-    remarks: 'दोस्रो पटक आवश्यक' 
-  }
-];
-
-const INITIAL_VACCINE_RECORDS: VetVaccinationRecord[] = [
-  { 
-    id: 'VAC-2081-101', 
-    vaccineName: 'पीपीआर (PPR) विरुद्धको खोप', 
-    earTagNumber: 'NP-PKT-81-00214', 
-    animalType: 'बाख्रा (Goat)', 
-    farmerName: 'दलबहादुर तामाङ', 
-    wardNumber: 4, 
-    vaccinatedDateBs: '२०८१/०५/१५', 
-    boosterDueDateBs: '२०८२/०५/१५', 
-    batchNumber: 'PPR-B881', 
-    technicianName: 'गोविन्द अधिकारी (भेटेरिनरी जेटीए)', 
-    status: 'सम्पन्न (Completed)' 
-  },
-  { 
-    id: 'VAC-2081-102', 
-    vaccineName: 'खोरेत (FMD) रोग विरुद्धको खोप', 
-    earTagNumber: 'NP-PKT-81-00318', 
-    animalType: 'गाई (Cow)', 
-    farmerName: 'मैया श्रेष्ठ', 
-    wardNumber: 2, 
-    vaccinatedDateBs: '२०८१/०६/०१', 
-    boosterDueDateBs: '२०८१/१२/०१', 
-    batchNumber: 'FMD-K42', 
-    technicianName: 'रामेश्वर थापा (पशु प्राविधिक)', 
-    status: 'बूस्टर बाँकी (Booster Due)' 
-  },
-  { 
-    id: 'VAC-2081-103', 
-    vaccineName: 'रेबिज (Anti-Rabies) खोप अभियान', 
-    earTagNumber: 'NP-PKT-81-00445', 
-    animalType: 'कुकुर (Canine)', 
-    farmerName: 'सामुदायिक / टोल स्तर', 
-    wardNumber: 5, 
-    vaccinatedDateBs: '२०८१/०६/०५', 
-    boosterDueDateBs: '२०८२/०६/०५', 
-    batchNumber: 'RAB-9901', 
-    technicianName: 'सोनाम लामा (जेटीए)', 
-    status: 'सम्पन्न (Completed)' 
-  },
-  { 
-    id: 'VAC-2081-104', 
-    vaccineName: 'लम्पि स्किन (LSD) विरुद्धको खोप', 
-    earTagNumber: 'NP-PKT-81-00512', 
-    animalType: 'भैंसी (Buffalo)', 
-    farmerName: 'चक्र बहादुर खड्का', 
-    wardNumber: 7, 
-    vaccinatedDateBs: '२०८१/०५/२८', 
-    boosterDueDateBs: '२०८२/०५/२८', 
-    batchNumber: 'LSD-N81', 
-    technicianName: 'रामेश्वर थापा (पशु प्राविधिक)', 
-    status: 'सम्पन्न (Completed)' 
-  }
-];
-
-const INITIAL_DIAGNOSIS_RECORDS: VetDiagnosisRecord[] = [
-  { 
-    id: 'DX-2081-201', 
-    farmerName: 'तेन्जिङ शेर्पा', 
-    wardNumber: 1, 
-    animalType: 'चौँरी (Chauri)', 
-    symptoms: 'उच्च ज्वरो, कडा सास फेर्ने, नाकबाट सिँगान बग्ने', 
-    suspectedDisease: 'हेमोरेजिक सेप्टिसेमिया (HS)', 
-    prescribedMedicine: 'अक्सिटेट्रासाइक्लिन (Oxytetracycline) + प्यारासिटामोल', 
-    dosageInstructions: 'दैनिक २० मिली मांसपेशीमा ३ दिनसम्म', 
-    doctorTechnician: 'डा. सञ्जय श्रेष्ठ (पशु चिकित्सक)', 
-    dateBs: '२०८१/०६/१०', 
-    status: 'उपचार जारी (Under Treatment)' 
-  },
-  { 
-    id: 'DX-2081-202', 
-    farmerName: 'कमला भण्डारी', 
-    wardNumber: 5, 
-    animalType: 'गाई (Cow)', 
-    symptoms: 'थुन सुन्निएको, दुधमा रगत/पिँप मिसिएको', 
-    suspectedDisease: 'म्यास्टाइटिस (Mastitis / थुनेलो)', 
-    prescribedMedicine: 'इन्ट्राम्यामारी ट्युब + एन्टिबायोटिक पेन्सिलिन', 
-    dosageInstructions: 'बिहान-बेलुका थुन सफा गरी ट्युब चढाउने', 
-    doctorTechnician: 'रामेश्वर थापा (पशु प्राविधिक)', 
-    dateBs: '२०८१/०६/०८', 
-    status: 'निको भएको (Recovered)' 
-  }
-];
-
-const RAMECHHAP_AI_RECORDS: VetAiRecord[] = [
-  {
-    id: 'RM-AI-2081-01',
-    farmerName: 'नवराज खड्का',
-    contactPhone: '९८४४१०९२३१',
-    wardNumber: 5,
-    animalType: 'गाई (Cow)',
-    breedName: 'होलिस्टिन फ्रिजियन (HF)',
-    semenOrigin: 'राष्ट्रिय पशु प्रजनन कार्यालय, ललितपुर',
-    bullCode: 'HF-RM-882',
-    inseminatedDateBs: '२०८१/०७/१२',
-    technicianName: 'डा. सुवास श्रेष्ठ (पशु चिकित्सक)',
-    pregnancyCheckStatus: 'गर्भ रहेको यकिन (Pregnant Positive)',
-    expectedCalvingDateBs: '२०८२/०४/१९',
-  },
-  {
-    id: 'RM-AI-2081-02',
-    farmerName: 'सीता माया तामाङ',
-    contactPhone: '९८४१७६२३०९',
-    wardNumber: 8,
-    animalType: 'भैंसी (Buffalo)',
-    breedName: 'मुर्रा (Murrah)',
-    semenOrigin: 'मुर्रा उन्नत नश्ल सुधार केन्द्र',
-    bullCode: 'MUR-RM-415',
-    inseminatedDateBs: '२०८१/०७/२०',
-    technicianName: 'रमेश कार्की (भेटेरिनरी जेटीए)',
-    pregnancyCheckStatus: 'निगरानीमा (Under Check)',
-    expectedCalvingDateBs: '२०८२/०५/२८',
-  },
-];
-
-const RAMECHHAP_VACCINE_RECORDS: VetVaccinationRecord[] = [
-  {
-    id: 'RM-VAC-2081-01',
-    vaccineName: 'बाख्राको पी.पी.आर. (PPR) खोप अभियान',
-    earTagNumber: 'NP-RMC-81-00104',
-    animalType: 'बाख्रा (Goat)',
-    farmerName: 'टेक बहादुर मगर',
-    wardNumber: 3,
-    vaccinatedDateBs: '२०८१/०६/२०',
-    boosterDueDateBs: '२०८२/०६/२०',
-    batchNumber: 'PPR-RM-209',
-    technicianName: 'रमेश कार्की (भेटेरिनरी जेटीए)',
-    status: 'सम्पन्न (Completed)',
-  },
-  {
-    id: 'RM-VAC-2081-02',
-    vaccineName: 'खोरेत (FMD) तथा भ्यागुते खोप',
-    earTagNumber: 'NP-RMC-81-00219',
-    animalType: 'गाई (Cow)',
-    farmerName: 'हरिमाया कार्की',
-    wardNumber: 1,
-    vaccinatedDateBs: '२०८१/०७/०८',
-    boosterDueDateBs: '२०८२/०१/०८',
-    batchNumber: 'FMD-RM-714',
-    technicianName: 'डा. सुवास श्रेष्ठ',
-    status: 'सम्पन्न (Completed)',
-  },
-];
-
-const RAMECHHAP_DIAGNOSIS_RECORDS: VetDiagnosisRecord[] = [
-  {
-    id: 'RM-DX-2081-01',
-    farmerName: 'प्रेम बहादुर बुढाथोकी',
-    wardNumber: 7,
-    animalType: 'बाख्रा (Goat)',
-    symptoms: 'उच्च ज्वरो, नाकबाट सिँगान बग्ने र दाना नखाने',
-    suspectedDisease: 'जुका र परजीवी संक्रमण / निमोनिया',
-    prescribedMedicine: 'एल्बेन्डाजोल + अक्सिटेट्रासाइक्लिन',
-    dosageInstructions: '३ दिनसम्म लगातार खुवाउने र तातो पानी दिने',
-    doctorTechnician: 'डा. सुवास श्रेष्ठ',
-    dateBs: '२०८१/०७/१६',
-    status: 'निको भएको (Recovered)',
-  },
-];
+const ANIMAL_TYPES = VET_SPECIES_OPTIONS;
 
 export interface VetMedicinePageProps {
   isPublic?: boolean;
@@ -260,13 +69,28 @@ export interface VetMedicinePageProps {
 
 export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) => {
   const location = useLocation();
-  const { tenantId } = useTenant();
+  const { tenantId, settings } = useTenant();
+  const branding = useMemo(() => getVetHospitalBranding(settings, tenantId), [settings, tenantId]);
   const isPublicView = isPublic !== undefined ? isPublic : !location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'stock' | 'distribution' | 'ai' | 'vaccination' | 'diagnosis'>('stock');
+  type VetTab = 'registration' | 'opd' | 'ehr' | 'billing' | 'stock' | 'distribution' | 'ai' | 'vaccination' | 'diagnosis';
+  const [activeTab, setActiveTab] = useState<VetTab>(isPublicView ? 'stock' : 'opd');
   const [searchTerm, setSearchTerm] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'adequate' | 'expired'>('all');
   const [wardFilter, setWardFilter] = useState<number>(0);
+
+  // Vet Hospital Print & Cross-Tab Flow State
+  const [preselectOpdAnimal, setPreselectOpdAnimal] = useState<VetAnimalRecord | null>(null);
+  const [openOpdCreateSignal, setOpenOpdCreateSignal] = useState(0);
+  const [selectedEhrAnimalId, setSelectedEhrAnimalId] = useState<string>('');
+  const [prefillEhrVisit, setPrefillEhrVisit] = useState<VetOpdVisit | null>(null);
+  const [openEhrRecordSignal, setOpenEhrRecordSignal] = useState(0);
+  const [prefillBillTarget, setPrefillBillTarget] = useState<{ animalId?: string; visitId?: string }>({});
+  const [openBillSignal, setOpenBillSignal] = useState(0);
+
+  const [printOpdSlip, setPrintOpdSlip] = useState<VetOpdVisit | null>(null);
+  const [printEhrCard, setPrintEhrCard] = useState<VetAnimalFullHistory | null>(null);
+  const [printBillReceipt, setPrintBillReceipt] = useState<VetBillRecord | null>(null);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -280,56 +104,15 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
   const [showDiagnosisModal, setShowDiagnosisModal] = useState(false);
   const [selectedDiagnosisSlip, setSelectedDiagnosisSlip] = useState<VetDiagnosisRecord | null>(null);
 
-  const getDefaultAi = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_AI_RECORDS : INITIAL_AI_RECORDS;
-  const getDefaultVac = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_VACCINE_RECORDS : INITIAL_VACCINE_RECORDS;
-  const getDefaultDx = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_DIAGNOSIS_RECORDS : INITIAL_DIAGNOSIS_RECORDS;
-
-  // Local Storage Fallback Datasets (tenant-isolated)
-  const [localAiRecords, setLocalAiRecords] = useState<VetAiRecord[]>(() => {
-    const saved = localStorage.getItem(`vet_ai_records_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultAi(tenantId);
-  });
-
-  const [localVaccineRecords, setLocalVaccineRecords] = useState<VetVaccinationRecord[]>(() => {
-    const saved = localStorage.getItem(`vet_vaccine_records_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultVac(tenantId);
-  });
-
-  const [localDiagnosisRecords, setLocalDiagnosisRecords] = useState<VetDiagnosisRecord[]>(() => {
-    const saved = localStorage.getItem(`vet_diagnosis_records_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultDx(tenantId);
-  });
-
-  const loadedTenantRef = React.useRef(tenantId);
-
   useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const savedAi = localStorage.getItem(`vet_ai_records_${tenantId}`);
-    setLocalAiRecords(savedAi ? JSON.parse(savedAi) : getDefaultAi(tenantId));
-    const savedVac = localStorage.getItem(`vet_vaccine_records_${tenantId}`);
-    setLocalVaccineRecords(savedVac ? JSON.parse(savedVac) : getDefaultVac(tenantId));
-    const savedDx = localStorage.getItem(`vet_diagnosis_records_${tenantId}`);
-    setLocalDiagnosisRecords(savedDx ? JSON.parse(savedDx) : getDefaultDx(tenantId));
-  }, [tenantId]);
-
-  // Save to localStorage (tenant-isolated)
-  React.useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`vet_ai_records_${tenantId}`, JSON.stringify(localAiRecords));
-  }, [localAiRecords, tenantId]);
-
-  React.useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`vet_vaccine_records_${tenantId}`, JSON.stringify(localVaccineRecords));
-  }, [localVaccineRecords, tenantId]);
-
-  React.useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`vet_diagnosis_records_${tenantId}`, JSON.stringify(localDiagnosisRecords));
-  }, [localDiagnosisRecords, tenantId]);
+    if (isPublicView && activeTab !== 'stock') {
+      setActiveTab('stock');
+    }
+  }, [isPublicView, activeTab]);
 
   // Toast
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const notifyToast = (type: 'success' | 'error', text: string) => setToastMessage({ type, text });
 
   // States for Stock
   const [newMedicine, setNewMedicine] = useState<Partial<VetMedicine>>({
@@ -352,9 +135,9 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
     animalType: 'गाई (Cow)',
     breed: 'होलिस्टिन फ्रिजियन',
     strawNumber: 'NLDB-',
-    aiDateBs: '२०८१/०६/१५',
-    expectedCalvingDateBs: '२०८२/०३/२५',
-    technicianName: 'रामेश्वर थापा (पशु प्राविधिक)',
+    aiDateBs: getTodayBsNepali(),
+    expectedCalvingDateBs: '',
+    technicianName: 'पशु प्राविधिक',
     status: 'निरीक्षण बाँकी (Pending)',
     remarks: ''
   });
@@ -362,14 +145,14 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
   // Form state for Vaccine
   const [newVaccine, setNewVaccine] = useState<Partial<VetVaccinationRecord>>({
     vaccineName: 'पीपीआर (PPR) विरुद्धको खोप',
-    earTagNumber: 'NP-PKT-81-',
+    earTagNumber: branding.tagPrefix,
     animalType: 'बाख्रा (Goat)',
     farmerName: '',
     wardNumber: 1,
-    vaccinatedDateBs: '२०८१/०६/१५',
-    boosterDueDateBs: '२०८२/०६/१५',
+    vaccinatedDateBs: getTodayBsNepali(),
+    boosterDueDateBs: '',
     batchNumber: 'VAC-',
-    technicianName: 'गोविन्द अधिकारी (भेटेरिनरी जेटीए)',
+    technicianName: 'भेटेरिनरी जेटीए',
     status: 'सम्पन्न (Completed)'
   });
 
@@ -382,8 +165,8 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
     suspectedDisease: '',
     prescribedMedicine: '',
     dosageInstructions: '',
-    doctorTechnician: 'डा. सञ्जय श्रेष्ठ (पशु चिकित्सक)',
-    dateBs: '२०८१/०६/१५',
+    doctorTechnician: 'पशु चिकित्सक',
+    dateBs: getTodayBsNepali(),
     status: 'उपचार जारी (Under Treatment)'
   });
 
@@ -398,20 +181,39 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
     }
   }, [toastMessage]);
 
+  const { data: publicSummary } = useQuery({
+    queryKey: ['vet-hospital-public-summary', tenantId],
+    queryFn: vetHospitalApi.getPublicSummary,
+  });
+
   const { data: medicines = [], isLoading: loadingMedicines } = useQuery({
-    queryKey: ['vet-medicines'],
+    queryKey: ['vet-medicines', tenantId],
     queryFn: agricultureApi.getMedicines,
   });
 
   const { data: distributions = [], isLoading: loadingDistributions } = useQuery({
-    queryKey: ['vet-distributions'],
+    queryKey: ['vet-distributions', tenantId],
     queryFn: agricultureApi.getDistributions,
+    enabled: !isPublicView,
+  });
+
+  const { data: registeredAnimals = [], isLoading: loadingAnimals } = useQuery({
+    queryKey: ['vet-hospital-animals', tenantId],
+    queryFn: () => vetHospitalApi.listAnimals(),
+    enabled: !isPublicView,
+  });
+
+  const { data: opdVisits = [], isLoading: loadingOpd } = useQuery({
+    queryKey: ['vet-hospital-opd', tenantId],
+    queryFn: () => vetHospitalApi.listOpdVisits(),
+    enabled: !isPublicView,
   });
 
   const addMedicineMutation = useMutation({
     mutationFn: agricultureApi.createMedicine,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vet-medicines'] });
+      queryClient.invalidateQueries({ queryKey: ['vet-pharmacy-catalog'] });
       setShowAddModal(false);
       setNewMedicine({ stockQuantity: 50, unit: 'भाइल (Vials)' });
       setToastMessage({ type: 'success', text: 'नयाँ भेटेरिनरी औषधि सफलतापूर्वक दर्ता गरियो!' });
@@ -426,6 +228,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
     onSuccess: (newDist) => {
       queryClient.invalidateQueries({ queryKey: ['vet-medicines'] });
       queryClient.invalidateQueries({ queryKey: ['vet-distributions'] });
+      queryClient.invalidateQueries({ queryKey: ['vet-pharmacy-catalog'] });
       setShowDistributeModal(false);
       setToastMessage({ type: 'success', text: 'कृषकलाई औषधि वितरण रेकर्ड सम्पन्न भयो!' });
       if (newDist) {
@@ -447,6 +250,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
       agricultureApi.updateStock(id, amount, type),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vet-medicines'] });
+      queryClient.invalidateQueries({ queryKey: ['vet-pharmacy-catalog'] });
       setShowStockAdjustModal(null);
       setToastMessage({ type: 'success', text: 'स्टक मौज्दात सफलतापूर्वक समायोजन गरियो!' });
     },
@@ -455,52 +259,55 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
     }
   });
 
-  const { data: dbAiRecords = [] } = useQuery({
-    queryKey: ['vet-ai-records'],
+  const { data: aiRecords = [] } = useQuery({
+    queryKey: ['vet-ai-records', tenantId],
     queryFn: () => agricultureApi.getAiRecords(),
+    enabled: !isPublicView,
   });
 
-  const { data: dbVaccineRecords = [] } = useQuery({
-    queryKey: ['vet-vaccine-records'],
+  const { data: vaccineRecords = [] } = useQuery({
+    queryKey: ['vet-vaccine-records', tenantId],
     queryFn: () => agricultureApi.getVaccineRecords(),
+    enabled: !isPublicView,
   });
 
-  const { data: dbDiagnosisRecords = [] } = useQuery({
-    queryKey: ['vet-diagnosis-records'],
+  const { data: diagnosisRecords = [] } = useQuery({
+    queryKey: ['vet-diagnosis-records', tenantId],
     queryFn: () => agricultureApi.getDiagnosisRecords(),
+    enabled: !isPublicView,
   });
-
-  const aiRecords = useMemo(() => {
-    return (dbAiRecords && dbAiRecords.length > 0) ? dbAiRecords : localAiRecords;
-  }, [dbAiRecords, localAiRecords]);
-
-  const vaccineRecords = useMemo(() => {
-    return (dbVaccineRecords && dbVaccineRecords.length > 0) ? dbVaccineRecords : localVaccineRecords;
-  }, [dbVaccineRecords, localVaccineRecords]);
-
-  const diagnosisRecords = useMemo(() => {
-    return (dbDiagnosisRecords && dbDiagnosisRecords.length > 0) ? dbDiagnosisRecords : localDiagnosisRecords;
-  }, [dbDiagnosisRecords, localDiagnosisRecords]);
 
   const addAiMutation = useMutation({
     mutationFn: agricultureApi.createAiRecord,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vet-ai-records'] });
-    }
+    },
+    onError: (err: any) => notifyToast('error', err?.response?.data?.detail || err?.message || 'AI दर्ता गर्न सकिएन'),
+  });
+
+  const updateAiMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<VetAiRecord> }) =>
+      agricultureApi.updateAiRecord(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vet-ai-records'] });
+    },
+    onError: (err: any) => notifyToast('error', err?.response?.data?.detail || err?.message || 'AI अवस्था अद्यावधिक गर्न सकिएन'),
   });
 
   const addVaccineMutation = useMutation({
     mutationFn: agricultureApi.createVaccineRecord,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vet-vaccine-records'] });
-    }
+    },
+    onError: (err: any) => notifyToast('error', err?.response?.data?.detail || err?.message || 'खोप दर्ता गर्न सकिएन'),
   });
 
   const addDiagnosisMutation = useMutation({
     mutationFn: agricultureApi.createDiagnosisRecord,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vet-diagnosis-records'] });
-    }
+    },
+    onError: (err: any) => notifyToast('error', err?.response?.data?.detail || err?.message || 'पुर्जी दर्ता गर्न सकिएन'),
   });
 
   // KPIs
@@ -636,7 +443,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                 भेटेरिनरी अस्पताल, खोप तथा नश्ल सुधार कमाण्ड सेन्टर
               </span>
               <span style={{ fontSize: '0.78rem', color: '#93c5fd', fontWeight: 600 }}>
-                नेपाल सरकार • पाँचपोखरी थाङपाल गाउँ कार्यपालिका • पशु सेवा शाखा
+                {branding.province} • {branding.municipalityName} • {branding.vetCenterName}
               </span>
             </div>
 
@@ -645,7 +452,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               भेटेरिनरी अस्पताल, खोप अभियान तथा पशु स्वास्थ्य प्रणाली
             </h1>
             <p style={{ fontSize: '0.92rem', color: '#dbeafe', margin: '0.5rem 0 0', maxWidth: '860px', lineHeight: 1.5 }}>
-              औषधि भण्डारण, कृषकलाई निःशुल्क वितरण, कृत्रिम गर्भाधान (AI लगत), खोप अभियान (PPR, FMD, LSD) तथा डिजिटल स्वास्थ्य परीक्षण पुर्जी
+              पशु र पशुधनी दर्ता, दैनिक OPD र टिकट पालो, पशु इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR), उपचार तथा औषधि पसल बिलिङ, खोप अभियान र कृत्रिम गर्भाधान प्रणाली
             </p>
           </div>
 
@@ -831,16 +638,20 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
         <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#10b981' } as any}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>उपचार तथा वितरण संख्या</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#047857' }}>{totalBeneficiaries}</div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>
+                {isPublicView ? 'आजको ओपीडी र दर्ता पशु' : 'उपचार तथा वितरण संख्या'}
+              </div>
+              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#047857' }}>
+                {isPublicView ? (publicSummary?.registeredAnimals ?? 0) : totalBeneficiaries}
+              </div>
             </div>
             <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#ecfdf5', '--icon-color': '#059669', '--icon-shadow': 'rgba(5, 150, 105, 0.2)' } as any}>
               <HeartPulse size={24} />
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-success">निःशुल्क सेवा</span>
-            <span style={{ color: '#64748b' }}>८ वटै वडाका कृषक</span>
+            <span className="agri-badge agri-badge-success">भेटेरिनरी सेवा</span>
+            <span style={{ color: '#64748b' }}>{branding.wardCount} वटै वडाका कृषक</span>
           </div>
         </div>
       </div>
@@ -849,6 +660,43 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
       <div className="agri-glass-card" style={{ padding: '0.75rem 1rem', marginBottom: '1.25rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div className="agri-tab-ribbon" style={{ overflowX: 'auto', display: 'flex', gap: '0.4rem' }}>
+            {!isPublicView && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('opd')}
+                  className={`agri-tab-pill ${activeTab === 'opd' ? 'active' : ''}`}
+                  style={activeTab === 'opd' ? { background: '#0284c7', color: '#ffffff' } : {}}
+                >
+                  <Clock size={16} /> OPD र टिकट ({opdVisits.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('registration')}
+                  className={`agri-tab-pill ${activeTab === 'registration' ? 'active' : ''}`}
+                  style={activeTab === 'registration' ? { background: '#0f766e', color: '#ffffff' } : {}}
+                >
+                  <ClipboardList size={16} /> पशु र धनी दर्ता ({registeredAnimals.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ehr')}
+                  className={`agri-tab-pill ${activeTab === 'ehr' ? 'active' : ''}`}
+                  style={activeTab === 'ehr' ? { background: '#059669', color: '#ffffff' } : {}}
+                >
+                  <HeartPulse size={16} /> पशु EHR इतिहास
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('billing')}
+                  className={`agri-tab-pill ${activeTab === 'billing' ? 'active' : ''}`}
+                  style={activeTab === 'billing' ? { background: '#7c3aed', color: '#ffffff' } : {}}
+                >
+                  <Receipt size={16} /> बिलिङ र औषधि पसल
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => setActiveTab('stock')}
@@ -858,41 +706,45 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               <Package size={16} /> औषधि मौज्दात (Stock)
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('distribution')}
-              className={`agri-tab-pill ${activeTab === 'distribution' ? 'active' : ''}`}
-              style={activeTab === 'distribution' ? { background: '#1e40af', color: '#ffffff' } : {}}
-            >
-              <FileText size={16} /> वितरण अभिलेख (Log)
-            </button>
+            {!isPublicView && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('distribution')}
+                  className={`agri-tab-pill ${activeTab === 'distribution' ? 'active' : ''}`}
+                  style={activeTab === 'distribution' ? { background: '#1e40af', color: '#ffffff' } : {}}
+                >
+                  <FileText size={16} /> वितरण अभिलेख (Log)
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('ai')}
-              className={`agri-tab-pill ${activeTab === 'ai' ? 'active' : ''}`}
-              style={activeTab === 'ai' ? { background: '#7c3aed', color: '#ffffff' } : {}}
-            >
-              <Sparkles size={16} /> कृत्रिम गर्भाधान (AI - {aiRecords.length})
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ai')}
+                  className={`agri-tab-pill ${activeTab === 'ai' ? 'active' : ''}`}
+                  style={activeTab === 'ai' ? { background: '#7c3aed', color: '#ffffff' } : {}}
+                >
+                  <Sparkles size={16} /> कृत्रिम गर्भाधान (AI - {aiRecords.length})
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('vaccination')}
-              className={`agri-tab-pill ${activeTab === 'vaccination' ? 'active' : ''}`}
-              style={activeTab === 'vaccination' ? { background: '#0284c7', color: '#ffffff' } : {}}
-            >
-              <Syringe size={16} /> खोप अभियान ({vaccineRecords.length})
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('vaccination')}
+                  className={`agri-tab-pill ${activeTab === 'vaccination' ? 'active' : ''}`}
+                  style={activeTab === 'vaccination' ? { background: '#0284c7', color: '#ffffff' } : {}}
+                >
+                  <Syringe size={16} /> खोप अभियान ({vaccineRecords.length})
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('diagnosis')}
-              className={`agri-tab-pill ${activeTab === 'diagnosis' ? 'active' : ''}`}
-              style={activeTab === 'diagnosis' ? { background: '#059669', color: '#ffffff' } : {}}
-            >
-              <Stethoscope size={16} /> उपचार तथा पुर्जी ({diagnosisRecords.length})
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('diagnosis')}
+                  className={`agri-tab-pill ${activeTab === 'diagnosis' ? 'active' : ''}`}
+                  style={activeTab === 'diagnosis' ? { background: '#059669', color: '#ffffff' } : {}}
+                >
+                  <Stethoscope size={16} /> उपचार तथा पुर्जी ({diagnosisRecords.length})
+                </button>
+              </>
+            )}
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -928,7 +780,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               }}
             >
               <option value={0}>सबै वडा (All Wards)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+              {Array.from({ length: branding.wardCount }, (_, i) => i + 1).map(w => (
                 <option key={w} value={w}>वडा नं. {w}</option>
               ))}
             </select>
@@ -955,6 +807,97 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
           </div>
         </div>
       </div>
+
+      {/* VET HOSPITAL MODULE 1: ANIMAL & OWNER REGISTRATION */}
+      {!isPublicView && activeTab === 'registration' && (
+        <VetRegistrationTab
+          animals={registeredAnimals}
+          loading={loadingAnimals}
+          searchTerm={searchTerm}
+          wardFilter={wardFilter}
+          wardCount={branding.wardCount}
+          tagPrefix={branding.tagPrefix}
+          onSendToOpd={(animal) => {
+            setPreselectOpdAnimal(animal);
+            setOpenOpdCreateSignal((n) => n + 1);
+            setActiveTab('opd');
+          }}
+          onOpenEhr={(animal) => {
+            setSelectedEhrAnimalId(animal.id);
+            setActiveTab('ehr');
+          }}
+          onOpenBilling={(animal) => {
+            setPrefillBillTarget({ animalId: animal.id });
+            setOpenBillSignal((n) => n + 1);
+            setActiveTab('billing');
+          }}
+          onToast={notifyToast}
+        />
+      )}
+
+      {/* VET HOSPITAL MODULE 2: OPD & TOKEN QUEUE */}
+      {!isPublicView && activeTab === 'opd' && (
+        <VetOpdQueueTab
+          visits={opdVisits}
+          animals={registeredAnimals}
+          loading={loadingOpd}
+          searchTerm={searchTerm}
+          wardFilter={wardFilter}
+          wardCount={branding.wardCount}
+          preselectedAnimal={preselectOpdAnimal}
+          openCreateSignal={openOpdCreateSignal}
+          onClearPreselected={() => setPreselectOpdAnimal(null)}
+          onPrintSlip={(v) => setPrintOpdSlip(v)}
+          onWriteEhr={(v) => {
+            setPrefillEhrVisit(v);
+            if (v.animalId) setSelectedEhrAnimalId(v.animalId);
+            setOpenEhrRecordSignal((n) => n + 1);
+            setActiveTab('ehr');
+          }}
+          onOpenBillingForVisit={(v) => {
+            setPrefillBillTarget({ animalId: v.animalId, visitId: v.id });
+            setOpenBillSignal((n) => n + 1);
+            setActiveTab('billing');
+          }}
+          onToast={notifyToast}
+        />
+      )}
+
+      {/* VET HOSPITAL MODULE 3: ELECTRONIC HEALTH RECORD (EHR) */}
+      {!isPublicView && activeTab === 'ehr' && (
+        <VetEhrTab
+          animals={registeredAnimals}
+          medicines={medicines}
+          selectedAnimalId={selectedEhrAnimalId}
+          onSelectAnimalId={setSelectedEhrAnimalId}
+          prefillVisit={prefillEhrVisit}
+          openRecordSignal={openEhrRecordSignal}
+          onClearPrefillVisit={() => setPrefillEhrVisit(null)}
+          onPrintEhrCard={(hist) => setPrintEhrCard(hist)}
+          onOpenBillingForAnimal={(animalId, visitId) => {
+            setPrefillBillTarget({ animalId, visitId });
+            setOpenBillSignal((n) => n + 1);
+            setActiveTab('billing');
+          }}
+          onToast={notifyToast}
+        />
+      )}
+
+      {/* VET HOSPITAL MODULE 4: BILLING & PHARMACY */}
+      {!isPublicView && activeTab === 'billing' && (
+        <VetBillingPharmacyTab
+          animals={registeredAnimals}
+          searchTerm={searchTerm}
+          wardFilter={wardFilter}
+          wardCount={branding.wardCount}
+          preselectedAnimalId={prefillBillTarget.animalId}
+          preselectedVisitId={prefillBillTarget.visitId}
+          openBillSignal={openBillSignal}
+          onClearPrefill={() => setPrefillBillTarget({})}
+          onPrintBill={(bill) => setPrintBillReceipt(bill)}
+          onToast={notifyToast}
+        />
+      )}
 
       {/* TAB 1: MEDICINE STOCK TABLE */}
       {activeTab === 'stock' && (
@@ -1227,7 +1170,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                               type="button"
                               title="गर्भधारण सफल प्रमाणित"
                               onClick={() => {
-                                setLocalAiRecords(prev => prev.map(r => r.id === ai.id ? { ...r, status: 'सफल (Confirmed)' } : r));
+                                updateAiMutation.mutate({ id: ai.id, data: { status: 'सफल (Confirmed)' } });
                                 setToastMessage({ type: 'success', text: `${ai.farmerName}को पशुको गर्भधारण सफल प्रमाणित गरियो!` });
                               }}
                               style={{ padding: '3px 8px', borderRadius: '5px', border: '1px solid #86efac', background: '#f0fdf4', color: '#166534', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}
@@ -1238,7 +1181,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                               type="button"
                               title="पुनः गर्भाधान आवश्यक"
                               onClick={() => {
-                                setLocalAiRecords(prev => prev.map(r => r.id === ai.id ? { ...r, status: 'पुनः गर्भाधान आवश्यक (Repeat)' } : r));
+                                updateAiMutation.mutate({ id: ai.id, data: { status: 'पुनः गर्भाधान आवश्यक (Repeat)' } });
                                 setToastMessage({ type: 'success', text: `${ai.farmerName}को पशुको दोस्रो गर्भाधान आवश्यकमा सारियो` });
                               }}
                               style={{ padding: '3px 8px', borderRadius: '5px', border: '1px solid #fed7aa', background: '#fff7ed', color: '#9a3412', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}
@@ -1834,7 +1777,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   <FileText size={26} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1d4ed8' }}>पाँचपोखरी थाङपाल गाउँ कार्यपालिका</div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1d4ed8' }}>{branding.officeTitle}</div>
                   <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a' }}>पशु स्वास्थ्य उपचार तथा औषधि वितरण पुर्जी</div>
                 </div>
               </div>
@@ -1859,9 +1802,9 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               }}
             >
               <div style={{ textAlign: 'center', borderBottom: '1.5px solid #cbd5e1', paddingBottom: '0.75rem', marginBottom: '0.85rem' }}>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b' }}>नेपाल सरकार | बागमती प्रदेश</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#1e40af' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569' }}>पशु सेवा तथा भेटेरिनरी शाखा</div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b' }}>{branding.province}</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#1e40af' }}>{branding.municipalityName}</div>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#475569' }}>{branding.vetCenterName}</div>
               </div>
 
               <div><strong>वितरण मिति:</strong> {selectedSlipDist.distributedDate ? new Date(selectedSlipDist.distributedDate).toLocaleDateString('ne-NP') : new Date().toLocaleDateString('ne-NP')}</div>
@@ -1943,7 +1886,6 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   remarks: newAi.remarks || ''
                 };
                 addAiMutation.mutate(newRecord);
-                setLocalAiRecords(prev => [newRecord, ...prev]);
                 setShowAiModal(false);
                 setToastMessage({ type: 'success', text: `नयाँ AI रेकर्ड (स्ट्र नं: ${newRecord.strawNumber}) सफलतापूर्वक दर्ता गरियो!` });
                 setNewAi({
@@ -1953,9 +1895,9 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   animalType: 'गाई (Cow)',
                   breed: 'होलिस्टिन फ्रिजियन',
                   strawNumber: 'NLDB-',
-                  aiDateBs: '२०८१/०६/१५',
-                  expectedCalvingDateBs: '२०८२/०३/२५',
-                  technicianName: 'रामेश्वर थापा (पशु प्राविधिक)',
+                  aiDateBs: getTodayBsNepali(),
+                  expectedCalvingDateBs: '',
+                  technicianName: 'पशु प्राविधिक',
                   status: 'निरीक्षण बाँकी (Pending)',
                   remarks: ''
                 });
@@ -2121,30 +2063,29 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                 const newRecord: VetVaccinationRecord = {
                   id: `VAC-2081-${Math.floor(100 + Math.random() * 900)}`,
                   vaccineName: newVaccine.vaccineName || 'पीपीआर (PPR) विरुद्धको खोप',
-                  earTagNumber: newVaccine.earTagNumber || 'NP-PKT-81-000',
+                  earTagNumber: newVaccine.earTagNumber || `${branding.tagPrefix}000`,
                   animalType: newVaccine.animalType || 'बाख्रा (Goat)',
                   farmerName: newVaccine.farmerName || '',
                   wardNumber: Number(newVaccine.wardNumber) || 1,
-                  vaccinatedDateBs: newVaccine.vaccinatedDateBs || '२०८१/०६/१५',
-                  boosterDueDateBs: newVaccine.boosterDueDateBs || '२०८२/०६/१५',
+                  vaccinatedDateBs: newVaccine.vaccinatedDateBs || getTodayBsNepali(),
+                  boosterDueDateBs: newVaccine.boosterDueDateBs || '',
                   batchNumber: newVaccine.batchNumber || 'VAC-B1',
                   technicianName: newVaccine.technicianName || 'खोप प्राविधिक',
                   status: (newVaccine.status as any) || 'सम्पन्न (Completed)'
                 };
                 addVaccineMutation.mutate(newRecord);
-                setLocalVaccineRecords(prev => [newRecord, ...prev]);
                 setShowVaccineModal(false);
                 setToastMessage({ type: 'success', text: `इयर ट्याग ${newRecord.earTagNumber} को खोप सफलतापूर्वक दर्ता गरियो!` });
                 setNewVaccine({
                   vaccineName: 'पीपीआर (PPR) विरुद्धको खोप',
-                  earTagNumber: 'NP-PKT-81-',
+                  earTagNumber: branding.tagPrefix,
                   animalType: 'बाख्रा (Goat)',
                   farmerName: '',
                   wardNumber: 1,
-                  vaccinatedDateBs: '२०८१/०६/१५',
-                  boosterDueDateBs: '२०८२/०६/१५',
+                  vaccinatedDateBs: getTodayBsNepali(),
+                  boosterDueDateBs: '',
                   batchNumber: 'VAC-',
-                  technicianName: 'गोविन्द अधिकारी (भेटेरिनरी जेटीए)',
+                  technicianName: 'भेटेरिनरी जेटीए',
                   status: 'सम्पन्न (Completed)'
                 });
               }}
@@ -2325,7 +2266,6 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   status: (newDiagnosis.status as any) || 'उपचार जारी (Under Treatment)'
                 };
                 addDiagnosisMutation.mutate(newRecord);
-                setLocalDiagnosisRecords(prev => [newRecord, ...prev]);
                 setShowDiagnosisModal(false);
                 setSelectedDiagnosisSlip(newRecord);
                 setToastMessage({ type: 'success', text: `उपचार पुर्जी सफलतापूर्वक जारी गरियो!` });
@@ -2472,7 +2412,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   <Stethoscope size={26} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#059669' }}>पाँचपोखरी थाङपाल गाउँ कार्यपालिका</div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#059669' }}>{branding.officeTitle}</div>
                   <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a' }}>पशु स्वास्थ्य उपचार पुर्जी (OPD Prescription)</div>
                 </div>
               </div>
@@ -2497,9 +2437,9 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               }}
             >
               <div style={{ textAlign: 'center', borderBottom: '1.5px solid #cbd5e1', paddingBottom: '0.75rem', marginBottom: '0.85rem' }}>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b' }}>नेपाल सरकार | बागमती प्रदेश</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#065f46' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#047857' }}>पशु सेवा अस्पताल तथा भेटेरिनरी क्लिनिक</div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b' }}>{branding.province}</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#065f46' }}>{branding.municipalityName}</div>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#047857' }}>{branding.vetCenterName}</div>
               </div>
 
               <div className="agri-grid-2" style={{ marginBottom: '0.5rem' }}>
@@ -2550,6 +2490,11 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
           </div>
         </div>
       )}
+
+      {/* VET HOSPITAL PRINTABLE MODALS */}
+      <VetOpdSlipModal visit={printOpdSlip} branding={branding} onClose={() => setPrintOpdSlip(null)} />
+      <VetAnimalEhrPrintModal history={printEhrCard} branding={branding} onClose={() => setPrintEhrCard(null)} />
+      <VetBillReceiptModal bill={printBillReceipt} branding={branding} onClose={() => setPrintBillReceipt(null)} />
     </div>
   );
 };
