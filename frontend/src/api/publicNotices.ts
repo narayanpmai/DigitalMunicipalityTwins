@@ -1,10 +1,20 @@
 import { api } from './client';
 
-export type PublicNoticeCategory = 'notice' | 'news' | 'press_release' | 'activity' | 'event';
+export type PublicNoticeCategory =
+  | 'notice'
+  | 'service_delivery'
+  | 'recruitment'
+  | 'procurement'
+  | 'training'
+  | 'news'
+  | 'press_release'
+  | 'activity'
+  | 'event'
+  | 'emergency';
 
 export interface PublicNoticeNewsItem {
   id: string;
-  tenantId: string;
+  tenantId?: string;
   category: PublicNoticeCategory;
   referenceNo: string;
   title: string;
@@ -23,6 +33,11 @@ export interface PublicNoticeNewsItem {
   viewCount: number;
   publishedBy: string;
   publishedAt?: string | null;
+  sourceModule?: string;
+  sourceKey?: string;
+  actionUrl?: string;
+  isExternalFeed?: boolean;
+  alreadyArchived?: boolean;
 }
 
 export const publicNoticesApi = {
@@ -30,6 +45,7 @@ export const publicNoticesApi = {
     category?: string;
     wardNo?: number;
     tickerOnly?: boolean;
+    includeLinkedFeeds?: boolean;
     search?: string;
     limit?: number;
   }): Promise<{
@@ -45,6 +61,15 @@ export const publicNoticesApi = {
 
   listAdmin: (params?: { category?: string; publishStatus?: string; search?: string }): Promise<{ items: PublicNoticeNewsItem[] }> =>
     api.get('/public-notices', { params }),
+
+  listSourceCandidates: (): Promise<{ items: PublicNoticeNewsItem[] }> =>
+    api.get('/public-notices/source-candidates'),
+
+  syncSources: (payload: { syncAll?: boolean; sourceKeys?: string[] }): Promise<{
+    archivedCount: number;
+    skippedDuplicates: number;
+    items: PublicNoticeNewsItem[];
+  }> => api.post('/public-notices/sync-sources', payload),
 
   createAdmin: (payload: Record<string, any>): Promise<PublicNoticeNewsItem> =>
     api.post('/public-notices', payload),

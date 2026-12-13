@@ -372,15 +372,20 @@ export const Home: React.FC = () => {
       .slice(0, 4)
       .forEach((n: any) => {
         const tagMap: Record<string, string> = {
+          service_delivery: 'सेवा प्रवाह',
           notice: 'सूचना',
+          recruitment: 'पदपूर्ति',
+          procurement: 'खरिद/बोलपत्र',
+          training: 'तालिम',
           news: 'समाचार',
           press_release: 'विज्ञप्ति',
           activity: 'गतिविधि',
           event: 'कार्यक्रम',
+          emergency: 'सतर्कता',
         };
         list.push({
           label: `${n.title}${n.publishedDateBs ? ` (${n.publishedDateBs})` : ''}`,
-          to: '/notices',
+          to: n.actionUrl || '/notices',
           tag: tagMap[n.category] || 'सूचना',
         });
       });
@@ -1050,17 +1055,32 @@ export const Home: React.FC = () => {
             <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               {activeNoticeTab === 'notices' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
-                  {publicNotices.length > 0 ? publicNotices.slice(0, 5).map((n: any, i: number) => (
+                  {publicNotices.length > 0 ? publicNotices.slice(0, 6).map((n: any, i: number) => (
                     <Link
                       key={n.id || i}
-                      to="/notices"
+                      to={n.actionUrl || '/notices'}
                       style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #bae6fd', textDecoration: 'none', color: 'inherit', backgroundColor: '#f0f9ff' }}
                     >
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '2px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: GOV.navy, color: '#ffffff', padding: '1px 6px', borderRadius: '4px' }}>
-                            {n.category === 'news' ? 'समाचार' : n.category === 'press_release' ? 'विज्ञप्ति' : n.category === 'activity' ? 'गतिविधि' : 'सूचना'}
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: n.category === 'recruitment' ? GOV.crimson : GOV.navy, color: '#ffffff', padding: '1px 6px', borderRadius: '4px' }}>
+                            {n.category === 'service_delivery'
+                              ? 'सेवा प्रवाह'
+                              : n.category === 'recruitment'
+                                ? 'कर्मचारी पदपूर्ति'
+                                : n.category === 'procurement'
+                                  ? 'खरिद / बोलपत्र'
+                                  : n.category === 'training'
+                                    ? 'तालिम'
+                                    : n.category === 'news'
+                                      ? 'समाचार'
+                                      : n.category === 'press_release'
+                                        ? 'विज्ञप्ति'
+                                        : n.category === 'activity'
+                                          ? 'गतिविधि'
+                                          : 'सूचना'}
                           </span>
+                          {n.referenceNo && <span style={{ fontSize: '0.68rem', color: '#475569', fontWeight: 700 }}>{n.referenceNo}</span>}
                           {n.publishedDateBs && <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: 700 }}>{n.publishedDateBs}</span>}
                           {n.attachmentUrl && <span style={{ fontSize: '0.68rem', backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>PDF</span>}
                         </div>

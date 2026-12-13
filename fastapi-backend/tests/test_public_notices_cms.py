@@ -6,6 +6,7 @@ from api.routers.auth import get_current_user
 from core.database import SessionLocal
 from main import app
 from models.public_notice import PublicNoticeNews
+from models.recruitment import VacancyAnnouncement
 from models.user import UserRole
 from tests.conftest import make_test_user
 
@@ -105,5 +106,92 @@ def test_public_notices_lifecycle_tenant_isolation_and_expiry_filter(client):
     finally:
         for nid in created_ids:
             db.query(PublicNoticeNews).filter(PublicNoticeNews.id == nid).delete(synchronize_session=False)
+        db.commit()
+        db.close()
+
+
+def test_unified_aggregator_and_idempotent_sync_from_recruitment_and_service_delivery(client):
+    tenant = "helambu"
+    admin = make_test_user(UserRole.CAO, tenant_id=tenant, user_id="cao-pn-uni")
+    app.dependency_overrides[get_current_user] = lambda: admin
+
+    tag = uuid.uuid4().hex[:6].upper()
+    db = SessionLocal()
+    vac_id = str(uuid.uuid4())
+    svc_id = None
+    try:
+        # 1. Seed a Recruitment Vacancy in helambu
+        db.add(
+            VacancyAnnouncement(
+                id=vac_id,
+                tenant_id=tenant,
+                vacancy_no=f"VAC-{tag}",
+                title=f"Sub-Engineer Contract Recruitment {tag}",
+                service_group="प्राविधिक",
+                level="पाँचौं",
+                openings_count=2,
+                publish_date_bs="२०८३/०९/०१",
+                deadline_date_bs="२०८३/०९/१५",
+                status="खुला (Active)",
+            )
+        )
+        db.commit()
+
+        # 2. Direct service_delivery notice + live aggregated recruitment vacancy both appear together
+        svc = client.post(
+            "/api/v1/public-notices",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "category": "service_delivery",
+                "title": f"वडा सेवा प्रवाह घुम्ती शिविर तालिका {tag}",
+                "summary": "नागरिकता, जन्मदर्ता र सामाजिक सुरक्षा नवीकरण सेवा तालिका",
+                "publishStatus": "published",
+            },
+        )
+        assert svc.status_code == 201
+        svc_id = svc.json()["id"]
+
+        pub_res = client.get("/api/v1/public-notices/public?includeLinkedFeeds=true", headers={"X-Tenant-Id": tenant})
+        assert pub_res.status_code == 200
+        titles = [it["title"] for it in pub_res.json()["items"]]
+        assert svc.json()["title"] in titles
+        rec_items = [it for it in pub_res.json()["items"] if it.get("referenceNo") == f"VAC-{tag}"]
+        assert len(rec_items) == 1
+        assert rec_items[0]["category"] == "recruitment"
+        assert rec_items[0]["actionUrl"] == "/recruitment"
+
+        # 3. Admin consolidates/archives recruitment notice into CMS idempotently (no duplicate in public feed!)
+        cand_resp = client.get("/api/v1/public-notices/source-candidates", headers={"X-Tenant-Id": tenant})
+        assert cand_resp.status_code == 200
+        assert any(c.get("sourceKey") == f"recruitment:{vac_id}" and not c.get("alreadyArchived") for c in cand_resp.json()["items"])
+
+        sync1 = client.post(
+            "/api/v1/public-notices/sync-sources",
+            headers={"X-Tenant-Id": tenant},
+            json={"sourceKeys": [f"recruitment:{vac_id}"]},
+        )
+        assert sync1.status_code == 201
+        assert sync1.json()["archivedCount"] == 1
+
+        sync2 = client.post(
+            "/api/v1/public-notices/sync-sources",
+            headers={"X-Tenant-Id": tenant},
+            json={"sourceKeys": [f"recruitment:{vac_id}"]},
+        )
+        assert sync2.status_code == 201
+        assert sync2.json()["archivedCount"] == 0
+        assert sync2.json()["skippedDuplicates"] == 1
+
+        # Deduplicated in public unified list (still appears once, now backed by CMS)
+        pub_after = client.get("/api/v1/public-notices/public?includeLinkedFeeds=true", headers={"X-Tenant-Id": tenant}).json()["items"]
+        rec_after = [it for it in pub_after if it.get("referenceNo") == f"VAC-{tag}"]
+        assert len(rec_after) == 1
+        assert rec_after[0]["sourceModule"] == "cms"
+        assert rec_after[0]["actionUrl"] == "/recruitment"
+    finally:
+        db.query(PublicNoticeNews).filter(PublicNoticeNews.reference_no == f"VAC-{tag}").delete(synchronize_session=False)
+        if svc_id:
+            db.query(PublicNoticeNews).filter(PublicNoticeNews.id == svc_id).delete(synchronize_session=False)
+        db.query(VacancyAnnouncement).filter(VacancyAnnouncement.id == vac_id).delete(synchronize_session=False)
         db.commit()
         db.close()
