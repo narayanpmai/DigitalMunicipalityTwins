@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import { adToBs, BS_MONTH_DAYS } from '../../utils/nepaliCalendar';
 import {
   Calendar as CalendarIcon,
@@ -33,19 +36,12 @@ interface AppEvent {
   id: string;
   title: string;
   date: number; // Day of the month
+  month: string;
   type: EventType;
   time?: string;
   location?: string;
   description?: string;
 }
-
-const INITIAL_EVENTS: AppEvent[] = [
-  { id: '1', title: 'कार्यपालिका बैठक', date: 5, type: 'meeting', time: '११:०० बजे', location: 'गाउँपालिका सभाहल' },
-  { id: '2', title: 'संविधान दिवस', date: 3, type: 'holiday', description: 'सार्वजनिक विदा' },
-  { id: '3', title: 'कृषक तालिम', date: 12, type: 'training', time: '१०:०० बजे', location: 'वडा नं ३ कार्यालय' },
-  { id: '4', title: 'विजया दशमी', date: 26, type: 'festival', description: 'सार्वजनिक विदा' },
-  { id: '5', title: 'गाउँसभा तयारी', date: 18, type: 'meeting', time: '२:०० बजे', location: 'अध्यक्षको कार्यकक्ष' }
-];
 
 const TYPE_CONFIG: Record<EventType, { color: string, bg: string, label: string }> = {
   meeting: { color: '#0F4C81', bg: '#EBF3FA', label: 'बैठक' },
@@ -77,11 +73,50 @@ export const EventCalendarPage: React.FC = () => {
     console.error('Nepali date parsing failed', e);
   }
 
+  const { tenantId } = useTenant();
+  const queryClient = useQueryClient();
   const [currentYear, setCurrentYear] = useState(defaultYear);
   const [currentMonth, setCurrentMonth] = useState(defaultMonth);
-  const [events, setEvents] = useState<AppEvent[]>(INITIAL_EVENTS);
   const [isEditing, setIsEditing] = useState(false);
   const [search, setSearch] = useState('');
+
+  const activeMonthName = MONTHS_BS[currentMonth] || 'आश्विन';
+
+  const { data: rawEvents = [] } = useQuery<any[]>({
+    queryKey: ['calendar-events', tenantId, activeMonthName],
+    queryFn: async () => {
+      const res: any = await api.get('/calendar/events', { params: { month: activeMonthName } });
+      return Array.isArray(res) ? res : (res?.data || []);
+    },
+  });
+
+  const events: AppEvent[] = rawEvents.map((ev: any) => ({
+    id: String(ev.id),
+    title: ev.title || '',
+    date: Number(ev.date || 1),
+    month: ev.month || activeMonthName,
+    type: (['meeting', 'holiday', 'festival', 'training', 'other'].includes(ev.event_type || ev.type)
+      ? (ev.event_type || ev.type)
+      : 'other') as EventType,
+    time: ev.time || undefined,
+    location: ev.location || undefined,
+    description: ev.description || undefined,
+  }));
+
+  const createEventMutation = useMutation({
+    mutationFn: (payload: { title: string; date: number; month: string; event_type: EventType }) =>
+      api.post('/calendar/events', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['calendar-events', tenantId] });
+    },
+  });
+
+  const deleteEventMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/calendar/events/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['calendar-events', tenantId] });
+    },
+  });
 
   // Calculate days in month and starting day offset
   const daysInMonth = BS_MONTH_DAYS[currentYear]?.[currentMonth] || 30;
@@ -99,21 +134,21 @@ export const EventCalendarPage: React.FC = () => {
 
   const handleAddEvent = (day: number) => {
     if (!isAdmin || !isEditing) return;
-    const title = window.prompt(`आश्विन ${toNepali(day)} को लागि नयाँ कार्यक्रमको नाम:`);
-    if (title) {
-      setEvents([...events, {
-        id: Date.now().toString(),
-        title,
+    const title = window.prompt(`${activeMonthName} ${toNepali(day)} को लागि नयाँ कार्यक्रमको नाम:`);
+    if (title && title.trim()) {
+      createEventMutation.mutate({
+        title: title.trim(),
         date: day,
-        type: 'meeting',
-      }]);
+        month: activeMonthName,
+        event_type: 'meeting',
+      });
     }
   };
 
   const handleDelete = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if(window.confirm('के तपाईं यो कार्यक्रम हटाउन निश्चित हुनुहुन्छ?')) {
-      setEvents(events.filter(ev => ev.id !== id));
+    if (window.confirm('के तपाईं यो कार्यक्रम हटाउन निश्चित हुनुहुन्छ?')) {
+      deleteEventMutation.mutate(id);
     }
   };
 

@@ -527,6 +527,24 @@ def create_relief_inventory_item(
         raise HTTPException(status_code=500, detail=f"राहत सामग्री सुरक्षित गर्न सकिएन: {str(e)}")
 
 
+@router.delete("/inventory/{item_id}", dependencies=[Depends(require_staff_access)])
+def delete_relief_inventory_item(
+    item_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    try:
+        uid = uuid.UUID(item_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="राहत सामग्री फेला परेन।")
+    item = ctx.filter_query(db.query(ReliefInventory), ReliefInventory).filter(ReliefInventory.id == uid).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="राहत सामग्री फेला परेन।")
+    db.delete(item)
+    db.commit()
+    return {"success": True, "id": item_id}
+
+
 # ── 6. DISASTER RELIEF FUNDS (विपद् कोष राहत वितरण) ─────────────────────────
 @router.get("/funds")
 def get_relief_funds(
@@ -568,6 +586,24 @@ def create_relief_fund(
         raise HTTPException(status_code=500, detail=f"राहत निकासा सुरक्षित गर्न सकिएन: {str(e)}")
 
 
+@router.delete("/funds/{fund_id}", dependencies=[Depends(require_staff_access)])
+def delete_relief_fund(
+    fund_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    try:
+        uid = uuid.UUID(fund_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="राहत निकासा फेला परेन।")
+    fund = ctx.filter_query(db.query(DisasterReliefFund), DisasterReliefFund).filter(DisasterReliefFund.id == uid).first()
+    if not fund:
+        raise HTTPException(status_code=404, detail="राहत निकासा फेला परेन।")
+    db.delete(fund)
+    db.commit()
+    return {"success": True, "id": fund_id}
+
+
 # ── 7. VULNERABLE SETTLEMENTS (जोखिमयुक्त बस्ती) ─────────────────────────────
 @router.get("/settlements")
 def get_vulnerable_settlements(
@@ -606,6 +642,24 @@ def create_vulnerable_settlement(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"जोखिमयुक्त बस्ती सुरक्षित गर्न सकिएन: {str(e)}")
+
+
+@router.delete("/settlements/{settlement_id}", dependencies=[Depends(require_staff_access)])
+def delete_vulnerable_settlement(
+    settlement_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    try:
+        uid = uuid.UUID(settlement_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="जोखिमयुक्त बस्ती फेला परेन।")
+    settlement = ctx.filter_query(db.query(VulnerableSettlement), VulnerableSettlement).filter(VulnerableSettlement.id == uid).first()
+    if not settlement:
+        raise HTTPException(status_code=404, detail="जोखिमयुक्त बस्ती फेला परेन।")
+    db.delete(settlement)
+    db.commit()
+    return {"success": True, "id": settlement_id}
 
 
 # ── 8. GIS FEATURECOLLECTION ────────────────────────────────────────────────

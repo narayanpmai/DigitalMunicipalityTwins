@@ -230,6 +230,9 @@ app.include_router(lgoa.router)
 from api.routers import vet_hospital
 app.include_router(vet_hospital.router)
 
+from api.routers import sectoral_modules
+app.include_router(sectoral_modules.router)
+
 
 uploads_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(uploads_dir, exist_ok=True)

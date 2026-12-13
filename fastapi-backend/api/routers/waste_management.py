@@ -466,6 +466,8 @@ def get_disposal_sites(db: Session = Depends(get_db), ctx: TenantContext = Depen
             return [_norm_site(s) for s in res]
     except Exception:
         pass
+    if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
+        return []
     return INITIAL_DISPOSAL_SITES
 
 
@@ -577,6 +579,8 @@ def get_waste_wallets(db: Session = Depends(get_db), ctx: TenantContext = Depend
             return [w.to_dict(household_name=names[idx % len(names)], ward=(idx % 7) + 1) for idx, w in enumerate(res)]
     except Exception:
         pass
+    if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
+        return []
     return INITIAL_WALLETS
 
 
@@ -589,6 +593,8 @@ def get_waste_rates(db: Session = Depends(get_db), ctx: TenantContext = Depends(
             return [r.to_dict() for r in rates]
     except Exception:
         pass
+    if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
+        return []
     return INITIAL_RATES
 
 
@@ -684,6 +690,8 @@ def get_live_vehicles(db: Session = Depends(get_db), ctx: TenantContext = Depend
             return [v.to_dict() for v in vehicles]
     except Exception:
         pass
+    if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
+        return []
     return INITIAL_VEHICLES
 
 

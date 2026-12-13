@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   HeartHandshake,
   Trophy,
@@ -148,22 +150,24 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
   const isPublic = propIsPublic !== undefined ? propIsPublic : !location.pathname.startsWith('/app');
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
-
-  const getDefaultFacilities = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_FACILITIES : INITIAL_FACILITIES;
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'cflg' | 'wards' | 'sports' | 'clubs'>('cflg');
-  const [facilities, setFacilities] = useState<SportsFacility[]>(() => {
-    const saved = localStorage.getItem(`sports_facilities_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultFacilities(tenantId);
+
+  const { data: facilities = [] } = useQuery<SportsFacility[]>({
+    queryKey: ['sectoral', 'cflg_sports', 'facility', tenantId],
+    queryFn: () => sectoralModulesApi.list<SportsFacility>('cflg_sports', 'facility'),
   });
 
-  const loadedTenantRef = React.useRef(tenantId);
-
-  useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const saved = localStorage.getItem(`sports_facilities_${tenantId}`);
-    setFacilities(saved ? JSON.parse(saved) : getDefaultFacilities(tenantId));
-  }, [tenantId]);
+  const createFacilityMutation = useMutation({
+    mutationFn: (payload: Omit<SportsFacility, 'id'>) =>
+      sectoralModulesApi.create<SportsFacility>('cflg_sports', 'facility', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'cflg_sports', 'facility', tenantId] });
+      setIsAddFacilityModalOpen(false);
+      setFacForm({ name: '', type: 'खेलमैदान', ward: '1', location: '', capacity: '500' });
+    },
+  });
 
   const [isAddFacilityModalOpen, setIsAddFacilityModalOpen] = useState(false);
   const [facForm, setFacForm] = useState({
@@ -174,27 +178,18 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
     capacity: '500',
   });
 
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`sports_facilities_${tenantId}`, JSON.stringify(facilities));
-  }, [facilities, tenantId]);
-
   const handleAddFacility = (e: React.FormEvent) => {
     e.preventDefault();
     if (!facForm.name) return;
 
-    const newFac: SportsFacility = {
-      id: `sp-${Date.now()}`,
+    createFacilityMutation.mutate({
       name: facForm.name,
       facilityType: facForm.type,
       ward: Number(facForm.ward),
       location: facForm.location || 'वडा केन्द्र',
       capacitySpectators: Number(facForm.capacity) || 100,
       condition: 'राम्रो',
-    };
-
-    setFacilities([newFac, ...facilities]);
-    setIsAddFacilityModalOpen(false);
+    });
   };
 
   // Overall CFLG calculations

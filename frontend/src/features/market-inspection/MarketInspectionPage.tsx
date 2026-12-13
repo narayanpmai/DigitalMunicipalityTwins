@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Store,
   Plus,
@@ -161,22 +163,27 @@ export const MarketInspectionPage: React.FC<MarketInspectionPageProps> = ({ isPu
   const isPublic = propIsPublic !== undefined ? propIsPublic : !location.pathname.startsWith('/app');
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
-
-  const getDefaultInspections = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_INSPECTIONS : INITIAL_INSPECTIONS;
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'inspections' | 'checklist' | 'actions' | 'haatbazaar'>('inspections');
-  const [inspections, setInspections] = useState<InspectionRecord[]>(() => {
-    const saved = localStorage.getItem(`market_inspections_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultInspections(tenantId);
+
+  const { data: inspections = [] } = useQuery<InspectionRecord[]>({
+    queryKey: ['sectoral', 'market_inspection', 'inspection', tenantId],
+    queryFn: () => sectoralModulesApi.list<InspectionRecord>('market_inspection', 'inspection'),
   });
 
-  const loadedTenantRef = React.useRef(tenantId);
-
-  useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const saved = localStorage.getItem(`market_inspections_${tenantId}`);
-    setInspections(saved ? JSON.parse(saved) : getDefaultInspections(tenantId));
-  }, [tenantId]);
+  const createInspectionMutation = useMutation({
+    mutationFn: (payload: Omit<InspectionRecord, 'id'>) =>
+      sectoralModulesApi.create<InspectionRecord>('market_inspection', 'inspection', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'market_inspection', 'inspection', tenantId] });
+      setIsAddModalOpen(false);
+      setFormShop('');
+      setFormOwner('');
+      setFormDeficiencies('');
+      setFormFine('0');
+    },
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -192,34 +199,23 @@ export const MarketInspectionPage: React.FC<MarketInspectionPageProps> = ({ isPu
   const [formAction, setFormAction] = useState<InspectionRecord['actionTaken']>('सन्तोषजनक');
   const [formFine, setFormFine] = useState('0');
 
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`market_inspections_${tenantId}`, JSON.stringify(inspections));
-  }, [inspections, tenantId]);
-
   const handleAddInspection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formShop) return;
 
-    const newRec: InspectionRecord = {
-      id: `insp-${Date.now()}`,
+    createInspectionMutation.mutate({
       shopName: formShop,
       ownerName: formOwner || 'प्रोप्राइटर',
       ward: Number(formWard),
       location: formLocation || 'बजार क्षेत्र',
       businessType: formType,
-      inspectionDateBs: '२०८१-०६-१०',
+      inspectionDateBs: '२०८३-०८-२७',
       teamLeader: 'उपाध्यक्ष (संयोजक)',
       checklistPassed: formAction === 'सन्तोषजनक',
       deficiencies: formDeficiencies || 'कैफियत नभएको',
       actionTaken: formAction,
       fineAmountNpr: Number(formFine) || 0,
-    };
-
-    setInspections([newRec, ...inspections]);
-    setIsAddModalOpen(false);
-    setFormShop('');
-    setFormOwner('');
+    });
   };
 
   // KPIs

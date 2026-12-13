@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Gavel, Calendar, Users, CheckCircle2, Clock, Search,
   ChevronRight, FileText, Landmark, Tag, Filter, AlertCircle,
@@ -196,30 +198,58 @@ const RAMECHHAP_MEETINGS: Meeting[] = [
 export const MeetingDecisionPage: React.FC = () => {
   const location = useLocation();
   const { tenantId } = useTenant();
+  const queryClient = useQueryClient();
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
-  const [meetings, setMeetings] = useState(() => tenantId === 'ramechhap' ? RAMECHHAP_MEETINGS : MEETINGS);
 
-  useEffect(() => {
-    setMeetings(tenantId === 'ramechhap' ? RAMECHHAP_MEETINGS : MEETINGS);
-    setExpandedId(tenantId === 'ramechhap' ? 'rm-mtg-001' : 'mtg-001');
-  }, [tenantId]);
+  const { data: serverMeetings = [] } = useQuery<Meeting[]>({
+    queryKey: ['sectoral', 'meetings', 'meeting', tenantId],
+    queryFn: () => sectoralModulesApi.list<Meeting>('meetings', 'meeting'),
+  });
 
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [searchQuery, setSearchQuery]     = useState('');
   const [activeType, setActiveType]       = useState<MeetingType | 'all'>('all');
-  const [expandedId, setExpandedId]       = useState<string | null>('mtg-001');
+  const [expandedId, setExpandedId]       = useState<string | null>(null);
+
+  useEffect(() => {
+    const normalized = serverMeetings.map((m) => ({
+      ...m,
+      decisions: Array.isArray(m.decisions) ? m.decisions : [],
+    }));
+    setMeetings(normalized);
+    setExpandedId((prev) => (prev && normalized.some((m) => m.id === prev) ? prev : (normalized[0]?.id || null)));
+  }, [serverMeetings]);
+
+  const createMeetingMutation = useMutation({
+    mutationFn: (payload: Omit<Meeting, 'id'>) =>
+      sectoralModulesApi.create<Meeting>('meetings', 'meeting', payload),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'meetings', 'meeting', tenantId] });
+      if (created?.id) setExpandedId(created.id);
+      setIsEditing(true);
+    },
+  });
+
+  const updateMeetingMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Meeting> }) =>
+      sectoralModulesApi.update<Meeting>('meetings', 'meeting', id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'meetings', 'meeting', tenantId] });
+    },
+  });
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return meetings.filter((m) => {
       const matchType   = activeType === 'all' || m.type === activeType;
       const matchSearch = !q || m.session.toLowerCase().includes(q) ||
-        m.decisions.some((d) => d.title.toLowerCase().includes(q));
+        (m.decisions || []).some((d) => d.title.toLowerCase().includes(q));
       return matchType && matchSearch;
     });
   }, [searchQuery, activeType, meetings]);
 
-  const allDecisions = meetings.flatMap((m) => m.decisions);
+  const allDecisions = meetings.flatMap((m) => m.decisions || []);
   const decisionStats = {
     total:       allDecisions.length,
     implemented: allDecisions.filter((d) => d.status === 'implemented').length,
@@ -227,43 +257,65 @@ export const MeetingDecisionPage: React.FC = () => {
     pending:     allDecisions.filter((d) => d.status === 'pending').length,
   };
 
-  // CRUD Functions
+  // CRUD Functions (persisted to live PostgreSQL)
+  const handleAddMeeting = () => {
+    const session = window.prompt('नयाँ बैठकको शीर्षक (उदा. कार्यपालिकाको बैठक):');
+    if (!session || !session.trim()) return;
+    createMeetingMutation.mutate({
+      session: session.trim(),
+      type: 'karyapalika',
+      date: '२०८३/०८/२७',
+      venue: 'पालिका सभाहल',
+      chairperson: 'अध्यक्ष / प्रमुख',
+      attendees: 15,
+      quorum: 15,
+      agendaCount: 0,
+      decisions: [],
+    });
+  };
+
   const handleAddDecision = (meetingId: string) => {
-    setMeetings(prev => prev.map(m => {
+    const nextMeetings = meetings.map(m => {
       if (m.id === meetingId) {
         const newDecision: Decision = {
-          id: `new-${Date.now()}`,
-          title: '',
+          id: `dec-${Date.now()}`,
+          title: 'नयाँ निर्णय',
           status: 'pending',
           responsibleDept: '',
           deadline: '',
         };
-        return { ...m, decisions: [...m.decisions, newDecision] };
+        const updated = { ...m, decisions: [...(m.decisions || []), newDecision] };
+        updateMeetingMutation.mutate({ id: meetingId, data: { decisions: updated.decisions } });
+        return updated;
       }
       return m;
-    }));
+    });
+    setMeetings(nextMeetings);
   };
 
   const handleEditDecision = (meetingId: string, decisionId: string, field: string, value: string) => {
-    setMeetings(prev => prev.map(m => {
+    const nextMeetings = meetings.map(m => {
       if (m.id === meetingId) {
-        return {
-          ...m,
-          decisions: m.decisions.map(d => d.id === decisionId ? { ...d, [field]: value } : d)
-        };
+        const updatedDecisions = (m.decisions || []).map(d => d.id === decisionId ? { ...d, [field]: value } : d);
+        updateMeetingMutation.mutate({ id: meetingId, data: { decisions: updatedDecisions } });
+        return { ...m, decisions: updatedDecisions };
       }
       return m;
-    }));
+    });
+    setMeetings(nextMeetings);
   };
 
   const handleDeleteDecision = (meetingId: string, decisionId: string) => {
-    if(!window.confirm("के तपाईं यो निर्णय मेटाउन निश्चित हुनुहुन्छ?")) return;
-    setMeetings(prev => prev.map(m => {
+    if (!window.confirm("के तपाईं यो निर्णय मेटाउन निश्चित हुनुहुन्छ?")) return;
+    const nextMeetings = meetings.map(m => {
       if (m.id === meetingId) {
-        return { ...m, decisions: m.decisions.filter(d => d.id !== decisionId) };
+        const updatedDecisions = (m.decisions || []).filter(d => d.id !== decisionId);
+        updateMeetingMutation.mutate({ id: meetingId, data: { decisions: updatedDecisions } });
+        return { ...m, decisions: updatedDecisions };
       }
       return m;
-    }));
+    });
+    setMeetings(nextMeetings);
   };
 
   const inputStyle: React.CSSProperties = {
@@ -296,9 +348,14 @@ export const MeetingDecisionPage: React.FC = () => {
             </p>
           </div>
           {isAdmin && (
-            <button onClick={() => setIsEditing(!isEditing)} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', background: isEditing ? '#DC2626' : '#10B981', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {isEditing ? <><Save size={14} /> सुरक्षित गर्नुहोस्</> : <><Edit2 size={14} /> सम्पादन गर्नुहोस्</>}
-            </button>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+              <button onClick={handleAddMeeting} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', background: '#0F4C81', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                <Plus size={14} /> नयाँ बैठक
+              </button>
+              <button onClick={() => setIsEditing(!isEditing)} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', background: isEditing ? '#DC2626' : '#10B981', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                {isEditing ? <><Save size={14} /> सुरक्षित गर्नुहोस्</> : <><Edit2 size={14} /> सम्पादन गर्नुहोस्</>}
+              </button>
+            </div>
           )}
         </div>
 

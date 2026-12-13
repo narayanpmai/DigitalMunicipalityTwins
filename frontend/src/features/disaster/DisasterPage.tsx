@@ -155,54 +155,64 @@ export const DisasterPage: React.FC = () => {
     queryFn: () => api.get('/gis/environmental-risks/stats').then((r: any) => r.data || r),
   });
 
-  const getDefaultReliefInv = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_RELIEF_INVENTORY : INITIAL_RELIEF_INVENTORY;
-  const getDefaultReliefFunds = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_RELIEF_FUNDS : INITIAL_RELIEF_FUNDS;
-  const getDefaultSettlements = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_VULNERABLE_SETTLEMENTS : INITIAL_VULNERABLE_SETTLEMENTS;
-
-  // Municipal Relief Inventory State
-  const [reliefItems, setReliefItems] = useState<ReliefInventoryItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(`palika_relief_inventory_${tenantId}`);
-      return saved ? JSON.parse(saved) : getDefaultReliefInv(tenantId);
-    } catch {
-      return getDefaultReliefInv(tenantId);
-    }
+  // Municipal Relief Inventory, Funds & Vulnerable Settlements (Live PostgreSQL DB via /api/v1/disaster/*)
+  const { data: reliefItems = [] } = useQuery<ReliefInventoryItem[]>({
+    queryKey: ['disaster-relief-inventory', tenantId],
+    queryFn: () => api.get('/disaster/inventory').then((r: any) => Array.isArray(r) ? r : (r?.data || [])),
   });
   const [isReliefModalOpen, setIsReliefModalOpen] = useState(false);
   const [reliefCategoryFilter, setReliefCategoryFilter] = useState<string>('all');
 
-  // Municipal Relief Fund Distributions State
-  const [reliefFunds, setReliefFunds] = useState<DisasterFundDistribution[]>(() => {
-    try {
-      const saved = localStorage.getItem(`palika_disaster_funds_${tenantId}`);
-      return saved ? JSON.parse(saved) : getDefaultReliefFunds(tenantId);
-    } catch {
-      return getDefaultReliefFunds(tenantId);
-    }
+  const { data: reliefFunds = [] } = useQuery<DisasterFundDistribution[]>({
+    queryKey: ['disaster-relief-funds', tenantId],
+    queryFn: () => api.get('/disaster/funds').then((r: any) => Array.isArray(r) ? r : (r?.data || [])),
   });
   const [isFundModalOpen, setIsFundModalOpen] = useState(false);
 
-  // Vulnerable Settlements State
-  const [vulnerableSettlements, setVulnerableSettlements] = useState<VulnerableSettlement[]>(() => {
-    try {
-      const saved = localStorage.getItem(`palika_vulnerable_settlements_${tenantId}`);
-      return saved ? JSON.parse(saved) : getDefaultSettlements(tenantId);
-    } catch {
-      return getDefaultSettlements(tenantId);
-    }
+  const { data: vulnerableSettlements = [] } = useQuery<VulnerableSettlement[]>({
+    queryKey: ['disaster-vulnerable-settlements', tenantId],
+    queryFn: () => api.get('/disaster/settlements').then((r: any) => Array.isArray(r) ? r : (r?.data || [])),
+  });
+  const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
+
+  const createReliefItemMutation = useMutation({
+    mutationFn: (payload: Omit<ReliefInventoryItem, 'id'>) => api.post('/disaster/inventory', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['disaster-relief-inventory', tenantId] });
+      setIsReliefModalOpen(false);
+    },
   });
 
-  useEffect(() => {
-    try {
-      const sInv = localStorage.getItem(`palika_relief_inventory_${tenantId}`);
-      setReliefItems(sInv ? JSON.parse(sInv) : getDefaultReliefInv(tenantId));
-      const sFunds = localStorage.getItem(`palika_disaster_funds_${tenantId}`);
-      setReliefFunds(sFunds ? JSON.parse(sFunds) : getDefaultReliefFunds(tenantId));
-      const sSet = localStorage.getItem(`palika_vulnerable_settlements_${tenantId}`);
-      setVulnerableSettlements(sSet ? JSON.parse(sSet) : getDefaultSettlements(tenantId));
-    } catch {}
-  }, [tenantId]);
-  const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
+  const deleteReliefItemMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/disaster/inventory/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['disaster-relief-inventory', tenantId] }),
+  });
+
+  const createReliefFundMutation = useMutation({
+    mutationFn: (payload: Omit<DisasterFundDistribution, 'id'>) => api.post('/disaster/funds', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['disaster-relief-funds', tenantId] });
+      setIsFundModalOpen(false);
+    },
+  });
+
+  const deleteReliefFundMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/disaster/funds/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['disaster-relief-funds', tenantId] }),
+  });
+
+  const createSettlementMutation = useMutation({
+    mutationFn: (payload: Omit<VulnerableSettlement, 'id'>) => api.post('/disaster/settlements', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['disaster-vulnerable-settlements', tenantId] });
+      setIsSettlementModalOpen(false);
+    },
+  });
+
+  const deleteSettlementMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/disaster/settlements/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['disaster-vulnerable-settlements', tenantId] }),
+  });
 
   // Modal and Filter states
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
@@ -1147,9 +1157,7 @@ export const DisasterPage: React.FC = () => {
                           <button
                             onClick={() => {
                               if (confirm(`के तपाईं "${item.itemName}" हटाउन चाहनुहुन्छ?`)) {
-                                const updated = reliefItems.filter(i => i.id !== item.id);
-                                setReliefItems(updated);
-                                localStorage.setItem(`palika_relief_inventory_${tenantId}`, JSON.stringify(updated));
+                                deleteReliefItemMutation.mutate(item.id);
                               }
                             }}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
@@ -1273,9 +1281,7 @@ export const DisasterPage: React.FC = () => {
                         <button
                           onClick={() => {
                             if (confirm(`के तपाईं "${rf.beneficiaryName}" को राहत रेकर्ड हटाउन चाहनुहुन्छ?`)) {
-                              const updated = reliefFunds.filter(f => f.id !== rf.id);
-                              setReliefFunds(updated);
-                              localStorage.setItem(`palika_disaster_funds_${tenantId}`, JSON.stringify(updated));
+                              deleteReliefFundMutation.mutate(rf.id);
                             }
                           }}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
@@ -1362,9 +1368,7 @@ export const DisasterPage: React.FC = () => {
                     <button
                       onClick={() => {
                         if (confirm(`के तपाईं "${vs.settlementName}" हटाउन चाहनुहुन्छ?`)) {
-                          const updated = vulnerableSettlements.filter(s => s.id !== vs.id);
-                          setVulnerableSettlements(updated);
-                          localStorage.setItem(`palika_vulnerable_settlements_${tenantId}`, JSON.stringify(updated));
+                          deleteSettlementMutation.mutate(vs.id);
                         }
                       }}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444' }}
@@ -3233,8 +3237,7 @@ export const DisasterPage: React.FC = () => {
             <form onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              const newItem: ReliefInventoryItem = {
-                id: `rel-${Date.now()}`,
+              createReliefItemMutation.mutate({
                 itemName: fd.get('itemName') as string,
                 category: fd.get('category') as any,
                 quantity: Number(fd.get('quantity')),
@@ -3242,13 +3245,9 @@ export const DisasterPage: React.FC = () => {
                 warehouseLocation: fd.get('warehouseLocation') as string,
                 wardNumber: Number(fd.get('wardNumber')),
                 condition: fd.get('condition') as any,
-                lastUpdatedBs: '२०८१-०५-२०',
+                lastUpdatedBs: '२०८३-०८-२७',
                 contactPerson: fd.get('contactPerson') as string,
-              };
-              const updated = [newItem, ...reliefItems];
-              setReliefItems(updated);
-              localStorage.setItem(`palika_relief_inventory_${tenantId}`, JSON.stringify(updated));
-              setIsReliefModalOpen(false);
+              });
             }} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.2rem' }}>सामग्रीको नाम *</label>
@@ -3320,8 +3319,7 @@ export const DisasterPage: React.FC = () => {
             <form onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              const newFund: DisasterFundDistribution = {
-                id: `df-${Date.now()}`,
+              createReliefFundMutation.mutate({
                 disasterTitle: fd.get('disasterTitle') as string,
                 wardNumber: Number(fd.get('wardNumber')),
                 beneficiaryName: fd.get('beneficiaryName') as string,
@@ -3329,15 +3327,11 @@ export const DisasterPage: React.FC = () => {
                 familyCount: Number(fd.get('familyCount') || 1),
                 reliefType: fd.get('reliefType') as any,
                 amountNPR: Number(fd.get('amountNPR')),
-                distributionDateBs: fd.get('distributionDateBs') as string || '२०८१-०५-२०',
+                distributionDateBs: fd.get('distributionDateBs') as string || '२०८३-०८-२७',
                 disbursedByOfficer: fd.get('disbursedByOfficer') as string || 'विपद् अधिकृत',
                 voucherNo: fd.get('voucherNo') as string || `VOUCH-${Date.now().toString().slice(-4)}`,
                 status: 'वितरण सम्पन्न',
-              };
-              const updated = [newFund, ...reliefFunds];
-              setReliefFunds(updated);
-              localStorage.setItem(`palika_disaster_funds_${tenantId}`, JSON.stringify(updated));
-              setIsFundModalOpen(false);
+              });
             }} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
@@ -3411,8 +3405,7 @@ export const DisasterPage: React.FC = () => {
             <form onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              const newSettlement: VulnerableSettlement = {
-                id: `vs-${Date.now()}`,
+              createSettlementMutation.mutate({
                 settlementName: fd.get('settlementName') as string,
                 wardNumber: Number(fd.get('wardNumber')),
                 hazardType: fd.get('hazardType') as any,
@@ -3423,11 +3416,7 @@ export const DisasterPage: React.FC = () => {
                 safeShelterName: fd.get('safeShelterName') as string,
                 focalPerson: fd.get('focalPerson') as string,
                 focalPersonPhone: fd.get('focalPersonPhone') as string,
-              };
-              const updated = [newSettlement, ...vulnerableSettlements];
-              setVulnerableSettlements(updated);
-              localStorage.setItem(`palika_vulnerable_settlements_${tenantId}`, JSON.stringify(updated));
-              setIsSettlementModalOpen(false);
+              });
             }} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.75rem' }}>
                 <div>

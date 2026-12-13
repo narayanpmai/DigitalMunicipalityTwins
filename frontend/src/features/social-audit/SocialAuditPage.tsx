@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Gavel,
   Users,
@@ -180,29 +182,29 @@ export const SocialAuditPage: React.FC<SocialAuditPageProps> = ({ isPublic: prop
   const isPublic = propIsPublic !== undefined ? propIsPublic : !location.pathname.startsWith('/app');
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
-
-  const getDefaultAudits = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_AUDITS : INITIAL_AUDITS;
-  const getDefaultHearings = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_HEARINGS : INITIAL_HEARINGS;
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'audit' | 'hearings' | 'rti' | 'monitoring'>('audit');
-  const [audits, setAudits] = useState<SocialAuditRecord[]>(() => {
-    const saved = localStorage.getItem(`social_audits_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultAudits(tenantId);
-  });
-  const [hearings, setHearings] = useState<PublicHearingItem[]>(() => {
-    const saved = localStorage.getItem(`public_hearings_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultHearings(tenantId);
+
+  const { data: audits = [] } = useQuery<SocialAuditRecord[]>({
+    queryKey: ['sectoral', 'social_audit', 'audit', tenantId],
+    queryFn: () => sectoralModulesApi.list<SocialAuditRecord>('social_audit', 'audit'),
   });
 
-  const loadedTenantRef = React.useRef(tenantId);
+  const { data: hearings = [] } = useQuery<PublicHearingItem[]>({
+    queryKey: ['sectoral', 'social_audit', 'hearing', tenantId],
+    queryFn: () => sectoralModulesApi.list<PublicHearingItem>('social_audit', 'hearing'),
+  });
 
-  useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const savedA = localStorage.getItem(`social_audits_${tenantId}`);
-    setAudits(savedA ? JSON.parse(savedA) : getDefaultAudits(tenantId));
-    const savedH = localStorage.getItem(`public_hearings_${tenantId}`);
-    setHearings(savedH ? JSON.parse(savedH) : getDefaultHearings(tenantId));
-  }, [tenantId]);
+  const createAuditMutation = useMutation({
+    mutationFn: (payload: Omit<SocialAuditRecord, 'id'>) =>
+      sectoralModulesApi.create<SocialAuditRecord>('social_audit', 'audit', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'social_audit', 'audit', tenantId] });
+      setIsAddAuditModalOpen(false);
+      setAuditForm({ projectName: '', ward: '1', budgetNpr: '1000000', attendees: '50', facilitator: '', findings: '' });
+    },
+  });
 
   const [isAddAuditModalOpen, setIsAddAuditModalOpen] = useState(false);
   const [auditForm, setAuditForm] = useState({
@@ -214,36 +216,22 @@ export const SocialAuditPage: React.FC<SocialAuditPageProps> = ({ isPublic: prop
     findings: '',
   });
 
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`social_audits_${tenantId}`, JSON.stringify(audits));
-  }, [audits, tenantId]);
-
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`public_hearings_${tenantId}`, JSON.stringify(hearings));
-  }, [hearings, tenantId]);
-
   const handleAddAudit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!auditForm.projectName) return;
 
-    const newAudit: SocialAuditRecord = {
-      id: `sa-${Date.now()}`,
+    createAuditMutation.mutate({
       projectName: auditForm.projectName,
       ward: Number(auditForm.ward),
       budgetNpr: Number(auditForm.budgetNpr) || 1000000,
       actualExpenditureNpr: Number(auditForm.budgetNpr) || 1000000,
-      completionDateBs: '२०८१-०५-०१',
-      auditDateBs: '२०८१-०५-२०',
+      completionDateBs: '२०८३-०८-०१',
+      auditDateBs: '२०८३-०८-२७',
       citizenAttendees: Number(auditForm.attendees) || 50,
       facilitator: auditForm.facilitator || 'स्थानीय नागरिक मञ्च',
       findingsSummary: auditForm.findings || 'आयोजनाको वित्तीय तथा भौतिक प्रगति सार्वजनिक गरियो।',
       satisfactionStatus: 'उत्कृष्ट',
-    };
-
-    setAudits([newAudit, ...audits]);
-    setIsAddAuditModalOpen(false);
+    });
   };
 
   // KPIs

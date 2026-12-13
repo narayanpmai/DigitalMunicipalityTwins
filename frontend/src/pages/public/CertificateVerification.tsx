@@ -96,7 +96,7 @@ export const CertificateVerification: React.FC = () => {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
-  const [certs, setCerts] = useState(MOCK_CERTS);
+  const [certs, setCerts] = useState<CertificateRecord[]>([]);
 
   const [inputCode, setInputCode]     = useState('');
   const [result, setResult]           = useState<CertificateRecord | 'not_found' | null>(null);
@@ -142,14 +142,10 @@ export const CertificateVerification: React.FC = () => {
         return;
       }
     } catch (err) {
-      console.warn('API verify fallback to client search:', err);
+      console.warn('Certificate verification API error:', err);
     }
 
-    const found = certs.find((c) => 
-      c.qrCode.toUpperCase() === query.toUpperCase() || 
-      c.certNo.toUpperCase() === query.toUpperCase()
-    );
-    setResult(found || 'not_found');
+    setResult('not_found');
     setIsSearching(false);
   };
 
@@ -244,14 +240,16 @@ export const CertificateVerification: React.FC = () => {
               </button>
             </div>
             
-            <div style={{ marginTop: '16px', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 600 }}>नमूना कोडहरू:</span>
-              {['PTGP-2081-NR-001245', 'PTGP-2081-BR-004512'].map((code) => (
-                <button key={code} onClick={() => handleVerify(code)} style={{ padding: '4px 10px', background: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: '9999px', fontSize: '0.75rem', color: '#475569', cursor: 'pointer', fontFamily: 'inherit' }}>
-                  {code}
-                </button>
-              ))}
-            </div>
+            {certs.length > 0 && (
+              <div style={{ marginTop: '16px', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 600 }}>हालै जारी प्रमाणपत्र कोड:</span>
+                {certs.slice(0, 3).map((c) => (
+                  <button key={c.qrCode} onClick={() => handleVerify(c.qrCode)} style={{ padding: '4px 10px', background: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: '9999px', fontSize: '0.75rem', color: '#475569', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    {c.qrCode}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Results */}

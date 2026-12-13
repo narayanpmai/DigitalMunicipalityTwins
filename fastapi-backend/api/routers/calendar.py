@@ -14,50 +14,16 @@ router = APIRouter(
 )
 
 @router.get("/events", response_model=List[schemas.EventCalendarResponse])
-def get_events(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
-    events = ctx.filter_query(db.query(models.EventCalendar), models.EventCalendar).all()
-    if not events:
-        if ctx.is_panchpokhari:
-            return [
-                {
-                    "id": "1", "title": "कार्यपालिका बैठक", "date": 5, "month": "आश्विन", 
-                    "event_type": "meeting", "time": "११:०० बजे", "location": "गाउँपालिका सभाहल", 
-                    "created_at": datetime.utcnow()
-                },
-                {
-                    "id": "2", "title": "संविधान दिवस", "date": 3, "month": "आश्विन", 
-                    "event_type": "holiday", "description": "सार्वजनिक विदा", 
-                    "created_at": datetime.utcnow()
-                },
-                {
-                    "id": "3", "title": "कृषक तालिम", "date": 12, "month": "आश्विन", 
-                    "event_type": "training", "time": "१०:०० बजे", "location": "वडा नं ३ कार्यालय", 
-                    "created_at": datetime.utcnow()
-                },
-                {
-                    "id": "4", "title": "विजया दशमी", "date": 26, "month": "आश्विन", 
-                    "event_type": "festival", "description": "सार्वजनिक विदा", 
-                    "created_at": datetime.utcnow()
-                },
-                {
-                    "id": "5", "title": "गाउँसभा तयारी", "date": 18, "month": "आश्विन", 
-                    "event_type": "meeting", "time": "२:०० बजे", "location": "अध्यक्षको कार्यकक्ष",
-                    "created_at": datetime.utcnow()
-                }
-            ]
-        return [
-            {
-                "id": "holiday-1", "title": "संविधान दिवस", "date": 3, "month": "आश्विन",
-                "event_type": "holiday", "description": "राष्ट्रिय सार्वजनिक बिदा",
-                "created_at": datetime.utcnow()
-            },
-            {
-                "id": "holiday-2", "title": "विजया दशमी", "date": 26, "month": "आश्विन",
-                "event_type": "festival", "description": "सार्वजनिक बिदा",
-                "created_at": datetime.utcnow()
-            }
-        ]
-    return events
+def get_events(
+    month: str | None = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    q = ctx.filter_query(db.query(models.EventCalendar), models.EventCalendar)
+    if month:
+        q = q.filter(models.EventCalendar.month == month)
+    return q.order_by(models.EventCalendar.date.asc(), models.EventCalendar.created_at.desc()).all()
+
 
 @router.post("/events", response_model=schemas.EventCalendarResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_staff_access)])
 def create_event(event: schemas.EventCalendarCreate, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
@@ -72,3 +38,43 @@ def create_event(event: schemas.EventCalendarCreate, db: Session = Depends(get_d
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
     return db_event
+
+
+@router.put("/events/{event_id}", response_model=schemas.EventCalendarResponse, dependencies=[Depends(require_staff_access)])
+def update_event(
+    event_id: str,
+    event: schemas.EventCalendarCreate,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    db_event = (
+        ctx.filter_query(db.query(models.EventCalendar), models.EventCalendar)
+        .filter(models.EventCalendar.id == event_id)
+        .first()
+    )
+    if not db_event:
+        raise HTTPException(status_code=404, detail="कार्यक्रम फेला परेन।")
+    for k, v in event.model_dump().items():
+        if hasattr(db_event, k):
+            setattr(db_event, k, v)
+    db.commit()
+    db.refresh(db_event)
+    return db_event
+
+
+@router.delete("/events/{event_id}", dependencies=[Depends(require_staff_access)])
+def delete_event(
+    event_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    db_event = (
+        ctx.filter_query(db.query(models.EventCalendar), models.EventCalendar)
+        .filter(models.EventCalendar.id == event_id)
+        .first()
+    )
+    if not db_event:
+        raise HTTPException(status_code=404, detail="कार्यक्रम फेला परेन।")
+    db.delete(db_event)
+    db.commit()
+    return {"success": True, "id": event_id}

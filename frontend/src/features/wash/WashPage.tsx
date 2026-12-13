@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Droplets,
   Plus,
@@ -277,29 +279,30 @@ export const WashPage: React.FC<WashPageProps> = ({ isPublic: propIsPublic }) =>
   const isPublic = propIsPublic !== undefined ? propIsPublic : !location.pathname.startsWith('/app');
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
-
-  const getDefaultSchemes = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_SCHEMES : INITIAL_SCHEMES;
-  const getDefaultTests = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_TESTS : INITIAL_TESTS;
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'schemes' | 'wuc' | 'quality' | 'sanitation'>('schemes');
-  const [schemes, setSchemes] = useState<WashScheme[]>(() => {
-    const saved = localStorage.getItem(`wash_schemes_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultSchemes(tenantId);
-  });
-  const [tests, setTests] = useState<QualityTestLog[]>(() => {
-    const saved = localStorage.getItem(`wash_tests_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultTests(tenantId);
+
+  const { data: schemes = [] } = useQuery<WashScheme[]>({
+    queryKey: ['sectoral', 'wash', 'scheme', tenantId],
+    queryFn: () => sectoralModulesApi.list<WashScheme>('wash', 'scheme'),
   });
 
-  const loadedTenantRef = React.useRef(tenantId);
+  const { data: tests = [] } = useQuery<QualityTestLog[]>({
+    queryKey: ['sectoral', 'wash', 'quality_test', tenantId],
+    queryFn: () => sectoralModulesApi.list<QualityTestLog>('wash', 'quality_test'),
+  });
 
-  useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const savedS = localStorage.getItem(`wash_schemes_${tenantId}`);
-    setSchemes(savedS ? JSON.parse(savedS) : getDefaultSchemes(tenantId));
-    const savedT = localStorage.getItem(`wash_tests_${tenantId}`);
-    setTests(savedT ? JSON.parse(savedT) : getDefaultTests(tenantId));
-  }, [tenantId]);
+  const createSchemeMutation = useMutation({
+    mutationFn: (payload: Omit<WashScheme, 'id'>) => sectoralModulesApi.create<WashScheme>('wash', 'scheme', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'wash', 'scheme', tenantId] });
+      setIsAddModalOpen(false);
+      setFormName('');
+      setFormWucChair('');
+      setFormWucContact('');
+    },
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedWard, setSelectedWard] = useState<string>('all');
@@ -319,43 +322,25 @@ export const WashPage: React.FC<WashPageProps> = ({ isPublic: propIsPublic }) =>
   const [formOmFund, setFormOmFund] = useState('50000');
   const [formStatus, setFormStatus] = useState<WashScheme['status']>('सञ्चालनमा');
 
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`wash_schemes_${tenantId}`, JSON.stringify(schemes));
-  }, [schemes, tenantId]);
-
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`wash_tests_${tenantId}`, JSON.stringify(tests));
-  }, [tests, tenantId]);
-
   const handleAddScheme = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName) return;
 
-    const newScheme: WashScheme = {
-      id: `wash-${Date.now()}`,
+    createSchemeMutation.mutate({
       name: formName,
       ward: Number(formWard),
       sourceType: formSource,
       capacityLpd: Number(formCapacity) || 0,
       householdCount: Number(formHh) || 0,
       tapCount: Number(formTaps) || 0,
-      completionYear: activeFiscalYear || '२०८१/०८२',
+      completionYear: activeFiscalYear || '२०८२/०८३',
       waterQuality: 'सामान्य',
       wucName: formWucName || `${formName} उपभोक्ता समिति`,
       wucChair: formWucChair,
       wucContact: formWucContact,
       omFundNpr: Number(formOmFund) || 0,
       status: formStatus,
-    };
-
-    setSchemes([newScheme, ...schemes]);
-    setIsAddModalOpen(false);
-    // Reset
-    setFormName('');
-    setFormWucChair('');
-    setFormWucContact('');
+    });
   };
 
   // KPIs

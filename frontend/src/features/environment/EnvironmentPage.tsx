@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Trees,
   Mountain,
@@ -201,29 +203,29 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
   const isPublic = propIsPublic !== undefined ? propIsPublic : !location.pathname.startsWith('/app');
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
-
-  const getDefaultSites = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_SITES : INITIAL_SITES;
-  const getDefaultForests = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_FORESTS : INITIAL_FORESTS;
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'mining' | 'iee' | 'forests' | 'watershed'>('mining');
-  const [sites, setSites] = useState<RiverMiningSite[]>(() => {
-    const saved = localStorage.getItem(`env_sites_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultSites(tenantId);
-  });
-  const [forests, setForests] = useState<CommunityForest[]>(() => {
-    const saved = localStorage.getItem(`env_forests_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultForests(tenantId);
+
+  const { data: sites = [] } = useQuery<RiverMiningSite[]>({
+    queryKey: ['sectoral', 'environment', 'mining_site', tenantId],
+    queryFn: () => sectoralModulesApi.list<RiverMiningSite>('environment', 'mining_site'),
   });
 
-  const loadedTenantRef = React.useRef(tenantId);
+  const { data: forests = [] } = useQuery<CommunityForest[]>({
+    queryKey: ['sectoral', 'environment', 'forest', tenantId],
+    queryFn: () => sectoralModulesApi.list<CommunityForest>('environment', 'forest'),
+  });
 
-  useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const savedS = localStorage.getItem(`env_sites_${tenantId}`);
-    setSites(savedS ? JSON.parse(savedS) : getDefaultSites(tenantId));
-    const savedF = localStorage.getItem(`env_forests_${tenantId}`);
-    setForests(savedF ? JSON.parse(savedF) : getDefaultForests(tenantId));
-  }, [tenantId]);
+  const createSiteMutation = useMutation({
+    mutationFn: (payload: Omit<RiverMiningSite, 'id'>) =>
+      sectoralModulesApi.create<RiverMiningSite>('environment', 'mining_site', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'environment', 'mining_site', tenantId] });
+      setIsAddSiteModalOpen(false);
+      setSiteForm({ siteName: '', riverName: '', ward: '1', contractorName: '', approvedVolumeCuM: '30000', contractAmountNpr: '4000000' });
+    },
+  });
 
   const [isAddSiteModalOpen, setIsAddSiteModalOpen] = useState(false);
   const [siteForm, setSiteForm] = useState({
@@ -235,22 +237,11 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
     contractAmountNpr: '4000000',
   });
 
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`env_sites_${tenantId}`, JSON.stringify(sites));
-  }, [sites, tenantId]);
-
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`env_forests_${tenantId}`, JSON.stringify(forests));
-  }, [forests, tenantId]);
-
   const handleAddSite = (e: React.FormEvent) => {
     e.preventDefault();
     if (!siteForm.siteName) return;
 
-    const newSite: RiverMiningSite = {
-      id: `mine-${Date.now()}`,
+    createSiteMutation.mutate({
       siteName: siteForm.siteName,
       riverName: siteForm.riverName || 'स्थानीय खोला',
       ward: Number(siteForm.ward),
@@ -261,10 +252,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
       paidAmountNpr: 0,
       ieeStatus: 'स्वीकृत',
       status: 'सञ्चालन अनुमति',
-    };
-
-    setSites([newSite, ...sites]);
-    setIsAddSiteModalOpen(false);
+    });
   };
 
   // KPIs

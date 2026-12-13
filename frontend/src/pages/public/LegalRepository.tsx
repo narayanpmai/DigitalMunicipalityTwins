@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Scale,
   Search,
@@ -132,20 +134,51 @@ const STATUS_CONFIG: Record<DocStatus, { label: string; bg: string; color: strin
 export const LegalRepository: React.FC = () => {
   const location = useLocation();
   const { tenantId, settings } = useTenant();
-  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'panchpokhari_thangpal';
-  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const queryClient = useQueryClient();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
-  const [docs, setDocs] = useState<LegalDocument[]>(() => tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : (isPanchpokhari ? DOCUMENTS : []));
 
-  useEffect(() => {
-    setDocs(tenantId === 'ramechhap' ? RAMECHHAP_DOCUMENTS : (isPanchpokhari ? DOCUMENTS : []));
-    setExpandedId(tenantId === 'ramechhap' ? 'rm-doc-001' : (isPanchpokhari ? 'doc-001' : null));
-  }, [tenantId, isPanchpokhari]);
+  const { data: serverDocs = [] } = useQuery<LegalDocument[]>({
+    queryKey: ['sectoral', 'legal_repository', 'document', tenantId],
+    queryFn: () => sectoralModulesApi.list<LegalDocument>('legal_repository', 'document'),
+  });
 
+  const [docs, setDocs] = useState<LegalDocument[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab]     = useState<DocCategory | 'all'>('all');
-  const [expandedId, setExpandedId]   = useState<string | null>('doc-001');
+  const [expandedId, setExpandedId]   = useState<string | null>(null);
+
+  useEffect(() => {
+    const normalized = serverDocs.map((d) => ({ ...d, tags: Array.isArray(d.tags) ? d.tags : [] }));
+    setDocs(normalized);
+    setExpandedId((prev) => (prev && normalized.some((d) => d.id === prev) ? prev : (normalized[0]?.id || null)));
+  }, [serverDocs]);
+
+  const createDocMutation = useMutation({
+    mutationFn: (payload: Omit<LegalDocument, 'id'>) =>
+      sectoralModulesApi.create<LegalDocument>('legal_repository', 'document', payload),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'legal_repository', 'document', tenantId] });
+      if (created?.id) setExpandedId(created.id);
+      setIsEditing(true);
+    },
+  });
+
+  const updateDocMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<LegalDocument> }) =>
+      sectoralModulesApi.update<LegalDocument>('legal_repository', 'document', id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'legal_repository', 'document', tenantId] });
+    },
+  });
+
+  const deleteDocMutation = useMutation({
+    mutationFn: (id: string) => sectoralModulesApi.remove('legal_repository', 'document', id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'legal_repository', 'document', tenantId] });
+    },
+  });
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -154,7 +187,7 @@ export const LegalRepository: React.FC = () => {
       const matchSearch = !q ||
         d.title.toLowerCase().includes(q) ||
         (d.docNo && d.docNo.toLowerCase().includes(q)) ||
-        d.tags.some(t => t.toLowerCase().includes(q));
+        (d.tags || []).some(t => t.toLowerCase().includes(q));
       return matchTab && matchSearch;
     });
   }, [searchQuery, activeTab, docs]);
@@ -169,27 +202,28 @@ export const LegalRepository: React.FC = () => {
   };
 
   const handleAddDoc = () => {
-    const newDoc: LegalDocument = {
-      id: `doc-${Date.now()}`,
+    createDocMutation.mutate({
       title: 'नयाँ कानुन / ऐन',
       category: 'act',
       status: 'draft',
-      enacted: '२०८१/०१/०१',
+      enacted: '२०८३/०८/२७',
       summary: 'यसको विवरण यहाँ लेख्नुहोस्...',
       tags: [],
-    };
-    setDocs([newDoc, ...docs]);
-    setExpandedId(newDoc.id);
-    setIsEditing(true);
+    });
   };
 
   const handleEdit = (id: string, field: string, value: any) => {
-    setDocs(docs.map(d => d.id === id ? { ...d, [field]: value } : d));
+    const updated = docs.map(d => d.id === id ? { ...d, [field]: value } : d);
+    setDocs(updated);
+    const target = updated.find(d => d.id === id);
+    if (target) {
+      updateDocMutation.mutate({ id, data: { [field]: value } });
+    }
   };
 
   const handleDelete = (id: string) => {
-    if(window.confirm("के तपाईं यो डकुमेन्ट मेटाउन निश्चित हुनुहुन्छ?")) {
-      setDocs(docs.filter(d => d.id !== id));
+    if (window.confirm("के तपाईं यो डकुमेन्ट मेटाउन निश्चित हुनुहुन्छ?")) {
+      deleteDocMutation.mutate(id);
     }
   };
 

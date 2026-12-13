@@ -251,6 +251,128 @@ def get_households_lg_stats(
     }
 
 
+@router.get("/households/matrix-summary")
+def get_households_matrix_summary(
+    ward: Optional[int] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Privacy-safe public household matrix distributions computed from live PostgreSQL household_registries."""
+    q = ctx.filter_query(db.query(Household), Household)
+    eff_ward = ctx.scoped_ward or ward
+    if eff_ward and eff_ward > 0:
+        q = q.filter(Household.ward_number == eff_ward)
+    rows = q.all()
+    total = len(rows)
+
+    housing_counts: Dict[str, int] = {}
+    water_counts: Dict[str, int] = {}
+    fuel_counts: Dict[str, int] = {}
+    ward_stats: Dict[int, Dict[str, Any]] = {}
+    safe_water = 0
+    electricity_ok = 0
+    toilet_ok = 0
+
+    for hh in rows:
+        meta = hh.meta_data if isinstance(hh.meta_data, dict) else {}
+        h_type = str(
+            meta.get("houseType")
+            or meta.get("house_type")
+            or meta.get("buildingType")
+            or meta.get("roofType")
+            or "अन्य / अभिलेखीकृत"
+        ).strip() or "अन्य / अभिलेखीकृत"
+        w_src = str(
+            meta.get("waterSource")
+            or meta.get("drinkingWaterSource")
+            or meta.get("water_source")
+            or "पाइप/धारा वा स्थानीय स्रोत"
+        ).strip() or "पाइप/धारा वा स्थानीय स्रोत"
+        f_type = str(
+            meta.get("cookingFuel")
+            or meta.get("fuelType")
+            or meta.get("cooking_fuel")
+            or "दाउरा / एलपी ग्यास"
+        ).strip() or "दाउरा / एलपी ग्यास"
+
+        housing_counts[h_type] = housing_counts.get(h_type, 0) + 1
+        water_counts[w_src] = water_counts.get(w_src, 0) + 1
+        fuel_counts[f_type] = fuel_counts.get(f_type, 0) + 1
+
+        w_low = w_src.lower()
+        if any(k in w_low for k in ("पाइप", "धारा", "pipe", "tap", "मूल", "spring", "बोरिङ", "tubewell")):
+            safe_water += 1
+
+        elec = meta.get("electricity") or meta.get("lightingSource") or meta.get("hasElectricity")
+        if elec is True or (isinstance(elec, str) and elec.lower() not in ("", "no", "छैन", "none", "false")):
+            electricity_ok += 1
+
+        toilet = meta.get("toilet") or meta.get("toiletType") or meta.get("hasToilet")
+        if toilet is True or (isinstance(toilet, str) and toilet.lower() not in ("", "no", "छैन", "none", "false")):
+            toilet_ok += 1
+
+        w_no = int(hh.ward_number or 0)
+        if w_no not in ward_stats:
+            ward_stats[w_no] = {
+                "wardNo": w_no,
+                "households": 0,
+                "members": 0,
+                "verifiedCount": 0,
+                "atRiskCount": 0,
+                "toles": set(),
+            }
+        ws = ward_stats[w_no]
+        ws["households"] += 1
+        members = hh.family_members if isinstance(hh.family_members, list) else []
+        meta_size = int(meta.get("familySize") or 0) if str(meta.get("familySize") or "").isdigit() else 0
+        ws["members"] += len(members) if len(members) > 0 else (meta_size or 1)
+        if str(hh.verification_status or "").lower() in ("verified", "approved", "प्रमाणित"):
+            ws["verifiedCount"] += 1
+        if hh.is_at_risk or (hh.risk_level in ("medium", "high")):
+            ws["atRiskCount"] += 1
+        if hh.tole:
+            ws["toles"].add(str(hh.tole).strip())
+
+    palette = ["#0284c7", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#0d9488"]
+
+    def _to_dist(counts: Dict[str, int], key_name: str):
+        ordered = sorted(counts.items(), key=lambda x: x[1], reverse=True)[:6]
+        return [
+            {
+                key_name: k,
+                "count": v,
+                "pct": round((v / total) * 100, 1) if total else 0.0,
+                "color": palette[i % len(palette)],
+            }
+            for i, (k, v) in enumerate(ordered)
+        ]
+
+    ward_rows = [
+        {
+            "wardNo": w["wardNo"],
+            "households": w["households"],
+            "members": w["members"],
+            "verifiedCount": w["verifiedCount"],
+            "atRiskCount": w["atRiskCount"],
+            "sampleToles": ", ".join(sorted(list(w["toles"]))[:4]) or "—",
+        }
+        for _, w in sorted(ward_stats.items(), key=lambda x: x[0])
+        if w["wardNo"] > 0
+    ]
+
+    return {
+        "totalHouseholds": total,
+        "safeWaterCount": safe_water,
+        "safeWaterPct": round((safe_water / total) * 100, 1) if total else 0.0,
+        "electricityPct": round((electricity_ok / total) * 100, 1) if total else 0.0,
+        "toiletPct": round((toilet_ok / total) * 100, 1) if total else 0.0,
+        "housingTypes": _to_dist(housing_counts, "type"),
+        "waterSources": _to_dist(water_counts, "source"),
+        "fuelTypes": _to_dist(fuel_counts, "fuel"),
+        "wardSummary": ward_rows,
+    }
+
+
 @router.post("/households/standardize-codes")
 def run_standardize_codes(
     payload: Dict[str, Any] = Body(default={}),

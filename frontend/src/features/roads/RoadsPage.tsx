@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
   Compass,
   Plus,
@@ -240,29 +242,29 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
   const isPublic = propIsPublic !== undefined ? propIsPublic : !location.pathname.startsWith('/app');
   const { tenantId, settings } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
-
-  const getDefaultRoads = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_ROADS : INITIAL_ROADS;
-  const getDefaultBridges = (tid: string) => tid === 'ramechhap' ? RAMECHHAP_INITIAL_BRIDGES : INITIAL_BRIDGES;
+  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'inventory' | 'bridges' | 'transit' | 'maintenance'>('inventory');
-  const [roads, setRoads] = useState<RoadSegment[]>(() => {
-    const saved = localStorage.getItem(`roads_inventory_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultRoads(tenantId);
-  });
-  const [bridges, setBridges] = useState<BridgeItem[]>(() => {
-    const saved = localStorage.getItem(`roads_bridges_${tenantId}`);
-    return saved ? JSON.parse(saved) : getDefaultBridges(tenantId);
+
+  const { data: roads = [] } = useQuery<RoadSegment[]>({
+    queryKey: ['sectoral', 'roads', 'road', tenantId],
+    queryFn: () => sectoralModulesApi.list<RoadSegment>('roads', 'road'),
   });
 
-  const loadedTenantRef = React.useRef(tenantId);
+  const { data: bridges = [] } = useQuery<BridgeItem[]>({
+    queryKey: ['sectoral', 'roads', 'bridge', tenantId],
+    queryFn: () => sectoralModulesApi.list<BridgeItem>('roads', 'bridge'),
+  });
 
-  useEffect(() => {
-    loadedTenantRef.current = tenantId;
-    const savedR = localStorage.getItem(`roads_inventory_${tenantId}`);
-    setRoads(savedR ? JSON.parse(savedR) : getDefaultRoads(tenantId));
-    const savedB = localStorage.getItem(`roads_bridges_${tenantId}`);
-    setBridges(savedB ? JSON.parse(savedB) : getDefaultBridges(tenantId));
-  }, [tenantId]);
+  const createRoadMutation = useMutation({
+    mutationFn: (payload: Omit<RoadSegment, 'id'>) => sectoralModulesApi.create<RoadSegment>('roads', 'road', payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sectoral', 'roads', 'road', tenantId] });
+      setIsAddRoadModalOpen(false);
+      setFName('');
+      setFCode('');
+    },
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSurface, setSelectedSurface] = useState<string>('all');
@@ -278,24 +280,13 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
   const [fSurface, setFSurface] = useState<RoadSegment['surfaceType']>('ग्राभेल');
   const [fWards, setFWards] = useState('1');
 
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`roads_inventory_${tenantId}`, JSON.stringify(roads));
-  }, [roads, tenantId]);
-
-  useEffect(() => {
-    if (loadedTenantRef.current !== tenantId) return;
-    localStorage.setItem(`roads_bridges_${tenantId}`, JSON.stringify(bridges));
-  }, [bridges, tenantId]);
-
   const handleAddRoad = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fName) return;
 
-    const newRoad: RoadSegment = {
-      id: `rd-${Date.now()}`,
+    createRoadMutation.mutate({
       roadName: fName,
-      roadCode: fCode || `P5-RD-0${roads.length + 1}`,
+      roadCode: fCode || `RD-0${roads.length + 1}`,
       startPoint: fStart || 'पालिका केन्द्र',
       endPoint: fEnd || 'वडा सिमाना',
       lengthKm: Number(fLength) || 1,
@@ -305,12 +296,7 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
       trafficVolume: 'मध्यम',
       condition: 'राम्रो',
       annualMaintenanceNpr: 250000,
-    };
-
-    setRoads([newRoad, ...roads]);
-    setIsAddRoadModalOpen(false);
-    setFName('');
-    setFCode('');
+    });
   };
 
   // KPIs
