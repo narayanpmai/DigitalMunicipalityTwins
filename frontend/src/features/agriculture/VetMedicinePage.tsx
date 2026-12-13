@@ -656,113 +656,41 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
         </div>
       </div>
 
-      {/* TABS & SEARCH RIBBON */}
-      <div className="agri-glass-card" style={{ padding: '0.75rem 1rem', marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div className="agri-tab-ribbon" style={{ overflowX: 'auto', display: 'flex', gap: '0.4rem' }}>
-            {!isPublicView && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('opd')}
-                  className={`agri-tab-pill ${activeTab === 'opd' ? 'active' : ''}`}
-                  style={activeTab === 'opd' ? { background: '#0284c7', color: '#ffffff' } : {}}
-                >
-                  <Clock size={16} /> OPD र टिकट ({opdVisits.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('registration')}
-                  className={`agri-tab-pill ${activeTab === 'registration' ? 'active' : ''}`}
-                  style={activeTab === 'registration' ? { background: '#0f766e', color: '#ffffff' } : {}}
-                >
-                  <ClipboardList size={16} /> पशु र धनी दर्ता ({registeredAnimals.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('ehr')}
-                  className={`agri-tab-pill ${activeTab === 'ehr' ? 'active' : ''}`}
-                  style={activeTab === 'ehr' ? { background: '#059669', color: '#ffffff' } : {}}
-                >
-                  <HeartPulse size={16} /> पशु EHR इतिहास
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('billing')}
-                  className={`agri-tab-pill ${activeTab === 'billing' ? 'active' : ''}`}
-                  style={activeTab === 'billing' ? { background: '#7c3aed', color: '#ffffff' } : {}}
-                >
-                  <Receipt size={16} /> बिलिङ र औषधि पसल
-                </button>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('stock')}
-              className={`agri-tab-pill ${activeTab === 'stock' ? 'active' : ''}`}
-              style={activeTab === 'stock' ? { background: '#1e40af', color: '#ffffff' } : {}}
-            >
-              <Package size={16} /> औषधि मौज्दात (Stock)
-            </button>
-
-            {!isPublicView && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('distribution')}
-                  className={`agri-tab-pill ${activeTab === 'distribution' ? 'active' : ''}`}
-                  style={activeTab === 'distribution' ? { background: '#1e40af', color: '#ffffff' } : {}}
-                >
-                  <FileText size={16} /> वितरण अभिलेख (Log)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('ai')}
-                  className={`agri-tab-pill ${activeTab === 'ai' ? 'active' : ''}`}
-                  style={activeTab === 'ai' ? { background: '#7c3aed', color: '#ffffff' } : {}}
-                >
-                  <Sparkles size={16} /> कृत्रिम गर्भाधान (AI - {aiRecords.length})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('vaccination')}
-                  className={`agri-tab-pill ${activeTab === 'vaccination' ? 'active' : ''}`}
-                  style={activeTab === 'vaccination' ? { background: '#0284c7', color: '#ffffff' } : {}}
-                >
-                  <Syringe size={16} /> खोप अभियान ({vaccineRecords.length})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('diagnosis')}
-                  className={`agri-tab-pill ${activeTab === 'diagnosis' ? 'active' : ''}`}
-                  style={activeTab === 'diagnosis' ? { background: '#059669', color: '#ffffff' } : {}}
-                >
-                  <Stethoscope size={16} /> उपचार तथा पुर्जी ({diagnosisRecords.length})
-                </button>
-              </>
-            )}
+      {/* TWO-ROW EXECUTIVE NAVIGATION & SEARCH DOCK */}
+      <div className="agri-glass-card" style={{ padding: '1rem 1.15rem', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        {/* Header & Search/Filter Toolbar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.7rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#eff6ff', color: '#1d4ed8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #bfdbfe' }}>
+              <Layers size={18} />
+            </span>
+            <div>
+              <div style={{ fontWeight: 900, fontSize: '0.96rem', color: '#0f172a' }}>
+                भेटेरिनरी अस्पताल तथा पशु स्वास्थ्य कार्यक्षेत्र (Modules & Navigation)
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                पहिलो पङ्क्तिमा अस्पताल क्लिनिकल सेवा र दोस्रो पङ्क्तिमा औषधि पसल, खोप तथा प्रजनन अभिलेख
+              </div>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '200px' }}>
+            <div style={{ position: 'relative', width: '215px' }}>
               <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input
                 type="text"
-                placeholder="खोज्नुहोस्..."
+                placeholder="खोज्नुहोस् (नाम, ट्याग, बिल)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{
                   width: '100%',
                   padding: '0.45rem 0.75rem 0.45rem 2rem',
-                  borderRadius: '8px',
+                  borderRadius: '9px',
                   border: '1.5px solid #cbd5e1',
                   fontSize: '0.82rem',
                   outline: 'none',
-                  boxSizing: 'border-box'
+                  boxSizing: 'border-box',
+                  background: '#ffffff',
                 }}
               />
             </div>
@@ -772,11 +700,12 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               onChange={(e) => setWardFilter(parseInt(e.target.value) || 0)}
               style={{
                 padding: '0.45rem 0.75rem',
-                borderRadius: '8px',
+                borderRadius: '9px',
                 border: '1.5px solid #cbd5e1',
                 fontSize: '0.82rem',
                 fontWeight: 700,
                 outline: 'none',
+                background: '#ffffff',
               }}
             >
               <option value={0}>सबै वडा (All Wards)</option>
@@ -791,11 +720,12 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                 onChange={(e) => setStockFilter(e.target.value as any)}
                 style={{
                   padding: '0.45rem 0.75rem',
-                  borderRadius: '8px',
+                  borderRadius: '9px',
                   border: '1.5px solid #cbd5e1',
                   fontSize: '0.82rem',
                   fontWeight: 700,
                   outline: 'none',
+                  background: '#ffffff',
                 }}
               >
                 <option value="all">सबै अवस्था (All Status)</option>
@@ -803,6 +733,119 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                 <option value="low">न्यून स्टक (&lt; १०)</option>
                 <option value="expired">म्याद सकिएको (Expired)</option>
               </select>
+            )}
+          </div>
+        </div>
+
+        {/* ROW 1: HOSPITAL CLINICAL & BILLING SUITE */}
+        {!isPublicView && (
+          <div className="agri-tab-ribbon" style={{ background: '#f0f9ff', borderColor: '#bae6fd' }}>
+            <div className="agri-tab-row-grid">
+              <button
+                type="button"
+                onClick={() => setActiveTab('opd')}
+                className={`agri-tab-pill ${activeTab === 'opd' ? 'active' : ''}`}
+                style={activeTab === 'opd' ? { background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(2,132,199,0.3)' } : {}}
+              >
+                <Clock size={16} />
+                <span>OPD र टिकट व्यवस्थापन</span>
+                <span className="agri-tab-badge" style={activeTab === 'opd' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{opdVisits.length}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('registration')}
+                className={`agri-tab-pill ${activeTab === 'registration' ? 'active' : ''}`}
+                style={activeTab === 'registration' ? { background: 'linear-gradient(135deg, #0f766e, #0d9488)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(15,118,110,0.3)' } : {}}
+              >
+                <ClipboardList size={16} />
+                <span>पशु र पशुधनी दर्ता</span>
+                <span className="agri-tab-badge" style={activeTab === 'registration' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{registeredAnimals.length}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('ehr')}
+                className={`agri-tab-pill ${activeTab === 'ehr' ? 'active' : ''}`}
+                style={activeTab === 'ehr' ? { background: 'linear-gradient(135deg, #059669, #10b981)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(5,150,105,0.3)' } : {}}
+              >
+                <HeartPulse size={16} />
+                <span>इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('billing')}
+                className={`agri-tab-pill ${activeTab === 'billing' ? 'active' : ''}`}
+                style={activeTab === 'billing' ? { background: 'linear-gradient(135deg, #7c3aed, #6d28d9)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(124,58,237,0.3)' } : {}}
+              >
+                <Receipt size={16} />
+                <span>बिलिङ र औषधि पसल</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ROW 2: INVENTORY, DISTRIBUTION, AI BREEDING & VACCINATION */}
+        <div className="agri-tab-ribbon">
+          <div className="agri-tab-row-grid">
+            <button
+              type="button"
+              onClick={() => setActiveTab('stock')}
+              className={`agri-tab-pill ${activeTab === 'stock' ? 'active' : ''}`}
+              style={activeTab === 'stock' ? { background: 'linear-gradient(135deg, #1e40af, #2563eb)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(30,64,175,0.28)' } : {}}
+            >
+              <Package size={16} />
+              <span>औषधि मौज्दात (Stock)</span>
+              <span className="agri-tab-badge" style={activeTab === 'stock' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{medicines.length}</span>
+            </button>
+
+            {!isPublicView && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('distribution')}
+                  className={`agri-tab-pill ${activeTab === 'distribution' ? 'active' : ''}`}
+                  style={activeTab === 'distribution' ? { background: 'linear-gradient(135deg, #1e40af, #2563eb)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(30,64,175,0.28)' } : {}}
+                >
+                  <FileText size={16} />
+                  <span>वितरण अभिलेख (Log)</span>
+                  <span className="agri-tab-badge" style={activeTab === 'distribution' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{distributions.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ai')}
+                  className={`agri-tab-pill ${activeTab === 'ai' ? 'active' : ''}`}
+                  style={activeTab === 'ai' ? { background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(124,58,237,0.28)' } : {}}
+                >
+                  <Sparkles size={16} />
+                  <span>कृत्रिम गर्भाधान (AI)</span>
+                  <span className="agri-tab-badge" style={activeTab === 'ai' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{aiRecords.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('vaccination')}
+                  className={`agri-tab-pill ${activeTab === 'vaccination' ? 'active' : ''}`}
+                  style={activeTab === 'vaccination' ? { background: 'linear-gradient(135deg, #0284c7, #0ea5e9)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(2,132,199,0.28)' } : {}}
+                >
+                  <Syringe size={16} />
+                  <span>खोप अभियान</span>
+                  <span className="agri-tab-badge" style={activeTab === 'vaccination' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{vaccineRecords.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('diagnosis')}
+                  className={`agri-tab-pill ${activeTab === 'diagnosis' ? 'active' : ''}`}
+                  style={activeTab === 'diagnosis' ? { background: 'linear-gradient(135deg, #059669, #10b981)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(5,150,105,0.28)' } : {}}
+                >
+                  <Stethoscope size={16} />
+                  <span>उपचार तथा पुर्जी</span>
+                  <span className="agri-tab-badge" style={activeTab === 'diagnosis' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{diagnosisRecords.length}</span>
+                </button>
+              </>
             )}
           </div>
         </div>

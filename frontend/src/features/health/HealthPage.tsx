@@ -1016,7 +1016,7 @@ export const HealthPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ── THE SEGMENTED DOCK SWITCHER ── */}
+        {/* ── TWO-ROW SEGMENTED EXECUTIVE MODALITY SWITCHER ── */}
         <div className="ehr-pill-switcher-container">
           <div className="ehr-pill-switcher">
             <button
@@ -1024,8 +1024,13 @@ export const HealthPage: React.FC = () => {
               onClick={() => handleModalityChange('clinical')}
               className={`ehr-pill-btn ehr-mod-clinical ${activeModality === 'clinical' ? 'active' : ''}`}
             >
-              <Stethoscope size={16} />
-              <span>क्लिनिकल (Clinical EHR)</span>
+              <div className="ehr-pill-main">
+                <span className="ehr-pill-icon-box"><Stethoscope size={17} /></span>
+                <span className="ehr-pill-labels">
+                  <span className="ehr-pill-title">क्लिनिकल सेवा</span>
+                  <span className="ehr-pill-sub">OPD • IPD • प्रयोगशाला</span>
+                </span>
+              </div>
               <span className="ehr-pill-badge">३</span>
             </button>
 
@@ -1034,8 +1039,13 @@ export const HealthPage: React.FC = () => {
               onClick={() => handleModalityChange('pharmacy_store')}
               className={`ehr-pill-btn ehr-mod-pharmacy ${activeModality === 'pharmacy_store' ? 'active' : ''}`}
             >
-              <Boxes size={16} />
-              <span>फार्मेसी र स्टोर (Pharmacy & Store)</span>
+              <div className="ehr-pill-main">
+                <span className="ehr-pill-icon-box"><Boxes size={17} /></span>
+                <span className="ehr-pill-labels">
+                  <span className="ehr-pill-title">फार्मेसी र स्टोर</span>
+                  <span className="ehr-pill-sub">POS • e-LMIS • GRN</span>
+                </span>
+              </div>
               <span className="ehr-pill-badge">४</span>
             </button>
 
@@ -1044,8 +1054,13 @@ export const HealthPage: React.FC = () => {
               onClick={() => handleModalityChange('insurance')}
               className={`ehr-pill-btn ehr-mod-insurance ${activeModality === 'insurance' ? 'active' : ''}`}
             >
-              <ShieldCheck size={16} />
-              <span>स्वास्थ्य बीमा (Insurance HIB)</span>
+              <div className="ehr-pill-main">
+                <span className="ehr-pill-icon-box"><ShieldCheck size={17} /></span>
+                <span className="ehr-pill-labels">
+                  <span className="ehr-pill-title">स्वास्थ्य बीमा (HIB)</span>
+                  <span className="ehr-pill-sub">दाबी र सह-भुक्तानी</span>
+                </span>
+              </div>
               <span className="ehr-pill-badge">१</span>
             </button>
 
@@ -1054,8 +1069,13 @@ export const HealthPage: React.FC = () => {
               onClick={() => handleModalityChange('public_health')}
               className={`ehr-pill-btn ehr-mod-public ${activeModality === 'public_health' ? 'active' : ''}`}
             >
-              <Building2 size={16} />
-              <span>जनस्वास्थ्य (Public Health)</span>
+              <div className="ehr-pill-main">
+                <span className="ehr-pill-icon-box"><Building2 size={17} /></span>
+                <span className="ehr-pill-labels">
+                  <span className="ehr-pill-title">जनस्वास्थ्य तथा HMIS</span>
+                  <span className="ehr-pill-sub">DHIS2 • रक्त • खोप • एम्बुलेन्स</span>
+                </span>
+              </div>
               <span className="ehr-pill-badge">५</span>
             </button>
 
@@ -1064,8 +1084,14 @@ export const HealthPage: React.FC = () => {
               onClick={() => handleModalityChange('settings')}
               className={`ehr-pill-btn ehr-mod-settings ${activeModality === 'settings' ? 'active' : ''}`}
             >
-              <Settings size={16} />
-              <span>मास्टर सेटिङ्स (Setup)</span>
+              <div className="ehr-pill-main">
+                <span className="ehr-pill-icon-box"><Settings size={17} /></span>
+                <span className="ehr-pill-labels">
+                  <span className="ehr-pill-title">मास्टर सेटिङ्स</span>
+                  <span className="ehr-pill-sub">विभाग • शुल्क • शैया क्याटलग</span>
+                </span>
+              </div>
+              <span className="ehr-pill-badge">⚙</span>
             </button>
           </div>
         </div>

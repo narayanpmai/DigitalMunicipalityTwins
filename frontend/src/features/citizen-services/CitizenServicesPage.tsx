@@ -794,11 +794,11 @@ export const CitizenServicesPage: React.FC = () => {
         )}
       </div>
 
-      {/* ─── MAIN EXECUTIVE TABS (Unified Responsive Grid) ─── */}
+      {/* ─── TWO-ROW BALANCED EXECUTIVE TABS ─── */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
           gap: '0.85rem',
           marginBottom: '1rem',
         }}

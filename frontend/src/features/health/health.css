@@ -647,55 +647,104 @@
   100% { transform: scale(0.95); opacity: 0.8; }
 }
 
-/* ── PRIMARY MODALITY DOCK ── */
+/* ── PRIMARY MODALITY DOCK (2-ROW EXECUTIVE GRID) ── */
 .ehr-pill-switcher-container {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   width: 100%;
 }
 
 .ehr-pill-switcher {
   display: flex;
-  align-items: center;
-  background: #f1f5f9;
+  flex-wrap: wrap;
+  align-items: stretch;
+  background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  padding: 5px;
-  gap: 6px;
+  padding: 8px;
+  gap: 8px;
   width: 100%;
-  overflow-x: auto;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .ehr-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  background: #ffffff;
+  color: #334155;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  flex: 1 1 260px;
+  min-width: 220px;
+  text-align: left;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.ehr-pill-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ehr-pill-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 12px;
-  font-size: 0.85rem;
+  background: #f1f5f9;
+  color: #334155;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.ehr-pill-btn.active .ehr-pill-icon-box {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.ehr-pill-labels {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.ehr-pill-title {
+  font-size: 0.87rem;
+  font-weight: 800;
+}
+
+.ehr-pill-sub {
+  font-size: 0.72rem;
   font-weight: 600;
-  border: none;
-  cursor: pointer;
-  background: transparent;
-  color: #475569;
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
-  user-select: none;
-  flex: 1;
+  opacity: 0.72;
+  margin-top: 2px;
 }
 
 .ehr-pill-btn:hover:not(.active) {
   color: #0f172a;
-  background: rgba(255, 255, 255, 0.7);
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
   transform: translateY(-1px);
 }
 
 /* Thematic Active Modality Gradient Buttons */
 .ehr-pill-btn.active {
-  font-weight: 700;
+  font-weight: 800;
   color: #ffffff;
+  border-color: transparent;
   transform: translateY(-1px);
 }
 
@@ -729,13 +778,14 @@
 }
 
 .ehr-pill-badge {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 9999px;
   background: #e2e8f0;
-  color: #64748b;
+  color: #475569;
   transition: all 0.2s;
+  flex-shrink: 0;
 }
 
 .ehr-pill-btn.active .ehr-pill-badge {
@@ -749,18 +799,20 @@
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.85rem;
+  gap: 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 8px 12px;
 }
 
 .ehr-subpills-group {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 4px;
-  gap: 4px;
+  padding: 0;
+  gap: 6px;
   flex-wrap: wrap;
+  flex: 1 1 auto;
 }
 
 .ehr-subpill-btn {

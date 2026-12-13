@@ -165,38 +165,42 @@
   letter-spacing: -0.02em;
 }
 
-/* ── SEGMENTED TAB SWITCHER ────────────────────────────────────────────── */
+/* ── SEGMENTED TWO-ROW TAB SWITCHER ────────────────────────────────────── */
 .agri-tab-ribbon {
   display: flex;
-  gap: 0.45rem;
-  padding: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
   background: #f8fafc;
   border-radius: 14px;
   border: 1px solid #e2e8f0;
-  overflow-x: auto;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE / Edge */
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.agri-tab-ribbon::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
+.agri-tab-row-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 0.5rem;
+  width: 100%;
 }
 
 .agri-tab-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
-  padding: 0.55rem 0.95rem;
+  padding: 0.58rem 0.9rem;
   border-radius: 10px;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 700;
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
   color: #475569;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .agri-tab-pill:hover {
