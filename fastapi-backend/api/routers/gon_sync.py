@@ -9,21 +9,34 @@ import urllib.error
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from api.routers.backup import get_backup_files
 from core.database import get_db
 from core.permissions import require_admin_access, require_staff_access
 from core.tenant import TenantContext, get_tenant_context
 from models.asset import PublicAsset
 from models.budget import Budget, BudgetSource
+from models.business import Business
 from models.cooperative import Cooperative
+from models.darta_chalani import Chalani, Darta
+from models.digital_twin_assets import UnifiedAsset
 from models.disaster_risk import DisasterIncident
+from models.ebps import EBPSApplication
 from models.education import School, Student, Teacher
+from models.e_service import IssuedCertificate, ServiceApplication
 from models.fiscal_year import FiscalYear
 from models.gon_sync import GonConnectorConfig, GonSyncLog
-from models.health import HealthDhis2Report
+from models.health import HealthDhis2Report, HealthFacility, PatientRecord
+from models.judicial import JudicialCase
 from models.project import Project
+from models.report import ProgressIndicatorRecord
 from models.revenue import Revenue
+from models.social_security import SocialSecurityBeneficiary
+from models.vet_hospital import VetOpdVisit, VetOwnerAnimal
+from models.vital_registration import VitalEvent
+from models.ward import Ward
 from models.vital_registration import VitalEvent
 
 router = APIRouter(
@@ -1712,3 +1725,68 @@ def pull_bipad_incidents(
     db.add(log)
     db.commit()
     return {"success": True, "pulledRemotely": pulled_remotely, "inserted": inserted, "updated": updated, "message": final_msg}
+
+
+@router.get("/smart-palika/readiness")
+def get_smart_palika_readiness(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """
+    Comprehensive 16-Pillar Smart / Digital Palika Readiness & Cross-Module Health Scorecard
+    scoped strictly by TenantContext.
+    """
+    db_ok = True
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        db_ok = False
+
+    def cnt(model) -> int:
+        return ctx.filter_query(db.query(model), model).count()
+
+    pillars = [
+        {"code": "sutra", "nameNp": "SuTRA बजेट र वित्तीय", "category": "आर्थिक", "count": cnt(Budget), "route": "/app/budget-tracker"},
+        {"code": "rajaswa", "nameNp": "राजस्व SuTRA / कर रसिद", "category": "आर्थिक", "count": cnt(Revenue), "route": "/app/revenue"},
+        {"code": "projects", "nameNp": "विकास योजना र अनुगमन", "category": "पूर्वाधार", "count": cnt(Project), "route": "/app/projects"},
+        {"code": "pams", "nameNp": "PAMS सम्पत्ति र डिजिटल ट्विन", "category": "पूर्वाधार", "count": cnt(PublicAsset) + cnt(UnifiedAsset), "route": "/app/assets"},
+        {"code": "iemis", "nameNp": "IEMIS शिक्षा (विद्यालय/विद्यार्थी)", "category": "सामाजिक", "count": cnt(School) + cnt(Student), "route": "/app/education"},
+        {"code": "hims_dhis2", "nameNp": "स्वास्थ्य अस्पताल (HIMS) र DHIS2", "category": "सामाजिक", "count": cnt(HealthFacility) + cnt(PatientRecord) + cnt(HealthDhis2Report), "route": "/app/health"},
+        {"code": "vet_hims", "nameNp": "भेटेरिनरी अस्पताल र पशु स्वास्थ्य", "category": "आर्थिक", "count": cnt(VetOwnerAnimal) + cnt(VetOpdVisit), "route": "/app/vet-medicine"},
+        {"code": "e_services", "nameNp": "नागरिक ई-सेवा र अनलाइन सिफारिस", "category": "नागरिक सेवा", "count": cnt(ServiceApplication) + cnt(IssuedCertificate), "route": "/app/citizen-services"},
+        {"code": "darta_chalani", "nameNp": "दर्ता-चलानी र ई-अफिस", "category": "सुशासन", "count": cnt(Darta) + cnt(Chalani), "route": "/app/darta-chalani"},
+        {"code": "ebps", "nameNp": "अनलाइन घरनक्सापास (e-BPS)", "category": "पूर्वाधार", "count": cnt(EBPSApplication), "route": "/app/building-permits"},
+        {"code": "judicial", "nameNp": "न्यायिक समिति र मेलमिलाप", "category": "सुशासन", "count": cnt(JudicialCase), "route": "/app/judicial"},
+        {"code": "verspis_ssa", "nameNp": "घटना दर्ता (VERSPIS) र भत्ता", "category": "सामाजिक", "count": cnt(VitalEvent) + cnt(SocialSecurityBeneficiary), "route": "/app/vital-events"},
+        {"code": "copomis_biz", "nameNp": "सहकारी (COPOMIS) र व्यवसाय", "category": "आर्थिक", "count": cnt(Cooperative) + cnt(Business), "route": "/app/cooperatives"},
+        {"code": "bipad", "nameNp": "विपद् व्यवस्थापन (BIPAD)", "category": "वातावरण/विपद्", "count": cnt(DisasterIncident), "route": "/app/disaster"},
+        {"code": "gis_wards", "nameNp": "वडा प्रोफाइल र GIS ट्विन", "category": "तथ्याङ्क", "count": cnt(Ward), "route": "/app/gis-map"},
+        {"code": "lgoa_reports", "nameNp": "प्रगति प्रतिवेदन र असल अभ्यास", "category": "सुशासन", "count": cnt(ProgressIndicatorRecord), "route": "/app/progress-reports"},
+    ]
+
+    for p in pillars:
+        p["status"] = "operational" if p["count"] > 0 else "ready_for_data"
+
+    active_pillars = sum(1 for p in pillars if p["count"] > 0)
+    backups = get_backup_files()
+    sync_events = cnt(GonSyncLog)
+
+    base_infra_pts = 20 if db_ok else 0
+    backup_pts = 10 if backups else 0
+    pillar_pts = round((active_pillars / len(pillars)) * 70.0, 1)
+    readiness_pct = round(min(100.0, base_infra_pts + backup_pts + pillar_pts), 1)
+
+    return {
+        "tenantId": ctx.effective_tenant_id,
+        "overallReadinessPercent": readiness_pct,
+        "activePillarsCount": active_pillars,
+        "totalPillarsCount": len(pillars),
+        "pillars": pillars,
+        "securityAndOps": {
+            "dbConnected": db_ok,
+            "backupFilesCount": len(backups),
+            "latestBackupAt": backups[0]["createdAt"] if backups else None,
+            "gonSyncEventsCount": sync_events,
+        },
+    }

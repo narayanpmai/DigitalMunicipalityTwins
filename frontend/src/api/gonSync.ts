@@ -181,4 +181,25 @@ export const gonSyncApi = {
     updated: number;
     message: string;
   }> => api.post('/gon-sync/bipad/pull', {}),
+
+  getSmartPalikaReadiness: (): Promise<{
+    tenantId: string;
+    overallReadinessPercent: number;
+    activePillarsCount: number;
+    totalPillarsCount: number;
+    pillars: Array<{
+      code: string;
+      nameNp: string;
+      category: string;
+      count: number;
+      route: string;
+      status: 'operational' | 'ready_for_data';
+    }>;
+    securityAndOps: {
+      dbConnected: boolean;
+      backupFilesCount: number;
+      latestBackupAt: string | null;
+      gonSyncEventsCount: number;
+    };
+  }> => api.get('/gon-sync/smart-palika/readiness'),
 };

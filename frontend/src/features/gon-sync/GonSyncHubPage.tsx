@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as XLSX from 'xlsx';
 import {
@@ -43,6 +44,7 @@ const inputStyle: React.CSSProperties = {
 
 export const GonSyncHubPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { settings, tenantId } = useTenant();
   const { activeFiscalYear, currentFiscalYear } = useFiscalYear();
 
@@ -81,6 +83,11 @@ export const GonSyncHubPage: React.FC = () => {
   const { data: logsData } = useQuery({
     queryKey: ['gon-sync-logs', tenantId],
     queryFn: () => gonSyncApi.getLogs(),
+  });
+
+  const { data: readinessData } = useQuery({
+    queryKey: ['smart-palika-readiness', tenantId],
+    queryFn: () => gonSyncApi.getSmartPalikaReadiness(),
   });
 
   const { data: reconData, isLoading: isReconLoading } = useQuery({
@@ -336,9 +343,59 @@ export const GonSyncHubPage: React.FC = () => {
         })}
       </div>
 
-      {/* TAB 1: SYSTEMS MATRIX */}
+      {/* TAB 1: SYSTEMS MATRIX + SMART PALIKA READINESS */}
       {activeTab === 'systems' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+          {readinessData && (
+            <div style={{ ...cardStyle, padding: '1.15rem', borderTop: '4px solid #059669' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <ShieldCheck size={18} color="#059669" />
+                    पूर्ण Smart / Digital Palika तयारी स्कोरकार्ड ({readinessData.activePillarsCount}/{readinessData.totalPillarsCount} सक्रिय स्तम्भ)
+                  </h2>
+                  <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>
+                    PostgreSQL: {readinessData.securityAndOps.dbConnected ? '🟢 जडान सक्रिय' : '🔴 अफलाइन'} • ब्याकअप: {readinessData.securityAndOps.backupFilesCount} फाइल • सिङ्क इतिहास: {readinessData.securityAndOps.gonSyncEventsCount}
+                  </div>
+                </div>
+                <div style={{ backgroundColor: '#ECFDF5', border: '1px solid #86EFAC', color: '#065F46', padding: '0.4rem 0.9rem', borderRadius: '999px', fontWeight: 900, fontSize: '0.95rem' }}>
+                  Readiness: {readinessData.overallReadinessPercent}%
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))', gap: '0.55rem' }}>
+                {readinessData.pillars.map((p) => (
+                  <button
+                    key={p.code}
+                    type="button"
+                    onClick={() => navigate(p.route)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '9px',
+                      border: `1px solid ${p.count > 0 ? '#A7F3D0' : '#E2E8F0'}`,
+                      backgroundColor: p.count > 0 ? '#F0FDF4' : '#F8FAFC',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0F172A' }}>{p.nameNp}</div>
+                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{p.category}</div>
+                    </div>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 800, color: p.count > 0 ? '#059669' : '#64748B' }}>
+                      {p.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem' }}>
           {isCatalogLoading ? (
             <div style={{ ...cardStyle, padding: '2rem', gridColumn: '1 / -1', textAlign: 'center', color: '#64748B' }}>
               प्रणाली सूची लोड हुँदैछ...
@@ -458,6 +515,7 @@ export const GonSyncHubPage: React.FC = () => {
               </div>
             ))
           )}
+          </div>
         </div>
       )}
 

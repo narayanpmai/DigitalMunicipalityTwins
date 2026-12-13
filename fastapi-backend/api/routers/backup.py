@@ -82,7 +82,7 @@ def get_backup_files() -> List[Dict[str, Any]]:
             "sha256": sha_val,
             "tableOfContentsEntries": meta_data.get("tableOfContentsEntries", 0),
             "status": meta_data.get("status", "SUCCESS"),
-            "municipality": meta_data.get("municipality", "Panchpokhari Thangpal Rural Municipality"),
+            "municipality": meta_data.get("municipality", "Municipal Digital Twin"),
             "hasUploads": bool(meta_data.get("uploadsZip"))
         })
 
@@ -171,7 +171,7 @@ def create_manual_backup(
 
     return {
         "success": True,
-        "message": "पाँचपोखरी थाङपाल गाउँपालिकाको डाटाबेस ब्याकअप सफलतापूर्वक सम्पन्न भयो!",
+        "message": "डाटाबेस ब्याकअप सफलतापूर्वक सम्पन्न भयो!",
         "backup": latest,
         "logs": res.stdout[-500:] if res.stdout else ""
     }
