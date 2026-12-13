@@ -18,7 +18,7 @@ class ActionPlanItem(Base):
     branch_name = Column(String(140), index=True, nullable=False)
     budget_id = Column(String(80), index=True, nullable=True)
     sub_head_no = Column(String(64), nullable=True)
-    program_title = Column(String(255), nullable=False)
+    program_title = Column(Text, nullable=False)
     sector = Column(String(100), default="विविध")
     ward_number = Column(Integer, default=0)
 

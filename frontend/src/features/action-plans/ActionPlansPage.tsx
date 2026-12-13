@@ -146,6 +146,8 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
   }, [standaloneMode]);
   const [selectedFY, setSelectedFY] = useState<string>(defaultFy);
   const [selectedBranch, setSelectedBranch] = useState<string>('all');
+  const [selectedSector, setSelectedSector] = useState<string>('all');
+  const [planDisplayLimit, setPlanDisplayLimit] = useState<number>(80);
   const [freezeRiskOnly, setFreezeRiskOnly] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedQuarter, setSelectedQuarter] = useState<string>('all');
@@ -377,6 +379,9 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
     setIsParsingExcel(true);
     try {
       const res = await actionPlansApi.parseBudgetExcel(file, unit, colMap);
+      if (res.detectedFiscalYear) {
+        setSelectedFY(res.detectedFiscalYear);
+      }
       setExcelParseResult(res);
       setExcelColumnMap(res.suggestedMapping || {});
       setExcelPreviewRows(res.parsedItems || []);
@@ -425,7 +430,10 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
     XLSX.writeFile(wb, `Quarterly_Report_${selectedFY.replace('/', '-')}_${selectedQuarter}.xlsx`);
   };
 
-  const plans = plansData?.items || [];
+  const rawPlans = plansData?.items || [];
+  const sectorOptions = Array.from(new Set(rawPlans.map((p) => p.sector).filter(Boolean)));
+  const plans = selectedSector === 'all' ? rawPlans : rawPlans.filter((p) => p.sector === selectedSector);
+  const visiblePlans = plans.slice(0, planDisplayLimit);
   const branches = plansData?.branches || [];
   const summary = plansData?.summary;
   const monthlyReports = monthlyData?.items || [];
@@ -608,6 +616,19 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                   style={{ ...inputStyle, paddingLeft: '1.85rem', width: '230px' }}
                 />
               </div>
+              <select
+                value={selectedSector}
+                onChange={(e) => {
+                  setSelectedSector(e.target.value);
+                  setPlanDisplayLimit(80);
+                }}
+                style={{ ...inputStyle, width: '215px' }}
+              >
+                <option value="all">सबै क्षेत्रहरू ({rawPlans.length})</option>
+                {sectorOptions.map((sec) => (
+                  <option key={sec} value={sec}>{sec}</option>
+                ))}
+              </select>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700, color: '#B91C1C', cursor: 'pointer' }}>
                 <input type="checkbox" checked={freezeRiskOnly} onChange={(e) => setFreezeRiskOnly(e.target.checked)} />
                 फ्रिज जोखिम मात्र
@@ -651,13 +672,18 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {plans.map((p) => (
+                  {visiblePlans.map((p) => (
                     <tr key={p.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
                       <td style={{ padding: '0.6rem' }}>
                         <div style={{ fontWeight: 700, color: '#0F172A' }}>{p.programTitle}</div>
                         <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
-                          {p.branchName} • कोड: {p.subHeadNo || '-'}
+                          {p.branchName} • क्षेत्र: {p.sector} • कोड: {p.subHeadNo || '-'} {p.wardNumber > 0 ? `• वडा ${p.wardNumber}` : ''}
                         </div>
+                        {p.remarks && (
+                          <div style={{ fontSize: '0.66rem', color: '#64748B', marginTop: '0.1rem' }}>
+                            {p.remarks}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '0.6rem', fontWeight: 700, color: '#0F4C81' }}>
                         {p.annualPhysicalTarget} {p.measurableUnit}
@@ -665,8 +691,11 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                       <td style={{ padding: '0.6rem', textAlign: 'right', fontWeight: 700 }}>
                         {formatNpr(p.annualBudgetNpr)}
                       </td>
-                      <td style={{ padding: '0.6rem', fontSize: '0.72rem', color: '#475569' }}>
-                        Q1: {p.q1PhysicalTarget} • Q2: {p.q2PhysicalTarget} • Q3: {p.q3PhysicalTarget} • Q4: {p.q4PhysicalTarget}
+                      <td style={{ padding: '0.6rem', fontSize: '0.7rem', color: '#475569' }}>
+                        <div>भौतिक: Q1 {p.q1PhysicalTarget} • Q2 {p.q2PhysicalTarget} • Q3 {p.q3PhysicalTarget} • Q4 {p.q4PhysicalTarget}</div>
+                        <div style={{ color: '#0F4C81', marginTop: '0.12rem' }}>
+                          वित्तीय: Q1 {formatNpr(p.q1FinancialTarget)} • Q2 {formatNpr(p.q2FinancialTarget)} • Q3 {formatNpr(p.q3FinancialTarget)} • Q4 {formatNpr(p.q4FinancialTarget)}
+                        </div>
                       </td>
                       <td style={{ padding: '0.6rem' }}>
                         {p.freezeRiskFlag ? (
@@ -695,6 +724,27 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                   ))}
                 </tbody>
               </table>
+              {plans.length > visiblePlans.length && (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', padding: '0.85rem', borderTop: '1px solid #E2E8F0' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#64748B', alignSelf: 'center' }}>
+                    {visiblePlans.length} / {plans.length} कार्यक्रम देखाइएको
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPlanDisplayLimit((n) => n + 150)}
+                    style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}
+                  >
+                    थप १५० देखाउनुहोस्
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanDisplayLimit(plans.length)}
+                    style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: 'none', backgroundColor: '#0F4C81', color: '#FFFFFF', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}
+                  >
+                    सबै ({plans.length}) देखाउनुहोस्
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -710,6 +760,32 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: '#64748B' }}>
               पुस मसान्तभित्रै लागत अनुमान, बोलपत्र/दरभाउपत्र र सम्झौता सम्पन्न गर्ने कार्यतालिका तथा ई-बोलपत्र सिङ्क:
             </p>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.65rem' }}>
+              <input
+                type="text"
+                placeholder="खरिद कार्यक्रम खोज्नुहोस्..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ ...inputStyle, width: '220px' }}
+              />
+              <select
+                value={selectedSector}
+                onChange={(e) => {
+                  setSelectedSector(e.target.value);
+                  setPlanDisplayLimit(80);
+                }}
+                style={{ ...inputStyle, width: '215px' }}
+              >
+                <option value="all">सबै क्षेत्रहरू ({rawPlans.length})</option>
+                {sectorOptions.map((sec) => (
+                  <option key={sec} value={sec}>{sec}</option>
+                ))}
+              </select>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700, color: '#B91C1C', cursor: 'pointer' }}>
+                <input type="checkbox" checked={freezeRiskOnly} onChange={(e) => setFreezeRiskOnly(e.target.checked)} />
+                फ्रिज जोखिम मात्र
+              </label>
+            </div>
           </div>
 
           <div style={{ overflowX: 'auto' }}>
@@ -725,10 +801,10 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                 </tr>
               </thead>
               <tbody>
-                {plans.length === 0 ? (
+                {visiblePlans.length === 0 ? (
                   <tr><td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748B' }}>कुनै खरिद योजना प्रविष्ट छैन।</td></tr>
                 ) : (
-                  plans.map((p) => (
+                  visiblePlans.map((p) => (
                     <tr key={p.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
                       <td style={{ padding: '0.6rem' }}>
                         <div style={{ fontWeight: 700 }}>{p.programTitle}</div>
@@ -772,6 +848,16 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                 )}
               </tbody>
             </table>
+            {plans.length > visiblePlans.length && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', padding: '0.85rem', borderTop: '1px solid #E2E8F0' }}>
+                <span style={{ fontSize: '0.78rem', color: '#64748B', alignSelf: 'center' }}>
+                  {visiblePlans.length} / {plans.length} देखाइएको
+                </span>
+                <button type="button" onClick={() => setPlanDisplayLimit((n) => n + 150)} style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}>
+                  थप १५० देखाउनुहोस्
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -882,6 +968,27 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                   ))}
                 </tbody>
               </table>
+              {plans.length > visiblePlans.length && (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', padding: '0.85rem', borderTop: '1px solid #E2E8F0' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#64748B', alignSelf: 'center' }}>
+                    {visiblePlans.length} / {plans.length} कार्यक्रम देखाइएको
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPlanDisplayLimit((n) => n + 150)}
+                    style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}
+                  >
+                    थप १५० देखाउनुहोस्
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanDisplayLimit(plans.length)}
+                    style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: 'none', backgroundColor: '#0F4C81', color: '#FFFFFF', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer' }}
+                  >
+                    सबै ({plans.length}) देखाउनुहोस्
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1330,21 +1437,35 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <thead style={{ position: 'sticky', top: 0, backgroundColor: '#F1F5F9' }}>
                     <tr>
-                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>कोड</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>क्र.सं./कोड</th>
                       <th style={{ padding: '0.45rem', textAlign: 'left' }}>कार्यक्रम / योजना</th>
-                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>क्षेत्र</th>
-                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>शाखा</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>क्षेत्र र शाखा / स्रोत</th>
+                      <th style={{ padding: '0.45rem', textAlign: 'left' }}>Q1–Q4 / जोखिम</th>
                       <th style={{ padding: '0.45rem', textAlign: 'right' }}>बजेट (रु.)</th>
                       <th style={{ padding: '0.45rem', textAlign: 'center' }}>हटाउनुहोस्</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {excelPreviewRows.slice(0, 120).map((r, idx) => (
+                    {excelPreviewRows.slice(0, 150).map((r, idx) => (
                       <tr key={idx} style={{ borderTop: '1px solid #E2E8F0' }}>
-                        <td style={{ padding: '0.4rem' }}>{r.subHeadNo || '-'}</td>
+                        <td style={{ padding: '0.4rem' }}>{r.serialNo ? `#${r.serialNo} ` : ''}{r.subHeadNo || '-'}</td>
                         <td style={{ padding: '0.4rem', fontWeight: 700 }}>{r.programTitle}</td>
-                        <td style={{ padding: '0.4rem' }}>{r.sector}</td>
-                        <td style={{ padding: '0.4rem' }}>{r.branchName}</td>
+                        <td style={{ padding: '0.4rem' }}>
+                          <div>{r.sector} • {r.branchName}</div>
+                          {r.sourceOfFund && <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{r.sourceOfFund}</div>}
+                        </td>
+                        <td style={{ padding: '0.4rem', fontSize: '0.69rem' }}>
+                          {r.q1FinancialTarget != null ? (
+                            <div>Q1: {formatNpr(r.q1FinancialTarget || 0)} • Q4: {formatNpr(r.q4FinancialTarget || 0)}</div>
+                          ) : (
+                            <span>स्वतः विभाजन ({r.quarterFocus})</span>
+                          )}
+                          {r.freezeRiskFlag && (
+                            <span style={{ display: 'inline-block', marginTop: '0.15rem', padding: '0.08rem 0.35rem', borderRadius: '999px', backgroundColor: '#FEE2E2', color: '#991B1B', fontWeight: 800 }}>
+                              फ्रिज जोखिम ({r.quarterFocus})
+                            </span>
+                          )}
+                        </td>
                         <td style={{ padding: '0.4rem', textAlign: 'right', fontWeight: 700 }}>{formatNpr(r.annualBudgetNpr)}</td>
                         <td style={{ padding: '0.4rem', textAlign: 'center' }}>
                           <button type="button" onClick={() => setExcelPreviewRows((prev) => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', color: '#DC2626', cursor: 'pointer' }}>

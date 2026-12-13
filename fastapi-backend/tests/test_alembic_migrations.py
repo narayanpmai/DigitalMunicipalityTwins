@@ -17,7 +17,7 @@ def test_alembic_single_linear_head():
     cfg = _alembic_config()
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0005_action_plans_me"]
+    assert heads == ["0006_ap_title_text"]
     # Linearity: migrations must form a single straight chain from baseline.
     rev_hims = script.get_revision("0002_hospital_hims_config")
     assert rev_hims.down_revision == "0001_baseline"
@@ -27,6 +27,8 @@ def test_alembic_single_linear_head():
     assert rev_gon.down_revision == "0003_veterinary_hospital"
     rev_ap = script.get_revision("0005_action_plans_me")
     assert rev_ap.down_revision == "0004_gon_sync_hub"
+    rev_ap_txt = script.get_revision("0006_ap_title_text")
+    assert rev_ap_txt.down_revision == "0005_action_plans_me"
 
 
 def test_alembic_offline_sql_generation_succeeds(capsys):

@@ -262,6 +262,41 @@ def test_parse_budget_excel_rejects_attendance_and_imports_sectoral_red_book_ide
         assert imp2.status_code == 201
         assert imp2.json()["createdCount"] == 0
         assert imp2.json()["updatedCount"] == 2
+
+        # 4. Two-row SuTRA header format (like Budget.xlsx) parses Q1..Q4, FY, and preserves multi-source rows
+        sutra_html = (
+            "<html><body><table>"
+            "<tr><td colspan='12'>FY : २०८३/८४</td></tr>"
+            "<tr><th>क्र.सं.</th><th>कार्यक्रम/आयोजना/क्रियाकलापको नाम</th><th>उप क्षेत्र</th><th>खर्च शीर्षक</th><th>स्रोत</th><th>Target</th><th>Unit</th><th colspan='5'>Allocation</th></tr>"
+            "<tr><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th>पहिलो त्रैमासिक</th><th>दोस्रो त्रैमासिक</th><th>तेस्रो त्रैमासिक</th><th>चौथो त्रैमासिक</th><th>जम्मा</th></tr>"
+            "<tr><td colspan='12'>८०३२७५०४१०४ पाँचपोखरि थाङपाल गाउँपालिका - पशु</td></tr>"
+            f"<tr><td>१</td><td>कृत्रिम गर्भाधारण {tag}</td><td>पशुपन्छी विकास</td><td>२२५२२</td><td>नेपाल सरकार</td><td>१०</td><td>N/A</td><td>०.००</td><td>०.००</td><td>०.००</td><td>१०,००,०००.००</td><td>१०,००,०००.००</td></tr>"
+            f"<tr><td>२</td><td>कृत्रिम गर्भाधारण {tag}</td><td>पशुपन्छी विकास</td><td>२२५२२</td><td>आन्तरिक श्रोत</td><td>१०</td><td>N/A</td><td>२,००,०००.००</td><td>०.००</td><td>०.००</td><td>०.००</td><td>२,००,०००.००</td></tr>"
+            "<tr><td>Grand Total</td><td></td><td></td><td></td><td></td><td></td><td></td><td>२,००,०००.००</td><td>०.००</td><td>०.००</td><td>१०,००,०००.००</td><td>१२,००,०००.००</td></tr>"
+            "</table></body></html>"
+        ).encode("utf-8")
+        r_sutra = client.post(
+            "/api/v1/action-plans/parse-budget-excel",
+            headers={"X-Tenant-Id": tenant},
+            files={"file": ("Budget_Sutra.xls", sutra_html, "application/vnd.ms-excel")},
+            data={"amountUnit": "npr"},
+        )
+        assert r_sutra.status_code == 200
+        s_json = r_sutra.json()
+        assert s_json["detectedFiscalYear"] == "२०८३/०८४"
+        assert len(s_json["parsedItems"]) == 2
+        assert s_json["parsedItems"][0]["branchName"] == "कृषि तथा पशुपन्छी विकास शाखा"
+        assert s_json["parsedItems"][0]["freezeRiskFlag"] is True
+        assert s_json["parsedItems"][1]["freezeRiskFlag"] is False
+
+        imp_s = client.post(
+            "/api/v1/action-plans/import-budget-rows",
+            headers={"X-Tenant-Id": tenant},
+            json={"fiscalYear": fy_test, "syncRedBook": True, "rows": s_json["parsedItems"]},
+        )
+        assert imp_s.status_code == 201
+        assert imp_s.json()["createdCount"] == 2
+        assert imp_s.json()["budgetsCreated"] == 2
     finally:
         db.query(ActionPlanItem).filter(ActionPlanItem.fiscal_year == fy_test).delete(synchronize_session=False)
         db.query(Budget).filter(Budget.fiscal_year == fy_test).delete(synchronize_session=False)

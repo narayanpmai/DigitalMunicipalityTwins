@@ -885,34 +885,87 @@ def _read_uploaded_spreadsheet_rows(raw_bytes: bytes, filename: str) -> Tuple[st
     return ("xls", rows, [])
 
 
-def _infer_branch_from_text(sector: str, sub_sector: str, title: str) -> str:
-    combined = f"{sector} {sub_sector} {title}".lower()
-    if any(k in combined for k in ("स्वास्थ्य", "अस्पताल", "पोषण", "खोप", "आयुर्वेद", "health", "clinic", "hospital")):
+_WARD_NUM_RE = re.compile(r"वडा\s*(?:नं\.?|नम्बर|no\.?)?\s*\.?\s*([०-९0-9]{1,2})", re.IGNORECASE)
+_FY_BANNER_RE = re.compile(r"([०-९0-9]{4})\s*/\s*([०-९0-9]{2,3})")
+_ENG_TO_NEP = str.maketrans("0123456789", "०१२३४५६७८९")
+
+
+def _normalize_nepali_fy(raw_fy: str) -> str:
+    """Normalizes '२०८३/८४' or '2083/84' into canonical '२०८३/०८४'."""
+    if not raw_fy:
+        return ""
+    m = _FY_BANNER_RE.search(str(raw_fy).strip())
+    if not m:
+        return str(raw_fy).strip()
+    y1 = m.group(1).translate(_NEP_TO_ENG)
+    y2 = m.group(2).translate(_NEP_TO_ENG)
+    if len(y2) == 2:
+        y2 = f"0{y2}"
+    return f"{y1}/{y2}".translate(_ENG_TO_NEP)
+
+
+def _extract_ward_number_from_text(*texts: str) -> int:
+    for t in texts:
+        if not t:
+            continue
+        m = _WARD_NUM_RE.search(str(t))
+        if m:
+            try:
+                w = int(m.group(1).translate(_NEP_TO_ENG))
+                if 1 <= w <= 35:
+                    return w
+            except ValueError:
+                pass
+    return 0
+
+
+def _infer_sector_from_sub_sector(sub_sector: str, title: str, cost_center: str = "") -> str:
+    combined = f"{sub_sector} {title} {cost_center}".lower()
+    if any(k in combined for k in ("स्वास्थ्य", "अस्पताल", "पोषण", "खोप", "आयुर्वेद", "शिक्षा", "विद्यालय", "खेलकुद", "खानेपानी", "सरसफाइ", "महिला", "बालबालिका", "दलित", "अपाङ्ग", "ज्येष्ठ", "आदीवासी", "समावेशी", "सम्पदा", "सामाजिक")):
+        return "सामाजिक विकास"
+    if any(k in combined for k in ("सडक", "यातयात", "यातायात", "भवन", "आवास", "पुल", "सिंचाइ", "सिँचाइ", "विद्युत", "पूर्वाधार", "कालोपत्रे", "स्तरीकरण")):
+        return "पूर्वाधार विकास"
+    if any(k in combined for k in ("कृषि", "पशु", "पशुपन्छी", "सहकारी", "पर्यटन", "उद्यम", "लघु", "रोजगार", "वजार", "बजार", "आर्थिक")):
+        return "आर्थिक विकास"
+    if any(k in combined for k in ("वन", "वातावरण", "विपद्", "विपद", "फोहोर", "पहिरो", "नदी नियन्त्रण", "mrf")):
+        return "वन, वातावरण तथा विपद् व्यवस्थापन"
+    return "सुशासन तथा संस्थागत विकास"
+
+
+def _infer_branch_from_text(sector: str, sub_sector: str, title: str, cost_center: str = "") -> str:
+    combined = f"{cost_center} {sector} {sub_sector} {title}".lower()
+    if any(k in combined for k in ("स्वास्थ्य", "अस्पताल", "पोषण", "खोप", "आयुर्वेद", "मानसिक", "health", "clinic", "hospital")):
         return "स्वास्थ्य शाखा"
     if any(k in combined for k in ("शिक्षा", "विद्यालय", "छात्रवृत्ति", "खेलकुद", "युवा", "education", "school")):
         return "शिक्षा, युवा तथा खेलकुद शाखा"
-    if any(k in combined for k in ("कृषि", "पशु", "सिंचाइ", "मत्स्य", "भेटेरिनरी", "agri", "livestock", "vet")):
+    if any(k in combined for k in ("कृषि", "पशु", "पशुपन्छी", "सिंचाइ", "मत्स्य", "भेटेरिनरी", "गर्भाधारण", "agri", "livestock", "vet")):
         return "कृषि तथा पशुपन्छी विकास शाखा"
-    if any(k in combined for k in ("महिला", "बालबालिका", "दलित", "अपाङ्ग", "ज्येष्ठ", "समावेशी", "जनजाति", "social", "women")):
+    if any(k in combined for k in ("महिला", "बालबालिका", "दलित", "अपाङ्ग", "ज्येष्ठ", "आदीवासी", "जनजाती", "समावेशी", "social", "women")):
         return "महिला, बालबालिका तथा सामाजिक समावेशीकरण शाखा"
-    if any(k in combined for k in ("सडक", "पुल", "भवन", "खानेपानी", "पूर्वाधार", "ढल", "बाँध", "स्तरोन्नति", "कालोपत्रे", "road", "bridge", "building")):
+    if any(k in combined for k in ("सडक", "यातयात", "यातायात", "पुल", "भवन", "आवास", "सहरी", "खानेपानी", "सम्पदा पूर्वाधार", "पूर्वाधार", "ढल", "बाँध", "स्तरोन्नति", "कालोपत्रे", "road", "bridge", "building")):
         return "पूर्वाधार विकास तथा इन्जिनियरिङ शाखा"
-    if any(k in combined for k in ("विपद्", "वन", "वातावरण", "पहिरो", "सरसफाइ", "फोहोर", "disaster", "environment", "forest")):
+    if any(k in combined for k in ("विपद्", "विपद", "वन", "वातावरण", "पहिरो", "सरसफाइ", "फोहोर", "mrf", "disaster", "environment", "forest")):
         return "विपद् तथा वातावरण व्यवस्थापन शाखा"
-    if any(k in combined for k in ("सूचना", "प्रविधि", "सफ्टवेयर", "डिजिटल", "e-gov", "digital", "it ", "computer")):
+    if any(k in combined for k in ("सूचना", "सुचना प्रविधि", "प्रविधि", "सफ्टवेयर", "डिजिटल", "e-gov", "digital", "it ", "computer")):
         return "सूचना प्रविधि (IT) तथा ई-गभर्नेन्स शाखा"
-    if any(k in combined for k in ("राजस्व", "कर ", "आन्तरिक आय", "लेखा", "लेखापरीक्षण", "revenue", "tax", "audit")):
+    if any(k in combined for k in ("राजस्व", "राजश्व", "कर ", "आन्तरिक आय", "लेखा", "लेखापरीक्षण", "revenue", "tax", "audit")):
         return "राजस्व तथा आर्थिक प्रशासन शाखा"
     return "सामान्य प्रशासन तथा सुशासन शाखा"
 
 
-def _detect_budget_column_mapping(rows: List[List[str]]) -> Tuple[int, Dict[str, Optional[int]], bool]:
-    """Finds the header row index, column indices, and checks whether rows look like non-budget (e.g., attendance)."""
+def _detect_budget_column_mapping(rows: List[List[str]]) -> Tuple[int, int, List[str], Dict[str, Optional[int]], bool]:
+    """
+    Finds header row(s) — supporting single-row and 2-row merged SuTRA headers
+    (e.g. Allocation -> पहिलो त्रैमासिक..चौथो त्रैमासिक..जम्मा) — and returns
+    `(header_idx, data_start_idx, combined_headers, mapping, looks_non_budget)`.
+    """
     budget_header_keywords = (
         "कार्यक्रम", "आयोजना", "क्रियाकलाप", "योजना", "बजेट", "रकम", "विनियोजित",
-        "उपशीर्षक", "शीर्षक", "क्षेत्र", "उपक्षेत्र", "शाखा", "वडा", "एकाइ", "लक्ष्य",
-        "program", "project", "title", "budget", "amount", "sector", "subhead", "branch", "ward", "unit", "target",
+        "उपशीर्षक", "खर्च शीर्षक", "शीर्षक", "उप क्षेत्र", "क्षेत्र", "उपक्षेत्र", "स्रोत",
+        "शाखा", "वडा", "एकाइ", "लक्ष्य", "allocation", "target", "unit",
+        "program", "project", "title", "budget", "amount", "sector", "subhead", "branch", "ward",
     )
+    sub_header_keywords = ("पहिलो त्रैमासिक", "दोस्रो त्रैमासिक", "तेस्रो त्रैमासिक", "चौथो त्रैमासिक", "जम्मा", "q1", "q2", "q3", "q4", "total")
     attendance_markers = ("हाजिरी", "महिना", "सा.बि.", "काज", "बि(का.)", "बैशाख", "अनुपस्थित")
 
     joined_sample = " ".join(" ".join(r) for r in rows[:25]).lower()
@@ -928,13 +981,36 @@ def _detect_budget_column_mapping(rows: List[List[str]]) -> Tuple[int, Dict[str,
             best_idx = i
 
     if best_score < 2:
-        return (best_idx, {
+        empty_map: Dict[str, Optional[int]] = {
             "subHeadCol": None, "sectorCol": None, "subSectorCol": None,
             "branchCol": None, "programCol": None, "wardCol": None,
             "budgetCol": None, "unitCol": None, "targetCol": None,
-        }, has_attendance_markers)
+            "sourceCol": None, "q1Col": None, "q2Col": None, "q3Col": None, "q4Col": None,
+        }
+        return (best_idx, best_idx + 1, rows[best_idx] if rows else [], empty_map, has_attendance_markers)
 
-    headers = [c.strip().lower() for c in rows[best_idx]]
+    top_row = rows[best_idx]
+    data_start_idx = best_idx + 1
+    max_cols = len(top_row)
+
+    # Check if next row holds sub-headers (e.g. SuTRA Q1..Q4 + जम्मा under Allocation)
+    combined_raw: List[str] = list(top_row)
+    if best_idx + 1 < len(rows):
+        next_row = rows[best_idx + 1]
+        next_text = " ".join(c.lower() for c in next_row if c)
+        if sum(1 for kw in sub_header_keywords if kw in next_text) >= 2:
+            data_start_idx = best_idx + 2
+            max_cols = max(len(top_row), len(next_row))
+            combined_raw = []
+            for idx in range(max_cols):
+                top_v = top_row[idx].strip() if idx < len(top_row) else ""
+                sub_v = next_row[idx].strip() if idx < len(next_row) else ""
+                if top_v and sub_v and top_v.lower() != sub_v.lower():
+                    combined_raw.append(f"{top_v} ({sub_v})")
+                else:
+                    combined_raw.append(sub_v or top_v or f"Column {idx + 1}")
+
+    headers = [c.strip().lower() for c in combined_raw]
     used_indices = set()
 
     def _find_col(patterns: Tuple[str, ...]) -> Optional[int]:
@@ -947,11 +1023,16 @@ def _detect_budget_column_mapping(rows: List[List[str]]) -> Tuple[int, Dict[str,
                     return idx
         return None
 
-    sub_head_col = _find_col(("उपशीर्षक", "उप-शीर्षक", "बजेट कोड", "खर्च संकेत", "कोड", "सि.नं", "subhead", "sub_head", "code"))
-    budget_col = _find_col(("विनियोजित बजेट", "विनियोजित", "वार्षिक बजेट", "बजेट रकम", "रकम", "अनुमानित बजेट", "allocated", "budget", "amount"))
-    program_col = _find_col(("कार्यक्रमको नाम", "कार्यक्रम", "आयोजनाको नाम", "आयोजना", "क्रियाकलाप", "योजना", "program", "project", "activity", "title", "विवरण", "शीर्षक"))
-    sub_sector_col = _find_col(("उपक्षेत्र", "उप-क्षेत्र", "subsector", "sub_sector"))
+    sub_head_col = _find_col(("खर्च शीर्षक", "उपशीर्षक", "उप-शीर्षक", "बजेट कोड", "खर्च संकेत", "कोड", "subhead", "sub_head", "code"))
+    q1_col = _find_col(("पहिलो त्रैमासिक", "q1", "प्रथम त्रैमासिक"))
+    q2_col = _find_col(("दोस्रो त्रैमासिक", "q2"))
+    q3_col = _find_col(("तेस्रो त्रैमासिक", "q3"))
+    q4_col = _find_col(("चौथो त्रैमासिक", "q4"))
+    budget_col = _find_col(("जम्मा", "total", "विनियोजित बजेट", "विनियोजित", "वार्षिक बजेट", "बजेट रकम", "रकम", "अनुमानित बजेट", "allocated", "allocation", "budget", "amount"))
+    program_col = _find_col(("कार्यक्रम/आयोजना", "कार्यक्रमको नाम", "कार्यक्रम", "आयोजनाको नाम", "आयोजना", "क्रियाकलाप", "योजना", "program", "project", "activity", "title", "विवरण", "शीर्षक"))
+    sub_sector_col = _find_col(("उप क्षेत्र", "उपक्षेत्र", "उप-क्षेत्र", "subsector", "sub_sector"))
     sector_col = _find_col(("क्षेत्र", "sector"))
+    source_col = _find_col(("स्रोत", "श्रोत", "source"))
     branch_col = _find_col(("शाखा", "इकाइ", "branch", "department"))
     ward_col = _find_col(("वडा", "ward"))
     unit_col = _find_col(("मापन एकाइ", "एकाइ", "इकाई", "unit"))
@@ -967,37 +1048,28 @@ def _detect_budget_column_mapping(rows: List[List[str]]) -> Tuple[int, Dict[str,
         "budgetCol": budget_col,
         "unitCol": unit_col,
         "targetCol": target_col,
+        "sourceCol": source_col,
+        "q1Col": q1_col,
+        "q2Col": q2_col,
+        "q3Col": q3_col,
+        "q4Col": q4_col,
     }
-    return (best_idx, mapping, False)
+    return (best_idx, data_start_idx, combined_raw, mapping, False)
 
 
-@router.post("/parse-budget-excel")
-async def parse_red_book_excel(
-    file: UploadFile = File(...),
-    amountUnit: str = Form("npr"),
-    columnMapJson: Optional[str] = Form(None),
-    _user: Any = Depends(require_staff_access),
-):
-    """
-    Parses .xls (BIFF or HTML table), .xlsx, or .csv Red Book/SuTRA budget exports,
-    detects sector/sub-sector headers & suggests branch/action-plan column mappings.
-    """
-    raw = await file.read()
-    if len(raw) > 6 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="फाइल साइज ६ MB भन्दा कम हुनुपर्छ।")
-    fname = file.filename or "upload.xls"
-    if not fname.lower().endswith((".xls", ".xlsx", ".xlsm", ".csv", ".htm", ".html")):
-        raise HTTPException(status_code=400, detail="कृपया .xls, .xlsx वा .csv फाइल मात्र छान्नुहोस्।")
-
-    try:
-        fmt, rows, banners = _read_uploaded_spreadsheet_rows(raw, fname)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"फाइल पढ्न सकिएन: {exc}")
-
+def parse_red_book_spreadsheet_bytes(
+    raw: bytes,
+    filename: str,
+    amount_unit: str = "npr",
+    custom_column_map: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Reusable core parser for SuTRA/Red Book .xlsx, BIFF .xls, HTML-.xls, and .csv files."""
+    fmt, rows, banners = _read_uploaded_spreadsheet_rows(raw, filename)
     if not rows:
         return {
-            "fileName": fname,
+            "fileName": filename,
             "detectedFormat": fmt,
+            "detectedFiscalYear": "",
             "totalRawRows": 0,
             "looksLikeNonBudget": True,
             "warnings": ["फाइलभित्र कुनै तालिका डेटा भेटिएन।"],
@@ -1008,29 +1080,37 @@ async def parse_red_book_excel(
             "detectedBannerText": " | ".join(banners),
         }
 
-    header_idx, mapping, looks_non_budget = _detect_budget_column_mapping(rows)
-    if columnMapJson:
-        try:
-            custom_map = json.loads(columnMapJson)
-            if isinstance(custom_map, dict):
-                for k, v in custom_map.items():
-                    if k in mapping:
-                        mapping[k] = int(v) if v is not None and str(v).strip() != "" else None
-                if mapping.get("programCol") is not None and mapping.get("budgetCol") is not None:
-                    looks_non_budget = False
-        except Exception:
-            pass
+    header_idx, data_start_idx, combined_headers, mapping, looks_non_budget = _detect_budget_column_mapping(rows)
+    if custom_column_map:
+        for k, v in custom_column_map.items():
+            if k in mapping:
+                mapping[k] = int(v) if v is not None and str(v).strip() != "" else None
+        if mapping.get("programCol") is not None and mapping.get("budgetCol") is not None:
+            looks_non_budget = False
 
-    header_row = rows[header_idx] if header_idx < len(rows) else []
+    # Scan top rows for FY banner like "FY : २०८३/८४"
+    detected_fy = ""
+    for pre_row in rows[: header_idx + 1]:
+        joined_pre = " ".join(c for c in pre_row if c)
+        if "fy" in joined_pre.lower() or "आ.व" in joined_pre or _FY_BANNER_RE.search(joined_pre):
+            cand = _normalize_nepali_fy(joined_pre)
+            if "/" in cand and len(cand) >= 7:
+                detected_fy = cand
+                break
+
+    col_count = max(len(combined_headers), max((len(r) for r in rows[: min(len(rows), data_start_idx + 10)]), default=0))
     columns = [
-        {"index": i, "name": header_row[i] if i < len(header_row) and header_row[i] else f"Column {i + 1}"}
-        for i in range(max((len(r) for r in rows[: min(len(rows), header_idx + 10)]), default=0))
+        {
+            "index": i,
+            "name": combined_headers[i] if i < len(combined_headers) and combined_headers[i] else f"Column {i + 1}",
+        }
+        for i in range(col_count)
     ]
 
     multiplier = 1.0
-    if amountUnit == "thousand":
+    if amount_unit == "thousand":
         multiplier = 1000.0
-    elif amountUnit == "lakh":
+    elif amount_unit == "lakh":
         multiplier = 100000.0
 
     warnings: List[str] = []
@@ -1041,8 +1121,9 @@ async def parse_red_book_excel(
             + "कृपया सही आ.व. २०८३/०८४ बजेट Excel फाइल छान्नुहोस् वा तलको Column Mapper बाट स्तम्भ छान्नुहोस्।"
         )
         return {
-            "fileName": fname,
+            "fileName": filename,
             "detectedFormat": fmt,
+            "detectedFiscalYear": detected_fy,
             "totalRawRows": len(rows),
             "looksLikeNonBudget": True,
             "detectedBannerText": " | ".join(banners) or (" ".join(rows[0][:6]) if rows else ""),
@@ -1054,8 +1135,9 @@ async def parse_red_book_excel(
         }
 
     parsed_items: List[Dict[str, Any]] = []
-    active_sector = "पूर्वाधार विकास"
+    active_sector = ""
     active_sub_sector = ""
+    active_cost_center = ""
 
     prog_idx = mapping["programCol"]
     bud_idx = mapping["budgetCol"]
@@ -1066,34 +1148,44 @@ async def parse_red_book_excel(
     ward_idx = mapping.get("wardCol")
     unit_idx = mapping.get("unitCol")
     tgt_idx = mapping.get("targetCol")
+    src_idx = mapping.get("sourceCol")
+    q1_idx = mapping.get("q1Col")
+    q2_idx = mapping.get("q2Col")
+    q3_idx = mapping.get("q3Col")
+    q4_idx = mapping.get("q4Col")
 
     def _cell(r: List[str], idx: Optional[int]) -> str:
         if idx is None or idx < 0 or idx >= len(r):
             return ""
         return str(r[idx] or "").strip()
 
-    for r in rows[header_idx + 1 :]:
+    for r in rows[data_start_idx:]:
+        col0 = _cell(r, 0)
         prog_text = _cell(r, prog_idx)
         raw_amt = _safe_float(_cell(r, bud_idx))
 
-        # Check hierarchical sector/sub-sector header lines
+        # Skip Grand Total / Sub-total rows at end or mid-sheet
+        low_c0 = col0.lower()
+        low_p = prog_text.lower()
+        if any(s in low_c0 for s in ("grand total", "कुल जम्मा")) or any(
+            s in low_p for s in ("कुल जम्मा", "जम्मा", "grand total", "sub total", "उप-जम्मा")
+        ) and (raw_amt > 0 or not prog_text):
+            continue
+
+        # Detect SuTRA Cost Center / Office group row (e.g., '८०३२७५०४२०४ ... वडा नं.४') or Sector banner row
         row_joined = " ".join(c for c in r if c).strip()
         if not prog_text and row_joined and raw_amt <= 0:
             if "उपक्षेत्र" in row_joined or "उप-क्षेत्र" in row_joined:
                 active_sub_sector = re.sub(r"^.*?(उपक्षेत्र|उप-क्षेत्र)\s*[:\-–]?\s*", "", row_joined).strip()
             elif "क्षेत्र" in row_joined:
                 active_sector = re.sub(r"^.*?क्षेत्र\s*[:\-–]?\s*", "", row_joined).strip()
+            else:
+                active_cost_center = col0 or row_joined
             continue
 
         if not prog_text:
             continue
 
-        # Skip summary rows
-        low_p = prog_text.lower()
-        if any(s in low_p for s in ("कुल जम्मा", "जम्मा", "grand total", "sub total", "उप-जम्मा")) and (raw_amt > 0 or len(prog_text) < 25):
-            continue
-
-        # If a group row has program text but 0 budget and starts with sector label
         if raw_amt <= 0 and any(k in low_p for k in ("क्षेत्र:", "उपक्षेत्र:")):
             if "उपक्षेत्र" in low_p:
                 active_sub_sector = prog_text.split(":", 1)[-1].strip()
@@ -1101,42 +1193,79 @@ async def parse_red_book_excel(
                 active_sector = prog_text.split(":", 1)[-1].strip()
             continue
 
-        sector_val = _cell(r, sec_idx) or active_sector
         sub_sector_val = _cell(r, ssec_idx) or active_sub_sector
-        branch_val = _cell(r, br_idx) or _infer_branch_from_text(sector_val, sub_sector_val, prog_text)
-        ward_val = _safe_int(_cell(r, ward_idx))
-        unit_val = _cell(r, unit_idx) or "इकाई"
+        sector_val = _cell(r, sec_idx) or active_sector or _infer_sector_from_sub_sector(sub_sector_val, prog_text, active_cost_center)
+        branch_val = _cell(r, br_idx) or _infer_branch_from_text(sector_val, sub_sector_val, prog_text, active_cost_center)
+        ward_val = _safe_int(_cell(r, ward_idx)) or _extract_ward_number_from_text(prog_text, active_cost_center)
+        raw_unit = _cell(r, unit_idx)
+        unit_val = "इकाई" if (not raw_unit or raw_unit.upper() == "N/A") else raw_unit
         target_val = _safe_float(_cell(r, tgt_idx)) or 1.0
+        source_val = _cell(r, src_idx)
+
+        q1_fin = round(_safe_float(_cell(r, q1_idx)) * multiplier, 2) if q1_idx is not None else 0.0
+        q2_fin = round(_safe_float(_cell(r, q2_idx)) * multiplier, 2) if q2_idx is not None else 0.0
+        q3_fin = round(_safe_float(_cell(r, q3_idx)) * multiplier, 2) if q3_idx is not None else 0.0
+        q4_fin = round(_safe_float(_cell(r, q4_idx)) * multiplier, 2) if q4_idx is not None else 0.0
+
         annual_npr = round(raw_amt * multiplier, 2)
+        if annual_npr <= 0 and (q1_fin + q2_fin + q3_fin + q4_fin) > 0:
+            annual_npr = round(q1_fin + q2_fin + q3_fin + q4_fin, 2)
+
         if annual_npr <= 0 and not _cell(r, sub_idx):
             continue
+
+        # Determine dominant quarterFocus and actual freeze risk from Q1..Q4 if available
+        has_explicit_q = (q1_idx is not None or q4_idx is not None) and (q1_fin + q2_fin + q3_fin + q4_fin) > 0
+        if has_explicit_q:
+            q_pairs = [("Q1", q1_fin), ("Q2", q2_fin), ("Q3", q3_fin), ("Q4", q4_fin)]
+            q_focus = max(q_pairs, key=lambda x: x[1])[0]
+            if (q1_fin + q2_fin) <= 0 and annual_npr > 0 and q_focus not in ("Q3", "Q4"):
+                q_focus = "Q4" if q4_fin >= q3_fin else "Q3"
+        else:
+            q_focus = "Q2"
+
+        freeze_risk_preview = _compute_freeze_risk(
+            None if has_explicit_q else "२०८३-०८-२५",
+            q_focus,
+            q4_fin,
+            annual_npr,
+        )
 
         method_guess = "direct"
         if annual_npr >= 2000000:
             method_guess = "ncb"
         elif annual_npr >= 500000:
-            method_guess = "users_committee" if any(k in low_p for k in ("सडक", "मर्मत", "भवन", "निर्माण", "खानेपानी")) else "sq"
+            method_guess = "users_committee" if any(k in low_p for k in ("सडक", "मर्मत", "भवन", "निर्माण", "खानेपानी", "गुम्बा", "पार्क")) else "sq"
 
         parsed_items.append({
+            "serialNo": col0,
             "subHeadNo": _cell(r, sub_idx),
             "sector": sector_val,
             "subSector": sub_sector_val,
             "branchName": branch_val,
             "programTitle": prog_text,
+            "costCenter": active_cost_center,
+            "sourceOfFund": source_val,
             "wardNumber": ward_val,
             "measurableUnit": unit_val,
             "annualPhysicalTarget": target_val,
             "annualBudgetNpr": annual_npr,
+            "q1FinancialTarget": q1_fin if has_explicit_q else None,
+            "q2FinancialTarget": q2_fin if has_explicit_q else None,
+            "q3FinancialTarget": q3_fin if has_explicit_q else None,
+            "q4FinancialTarget": q4_fin if has_explicit_q else None,
             "procurementMethod": method_guess,
-            "quarterFocus": "Q2",
+            "quarterFocus": q_focus,
+            "freezeRiskFlag": freeze_risk_preview,
         })
 
     if not parsed_items:
         warnings.append("स्तम्भ म्याप भए पनि वैध बजेट/कार्यक्रम हरफहरू फेला परेनन्। कृपया रकम एकाइ र स्तम्भ जाँच गर्नुहोस्।")
 
     return {
-        "fileName": fname,
+        "fileName": filename,
         "detectedFormat": fmt,
+        "detectedFiscalYear": detected_fy,
         "totalRawRows": len(rows),
         "looksLikeNonBudget": False,
         "detectedBannerText": " | ".join(banners),
@@ -1144,48 +1273,41 @@ async def parse_red_book_excel(
         "headerRowIndex": header_idx,
         "columns": columns,
         "suggestedMapping": mapping,
-        "parsedItems": parsed_items[:1000],
+        "parsedItems": parsed_items[:2000],
     }
 
 
-@router.post("/import-budget-rows", status_code=201)
-def import_parsed_red_book_action_plans(
-    payload: Dict[str, Any],
-    db: Session = Depends(get_db),
-    ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
-):
-    """
-    Commits verified/edited rows from the Red Book Excel Preview into PostgreSQL:
-    1) Idempotently syncs into Red Book `budgets` (so /app/budget-tracker shows FY २०८३/०८४ items)
-    2) Creates or updates linked `action_plan_items` with Q1-Q4 targets and Freeze Risk flags.
-    """
-    fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
-    split_mode = str(payload.get("quarterSplitMode") or "balanced").lower()
-    sync_red_book = bool(payload.get("syncRedBook", True))
-    default_contract_bs = payload.get("defaultContractDateBs") or "२०८३-०८-२५"
-    rows = payload.get("rows") or []
-    if not isinstance(rows, list) or not rows:
-        raise HTTPException(status_code=400, detail="इम्पोर्ट गर्न कम्तीमा एक कार्यक्रम हरफ आवश्यक छ।")
+def commit_red_book_rows_to_db(
+    db: Session,
+    tenant_id: str,
+    allowed_tenant_ids: Optional[List[str]],
+    fiscal_year: str,
+    rows: List[Dict[str, Any]],
+    quarter_split_mode: str = "balanced",
+    sync_red_book: bool = True,
+    default_contract_bs: str = "२०८३-०८-२५",
+) -> Dict[str, Any]:
+    """Idempotently upserts Red Book Budget + ActionPlanItem rows into PostgreSQL."""
+    fy = _normalize_nepali_fy(fiscal_year) if _FY_BANNER_RE.search(fiscal_year or "") else str(fiscal_year).strip()
+    weights = (0.25, 0.25, 0.25, 0.25) if quarter_split_mode == "equal" else (0.15, 0.35, 0.35, 0.15)
 
-    weights = (0.25, 0.25, 0.25, 0.25) if split_mode == "equal" else (0.15, 0.35, 0.35, 0.15)
-    existing_plans = (
-        ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
-        .filter(ActionPlanItem.fiscal_year == fy)
-        .all()
-    )
-    plan_by_key: Dict[Tuple[str, str], ActionPlanItem] = {
-        ((p.sub_head_no or "").strip(), (p.program_title or "").strip().lower()): p
+    def _scope_q(q, model):
+        if allowed_tenant_ids:
+            col = getattr(model, "tenant_id")
+            if tenant_id == "panchpokhari" or "panchpokhari" in [x.lower() for x in allowed_tenant_ids]:
+                return q.filter((col.in_(allowed_tenant_ids)) | (col.is_(None)))
+            return q.filter(col.in_(allowed_tenant_ids))
+        return q.filter(getattr(model, "tenant_id") == tenant_id)
+
+    existing_plans = _scope_q(db.query(ActionPlanItem), ActionPlanItem).filter(ActionPlanItem.fiscal_year == fy).all()
+    plan_by_key: Dict[Tuple[str, str, str], ActionPlanItem] = {
+        ((p.sub_head_no or "").strip(), (p.program_title or "").strip().lower(), (p.remarks or "").strip().lower()): p
         for p in existing_plans
     }
 
-    existing_budgets = (
-        ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
-        .filter(Budget.fiscal_year == fy)
-        .all()
-    )
-    budget_by_key: Dict[Tuple[str, str], Budget] = {
-        ((b.sub_head_no or "").strip(), (b.title or "").strip().lower()): b
+    existing_budgets = _scope_q(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget).filter(Budget.fiscal_year == fy).all()
+    budget_by_key: Dict[Tuple[str, str, str, str], Budget] = {
+        ((b.sub_head_no or "").strip(), (b.title or "").strip().lower(), (b.source_of_fund or "").strip().lower(), (b.description or "").strip().lower()): b
         for b in existing_budgets
     }
 
@@ -1195,29 +1317,56 @@ def import_parsed_red_book_action_plans(
     budgets_updated = 0
     freeze_risk_count = 0
 
-    for row in rows[:1000]:
+    for row in rows[:2000]:
         title = str(row.get("programTitle") or "").strip()
         if not title:
             continue
+        serial_no = str(row.get("serialNo") or "").strip()
         sub_head = str(row.get("subHeadNo") or "").strip()
         sector = str(row.get("sector") or "पूर्वाधार विकास").strip()
+        sub_sector = str(row.get("subSector") or "").strip()
+        cost_center = str(row.get("costCenter") or "").strip()
+        source_fund = str(row.get("sourceOfFund") or "आन्तरीक स्रोत").strip()
         branch_name = str(row.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0]).strip()
         ward_num = _safe_int(row.get("wardNumber") or 0)
         unit = str(row.get("measurableUnit") or "इकाई").strip()
-        phys_tgt = _safe_float(row.get("annualPhysicalTarget") or 1)
+        phys_tgt = _safe_float(row.get("annualPhysicalTarget") or 1) or 1.0
         amt = _safe_float(row.get("annualBudgetNpr") or 0)
         proc_method = str(row.get("procurementMethod") or "users_committee").strip()
         q_focus = str(row.get("quarterFocus") or "Q2").upper()
-        contract_bs = row.get("contractTargetDateBs") or default_contract_bs
+        contract_bs = row.get("contractTargetDateBs") or (
+            "२०८३-१०-१५" if q_focus == "Q3" else ("२०८४-०१-१५" if q_focus == "Q4" else default_contract_bs)
+        )
+        remarks_key = " | ".join(p for p in (f"क्र.सं. {serial_no}" if serial_no else "", cost_center, source_fund) if p)
+        budget_desc = " | ".join(p for p in (f"क्र.सं. {serial_no}" if serial_no else "", f"उपक्षेत्र: {sub_sector}" if sub_sector else "", cost_center) if p)
 
-        key = (sub_head, title.lower())
+        # Use exact Excel Q1..Q4 financial targets when provided
+        ex_q1 = row.get("q1FinancialTarget")
+        ex_q2 = row.get("q2FinancialTarget")
+        ex_q3 = row.get("q3FinancialTarget")
+        ex_q4 = row.get("q4FinancialTarget")
+        has_ex_q = ex_q1 is not None and ex_q2 is not None and ex_q3 is not None and ex_q4 is not None
+        if has_ex_q and (_safe_float(ex_q1) + _safe_float(ex_q2) + _safe_float(ex_q3) + _safe_float(ex_q4)) > 0:
+            q1f, q2f, q3f, q4f = _safe_float(ex_q1), _safe_float(ex_q2), _safe_float(ex_q3), _safe_float(ex_q4)
+            denom = (q1f + q2f + q3f + q4f) or amt or 1.0
+            q1p, q2p, q3p, q4p = (round(phys_tgt * (q / denom), 2) for q in (q1f, q2f, q3f, q4f))
+        else:
+            q1p, q2p, q3p, q4p = (round(phys_tgt * w, 2) for w in weights)
+            q1f, q2f, q3f, q4f = (round(amt * w, 2) for w in weights)
+
+        freeze_flag = _compute_freeze_risk(contract_bs, q_focus, q4f, amt)
+        if freeze_flag:
+            freeze_risk_count += 1
+
         linked_budget_id: Optional[str] = None
+        b_key = (sub_head, title.lower(), source_fund.lower(), budget_desc.lower())
         if sync_red_book:
-            b_obj = budget_by_key.get(key)
+            b_obj = budget_by_key.get(b_key)
+            is_capital = sub_head.translate(_NEP_TO_ENG).startswith("3") or "पुँजीगत" in source_fund or amt >= 500000
             if b_obj is None:
                 b_obj = Budget(
                     id=uuid.uuid4(),
-                    tenant_id=ctx.write_tenant_id,
+                    tenant_id=tenant_id,
                     title=title,
                     sub_head_no=sub_head or None,
                     fiscal_year=fy,
@@ -1226,12 +1375,15 @@ def import_parsed_red_book_action_plans(
                     allocated_amount=amt,
                     released_amount=0,
                     spent_amount=0,
-                    expense_type="पुँजीगत खर्च" if amt >= 500000 else "चालु खर्च",
+                    source_of_fund=source_fund,
+                    description=budget_desc or None,
+                    expense_type="पुँजीगत खर्च" if is_capital else "चालु खर्च",
+                    type="capital" if is_capital else "recurrent",
                     status="सक्रिय",
                     approval_state="स्विकृत भएको",
                 )
                 db.add(b_obj)
-                budget_by_key[key] = b_obj
+                budget_by_key[b_key] = b_obj
                 budgets_created += 1
             else:
                 b_obj.sector = sector
@@ -1241,17 +1393,12 @@ def import_parsed_red_book_action_plans(
                 budgets_updated += 1
             linked_budget_id = str(b_obj.id)
 
-        q1p, q2p, q3p, q4p = (round(phys_tgt * w, 2) for w in weights)
-        q1f, q2f, q3f, q4f = (round(amt * w, 2) for w in weights)
-        freeze_flag = _compute_freeze_risk(contract_bs, q_focus, q4f, amt)
-        if freeze_flag:
-            freeze_risk_count += 1
-
-        ap = plan_by_key.get(key)
+        ap_key = (sub_head, title.lower(), remarks_key.lower())
+        ap = plan_by_key.get(ap_key)
         if ap is None:
             ap = ActionPlanItem(
                 id=str(uuid.uuid4()),
-                tenant_id=ctx.write_tenant_id,
+                tenant_id=tenant_id,
                 fiscal_year=fy,
                 branch_name=branch_name,
                 budget_id=linked_budget_id,
@@ -1275,9 +1422,10 @@ def import_parsed_red_book_action_plans(
                 quarter_focus=q_focus,
                 freeze_risk_flag=freeze_flag,
                 status="approved",
+                remarks=remarks_key or None,
             )
             db.add(ap)
-            plan_by_key[key] = ap
+            plan_by_key[ap_key] = ap
             created_count += 1
         else:
             ap.branch_name = branch_name
@@ -1305,3 +1453,64 @@ def import_parsed_red_book_action_plans(
         "budgetsUpdated": budgets_updated,
         "freezeRiskCount": freeze_risk_count,
     }
+
+
+@router.post("/parse-budget-excel")
+async def parse_red_book_excel(
+    file: UploadFile = File(...),
+    amountUnit: str = Form("npr"),
+    columnMapJson: Optional[str] = Form(None),
+    _user: Any = Depends(require_staff_access),
+):
+    """
+    Parses .xls (BIFF or HTML table), .xlsx, or .csv Red Book/SuTRA budget exports,
+    detects 2-row merged headers, Q1..Q4 splits, cost centers & suggests branch mappings.
+    """
+    raw = await file.read()
+    if len(raw) > 6 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="फाइल साइज ६ MB भन्दा कम हुनुपर्छ।")
+    fname = file.filename or "upload.xls"
+    if not fname.lower().endswith((".xls", ".xlsx", ".xlsm", ".csv", ".htm", ".html")):
+        raise HTTPException(status_code=400, detail="कृपया .xls, .xlsx वा .csv फाइल मात्र छान्नुहोस्।")
+
+    custom_map = None
+    if columnMapJson:
+        try:
+            parsed_map = json.loads(columnMapJson)
+            if isinstance(parsed_map, dict):
+                custom_map = parsed_map
+        except Exception:
+            pass
+
+    try:
+        return parse_red_book_spreadsheet_bytes(raw, fname, amount_unit=amountUnit, custom_column_map=custom_map)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"फाइल पढ्न सकिएन: {exc}")
+
+
+@router.post("/import-budget-rows", status_code=201)
+def import_parsed_red_book_action_plans(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """Commits verified/edited rows from the Red Book Excel Preview into PostgreSQL."""
+    fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
+    split_mode = str(payload.get("quarterSplitMode") or "balanced").lower()
+    sync_red_book = bool(payload.get("syncRedBook", True))
+    default_contract_bs = payload.get("defaultContractDateBs") or "२०८३-०८-२५"
+    rows = payload.get("rows") or []
+    if not isinstance(rows, list) or not rows:
+        raise HTTPException(status_code=400, detail="इम्पोर्ट गर्न कम्तीमा एक कार्यक्रम हरफ आवश्यक छ।")
+
+    return commit_red_book_rows_to_db(
+        db=db,
+        tenant_id=ctx.write_tenant_id,
+        allowed_tenant_ids=ctx.allowed_tenant_ids,
+        fiscal_year=fy,
+        rows=rows,
+        quarter_split_mode=split_mode,
+        sync_red_book=sync_red_book,
+        default_contract_bs=default_contract_bs,
+    )

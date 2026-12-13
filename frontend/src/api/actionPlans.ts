@@ -87,22 +87,31 @@ export interface QuarterlyRollupResponse {
 }
 
 export interface ParsedBudgetExcelRow {
+  serialNo?: string;
   subHeadNo: string;
   sector: string;
   subSector: string;
   branchName: string;
   programTitle: string;
+  costCenter?: string;
+  sourceOfFund?: string;
   wardNumber: number;
   measurableUnit: string;
   annualPhysicalTarget: number;
   annualBudgetNpr: number;
+  q1FinancialTarget?: number | null;
+  q2FinancialTarget?: number | null;
+  q3FinancialTarget?: number | null;
+  q4FinancialTarget?: number | null;
   procurementMethod: string;
   quarterFocus: string;
+  freezeRiskFlag?: boolean;
 }
 
 export interface ParseBudgetExcelResponse {
   fileName: string;
   detectedFormat: string;
+  detectedFiscalYear?: string;
   totalRawRows: number;
   looksLikeNonBudget: boolean;
   detectedBannerText?: string;
