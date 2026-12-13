@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useWardScope } from '../../utils/wardScope';
-import { toNepaliDigits } from '../dashboard/DashboardOverview';
+import { toNepaliDigits } from '../../utils/nepaliDigits';
 
 interface LgoaComplianceResponse {
   readinessScore: number;

@@ -57,7 +57,14 @@ export const BudgetTrackerPage: React.FC = () => {
   const isAdmin = location.pathname.startsWith('/app');
 
   const [selectedFY, setSelectedFY] = useState<string>(defaultFy);
+  const [userPickedFy, setUserPickedFy] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'expenditure' | 'detailed_table' | 'income'>('expenditure');
+
+  React.useEffect(() => {
+    if (!userPickedFy && defaultFy && defaultFy !== selectedFY) {
+      setSelectedFY(defaultFy);
+    }
+  }, [defaultFy, userPickedFy, selectedFY]);
 
   const { data: budgetRows = [], isLoading: isBudgetsLoading } = useQuery<BudgetRow[]>({
     queryKey: ['public-budgets', tenantId, selectedFY],
@@ -141,7 +148,10 @@ export const BudgetTrackerPage: React.FC = () => {
               <Calendar size={15} color="#0F4C81" />
               <select
                 value={selectedFY}
-                onChange={(e) => setSelectedFY(e.target.value)}
+                onChange={(e) => {
+              setUserPickedFy(true);
+              setSelectedFY(e.target.value);
+            }}
                 style={{ border: 'none', background: 'transparent', fontWeight: 700, color: '#0F172A', outline: 'none', cursor: 'pointer' }}
               >
                 <option value="all">सबै आ.व.</option>

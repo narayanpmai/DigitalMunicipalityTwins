@@ -38,7 +38,7 @@ import {
   CentralDocumentSheet,
   printElement,
 } from '../../components/common/CentralLetterhead';
-import { toNepaliDigits } from '../dashboard/DashboardOverview';
+import { toNepaliDigits } from '../../utils/nepaliDigits';
 
 interface SubordinateUnit {
   id: string;

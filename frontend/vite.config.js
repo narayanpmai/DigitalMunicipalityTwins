@@ -2,11 +2,13 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 
+const rootDir = import.meta.dirname
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': resolve(__dirname, './src')
+      '@': resolve(rootDir, './src')
     }
   },
   root: '.',
@@ -44,12 +46,12 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        'index': resolve(__dirname, 'index.html'),
-        'app': resolve(__dirname, 'app.html'),
-        'badapatra': resolve(__dirname, 'badapatra.html'),
-        'one-pager': resolve(__dirname, 'one-pager.html'),
-        'public-report': resolve(__dirname, 'public-report.html'),
-        'super-admin': resolve(__dirname, 'super-admin.html'),
+        'index': resolve(rootDir, 'index.html'),
+        'app': resolve(rootDir, 'app.html'),
+        'badapatra': resolve(rootDir, 'badapatra.html'),
+        'one-pager': resolve(rootDir, 'one-pager.html'),
+        'public-report': resolve(rootDir, 'public-report.html'),
+        'super-admin': resolve(rootDir, 'super-admin.html'),
       },
       output: {
         manualChunks(id) {

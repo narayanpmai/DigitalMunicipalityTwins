@@ -53,21 +53,15 @@ import {
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { municipalityApi } from '../../api/municipality';
-import { HouseholdRegistryTab } from '../citizen-portal/components/HouseholdRegistryTab';
 import { PredictiveAnalytics } from '../../components/analytics/PredictiveAnalytics';
 import { MunicipalGISMap } from '../../components/maps/MunicipalGISMap';
 import { ThematicPillarsMatrix } from './components/ThematicPillarsMatrix';
+import { toNepaliDigits } from '../../utils/nepaliDigits';
 import '../../pages/public/ExecutiveDashboard.css';
 
-// ── Devanagari / Nepali Digits Formatter ──────────────────────────────────────
-export const toNepaliDigits = (val: number | string | undefined | null): string => {
-  if (val === undefined || val === null) return '०';
-  const nepaliDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-  const formatted = typeof val === 'number'
-    ? val.toLocaleString('en-IN')
-    : String(val);
-  return formatted.replace(/[0-9]/g, (d) => nepaliDigits[parseInt(d, 10)] ?? d);
-};
+export { toNepaliDigits };
+
+const LazyHouseholdRegistryTab = React.lazy(() => import('../citizen-portal/components/HouseholdRegistryTab'));
 
 // ── Neutral Zero Baseline Counts (Populated live from backend SSoT per tenant) ──
 const EMPTY_STATS: Record<string, any> = {
@@ -2248,7 +2242,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
         </div>
 
         {/* Embedded Interactive Household Registry Table, Map, and Importer */}
-        <HouseholdRegistryTab />
+        <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>घरधुरी रजिस्ट्री लोड हुँदैछ...</div>}>
+          <LazyHouseholdRegistryTab />
+        </React.Suspense>
       </div>
 
       {/* ── 18 SECTORAL DATA CARDS ────────────────────────────────── */}

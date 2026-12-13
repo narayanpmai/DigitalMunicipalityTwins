@@ -1,5 +1,6 @@
 import React from 'react';
-import { DashboardOverview } from '../../features/dashboard/DashboardOverview';
+
+const LazyDashboardOverview = React.lazy(() => import('../../features/dashboard/DashboardOverview'));
 
 /**
  * ExecutiveDashboard:
@@ -8,5 +9,9 @@ import { DashboardOverview } from '../../features/dashboard/DashboardOverview';
  * for seamless backward compatibility and deep linking.
  */
 export default function ExecutiveDashboard() {
-  return <DashboardOverview defaultTab="executive" />;
+  return (
+    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>ड्यासबोर्ड लोड हुँदैछ...</div>}>
+      <LazyDashboardOverview defaultTab="executive" />
+    </React.Suspense>
+  );
 }

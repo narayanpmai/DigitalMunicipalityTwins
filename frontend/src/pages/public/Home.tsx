@@ -31,10 +31,12 @@ import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
 import type { HeroSlide, HeroSliderConfig } from '../../types/tenant';
 import { api } from '../../api/client';
-import { GisMapPage } from '../../features/gis/GisMapPage';
-import { DashboardOverview, toNepaliDigits } from '../../features/dashboard/DashboardOverview';
+import { toNepaliDigits } from '../../utils/nepaliDigits';
 import { isVacancyOpen } from '../../utils/nepaliCalendar';
 import { PublicModulesDirectory } from '../../components/home/PublicModulesDirectory';
+
+const LazyGisMapPage = React.lazy(() => import('../../features/gis/GisMapPage'));
+const LazyDashboardOverview = React.lazy(() => import('../../features/dashboard/DashboardOverview'));
 
 const GOV = {
   navy: '#2460B9',
@@ -1408,7 +1410,9 @@ export const Home: React.FC = () => {
 
           {showCommandDashboard && (
             <div style={{ marginTop: '1rem', backgroundColor: '#ffffff', borderRadius: '12px', border: `1px solid ${GOV.border}`, padding: '1rem' }}>
-              <DashboardOverview readOnly={true} defaultTab="executive" />
+              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: GOV.muted }}>कमाण्ड सेन्टर ड्यासबोर्ड लोड हुँदैछ...</div>}>
+                <LazyDashboardOverview readOnly={true} defaultTab="executive" />
+              </React.Suspense>
             </div>
           )}
         </div>
@@ -1440,7 +1444,9 @@ export const Home: React.FC = () => {
                 </Link>
               </div>
             </div>
-            <GisMapPage isPublic={true} />
+            <React.Suspense fallback={<div style={{ padding: '2.5rem', textAlign: 'center', color: GOV.muted }}>GIS नक्सा लोड हुँदैछ...</div>}>
+              <LazyGisMapPage isPublic={true} />
+            </React.Suspense>
           </div>
         </div>
       </section>
