@@ -13,6 +13,7 @@ import {
   Check,
 } from 'lucide-react';
 import type { HealthFacility } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface HealthFacilityModalProps {
   isOpen: boolean;
@@ -41,9 +42,10 @@ export const HealthFacilityModal: React.FC<HealthFacilityModalProps> = ({
   facilityToEdit,
   isSubmitting = false,
 }) => {
+  const tenant = useHealthTenant();
   const [formData, setFormData] = useState<Partial<HealthFacility>>({
     orderNo: 1,
-    address: 'पाँचपोखरी थाङपाल गा.पा.',
+    address: tenant.address || tenant.palikaName,
     wardNumber: 1,
     location: '',
     nameNepali: '',
@@ -72,7 +74,7 @@ export const HealthFacilityModal: React.FC<HealthFacilityModalProps> = ({
         nameEnglish: facilityToEdit.nameEn || facilityToEdit.nameEnglish || '',
         chiefName: facilityToEdit.chiefName || facilityToEdit.inChargeName || '',
         phone: facilityToEdit.phone || facilityToEdit.contactNumber || '',
-        address: facilityToEdit.address || 'पाँचपोखरी थाङपाल गा.पा.',
+        address: facilityToEdit.address || tenant.address || tenant.palikaName,
         categoryNepali: facilityToEdit.categoryNepali || (facilityToEdit.type === 'hospital' ? 'आधारभूत अस्पताल' : 'स्वास्थ्य चौकी'),
         location: facilityToEdit.location || '',
         designation: facilityToEdit.designation || '',
@@ -95,7 +97,7 @@ export const HealthFacilityModal: React.FC<HealthFacilityModalProps> = ({
     } else {
       setFormData({
         orderNo: undefined,
-        address: 'पाँचपोखरी थाङपाल गा.पा.',
+        address: tenant.address || tenant.palikaName,
         wardNumber: 1,
         location: '',
         nameNepali: '',
@@ -278,7 +280,7 @@ export const HealthFacilityModal: React.FC<HealthFacilityModalProps> = ({
                 )}
               </div>
               <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '3px 0 0 0' }}>
-                पाँचपोखरी थाङपाल गाउँपालिका अन्तर्गत स्वास्थ्य चौकी विवरण तथा GPS निर्देशांक व्यवस्थापन
+                {tenant.palikaName} अन्तर्गत स्वास्थ्य चौकी विवरण तथा GPS निर्देशांक व्यवस्थापन
               </p>
             </div>
           </div>
@@ -335,7 +337,7 @@ export const HealthFacilityModal: React.FC<HealthFacilityModalProps> = ({
               <input
                 type="text"
                 required
-                value={formData.address || 'पाँचपोखरी थाङपाल गा.पा.'}
+                value={formData.address || tenant.address || tenant.palikaName}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                 style={{
                   width: '100%',

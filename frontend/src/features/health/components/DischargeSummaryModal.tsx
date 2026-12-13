@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Building2, HeartPulse, Printer, CheckCircle2, ShieldCheck, FileText, Sparkles } from 'lucide-react';
 import type { IpdAdmission, HealthDischargeSummary } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface DischargeSummaryModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
   existingSummary,
   onSubmit,
 }) => {
+  const tenant = useHealthTenant();
   const [dischargeNo, setDischargeNo] = useState('');
   const [patientName, setPatientName] = useState('');
   const [patientNo, setPatientNo] = useState('');
@@ -26,7 +28,7 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
   const [departmentWard, setDepartmentWard] = useState('');
   const [admissionDate, setAdmissionDate] = useState('');
   const [dischargeDate, setDischargeDate] = useState('२०८१/०५/१५');
-  const [attendingDoctor, setAttendingDoctor] = useState('डा. प्रशान्त श्रेष्ठ (MDGP)');
+  const [attendingDoctor, setAttendingDoctor] = useState(tenant.hospitalHead || '');
   const [provisionalDiagnosis, setProvisionalDiagnosis] = useState('');
   const [finalDiagnosis, setFinalDiagnosis] = useState('');
   const [treatmentGiven, setTreatmentGiven] = useState('');
@@ -184,10 +186,10 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
             </div>
             <div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
-                १५ शय्या अस्पताल डिस्चार्ज सारांश (Clinical Discharge Slip)
+                {tenant.bedLabel ? `${tenant.bedLabel} ` : ''}अस्पताल डिस्चार्ज सारांश (Clinical Discharge Slip)
               </h2>
               <p style={{ fontSize: '0.8rem', color: '#bfdbfe', margin: '2px 0 0 0' }}>
-                पाँचपोखरी आधारभूत अस्पताल • इन-पेसेन्ट (IPD) क्लिनिकल डिस्चार्ज रिपोर्ट
+                {tenant.hospitalName} • इन-पेसेन्ट (IPD) क्लिनिकल डिस्चार्ज रिपोर्ट
               </p>
             </div>
           </div>
@@ -244,15 +246,15 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
               marginBottom: '1.5rem',
             }}
           >
-            <div style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>नेपाल सरकार • बागमती प्रदेश • सिन्धुपाल्चोक</div>
+            <div style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>नेपाल सरकार{[tenant.province, tenant.district].filter(Boolean).map((v) => ` • ${v}`).join('')}</div>
             <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e3a8a', marginTop: '2px' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका
+              {tenant.palikaName}
             </div>
             <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
-              पाँचपोखरी १५ शय्या आधारभूत अस्पताल
+              {tenant.facilityLabel || tenant.hospitalName}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
-              भोताङ / मेलम्चीघ्याङ, सिन्धुपाल्चोक • MoHP / DHIS2 OrgUnit: NP_BAG_SIN_P01
+              {tenant.address || tenant.palikaName} • MoHP / DHIS2 OrgUnit: {tenant.dhis2OrgUnitId || '—'}
             </div>
             <div
               style={{

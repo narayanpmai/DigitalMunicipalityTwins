@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import type { HealthInsuranceClaim } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface InsuranceClaimModalProps {
   claim: HealthInsuranceClaim | null;
@@ -23,6 +24,7 @@ export const InsuranceClaimModal: React.FC<InsuranceClaimModalProps> = ({
   onClose,
   onUpdateStatus,
 }) => {
+  const tenant = useHealthTenant();
   if (!claim) return null;
 
   const [activeTab, setActiveTab] = useState<'claim_form' | 'referral_slip'>('claim_form');
@@ -225,7 +227,7 @@ export const InsuranceClaimModal: React.FC<InsuranceClaimModalProps> = ({
               स्वास्थ्य बीमा बोर्ड (Health Insurance Board - HIB)
             </div>
             <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-              {claim.healthFacilityName || 'पाँचपोखरी आधारभूत अस्पताल, थाङपालधाप'} (प्रथम सेवा बिन्दु)
+              {claim.healthFacilityName || tenant.hospitalName} (प्रथम सेवा बिन्दु)
             </div>
             <div
               style={{

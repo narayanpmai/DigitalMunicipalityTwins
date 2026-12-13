@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Printer, ShieldCheck, HeartPulse, User } from 'lucide-react';
 import type { PatientRecord } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface OpdTicketSlipModalProps {
   patient: PatientRecord | null;
@@ -8,6 +9,7 @@ interface OpdTicketSlipModalProps {
 }
 
 export const OpdTicketSlipModal: React.FC<OpdTicketSlipModalProps> = ({ patient, onClose }) => {
+  const tenant = useHealthTenant();
   if (!patient) return null;
 
   const handlePrint = () => {
@@ -141,13 +143,13 @@ export const OpdTicketSlipModal: React.FC<OpdTicketSlipModalProps> = ({ patient,
           {/* Header */}
           <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '12px', marginBottom: '14px' }}>
             <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569', letterSpacing: '0.5px' }}>
-              नेपाल सरकार | बागमती प्रदेश सरकार
+              नेपाल सरकार{tenant.province ? ` | ${tenant.province} प्रदेश सरकार` : ''}
             </div>
             <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#dc2626', margin: '2px 0' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका
+              {tenant.palikaName}
             </div>
             <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a' }}>
-              {patient.healthFacilityName || 'पाँचपोखरी प्राथमिक आधारभूत अस्पताल'}
+              {patient.healthFacilityName || tenant.hospitalName}
             </div>
             <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
               थाङपालधाप, सिन्धुपाल्चोक | फोन: ०११-४९०१११ / ०११-४९०११२
@@ -270,7 +272,7 @@ export const OpdTicketSlipModal: React.FC<OpdTicketSlipModalProps> = ({ patient,
             </div>
             <div>
               <span style={{ color: '#64748b', fontSize: '0.72rem' }}>ठेगाना:</span>
-              <div style={{ fontWeight: 600 }}>वडा नं. {patient.wardNumber}, {patient.address || 'पाँचपोखरी थाङपाल'}</div>
+              <div style={{ fontWeight: 600 }}>वडा नं. {patient.wardNumber}, {patient.address || tenant.palikaName}</div>
             </div>
             {patient.emergencyContactName && (
               <div style={{ gridColumn: 'span 2', fontSize: '0.78rem', color: '#334155', backgroundColor: '#f8fafc', padding: '4px 8px', borderRadius: '4px' }}>
@@ -334,7 +336,7 @@ export const OpdTicketSlipModal: React.FC<OpdTicketSlipModalProps> = ({ patient,
             </div>
             <div>
               <span style={{ color: '#64748b', fontSize: '0.72rem' }}>परामर्शदाता चिकित्सक / विशेषज्ञ:</span>
-              <div style={{ fontWeight: 700, color: '#334155' }}>{patient.attendingDoctor || 'डा. सुजन खनाल (MDGP)'}</div>
+              <div style={{ fontWeight: 700, color: '#334155' }}>{patient.attendingDoctor || tenant.hospitalHead || '—'}</div>
             </div>
           </div>
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, Printer, ShieldCheck, Tag, Sparkles, Check, QrCode, Barcode, Layers, TestTube, CheckCircle2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import type { PatientRecord, LabTestRecord } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 export interface PatientStickerModalProps {
   patient?: PatientRecord | null;
@@ -16,6 +17,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
   onClose,
   initialSize,
 }) => {
+  const tenant = useHealthTenant();
   // Determine default sticker size: If labTest is provided, default to '30x20' (Tube size)
   const defaultSize = initialSize || (labTest ? '30x20' : '50x30');
   const [stickerSize, setStickerSize] = useState<'30x20' | '50x30' | '75x50'>(defaultSize);
@@ -37,7 +39,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
       : 'O';
   const bloodGroup = patient?.bloodGroup || '';
   const department = labTest ? labTest.testCategory : (patient?.department || 'General OPD');
-  const facilityName = patient?.healthFacilityName || 'पाँचपोखरी आधारभूत अस्पताल';
+  const facilityName = patient?.healthFacilityName || tenant.hospitalName;
   const wardNumber = patient?.wardNumber || 3;
   const phone = patient?.phone || '-';
   const hasHealthInsurance = patient?.hasHealthInsurance || labTest?.isCoveredByInsurance || false;
@@ -788,7 +790,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                       {facilityName}
                     </div>
                     <div style={{ fontSize: '0.68rem', color: '#334155' }}>
-                      पाँचपोखरी थाङपाल गाउँपालिका, सिन्धुपाल्चोक — वडा नं. {wardNumber}
+                      {[tenant.palikaName, tenant.district].filter(Boolean).join(', ')} — वडा नं. {wardNumber}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
@@ -896,7 +898,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
 
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6rem', color: '#64748b', borderTop: '0.5px solid #cbd5e1', paddingTop: '3px', marginTop: '4px' }}>
                 <span>मुद्रण: {currentDateBS} {currentTime}</span>
-                <span>पाँचपोखरी डिजिटल ट्विन HMIS</span>
+                <span>{tenant.palikaName} डिजिटल ट्विन HMIS</span>
               </div>
             </div>
           )}

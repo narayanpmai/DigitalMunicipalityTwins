@@ -27,7 +27,7 @@ class HealthFacility(Base):
     longitude = Column(Float, nullable=True)
     gis_data = Column(JSON, nullable=True, name='gisData')
     order_no = Column(Integer, nullable=True, name='orderNo')
-    address = Column(String, default='पाँचपोखरी थाङपाल गा.पा.')
+    address = Column(String, nullable=True)
     location = Column(String, nullable=True)
     category_nepali = Column(String, nullable=True, name='categoryNepali')
     designation = Column(String, nullable=True)
@@ -70,12 +70,12 @@ class PatientRecord(Base):
     gender = Column(String, default='female')
     phone = Column(String, nullable=True)
     ward_number = Column(Integer, default=1)
-    address = Column(String, default='पाँचपोखरी थाङपाल गाउँपालिका')
+    address = Column(String, nullable=True)
     citizenship_or_nin = Column(String, nullable=True)
     has_health_insurance = Column(Boolean, default=False)
     insurance_number = Column(String, nullable=True)
-    health_facility_name = Column(String, default='पाँचपोखरी आधारभूत अस्पताल')
-    department = Column(String, default='सामान्य चिकित्सा (General OPD)')
+    health_facility_name = Column(String, nullable=True)
+    department = Column(String, default='General OPD')
     attending_doctor = Column(String, nullable=True)
     ticket_fee = Column(Numeric, default=0)
     ticket_status = Column(String, default='active')
@@ -481,6 +481,7 @@ class HealthStockTransfer(Base):
         return {
             "id": self.id,
             "transferNo": self.transfer_no or self.id,
+            "tenantId": self.tenant_id,
             "transfer_no": self.transfer_no,
             "transferType": self.transfer_type,
             "transfer_type": self.transfer_type,
@@ -507,4 +508,260 @@ class HealthStockTransfer(Base):
             "remarks": self.remarks,
             "createdAt": self.created_at.isoformat() if self.created_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+# ------------------------------------------------------------------------------
+# HOSPITAL HIMS CONFIGURATION (PostgreSQL-backed master data)
+# ------------------------------------------------------------------------------
+
+
+class HealthDepartment(Base):
+    """OPD / hospital departments and their consultation fees."""
+    __tablename__ = 'health_departments'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    room_no = Column(String, nullable=True)
+    fee = Column(Numeric, default=0)
+    in_charge_name = Column(String, nullable=True)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    order_no = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "roomNo": self.room_no,
+            "fee": float(self.fee or 0),
+            "inChargeName": self.in_charge_name,
+            "description": self.description,
+            "isActive": bool(self.is_active),
+            "orderNo": self.order_no or 0,
+        }
+
+
+class HealthServiceFee(Base):
+    """Consultation / procedure / laboratory service fee master."""
+    __tablename__ = 'health_service_fees'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    service_name = Column(String, nullable=False)
+    service_code = Column(String, nullable=True)
+    service_type = Column(String, default='consultation')
+    amount = Column(Numeric, default=0)
+    is_insurance_covered = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
+    order_no = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "serviceName": self.service_name,
+            "serviceCode": self.service_code,
+            "serviceType": self.service_type,
+            "amount": float(self.amount or 0),
+            "isInsuranceCovered": bool(self.is_insurance_covered),
+            "isActive": bool(self.is_active),
+            "orderNo": self.order_no or 0,
+        }
+
+
+class HealthWard(Base):
+    """IPD ward configuration (male / female / maternity / emergency)."""
+    __tablename__ = 'health_wards'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    ward_name = Column(String, nullable=False)
+    ward_type = Column(String, nullable=True)
+    bed_prefix = Column(String, default='Bed-')
+    total_beds = Column(Integer, default=0)
+    rate_per_day = Column(Numeric, default=0)
+    is_active = Column(Boolean, default=True)
+    order_no = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self, occupied: int = 0):
+        return {
+            "id": self.id,
+            "wardName": self.ward_name,
+            "wardType": self.ward_type,
+            "bedPrefix": self.bed_prefix or 'Bed-',
+            "totalBeds": self.total_beds or 0,
+            "ratePerDay": float(self.rate_per_day or 0),
+            "occupiedBeds": occupied,
+            "isActive": bool(self.is_active),
+            "orderNo": self.order_no or 0,
+        }
+
+
+class HealthWardBed(Base):
+    """Individual IPD bed master, linked to a ward."""
+    __tablename__ = 'health_ward_beds'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    ward_id = Column(String, nullable=True, index=True)
+    bed_number = Column(String, nullable=False)
+    bed_type = Column(String, nullable=True)
+    status = Column(String, default='available')
+    daily_rate = Column(Numeric, default=0)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "wardId": self.ward_id,
+            "bedNumber": self.bed_number,
+            "bedType": self.bed_type,
+            "status": self.status or 'available',
+            "dailyRate": float(self.daily_rate or 0),
+            "notes": self.notes,
+        }
+
+
+class HealthMedicineCategory(Base):
+    """Medicine dosage-form categories (Tablet, Capsule, Syrup ...)."""
+    __tablename__ = 'health_medicine_categories'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    name_nepali = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    order_no = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "nameNepali": self.name_nepali,
+            "description": self.description,
+            "isActive": bool(self.is_active),
+            "orderNo": self.order_no or 0,
+        }
+
+
+class HealthMedicineUnit(Base):
+    """Medicine dispensing units (Strip, Pcs, Bottle ...)."""
+    __tablename__ = 'health_medicine_units'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    name_nepali = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    order_no = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "nameNepali": self.name_nepali,
+            "description": self.description,
+            "isActive": bool(self.is_active),
+            "orderNo": self.order_no or 0,
+        }
+
+
+class HealthBloodStock(Base):
+    """Blood bank stock per group / component, tenant scoped."""
+    __tablename__ = 'health_blood_stock'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    blood_group = Column(String, nullable=False)
+    component = Column(String, default='whole_blood')
+    units_available = Column(Integer, default=0)
+    units_reserved = Column(Integer, default=0)
+    expiry_date = Column(String, nullable=True)
+    health_facility_name = Column(String, nullable=True)
+    ward_number = Column(Integer, default=0)
+    status = Column(String, default='sufficient')
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        available = int(self.units_available or 0)
+        if available <= 0:
+            status = 'critical'
+        elif available < 3:
+            status = 'moderate'
+        else:
+            status = self.status or 'sufficient'
+        return {
+            "id": self.id,
+            "bloodGroup": self.blood_group,
+            "component": self.component,
+            "unitsAvailable": available,
+            "unitsReserved": int(self.units_reserved or 0),
+            "expiryDate": self.expiry_date,
+            "healthFacilityName": self.health_facility_name,
+            "wardNumber": self.ward_number or 0,
+            "status": status,
+            "notes": self.notes,
+        }
+
+
+class HealthImmunizationSchedule(Base):
+    """National EPI immunization schedule / outreach calendar."""
+    __tablename__ = 'health_immunization_schedule'
+
+    tenant_id = Column(String, nullable=True, name='tenant_id')
+    id = Column(String, primary_key=True)
+    vaccine_name = Column(String, nullable=False)
+    vaccine_code = Column(String, nullable=True)
+    target_group = Column(String, nullable=True)
+    scheduled_day = Column(String, nullable=True)
+    location = Column(String, nullable=True)
+    ward_number = Column(Integer, default=0)
+    due_age_months = Column(Integer, nullable=True)
+    dose_number = Column(Integer, nullable=True)
+    schedule_type = Column(String, default='routine')
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    order_no = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
+    deleted_at = Column(DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "vaccineName": self.vaccine_name,
+            "vaccineCode": self.vaccine_code,
+            "targetGroup": self.target_group,
+            "scheduledDay": self.scheduled_day,
+            "location": self.location,
+            "wardNumber": self.ward_number or 0,
+            "dueAgeMonths": self.due_age_months,
+            "doseNumber": self.dose_number,
+            "scheduleType": self.schedule_type,
+            "description": self.description,
+            "isActive": bool(self.is_active),
+            "orderNo": self.order_no or 0,
         }

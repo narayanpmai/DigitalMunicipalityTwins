@@ -17,6 +17,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
 import type { MedicineStockItem, MedicineBatch, HealthPrescription } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface CartItem {
   medicineName: string;
@@ -37,6 +38,7 @@ interface PharmacyPosModalProps {
 }
 
 export const PharmacyPosModal: React.FC<PharmacyPosModalProps> = ({ onClose, onSuccess }) => {
+  const tenant = useHealthTenant();
   // Queries for data
   const { data: medicines = [] } = useQuery<MedicineStockItem[]>({
     queryKey: ['health-medicines-pos'],
@@ -288,7 +290,7 @@ export const PharmacyPosModal: React.FC<PharmacyPosModalProps> = ({ onClose, onS
                 फार्मेसी काउन्टर बिलिङ तथा बिक्री (Pharmacy POS Counter)
               </span>
               <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                पाँचपोखरी प्राथमिक आधारभूत अस्पताल | FEFO मौज्दात प्रणाली
+                {tenant.hospitalName} | FEFO मौज्दात प्रणाली
               </div>
             </div>
           </div>

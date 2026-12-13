@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Building2, ShieldCheck, HeartPulse } from 'lucide-react';
 import type { IpdAdmission } from '../../../types/health';
 import { getHealthDoctors, getHealthIpdWards } from '../healthSettingsStorage';
+import { useHealthTenant } from '../healthTenant';
 
 interface IpdAdmissionModalProps {
   isOpen: boolean;
@@ -18,9 +19,10 @@ export const IpdAdmissionModal: React.FC<IpdAdmissionModalProps> = ({
   admissions,
   onSubmit,
 }) => {
+  const tenant = useHealthTenant();
   const [doctorsList, setDoctorsList] = useState(() => getHealthDoctors().filter(d => d.isActive));
   const [ipdWardsList, setIpdWardsList] = useState(() => getHealthIpdWards());
-  const defaultDocName = doctorsList[0] ? `${doctorsList[0].nameNepali} (${doctorsList[0].designation})` : 'डा. सुजन खनाल (MDGP)';
+  const defaultDocName = doctorsList[0] ? `${doctorsList[0].nameNepali} (${doctorsList[0].designation})` : (tenant.hospitalHead || '');
 
   useEffect(() => {
     const handleSettingsChange = () => {
@@ -144,10 +146,10 @@ export const IpdAdmissionModal: React.FC<IpdAdmissionModalProps> = ({
             <Building2 size={22} />
             <div>
               <h2 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>
-                अन्तरङ्ग (IPD) शैय्या भर्ना (15-Bed Admission)
+                अन्तरङ्ग (IPD) शैय्या भर्ना (Inpatient Admission)
               </h2>
               <p style={{ fontSize: '0.78rem', margin: 0, opacity: 0.9 }}>
-                पाँचपोखरी प्राथमिक आधारभूत अस्पताल - १५ शैय्या व्यवस्थापन
+                {tenant.facilityLabel || tenant.hospitalName} - {tenant.bedLabel || 'शैय्या'} व्यवस्थापन
               </p>
             </div>
           </div>
@@ -317,7 +319,7 @@ export const IpdAdmissionModal: React.FC<IpdAdmissionModalProps> = ({
                       );
                     })
                   ) : (
-                    <option value="डा. सुजन खनाल (MDGP)">डा. सुजन खनाल (MDGP)</option>
+                    <option value={tenant.hospitalHead || ''}>{tenant.hospitalHead || '—'}</option>
                   )}
                 </select>
               </div>

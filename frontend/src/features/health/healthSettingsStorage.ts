@@ -6,65 +6,19 @@ import type {
   HospitalDepartmentItem,
   IpdWardItem,
 } from '../../types/health';
+import { sectoralApi } from '../../api/sectoral';
 
-// ── DEFAULT PRE-SEEDED GOVERNMENT HOSPITAL DATA ───────────────────────
+// ── TENANT HOSPITAL CONFIGURATION (PostgreSQL-backed) ─────────────────
+//
+// Departments, wards/beds, medicine categories and medicine units are stored
+// per tenant in PostgreSQL and served by the FastAPI `/api/v1/health/hospital/*`
+// endpoints. They are never read from localStorage or static seed data.
+//
+// Doctors and lab-test catalogue entries remain lightweight local master data
+// (they are not part of the tenant hospital configuration tables); no
+// municipality-specific names are seeded.
 
-export const DEFAULT_DOCTORS: DoctorMaster[] = [
-  {
-    id: 'doc-1',
-    name: 'डा. सुजन खनाल',
-    designation: 'MDGP (मेडिकल सुपरिटेन्डेन्ट)',
-    nmcNumber: 'NMC-18452',
-    department: 'सामान्य चिकित्सा तथा ओपिडी',
-    phone: '९८५११००१११',
-    isActive: true,
-  },
-  {
-    id: 'doc-2',
-    name: 'डा. प्रशान्त श्रेष्ठ',
-    designation: 'MBBS, MDGP (कन्सल्टेन्ट फिजिसियन)',
-    nmcNumber: 'NMC-21045',
-    department: 'सामान्य चिकित्सा / आकस्मिक',
-    phone: '९८५११००२२२',
-    isActive: true,
-  },
-  {
-    id: 'doc-3',
-    name: 'डा. सन्ध्या न्यौपाने',
-    designation: 'MD Obstetrician & Gynecologist',
-    nmcNumber: 'NMC-24190',
-    department: 'प्रसूति तथा स्त्रीरोग (MCH/ANC)',
-    phone: '९८५११००३३३',
-    isActive: true,
-  },
-  {
-    id: 'doc-4',
-    name: 'डा. रोशन गिरी',
-    designation: 'MBBS (मेडिकल अधिकृत)',
-    nmcNumber: 'NMC-28912',
-    department: 'आकस्मिक कक्ष (Emergency)',
-    phone: '९८५११००४४४',
-    isActive: true,
-  },
-  {
-    id: 'doc-5',
-    name: 'संगीता तामाङ',
-    designation: 'SBA Senior Staff Nurse',
-    nmcNumber: 'NHPC-8412',
-    department: 'सुरक्षित मातृत्व तथा प्रसूति कक्ष',
-    phone: '९८५११००५५५',
-    isActive: true,
-  },
-  {
-    id: 'doc-6',
-    name: 'ईश्वर दास',
-    designation: 'वरिष्ठ ल्याब टेक्नोलोजिस्ट',
-    nmcNumber: 'NHPC-5120',
-    department: 'प्रयोगशाला (Laboratory)',
-    phone: '९८५११००६६६',
-    isActive: true,
-  },
-];
+export const DEFAULT_DOCTORS: DoctorMaster[] = [];
 
 export const DEFAULT_LAB_TESTS: LabTestCatalogItem[] = [
   {
@@ -189,70 +143,122 @@ export const DEFAULT_LAB_TESTS: LabTestCatalogItem[] = [
   },
 ];
 
-export const DEFAULT_MEDICINE_CATEGORIES: MedicineCategoryItem[] = [
-  { id: 'cat-1', name: 'Tablet', nameNepali: 'ट्याब्लेट (Tablet)', description: 'ठोस चक्की औषधि' },
-  { id: 'cat-2', name: 'Capsule', nameNepali: 'क्याप्सुल (Capsule)', description: 'जिलेटिन क्याप्सुल' },
-  { id: 'cat-3', name: 'Syrup', nameNepali: 'झोल/सिरप (Syrup)', description: 'बालबालिका तथा झोल औषधि' },
-  { id: 'cat-4', name: 'Injection', nameNepali: 'इन्जेक्सन (Injection / Vial)', description: 'सुई तथा भायल' },
-  { id: 'cat-5', name: 'Ointment', nameNepali: 'मलम (Ointment / Cream)', description: 'छाला तथा बाह्य मलम' },
-  { id: 'cat-6', name: 'IV Fluid', nameNepali: 'सलाइन (IV Infusion Fluid)', description: 'रक्तनलीबाट दिइने सलाइन पानी' },
-  { id: 'cat-7', name: 'Drops', nameNepali: 'आई/इयर ड्रप्स (Eye/Ear Drops)', description: 'आँखा, कान र नाकको थोपा' },
-  { id: 'cat-8', name: 'Powder', nameNepali: 'पाउडर (Oral Powder / Sachet)', description: 'जीवनजल तथा धुलो औषधि' },
-];
-
-export const DEFAULT_MEDICINE_UNITS: MedicineUnitItem[] = [
-  { id: 'unit-1', name: 'Strip', nameNepali: 'पत्ता (Strip)', description: '१० वा १५ चक्कीको पत्ता' },
-  { id: 'unit-2', name: 'Pcs', nameNepali: 'पिस (Pcs / Tablet)', description: 'खुद्रा १ चक्की वा पिस' },
-  { id: 'unit-3', name: 'Bottle', nameNepali: 'बोतल (Bottle)', description: 'सिरप वा झोलको बोतल' },
-  { id: 'unit-4', name: 'Vial', nameNepali: 'भायल (Vial)', description: 'पाउडर इन्जेक्सन भायल' },
-  { id: 'unit-5', name: 'Ampoule', nameNepali: 'एम्पुल (Ampoule)', description: 'काँचको झोल इन्जेक्सन' },
-  { id: 'unit-6', name: 'Tube', nameNepali: 'ट्युब (Tube)', description: 'मलम तथा जेलको ट्युब' },
-  { id: 'unit-7', name: 'Packet', nameNepali: 'प्याकेट (Packet / Sachet)', description: 'जीवनजल वा धुलो प्याकेट' },
-  { id: 'unit-8', name: 'Box', nameNepali: 'बक्स (Box / कार्टुन)', description: 'थोक प्याकिङ बाकस' },
-];
-
-export const DEFAULT_DEPARTMENTS: HospitalDepartmentItem[] = [
-  { id: 'dept-1', name: 'सामान्य चिकित्सा (General Medicine OPD)', roomNo: 'कोठा नं. १०१', fee: 0, inChargeName: 'डा. सुजन खनाल' },
-  { id: 'dept-2', name: 'प्रसूति तथा स्त्रीरोग (MCH / ANC Clinic)', roomNo: 'कोठा नं. १०२', fee: 0, inChargeName: 'डा. सन्ध्या न्यौपाने' },
-  { id: 'dept-3', name: 'बालरोग तथा खोप (Pediatrics & Immunization)', roomNo: 'कोठा नं. १०३', fee: 0, inChargeName: 'संगीता तामाङ' },
-  { id: 'dept-4', name: 'हाडजोर्नी तथा नशा (Orthopedics)', roomNo: 'कोठा नं. १०४', fee: 0, inChargeName: 'डा. प्रशान्त श्रेष्ठ' },
-  { id: 'dept-5', name: 'दन्तरोग सेवा (Dental Care)', roomNo: 'कोठा नं. १०५', fee: 50, inChargeName: 'दन्त प्राविधिक' },
-  { id: 'dept-6', name: 'आकस्मिक कक्ष (Emergency / Triage)', roomNo: 'कोठा नं. ००१ (ग्राउन्ड)', fee: 0, inChargeName: 'डा. रोशन गिरी' },
-];
-
-export const DEFAULT_IPD_WARDS: IpdWardItem[] = [
-  { id: 'ward-1', wardName: 'पुरुष वार्ड (Male Ward)', bedPrefix: 'Bed-', totalBeds: 5, ratePerDay: 0 },
-  { id: 'ward-2', wardName: 'महिला वार्ड (Female Ward)', bedPrefix: 'Bed-', totalBeds: 5, ratePerDay: 0 },
-  { id: 'ward-3', wardName: 'प्रसूति तथा मातृत्व वार्ड (Maternity Ward)', bedPrefix: 'Bed-', totalBeds: 3, ratePerDay: 0 },
-  { id: 'ward-4', wardName: 'आकस्मिक तथा अब्जर्भेसन (Emergency Obs)', bedPrefix: 'Bed-', totalBeds: 2, ratePerDay: 0 },
-];
-
-// ── LOCAL STORAGE KEYS ────────────────────────────────────────────────
+// ── LOCAL STORAGE KEYS (doctors & lab catalogue only) ─────────────────
 const STORAGE_KEYS = {
   DOCTORS: 'p5_health_settings_doctors',
   LAB_TESTS: 'p5_health_settings_lab_tests',
-  MED_CATEGORIES: 'p5_health_settings_med_categories',
-  MED_UNITS: 'p5_health_settings_med_units',
-  DEPARTMENTS: 'p5_health_settings_departments',
-  IPD_WARDS: 'p5_health_settings_ipd_wards',
 };
 
-// ── GETTERS & SETTERS ─────────────────────────────────────────────────
+// ── SERVER CACHE (populated from tenant-scoped REST APIs) ─────────────
+type SettingsCache = {
+  departments: HospitalDepartmentItem[];
+  medCategories: MedicineCategoryItem[];
+  medUnits: MedicineUnitItem[];
+  ipdWards: IpdWardItem[];
+};
 
+const cache: SettingsCache = {
+  departments: [],
+  medCategories: [],
+  medUnits: [],
+  ipdWards: [],
+};
+
+let loaded = false;
+let loadPromise: Promise<void> | null = null;
+
+const emitChange = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('p5-health-settings-changed'));
+  }
+};
+
+const safeList = <T,>(res: any): T[] => {
+  const list = Array.isArray(res) ? res : res?.data || [];
+  return Array.isArray(list) ? list : [];
+};
+
+/**
+ * Fetch all tenant hospital configuration from PostgreSQL. Safe to call from
+ * multiple components; concurrent calls share one in-flight request.
+ */
+export const loadHealthSettings = async (force = false): Promise<void> => {
+  if (loadPromise && !force) return loadPromise;
+  loadPromise = (async () => {
+    try {
+      const [departments, medCategories, medUnits, ipdWards] = await Promise.all([
+        sectoralApi.getHospitalDepartments(),
+        sectoralApi.getHospitalMedicineCategories(),
+        sectoralApi.getHospitalMedicineUnits(),
+        sectoralApi.getHospitalWards(),
+      ]);
+      cache.departments = safeList<HospitalDepartmentItem>(departments);
+      cache.medCategories = safeList<MedicineCategoryItem>(medCategories);
+      cache.medUnits = safeList<MedicineUnitItem>(medUnits);
+      cache.ipdWards = safeList<IpdWardItem>(ipdWards);
+      loaded = true;
+      emitChange();
+    } catch {
+      // Keep the previous cache; the caller may retry.
+    } finally {
+      loadPromise = null;
+    }
+  })();
+  return loadPromise;
+};
+
+const ensureLoaded = () => {
+  if (!loaded) void loadHealthSettings();
+};
+
+// ── DIFF SYNC HELPERS ────────────────────────────────────────────────
+type CrudOps = {
+  create: (payload: any) => Promise<any>;
+  update: (id: string, payload: any) => Promise<any>;
+  remove: (id: string) => Promise<any>;
+};
+
+async function reconcile<T extends { id: string }>(
+  prev: T[],
+  next: T[],
+  ops: CrudOps,
+  toPayload: (item: T, index: number) => any,
+): Promise<void> {
+  const prevById = new Map(prev.map((item) => [item.id, item]));
+  const nextById = new Map(next.map((item) => [item.id, item]));
+  const requests: Promise<any>[] = [];
+
+  next.forEach((item, index) => {
+    const existing = prevById.get(item.id);
+    if (!existing) {
+      requests.push(ops.create(toPayload(item, index)));
+    } else if (JSON.stringify(existing) !== JSON.stringify(item)) {
+      requests.push(ops.update(item.id, toPayload(item, index)));
+    }
+  });
+
+  prev.forEach((item) => {
+    if (!nextById.has(item.id)) requests.push(ops.remove(item.id));
+  });
+
+  await Promise.allSettled(requests);
+}
+
+// ── DOCTORS (local master data) ──────────────────────────────────────
 export const getHealthDoctors = (): DoctorMaster[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.DOCTORS);
     if (raw) return JSON.parse(raw);
   } catch {}
-  localStorage.setItem(STORAGE_KEYS.DOCTORS, JSON.stringify(DEFAULT_DOCTORS));
   return DEFAULT_DOCTORS;
 };
 
 export const saveHealthDoctors = (list: DoctorMaster[]) => {
   localStorage.setItem(STORAGE_KEYS.DOCTORS, JSON.stringify(list));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  emitChange();
 };
 
+// ── LAB TEST CATALOGUE (local master data) ───────────────────────────
 export const getHealthLabTests = (): LabTestCatalogItem[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.LAB_TESTS);
@@ -264,74 +270,127 @@ export const getHealthLabTests = (): LabTestCatalogItem[] => {
 
 export const saveHealthLabTests = (list: LabTestCatalogItem[]) => {
   localStorage.setItem(STORAGE_KEYS.LAB_TESTS, JSON.stringify(list));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  emitChange();
 };
 
+// ── MEDICINE CATEGORIES (PostgreSQL) ─────────────────────────────────
 export const getHealthMedCategories = (): MedicineCategoryItem[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MED_CATEGORIES);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  localStorage.setItem(STORAGE_KEYS.MED_CATEGORIES, JSON.stringify(DEFAULT_MEDICINE_CATEGORIES));
-  return DEFAULT_MEDICINE_CATEGORIES;
+  ensureLoaded();
+  return cache.medCategories;
 };
 
 export const saveHealthMedCategories = (list: MedicineCategoryItem[]) => {
-  localStorage.setItem(STORAGE_KEYS.MED_CATEGORIES, JSON.stringify(list));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  const prev = cache.medCategories;
+  cache.medCategories = list;
+  emitChange();
+  void reconcile<MedicineCategoryItem>(
+    prev,
+    list,
+    {
+      create: (payload) => sectoralApi.createHospitalMedicineCategory(payload),
+      update: (id, payload) => sectoralApi.updateHospitalMedicineCategory(id, payload),
+      remove: (id) => sectoralApi.deleteHospitalMedicineCategory(id),
+    },
+    (item, index) => ({
+      name: item.name,
+      nameNepali: item.nameNepali,
+      description: item.description,
+      orderNo: index,
+    }),
+  ).then(() => loadHealthSettings(true));
 };
 
+// ── MEDICINE UNITS (PostgreSQL) ──────────────────────────────────────
 export const getHealthMedUnits = (): MedicineUnitItem[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MED_UNITS);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  localStorage.setItem(STORAGE_KEYS.MED_UNITS, JSON.stringify(DEFAULT_MEDICINE_UNITS));
-  return DEFAULT_MEDICINE_UNITS;
+  ensureLoaded();
+  return cache.medUnits;
 };
 
 export const saveHealthMedUnits = (list: MedicineUnitItem[]) => {
-  localStorage.setItem(STORAGE_KEYS.MED_UNITS, JSON.stringify(list));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  const prev = cache.medUnits;
+  cache.medUnits = list;
+  emitChange();
+  void reconcile<MedicineUnitItem>(
+    prev,
+    list,
+    {
+      create: (payload) => sectoralApi.createHospitalMedicineUnit(payload),
+      update: (id, payload) => sectoralApi.updateHospitalMedicineUnit(id, payload),
+      remove: (id) => sectoralApi.deleteHospitalMedicineUnit(id),
+    },
+    (item, index) => ({
+      name: item.name,
+      nameNepali: item.nameNepali,
+      description: item.description,
+      orderNo: index,
+    }),
+  ).then(() => loadHealthSettings(true));
 };
 
 export const getHealthUnits = getHealthMedUnits;
 export const saveHealthUnits = saveHealthMedUnits;
 
+// ── DEPARTMENTS + CONSULTATION FEES (PostgreSQL) ─────────────────────
 export const getHealthDepartments = (): HospitalDepartmentItem[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.DEPARTMENTS);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(DEFAULT_DEPARTMENTS));
-  return DEFAULT_DEPARTMENTS;
+  ensureLoaded();
+  return cache.departments;
 };
 
 export const saveHealthDepartments = (list: HospitalDepartmentItem[]) => {
-  localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(list));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  const prev = cache.departments;
+  cache.departments = list;
+  emitChange();
+  void reconcile<HospitalDepartmentItem>(
+    prev,
+    list,
+    {
+      create: (payload) => sectoralApi.createHospitalDepartment(payload),
+      update: (id, payload) => sectoralApi.updateHospitalDepartment(id, payload),
+      remove: (id) => sectoralApi.deleteHospitalDepartment(id),
+    },
+    (item, index) => ({
+      name: item.name,
+      roomNo: item.roomNo,
+      fee: item.fee,
+      inChargeName: item.inChargeName,
+      orderNo: index,
+    }),
+  ).then(() => loadHealthSettings(true));
 };
 
+// ── IPD WARDS & BEDS (PostgreSQL) ────────────────────────────────────
 export const getHealthIpdWards = (): IpdWardItem[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.IPD_WARDS);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  localStorage.setItem(STORAGE_KEYS.IPD_WARDS, JSON.stringify(DEFAULT_IPD_WARDS));
-  return DEFAULT_IPD_WARDS;
+  ensureLoaded();
+  return cache.ipdWards;
 };
 
 export const saveHealthIpdWards = (list: IpdWardItem[]) => {
-  localStorage.setItem(STORAGE_KEYS.IPD_WARDS, JSON.stringify(list));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  const prev = cache.ipdWards;
+  cache.ipdWards = list;
+  emitChange();
+  void reconcile<IpdWardItem>(
+    prev,
+    list,
+    {
+      create: (payload) => sectoralApi.createHospitalWard(payload),
+      update: (id, payload) => sectoralApi.updateHospitalWard(id, payload),
+      remove: (id) => sectoralApi.deleteHospitalWard(id),
+    },
+    (item, index) => ({
+      wardName: item.wardName,
+      bedPrefix: item.bedPrefix,
+      totalBeds: item.totalBeds,
+      ratePerDay: item.ratePerDay,
+      orderNo: index + 1,
+    }),
+  ).then(() => loadHealthSettings(true));
 };
 
+// ── RESET ────────────────────────────────────────────────────────────
 export const resetHealthSettingsToDefault = () => {
-  localStorage.setItem(STORAGE_KEYS.DOCTORS, JSON.stringify(DEFAULT_DOCTORS));
-  localStorage.setItem(STORAGE_KEYS.LAB_TESTS, JSON.stringify(DEFAULT_LAB_TESTS));
-  localStorage.setItem(STORAGE_KEYS.MED_CATEGORIES, JSON.stringify(DEFAULT_MEDICINE_CATEGORIES));
-  localStorage.setItem(STORAGE_KEYS.MED_UNITS, JSON.stringify(DEFAULT_MEDICINE_UNITS));
-  localStorage.setItem(STORAGE_KEYS.DEPARTMENTS, JSON.stringify(DEFAULT_DEPARTMENTS));
-  localStorage.setItem(STORAGE_KEYS.IPD_WARDS, JSON.stringify(DEFAULT_IPD_WARDS));
-  window.dispatchEvent(new Event('p5-health-settings-changed'));
+  localStorage.removeItem(STORAGE_KEYS.DOCTORS);
+  localStorage.removeItem(STORAGE_KEYS.LAB_TESTS);
+  loaded = false;
+  void loadHealthSettings(true);
+  emitChange();
 };

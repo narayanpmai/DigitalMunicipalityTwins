@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Activity, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import type { LabTestRecord } from '../../../types/health';
 import { getHealthLabTests, getHealthDoctors } from '../healthSettingsStorage';
+import { useHealthTenant } from '../healthTenant';
 
 interface LabOrderModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface LabOrderModalProps {
 }
 
 export const LabOrderModal: React.FC<LabOrderModalProps> = ({ isOpen, onClose, onSubmit }) => {
+  const tenant = useHealthTenant();
   const [labCatalog, setLabCatalog] = useState(() => getHealthLabTests().filter(t => t.isActive));
   const [doctorsList, setDoctorsList] = useState(() => getHealthDoctors().filter(d => d.isActive));
 
@@ -31,7 +33,7 @@ export const LabOrderModal: React.FC<LabOrderModalProps> = ({ isOpen, onClose, o
   const [testCategory, setTestCategory] = useState(firstTest ? firstTest.category : 'हेमाटोलोजी (Hematology)');
   const [testName, setTestName] = useState(firstTest ? firstTest.testName : 'Complete Blood Count (CBC)');
   const [sampleType, setSampleType] = useState(firstTest ? firstTest.sampleType : 'रगत (Whole Blood EDTA)');
-  const [orderedBy, setOrderedBy] = useState(firstDoc ? `${firstDoc.nameNepali || firstDoc.name} (${firstDoc.designation})` : 'डा. सुजन खनाल (MDGP)');
+  const [orderedBy, setOrderedBy] = useState(firstDoc ? `${firstDoc.nameNepali || firstDoc.name} (${firstDoc.designation})` : (tenant.hospitalHead || ''));
   const [fee, setFee] = useState<number>(firstTest?.rate ?? firstTest?.price ?? 350);
   const [isCoveredByInsurance, setIsCoveredByInsurance] = useState<boolean>(firstTest ? Boolean(firstTest.isCoveredByInsurance ?? firstTest.isInsuranceCovered) : true);
   const [normalRange, setNormalRange] = useState(firstTest ? firstTest.normalRange : 'Hb: 12-16 g/dL, WBC: 4000-11000 /cumm, Plt: 1.5-4.5 Lakh');
@@ -185,7 +187,7 @@ export const LabOrderModal: React.FC<LabOrderModalProps> = ({ isOpen, onClose, o
                 नयाँ प्रयोगशाला परीक्षण अर्डर (Laboratory Test Order)
               </h2>
               <p style={{ fontSize: '0.78rem', margin: 0, opacity: 0.9 }}>
-                पाँचपोखरी प्राथमिक आधारभूत अस्पताल - रोग निदान प्रयोगशाला
+                {tenant.facilityLabel || tenant.hospitalName} - रोग निदान प्रयोगशाला
               </p>
             </div>
           </div>
@@ -326,7 +328,7 @@ export const LabOrderModal: React.FC<LabOrderModalProps> = ({ isOpen, onClose, o
                       );
                     })
                   ) : (
-                    <option value="डा. सुजन खनाल (MDGP)">डा. सुजन खनाल (MDGP)</option>
+                    <option value={tenant.hospitalHead || ''}>{tenant.hospitalHead || '—'}</option>
                   )}
                 </select>
               </div>

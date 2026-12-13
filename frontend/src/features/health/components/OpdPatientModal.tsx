@@ -32,6 +32,7 @@ import {
 import type { PatientRecord } from '../../../types/health';
 import { api } from '../../../api/client';
 import { getHealthDoctors, getHealthDepartments } from '../healthSettingsStorage';
+import { useHealthTenant } from '../healthTenant';
 
 export interface OpdPatientModalProps {
   isOpen: boolean;
@@ -42,116 +43,6 @@ export interface OpdPatientModalProps {
   initialMode?: 'new' | 'existing';
 }
 
-// Fallback Panchpokhari Municipal Citizen Registry (जब सर्भर अफलाइन वा नयाँ डेटाबेस हुन्छ)
-const DEFAULT_MUNICIPAL_CITIZENS = [
-  {
-    id: 'cit-001',
-    fullName: 'सुनिता तामाङ',
-    fullNameEn: 'Sunita Tamang',
-    citizenshipNo: '२७-०१-७९-००४२८',
-    nationalId: 'NID-9823-4412',
-    phone: '९८४१२३४५६७',
-    gender: 'female',
-    dateOfBirth: '1998-07-26',
-    age: 28,
-    dobBs: '२०५४-०४-१२',
-    wardNumber: 3,
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका-३',
-    tole: 'भोताङ',
-    occupation: 'कृषि तथा पशुपालन',
-    fatherName: 'दोर्जे तामाङ',
-    motherName: 'फुल्मु तामाङ',
-    spouseName: 'दावा तामाङ',
-    emergencyContactName: 'दावा तामाङ',
-    emergencyContactRelation: 'पति',
-    emergencyContactPhone: '९८१२३४५६७८',
-  },
-  {
-    id: 'cit-002',
-    fullName: 'दावा तामाङ',
-    fullNameEn: 'Dawa Tamang',
-    citizenshipNo: '२७-०१-७५-००११९',
-    nationalId: 'NID-8812-7763',
-    phone: '९८१२३४५६७८',
-    gender: 'male',
-    dateOfBirth: '1994-03-15',
-    age: 32,
-    dobBs: '२०५०-११-२९',
-    wardNumber: 3,
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका-३',
-    tole: 'भोताङ',
-    occupation: 'होटल तथा पर्यटन',
-    fatherName: 'सोनाम तामाङ',
-    motherName: 'पेमा तामाङ',
-    spouseName: 'सुनिता तामाङ',
-    emergencyContactName: 'सुनिता तामाङ',
-    emergencyContactRelation: 'पत्नी',
-    emergencyContactPhone: '९८४१२३४५६७',
-  },
-  {
-    id: 'cit-003',
-    fullName: 'राम बहादुर श्रेष्ठ',
-    fullNameEn: 'Ram Bahadur Shrestha',
-    citizenshipNo: '२७-०१-३२-००६५४',
-    nationalId: 'NID-1102-3341',
-    phone: '९८५१०१२३४५',
-    gender: 'male',
-    dateOfBirth: '1952-11-20',
-    age: 74,
-    dobBs: '२००९-०८-०५',
-    wardNumber: 6,
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका-६',
-    tole: 'थाङपालधाप',
-    occupation: 'ज्येष्ठ नागरिक',
-    fatherName: 'हरि बहादुर श्रेष्ठ',
-    motherName: 'लक्ष्मी श्रेष्ठ',
-    emergencyContactName: 'श्याम श्रेष्ठ',
-    emergencyContactRelation: 'छोरा',
-    emergencyContactPhone: '९८४१०९८७६५',
-  },
-  {
-    id: 'cit-004',
-    fullName: 'पासाङ ल्हामु शेर्पा',
-    fullNameEn: 'Pasang Lhamu Sherpa',
-    citizenshipNo: '२७-०१-८०-००५१२',
-    nationalId: 'NID-6671-8890',
-    phone: '९८४३९८७६५४',
-    gender: 'female',
-    dateOfBirth: '2001-09-10',
-    age: 25,
-    dobBs: '२०५८-०५-२५',
-    wardNumber: 4,
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका-४',
-    tole: 'मानेखर्क',
-    occupation: 'शिक्षण',
-    fatherName: 'छेवाङ शेर्पा',
-    motherName: 'निमा शेर्पा',
-    emergencyContactName: 'छेवाङ शेर्पा',
-    emergencyContactRelation: 'बुबा',
-    emergencyContactPhone: '९८४३००११२२',
-  },
-  {
-    id: 'cit-005',
-    fullName: 'वीर बहादुर गिरी',
-    fullNameEn: 'Bir Bahadur Giri',
-    citizenshipNo: '२७-०१-६४-००३२१',
-    nationalId: 'NID-4451-2298',
-    phone: '९८६००११२२३',
-    gender: 'male',
-    dateOfBirth: '1970-05-18',
-    age: 56,
-    dobBs: '२०२७-०२-०५',
-    wardNumber: 2,
-    address: 'पाँचपोखरी थाङपाल गाउँपालिका-२',
-    tole: 'हौथले',
-    occupation: 'व्यापार तथा सेवा',
-    fatherName: 'कृष्ण गिरी',
-    motherName: 'सरस्वती गिरी',
-    emergencyContactName: 'कमला गिरी',
-    emergencyContactRelation: 'पत्नी',
-    emergencyContactPhone: '९८६००११२२४',
-  },
-];
 
 export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
   isOpen,
@@ -161,6 +52,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
   onUpdatePatient,
   initialMode = 'new',
 }) => {
+  const tenant = useHealthTenant();
   // ── Mode: नयाँ बिरामी दर्ता (New) वा पुराना बिरामी दर्ता / ओपिडी पुर्जी (Existing) ──
   const [registrationMode, setRegistrationMode] = useState<'new' | 'existing'>(initialMode);
 
@@ -198,7 +90,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
   const [phone, setPhone] = useState('');
   const [wardNumber, setWardNumber] = useState<number>(3);
   const [toleVillage, setToleVillage] = useState('भोताङ');
-  const [address, setAddress] = useState('पाँचपोखरी थाङपाल गाउँपालिका');
+  const [address, setAddress] = useState(tenant.palikaName);
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactRelation, setEmergencyContactRelation] = useState('पति / पत्नी');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
@@ -231,7 +123,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
   // ── 6. OPD Consultation & Doctor ───────────────────────────────────────────
   const [doctorsList, setDoctorsList] = useState(() => getHealthDoctors().filter(d => d.isActive));
   const [departmentsList, setDepartmentsList] = useState(() => getHealthDepartments());
-  const defaultDocName = doctorsList[0] ? `${doctorsList[0].nameNepali || doctorsList[0].name} (${doctorsList[0].designation})` : 'डा. सुजन खनाल (MDGP)';
+  const defaultDocName = doctorsList[0] ? `${doctorsList[0].nameNepali || doctorsList[0].name} (${doctorsList[0].designation})` : (tenant.hospitalHead || '');
   const defaultDeptName = departmentsList[0] ? departmentsList[0].name : 'सामान्य चिकित्सा (General Medicine OPD)';
   const defaultRoomNo = departmentsList[0]?.roomNo || 'कक्ष नं. १०१';
 
@@ -338,34 +230,16 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
   const handleSearchCitizens = async (queryText?: string) => {
     const q = (queryText !== undefined ? queryText : citizenSearchQuery).trim();
     if (!q) {
-      setCitizenResults(DEFAULT_MUNICIPAL_CITIZENS);
+      setCitizenResults([]);
       return;
     }
     setIsSearchingCitizens(true);
     try {
       const res: any = await api.get('/citizens', { params: { search: q } });
       const list = Array.isArray(res) ? res : res?.data || [];
-      if (list && list.length > 0) {
-        setCitizenResults(list);
-      } else {
-        const localMatches = DEFAULT_MUNICIPAL_CITIZENS.filter((c: any) =>
-          (c.fullName || c.name || '').toLowerCase().includes(q.toLowerCase()) ||
-          (c.fullNameEn || '').toLowerCase().includes(q.toLowerCase()) ||
-          (c.citizenshipNo || '').includes(q) ||
-          (c.nationalId || '').toLowerCase().includes(q.toLowerCase()) ||
-          (c.phone || '').includes(q)
-        );
-        setCitizenResults(localMatches.length > 0 ? localMatches : DEFAULT_MUNICIPAL_CITIZENS);
-      }
+      setCitizenResults(list);
     } catch {
-      const localMatches = DEFAULT_MUNICIPAL_CITIZENS.filter((c: any) =>
-        (c.fullName || c.name || '').toLowerCase().includes(q.toLowerCase()) ||
-        (c.fullNameEn || '').toLowerCase().includes(q.toLowerCase()) ||
-        (c.citizenshipNo || '').includes(q) ||
-        (c.nationalId || '').toLowerCase().includes(q.toLowerCase()) ||
-        (c.phone || '').includes(q)
-      );
-      setCitizenResults(localMatches.length > 0 ? localMatches : DEFAULT_MUNICIPAL_CITIZENS);
+      setCitizenResults([]);
     } finally {
       setIsSearchingCitizens(false);
     }
@@ -438,7 +312,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
     setPhone('९८४१२३४५६७');
     setWardNumber(3);
     setToleVillage('भोताङ, थाङपाल');
-    setAddress('पाँचपोखरी थाङपाल गाउँपालिका-३');
+    setAddress(tenant.palikaName);
     setEmergencyContactName('दावा तामाङ');
     setEmergencyContactRelation('पति');
     setEmergencyContactPhone('९८१२३४५६७८');
@@ -458,7 +332,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
     setPastMedicalHistory(['दम / ब्रोन्काइटिस (Asthma)']);
     setCurrentMedications('Salbutamol Inhaler (आवश्यकता अनुसार)');
     setDepartment('सामान्य चिकित्सा (General Medicine OPD)');
-    setAttendingDoctor('डा. सुजन खनाल (MDGP - मेडिकल सुपरिटेन्डेन्ट)');
+    setAttendingDoctor(tenant.hospitalHead || '');
     setRoomNumber('कक्ष नं. १०१');
     setChiefComplaints('२ दिनदेखि सुक्खा खोकी, हल्का छाती भारी हुने र ज्वरो');
     setProvisionalDiagnosis('Acute Bronchitis (Mild Asthma Exacerbation) [J20.9]');
@@ -507,7 +381,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
         insuranceNumber: hasHealthInsurance ? insuranceNumber.trim() : undefined,
         targetedGroup,
         paymentMode,
-        healthFacilityName: 'पाँचपोखरी प्राथमिक आधारभूत अस्पताल',
+        healthFacilityName: tenant.hospitalName,
         visitType: 'new',
         department,
         attendingDoctor,
@@ -673,7 +547,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
                 </span>
               </div>
               <p style={{ fontSize: '0.78rem', margin: '2px 0 0', color: '#93bbf6' }}>
-                पाँचपोखरी प्राथमिक आधारभूत अस्पताल • एकिकृत पालिका डिजिटल ट्विन र एकल नागरिक लगत प्रणाली
+                {tenant.hospitalName} • एकिकृत पालिका डिजिटल ट्विन र एकल नागरिक लगत प्रणाली
               </p>
             </div>
           </div>
@@ -1654,7 +1528,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
                             );
                           })
                         ) : (
-                          <option value="डा. सुजन खनाल (MDGP)">डा. सुजन खनाल (MDGP)</option>
+                          <option value={tenant.hospitalHead || ''}>{tenant.hospitalHead || '—'}</option>
                         )}
                       </select>
                     </div>
@@ -1930,7 +1804,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '6px', fontSize: '0.78rem', color: '#334155' }}>
                       <span>उमेर/लिङ्ग: <strong>{selectedExistingPatient.age} वर्ष / {selectedExistingPatient.gender === 'female' ? 'महिला' : 'पुरुष'}</strong></span>
-                      <span>वडा नं: <strong>{selectedExistingPatient.wardNumber} ({selectedExistingPatient.address || 'पाँचपोखरी'})</strong></span>
+                      <span>वडा नं: <strong>{selectedExistingPatient.wardNumber} ({selectedExistingPatient.address || tenant.palikaName})</strong></span>
                       <span>रक्त समूह: <strong style={{ color: '#dc2626' }}>{selectedExistingPatient.bloodGroup || 'O+'}</strong></span>
                       <span>फोन: <strong>{selectedExistingPatient.phone || '—'}</strong></span>
                       {selectedExistingPatient.citizenshipOrNin && (
@@ -2034,7 +1908,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
                             );
                           })
                         ) : (
-                          <option value="डा. सुजन खनाल (MDGP)">डा. सुजन खनाल (MDGP)</option>
+                          <option value={tenant.hospitalHead || ''}>{tenant.hospitalHead || '—'}</option>
                         )}
                       </select>
                     </div>

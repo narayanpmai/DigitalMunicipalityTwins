@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
 import type { HealthSupplier, HealthPurchaseItem } from '../../../types/health';
 import { getHealthMedUnits } from '../healthSettingsStorage';
+import { useHealthTenant } from '../healthTenant';
 
 interface PurchaseGrnModalProps {
   onClose: () => void;
@@ -11,6 +12,7 @@ interface PurchaseGrnModalProps {
 }
 
 export const PurchaseGrnModal: React.FC<PurchaseGrnModalProps> = ({ onClose, onSuccess }) => {
+  const tenant = useHealthTenant();
   const [medUnits, setMedUnits] = useState(() => getHealthMedUnits());
 
   useEffect(() => {
@@ -107,7 +109,7 @@ export const PurchaseGrnModal: React.FC<PurchaseGrnModalProps> = ({ onClose, onS
       supplierName,
       supplierId: supplierId || null,
       purchaseDateBs,
-      healthFacilityName: 'पाँचपोखरी आधारभूत अस्पताल',
+      healthFacilityName: tenant.hospitalName,
       wardNumber: 6,
       subTotal,
       discountAmount,

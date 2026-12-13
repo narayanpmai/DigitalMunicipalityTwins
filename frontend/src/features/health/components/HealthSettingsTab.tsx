@@ -22,6 +22,7 @@ import {
   saveHealthIpdWards,
   resetHealthSettingsToDefault,
 } from '../healthSettingsStorage';
+import { useHealthTenant } from '../healthTenant';
 import {
   Settings,
   Stethoscope,
@@ -44,6 +45,7 @@ import {
 } from 'lucide-react';
 
 export const HealthSettingsTab: React.FC = () => {
+  const tenant = useHealthTenant();
   const [subTab, setSubTab] = useState<'doctors' | 'lab' | 'medicines' | 'departments' | 'wards'>('doctors');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuccessToast, setShowSuccessToast] = useState<string | null>(null);
@@ -631,10 +633,10 @@ export const HealthSettingsTab: React.FC = () => {
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: '0.84rem', lineHeight: 1.25 }}>
-                ५. १५-शय्या वार्ड तथा बेड
+                ५. वार्ड तथा बेड व्यवस्थापन
               </div>
               <div style={{ fontSize: '0.72rem', opacity: subTab === 'wards' ? 0.9 : 0.75, marginTop: '2px', fontWeight: 600 }}>
-                IPD Wards & 15 Beds
+                IPD Wards & Beds
               </div>
             </div>
           </div>
@@ -671,7 +673,7 @@ export const HealthSettingsTab: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="उदा: डा. सुजन खनाल"
+                  placeholder="उदा: डा. राम बहादुर श्रेष्ठ"
                   value={newDoctor.name}
                   onChange={(e) => setNewDoctor({ ...newDoctor, name: e.target.value })}
                   className="dt-input"
@@ -1319,14 +1321,14 @@ export const HealthSettingsTab: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
             <div>
               <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                १५-शय्या आधारभूत अस्पताल: वार्ड तथा बेड व्यवस्थापन (IPD Setup)
+                {tenant.facilityLabel || tenant.hospitalName}: वार्ड तथा बेड व्यवस्थापन (IPD Setup)
               </h3>
               <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>
-                पाँचपोखरी थाङपाल प्राथमिक अस्पतालमा स्वीकृत कुल १५ शय्याको वार्ड अनुसार विभाजन
+                {tenant.hospitalName} मा स्वीकृत कुल {tenant.bedLabel || 'शय्या'} को वार्ड अनुसार विभाजन
               </p>
             </div>
             <span style={{ background: '#dcfce7', color: '#15803d', padding: '4px 10px', borderRadius: '20px', fontWeight: 800, fontSize: '0.8rem' }}>
-              कुल क्षमता: १५ शय्या (Beds)
+              कुल क्षमता: {tenant.bedLabel || '—'} (Beds)
             </span>
           </div>
 

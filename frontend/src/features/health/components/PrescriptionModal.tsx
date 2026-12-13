@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Pill, CheckCircle2, Sparkles, FileText } from 'lucide-react';
 import type { HealthPrescription, PrescribedMedicine, MedicineStockItem, PatientRecord } from '../../../types/health';
 import { getHealthDoctors, getHealthDepartments } from '../healthSettingsStorage';
+import { useHealthTenant } from '../healthTenant';
 
 interface PrescriptionModalProps {
   isOpen: boolean;
@@ -27,9 +28,10 @@ export const PrescriptionModal: React.FC<PrescriptionModalProps> = ({
   availableMedicines,
   onSubmit,
 }) => {
+  const tenant = useHealthTenant();
   const [doctorsList, setDoctorsList] = useState(() => getHealthDoctors().filter((d) => d.isActive));
   const [departmentsList, setDepartmentsList] = useState(() => getHealthDepartments());
-  const defaultDoc = doctorsList[0] ? `${doctorsList[0].nameNepali || doctorsList[0].name} (${doctorsList[0].designation})` : 'डा. प्रशान्त श्रेष्ठ (MBBS, MDGP)';
+  const defaultDoc = doctorsList[0] ? `${doctorsList[0].nameNepali || doctorsList[0].name} (${doctorsList[0].designation})` : (tenant.hospitalHead || '');
   const defaultDept = departmentsList[0]?.name || 'सामान्य चिकित्सा (General OPD)';
 
   useEffect(() => {
@@ -227,7 +229,7 @@ export const PrescriptionModal: React.FC<PrescriptionModalProps> = ({
                 चिकित्सक विद्युतीय प्रेस्क्रिप्सन (Doctor's E-Prescription Slip)
               </h2>
               <p style={{ fontSize: '0.8rem', color: '#a7f3d0', margin: '2px 0 0 0' }}>
-                पाँचपोखरी आधारभूत अस्पताल (१५ शय्या) • प्राथमिक स्वास्थ्य ई-औषधि वितरण प्रणाली
+                {tenant.facilityLabel || tenant.hospitalName} • प्राथमिक स्वास्थ्य ई-औषधि वितरण प्रणाली
               </p>
             </div>
           </div>

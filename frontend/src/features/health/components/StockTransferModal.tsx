@@ -3,6 +3,7 @@ import { X, ArrowRightLeft, AlertOctagon, CheckCircle2, Building2 } from 'lucide
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
 import type { MedicineStockItem, MedicineBatch } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface StockTransferModalProps {
   onClose: () => void;
@@ -10,8 +11,7 @@ interface StockTransferModalProps {
 }
 
 const FACILITY_OPTIONS = [
-  'गाउँपालिका केन्द्रीय भण्डार (तिपेनी)',
-  'पाँचपोखरी प्राथमिक अस्पताल (१५ शय्या)',
+  'गाउँपालिका केन्द्रीय भण्डार',
   'बाँसखर्क स्वास्थ्य चौकी तथा बर्थिङ सेन्टर (वडा १)',
   'बरुवा स्वास्थ्य चौकी तथा बर्थिङ सेन्टर (वडा २)',
   'भोताङ प्राथमिक स्वास्थ्य केन्द्र (वडा ३)',
@@ -28,18 +28,25 @@ const FACILITY_OPTIONS = [
 ];
 
 export const StockTransferModal: React.FC<StockTransferModalProps> = ({ onClose, onSuccess }) => {
+  const tenant = useHealthTenant();
   const { data: batches = [] } = useQuery({
     queryKey: ['health-batches-transfer'],
     queryFn: () => sectoralApi.getMedicineBatches(),
   });
+
+  const facilityOptions = [
+    FACILITY_OPTIONS[0],
+    tenant.facilityLabel || tenant.hospitalName,
+    ...FACILITY_OPTIONS.slice(1),
+  ];
 
   const [transferType, setTransferType] = useState<'internal_issue' | 'inter_facility' | 'emergency_reallocation' | 'disposal_expired'>('inter_facility');
   const [selectedBatchId, setSelectedBatchId] = useState('');
   const [manualMedicineName, setManualMedicineName] = useState('');
   const [manualBatchNo, setManualBatchNo] = useState('');
   const [manualUnit, setManualUnit] = useState('Tablets');
-  const [fromLocation, setFromLocation] = useState('गाउँपालिका केन्द्रीय भण्डार (तिपेनी)');
-  const [toLocation, setToLocation] = useState('पाँचपोखरी प्राथमिक अस्पताल (१५ शय्या)');
+  const [fromLocation, setFromLocation] = useState(facilityOptions[0]);
+  const [toLocation, setToLocation] = useState(facilityOptions[1]);
   const [quantity, setQuantity] = useState<number>(100);
   const [transferDateBs, setTransferDateBs] = useState('२०८१/०५/२५');
   const [requestedBy, setRequestedBy] = useState('स्वास्थ्य संस्था प्रमुख');
@@ -155,8 +162,8 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({ onClose,
                 type="button"
                 onClick={() => {
                   setTransferType('inter_facility');
-                  setFromLocation('गाउँपालिका केन्द्रीय भण्डार (तिपेनी)');
-                  setToLocation('पाँचपोखरी प्राथमिक अस्पताल (१५ शय्या)');
+                  setFromLocation(facilityOptions[0]);
+                  setToLocation(facilityOptions[1]);
                 }}
                 style={{
                   padding: '8px 10px',
@@ -177,8 +184,8 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({ onClose,
                 type="button"
                 onClick={() => {
                   setTransferType('emergency_reallocation');
-                  setFromLocation('पाँचपोखरी प्राथमिक अस्पताल (१५ शय्या)');
-                  setToLocation('भोताङ प्राथमिक स्वास्थ्य केन्द्र (वडा ३)');
+                  setFromLocation(facilityOptions[1]);
+                  setToLocation(FACILITY_OPTIONS[3]);
                 }}
                 style={{
                   padding: '8px 10px',
@@ -258,7 +265,7 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({ onClose,
                   required
                 />
                 <datalist id="facility-options-from">
-                  {FACILITY_OPTIONS.map((f) => (
+                  {facilityOptions.map((f) => (
                     <option key={f} value={f} />
                   ))}
                 </datalist>
@@ -276,7 +283,7 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({ onClose,
                   required
                 />
                 <datalist id="facility-options-to">
-                  {FACILITY_OPTIONS.map((f) => (
+                  {facilityOptions.map((f) => (
                     <option key={f} value={f} />
                   ))}
                 </datalist>

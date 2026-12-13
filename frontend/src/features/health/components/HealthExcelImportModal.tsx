@@ -15,6 +15,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
+import { useHealthTenant } from '../healthTenant';
 
 export interface HealthExcelImportModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
   initialTab = 'facilities',
   onSuccess,
 }) => {
+  const tenant = useHealthTenant();
   const [activeTab, setActiveTab] = useState<'facilities' | 'dhis2' | 'opd' | 'medicines'>(initialTab);
   const [isProcessing, setIsProcessing] = useState(false);
   const [fileName, setFileName] = useState<string>('');
@@ -67,23 +69,23 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
     ];
 
     const sampleRows = [
-      [1, 'पाँचपोखरी थाङपाल गा.पा.', 1, 'बासखर्क', 'बासखर्क स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'सागर आचार्य', '९८६४१६५३५३', 27.9450, 85.6130],
-      [2, 'पाँचपोखरी थाङपाल गा.पा.', 2, 'बरुवा', 'बरुवा स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'कमला थापा मगर', '९८६४१६५३९०', 27.9880, 85.6310],
-      [3, 'पाँचपोखरी थाङपाल गा.पा.', 3, 'भोताङ', 'भोताङ स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'प्यारीकुमारी तामाङ', '९८६४१६५३८३', 27.9789, 85.6123],
-      [4, 'पाँचपोखरी थाङपाल गा.पा.', 4, 'थाङपाल', 'थाङपाल कोट स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'ईश्वर दास', '९८६४१६५३८४', 27.9610, 85.5980],
-      [6, 'पाँचपोखरी थाङपाल गा.पा.', 5, 'गुन्सा', 'गुन्सा स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'खुस्बु दर्लामी', '९८६४१६५३८५', 27.9234, 85.5801],
-      [7, 'पाँचपोखरी थाङपाल गा.पा.', 6, 'थाङपालधाप', 'थाङपालधाप सामुदायिक स्वास्थ्य ईकाइ', 'सामुदायिक स्वास्थ्य ईकाइ', '', 'उमा बाबा थापा', '९८४१४३०३४९', 27.9410, 85.5930],
-      [8, 'पाँचपोखरी थाङपाल गा.पा.', 6, 'थाङपालधाप', 'थाङपालधाप स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'पार्वती चौधरी', '९८६४१६५३८६', 27.9398, 85.5921],
-      [9, 'पाँचपोखरी थाङपाल गा.पा.', 7, 'भोटेनाम्लाङ', 'भोटेनाम्लाङ स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'निशा श्रेष्ठ', '९८६४१६५३८७', 27.9117, 85.5692],
-      [10, 'पाँचपोखरी थाङपाल गा.पा.', 8, 'लाँगर्चे', 'लाँगर्चे स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'विपना धिताल', '९८६४१६५३८८', 27.9087, 85.5745],
-      [11, 'पाँचपोखरी थाङपाल गा.पा.', 9, 'लाँगर्चे', 'लाँगर्चे स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'विपना धिताल', '९८६४१६५३८९', 27.9090, 85.5750],
+      [1, tenant.palikaName, 1, 'बासखर्क', 'बासखर्क स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'सागर आचार्य', '९८६४१६५३५३', 27.9450, 85.6130],
+      [2, tenant.palikaName, 2, 'बरुवा', 'बरुवा स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'कमला थापा मगर', '९८६४१६५३९०', 27.9880, 85.6310],
+      [3, tenant.palikaName, 3, 'भोताङ', 'भोताङ स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'प्यारीकुमारी तामाङ', '९८६४१६५३८३', 27.9789, 85.6123],
+      [4, tenant.palikaName, 4, 'थाङपाल', 'थाङपाल कोट स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'ईश्वर दास', '९८६४१६५३८४', 27.9610, 85.5980],
+      [6, tenant.palikaName, 5, 'गुन्सा', 'गुन्सा स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'खुस्बु दर्लामी', '९८६४१६५३८५', 27.9234, 85.5801],
+      [7, tenant.palikaName, 6, 'थाङपालधाप', 'थाङपालधाप सामुदायिक स्वास्थ्य ईकाइ', 'सामुदायिक स्वास्थ्य ईकाइ', '', 'उमा बाबा थापा', '९८४१४३०३४९', 27.9410, 85.5930],
+      [8, tenant.palikaName, 6, 'थाङपालधाप', 'थाङपालधाप स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'पार्वती चौधरी', '९८६४१६५३८६', 27.9398, 85.5921],
+      [9, tenant.palikaName, 7, 'भोटेनाम्लाङ', 'भोटेनाम्लाङ स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'निशा श्रेष्ठ', '९८६४१६५३८७', 27.9117, 85.5692],
+      [10, tenant.palikaName, 8, 'लाँगर्चे', 'लाँगर्चे स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'विपना धिताल', '९८६४१६५३८८', 27.9087, 85.5745],
+      [11, tenant.palikaName, 9, 'लाँगर्चे', 'लाँगर्चे स्वास्थ्य चौकी', 'स्वास्थ्य चौकी', '', 'विपना धिताल', '९८६४१६५३८९', 27.9090, 85.5750],
     ];
 
     const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
     ws['!cols'] = headers.map(() => ({ wch: 22 }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Health_Facilities');
-    XLSX.writeFile(wb, 'Panchpokhari_Health_Facilities_Template.xlsx');
+    XLSX.writeFile(wb, 'Health_Facilities_Template.xlsx');
   };
 
   const handleDownloadDhis2Template = () => {
@@ -112,11 +114,11 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
 
     const sampleRows = [
       [
-        'पाँचपोखरी आधारभूत अस्पताल',
+        tenant.hospitalName,
         6,
         '२०८१/०८२',
         'भाद्र',
-        'NP_BAG_SIN_P01',
+        tenant.dhis2OrgUnitId || '',
         480,
         210,
         270,
@@ -190,7 +192,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
         '३ दिनदेखि ज्वरो र टाउको दुखाई',
         'हो',
         'HIB-2081-00452',
-        'पाँचपोखरी आधारभूत अस्पताल',
+        tenant.hospitalName,
         20,
       ],
       [
@@ -203,7 +205,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
         'नियमित दोस्रो त्रैमासिक गर्भजाँच',
         'छैन',
         '',
-        'पाँचपोखरी आधारभूत अस्पताल',
+        tenant.hospitalName,
         50,
       ],
     ];
@@ -234,7 +236,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
         'Paracetamol 500mg',
         'Paracetamol',
         'essential',
-        'पाँचपोखरी आधारभूत अस्पताल',
+        tenant.hospitalName,
         6,
         'PCM-2024-B1',
         'ट्याब्लेट',
@@ -293,11 +295,11 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
               row['स्वास्थ्य संस्थाको नाम'] ||
               row['स्वास्थ्य संस्था'] ||
               row['healthFacilityName'] ||
-              'पाँचपोखरी आधारभूत अस्पताल';
+              tenant.hospitalName;
             const ward = Number(row['वडा नं.'] || row['wardNumber'] || 6);
             const fy = String(row['आर्थिक वर्ष'] || row['fiscalYear'] || '२०८१/०८२');
             const month = String(row['महिना'] || row['monthNepali'] || 'भाद्र');
-            const orgUnit = String(row['DHIS2 Org Unit ID'] || row['dhis2OrgUnitId'] || 'NP_BAG_SIN_P01');
+            const orgUnit = String(row['DHIS2 Org Unit ID'] || row['dhis2OrgUnitId'] || tenant.dhis2OrgUnitId);
 
             return {
               healthFacilityName: facility,
@@ -343,7 +345,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
             const rawIns = String(row['स्वास्थ्य बीमा छ? (हो/छैन)'] || row['hasHealthInsurance'] || 'हो').toLowerCase();
             const hasIns = rawIns.includes('छ') || rawIns.includes('हो') || rawIns.includes('yes') || rawIns === 'true';
             const insNo = String(row['बीमा परिचयपत्र नं.'] || row['insuranceNumber'] || '');
-            const facility = String(row['स्वास्थ्य संस्थाको नाम'] || 'पाँचपोखरी आधारभूत अस्पताल');
+            const facility = String(row['स्वास्थ्य संस्थाको नाम'] || tenant.hospitalName);
             const fee = Number(row['टिकट शुल्क (रु)'] || 20);
 
             return {
@@ -370,7 +372,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
             const medName = String(row['औषधिको नाम (व्यापारिक/ब्रान्ड)'] || row['medicineName'] || 'Paracetamol');
             const genName = String(row['जेनेरिक नाम (Generic Name)'] || row['genericName'] || medName);
             const cat = String(row['प्रकार (essential/antibiotic/emergency/mch)'] || row['category'] || 'essential');
-            const facility = String(row['स्वास्थ्य संस्था'] || 'पाँचपोखरी आधारभूत अस्पताल');
+            const facility = String(row['स्वास्थ्य संस्था'] || tenant.hospitalName);
             const ward = Number(row['वडा नं.'] || 6);
             const batch = String(row['ब्याच नम्बर (Batch No)'] || 'BATCH-001');
             const unit = String(row['इकाई (ट्याब्लेट/भाइल/बोतल/क्याप्सुल)'] || 'ट्याब्लेट');
@@ -397,7 +399,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
           const parsed = rawJson.map((row) => {
             const rawOrder = row['सि.'] || row['सि'] || row['orderNo'] || row['क्रम'];
             const orderNo = rawOrder ? parseInt(String(rawOrder).replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d).toString()), 10) : undefined;
-            const address = String(row['ठेगाना'] || row['address'] || 'पाँचपोखरी थाङपाल गा.पा.');
+            const address = String(row['ठेगाना'] || row['address'] || tenant.palikaName);
             const rawWard = row['वडा'] || row['वडा नं.'] || row['wardNumber'] || 1;
             const wardNumber = Number(String(rawWard).replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d).toString())) || 1;
             const location = String(row['स्थान'] || row['location'] || '');

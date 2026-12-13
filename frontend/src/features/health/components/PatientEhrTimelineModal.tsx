@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
 import type { PatientFullEhrHistory } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface PatientEhrTimelineModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const PatientEhrTimelineModal: React.FC<PatientEhrTimelineModalProps> = (
   onClose,
   patientNo,
 }) => {
+  const tenant = useHealthTenant();
   const [activeTab, setActiveTab] = useState<'all' | 'opd' | 'prescriptions' | 'lab' | 'ipd'>('all');
 
   const { data: ehrData, isLoading, error } = useQuery<PatientFullEhrHistory>({
@@ -127,7 +129,7 @@ export const PatientEhrTimelineModal: React.FC<PatientEhrTimelineModalProps> = (
                 </span>
               </div>
               <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '2px 0 0 0' }}>
-                पाँचपोखरी आधारभूत अस्पताल • सम्पूर्ण OPD, IPD, ल्याब तथा ई-प्रेस्क्रिप्सन टाइमलाइन
+                {tenant.hospitalName} • सम्पूर्ण OPD, IPD, ल्याब तथा ई-प्रेस्क्रिप्सन टाइमलाइन
               </p>
             </div>
           </div>
@@ -208,7 +210,7 @@ export const PatientEhrTimelineModal: React.FC<PatientEhrTimelineModalProps> = (
                 <div>
                   <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>ठेगाना तथा सम्पर्क:</span>
                   <div style={{ fontSize: '0.875rem', color: '#334155' }}>
-                    पाँचपोखरी थाङपाल-{patient.wardNumber}, {patient.address || 'सिन्धुपाल्चोक'}
+                    {tenant.palikaName}-{patient.wardNumber}, {patient.address || tenant.district || tenant.palikaName}
                   </div>
                   {patient.phone && <div style={{ fontSize: '0.8rem', color: '#64748b' }}>सम्पर्क: {patient.phone}</div>}
                 </div>
@@ -503,7 +505,7 @@ export const PatientEhrTimelineModal: React.FC<PatientEhrTimelineModalProps> = (
                 {(activeTab === 'all' || activeTab === 'ipd') && admissions.length > 0 && (
                   <div>
                     <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#9a3412', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '0.5rem' }}>
-                      <Building2 size={16} /> १५ शय्या अस्पताल भर्ना अभिलेख (IPD Inpatient Records)
+                      <Building2 size={16} /> {tenant.bedLabel ? `${tenant.bedLabel} ` : ''}अस्पताल भर्ना अभिलेख (IPD Inpatient Records)
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                       {admissions.map((adm) => (

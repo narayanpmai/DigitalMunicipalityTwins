@@ -28,6 +28,10 @@ import type {
   HealthInsuranceClaim,
   HealthInsuranceSummary,
   HealthStockTransfer,
+  HospitalDepartmentItem,
+  IpdWardItem,
+  MedicineCategoryItem,
+  MedicineUnitItem,
 } from "../types/health";
 import type { School, EducationOverviewStats, Student, Teacher, NutritionRecord, StudentAssessment, AssessmentStats } from "../types/education";
 import type { LibraryBook, BorrowRecord, LibraryStats } from "../types/library";
@@ -536,40 +540,146 @@ export const sectoralApi = {
   },
 
   getImmunizationSchedule: async (): Promise<ImmunizationSchedule[]> => {
-    return [
-      {
-        id: "imm1",
-        vaccineName: "बीसीजी / पेन्टाभ्यालेन्ट / पोलियो",
-        targetGroup: "० देखि १५ महिनाका बालबालिका",
-        scheduledDay: "प्रत्येक महिनाको १५ गते",
-        location: "सबै वडाका स्वास्थ्य चौकी तथा खोप क्लिनिक",
-        wardNumber: 0,
-      },
-      {
-        id: "imm2",
-        vaccineName: "दादुरा-रुबेला (MR Second Dose)",
-        targetGroup: "९ र १५ महिनाका शिशुहरू",
-        scheduledDay: "प्रत्येक महिनाको २२ गते",
-        location: isPanchpokhariTenant() ? "थाङपालधाप, भोताङ र गुन्सा" : "स्थानीय स्वास्थ्य चौकी र खोप केन्द्र",
-        wardNumber: 3,
-      },
-      {
-        id: "imm3",
-        vaccineName: "एचपीभी खोप (HPV Vaccine)",
-        targetGroup: "कक्षा ६ देखि १० का किशोरीहरू",
-        scheduledDay: "वार्षिक अभियान (असोज १०-१५)",
-        location: "पालिकाभित्रका सबै माध्यमिक विद्यालयहरू",
-        wardNumber: 0,
-      },
-      {
-        id: "imm4",
-        vaccineName: "टि.डी. खोप (Tetanus Diphtheria)",
-        targetGroup: "गर्भवती महिलाहरू",
-        scheduledDay: "नियमित गर्भजाँचको समयमा (ANC)",
-        location: "प्रसूति सेवा उपलब्ध स्वास्थ्य संस्थाहरू",
-        wardNumber: 0,
-      },
-    ];
+    try {
+      const res: any = await api.get("/health/immunization-schedule");
+      const list = Array.isArray(res) ? res : res?.data || [];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  },
+
+  createImmunizationSchedule: async (data: Partial<ImmunizationSchedule>): Promise<any> => {
+    return api.post('/health/immunization-schedule', data);
+  },
+
+  updateImmunizationSchedule: async (id: string, data: Partial<ImmunizationSchedule>): Promise<any> => {
+    return api.put(`/health/immunization-schedule/${id}`, data);
+  },
+
+  deleteImmunizationSchedule: async (id: string): Promise<any> => {
+    return api.delete(`/health/immunization-schedule/${id}`);
+  },
+
+  createBloodStock: async (data: Partial<BloodStockItem>): Promise<any> => {
+    return api.post('/health/blood-stock', data);
+  },
+
+  updateBloodStock: async (id: string, data: Partial<BloodStockItem>): Promise<any> => {
+    return api.put(`/health/blood-stock/${id}`, data);
+  },
+
+  deleteBloodStock: async (id: string): Promise<any> => {
+    return api.delete(`/health/blood-stock/${id}`);
+  },
+
+  // Tenant hospital configuration (PostgreSQL-backed)
+  getHospitalDepartments: async (): Promise<HospitalDepartmentItem[]> => {
+    const res: any = await api.get('/health/hospital/departments');
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  createHospitalDepartment: async (data: Partial<HospitalDepartmentItem> & { orderNo?: number }): Promise<any> => {
+    return api.post('/health/hospital/departments', data);
+  },
+
+  updateHospitalDepartment: async (id: string, data: Partial<HospitalDepartmentItem> & { orderNo?: number }): Promise<any> => {
+    return api.put(`/health/hospital/departments/${id}`, data);
+  },
+
+  deleteHospitalDepartment: async (id: string): Promise<any> => {
+    return api.delete(`/health/hospital/departments/${id}`);
+  },
+
+  getHospitalConsultationFees: async (): Promise<any[]> => {
+    const res: any = await api.get('/health/hospital/consultation-fees');
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  createHospitalConsultationFee: async (data: any): Promise<any> => {
+    return api.post('/health/hospital/consultation-fees', data);
+  },
+
+  updateHospitalConsultationFee: async (id: string, data: any): Promise<any> => {
+    return api.put(`/health/hospital/consultation-fees/${id}`, data);
+  },
+
+  deleteHospitalConsultationFee: async (id: string): Promise<any> => {
+    return api.delete(`/health/hospital/consultation-fees/${id}`);
+  },
+
+  getHospitalWards: async (): Promise<IpdWardItem[]> => {
+    const res: any = await api.get('/health/hospital/wards');
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  createHospitalWard: async (data: Partial<IpdWardItem> & { orderNo?: number }): Promise<any> => {
+    return api.post('/health/hospital/wards', data);
+  },
+
+  updateHospitalWard: async (id: string, data: Partial<IpdWardItem> & { orderNo?: number }): Promise<any> => {
+    return api.put(`/health/hospital/wards/${id}`, data);
+  },
+
+  deleteHospitalWard: async (id: string): Promise<any> => {
+    return api.delete(`/health/hospital/wards/${id}`);
+  },
+
+  getHospitalBeds: async (wardId?: string): Promise<any[]> => {
+    const res: any = await api.get('/health/hospital/beds', { params: wardId ? { wardId } : undefined });
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  createHospitalBed: async (data: any): Promise<any> => {
+    return api.post('/health/hospital/beds', data);
+  },
+
+  updateHospitalBed: async (id: string, data: any): Promise<any> => {
+    return api.put(`/health/hospital/beds/${id}`, data);
+  },
+
+  deleteHospitalBed: async (id: string): Promise<any> => {
+    return api.delete(`/health/hospital/beds/${id}`);
+  },
+
+  getHospitalMedicineCategories: async (): Promise<MedicineCategoryItem[]> => {
+    const res: any = await api.get('/health/hospital/medicine-categories');
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  createHospitalMedicineCategory: async (data: Partial<MedicineCategoryItem> & { orderNo?: number }): Promise<any> => {
+    return api.post('/health/hospital/medicine-categories', data);
+  },
+
+  updateHospitalMedicineCategory: async (id: string, data: Partial<MedicineCategoryItem> & { orderNo?: number }): Promise<any> => {
+    return api.put(`/health/hospital/medicine-categories/${id}`, data);
+  },
+
+  deleteHospitalMedicineCategory: async (id: string): Promise<any> => {
+    return api.delete(`/health/hospital/medicine-categories/${id}`);
+  },
+
+  getHospitalMedicineUnits: async (): Promise<MedicineUnitItem[]> => {
+    const res: any = await api.get('/health/hospital/medicine-units');
+    const list = Array.isArray(res) ? res : res?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  createHospitalMedicineUnit: async (data: Partial<MedicineUnitItem> & { orderNo?: number }): Promise<any> => {
+    return api.post('/health/hospital/medicine-units', data);
+  },
+
+  updateHospitalMedicineUnit: async (id: string, data: Partial<MedicineUnitItem> & { orderNo?: number }): Promise<any> => {
+    return api.put(`/health/hospital/medicine-units/${id}`, data);
+  },
+
+  deleteHospitalMedicineUnit: async (id: string): Promise<any> => {
+    return api.delete(`/health/hospital/medicine-units/${id}`);
   },
 
   // DHIS2 / HMIS Reporting & e-LMIS

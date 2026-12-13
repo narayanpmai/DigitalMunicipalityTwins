@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Truck, X, Save, AlertCircle, Phone, MapPin, User, CheckCircle2 } from 'lucide-react';
 import { AmbulanceContact } from '../../../types/health';
 import { sectoralApi } from '../../../api/sectoral';
+import { useHealthTenant } from '../healthTenant';
 
 interface AmbulanceModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const AmbulanceModal: React.FC<AmbulanceModalProps> = ({
   ambulanceToEdit,
   onSuccess,
 }) => {
+  const tenant = useHealthTenant();
   const [formData, setFormData] = useState({
     vehicleNumber: '',
     driverName: '',
@@ -149,7 +151,7 @@ export const AmbulanceModal: React.FC<AmbulanceModalProps> = ({
                 {ambulanceToEdit ? 'एम्बुलेन्स विवरण सच्याउनुहोस्' : 'नयाँ एम्बुलेन्स थप्नुहोस्'}
               </h3>
               <p style={{ margin: 0, fontSize: '0.75rem', color: '#bae6fd' }}>
-                पाँचपोखरी थाङपाल स्वास्थ्य शाखा आकस्मिक सेवा व्यवस्थापन
+                {tenant.palikaName} स्वास्थ्य शाखा आकस्मिक सेवा व्यवस्थापन
               </p>
             </div>
           </div>

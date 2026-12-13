@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { X, Printer, Download, RefreshCw, CheckCircle2, Clock, FileCheck2, Building2, Calendar, ShieldCheck, Activity, Users, Baby } from 'lucide-react';
 import type { HealthDhis2Report } from '../../../types/health';
+import { useHealthTenant } from '../healthTenant';
 
 interface Dhis2ReportDetailModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const Dhis2ReportDetailModal: React.FC<Dhis2ReportDetailModalProps> = ({
   onSync,
   isSyncing,
 }) => {
+  const tenant = useHealthTenant();
   const printRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen || !report) return null;
@@ -200,7 +202,7 @@ export const Dhis2ReportDetailModal: React.FC<Dhis2ReportDetailModalProps> = ({
             <div>
               <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>वडा नं. / पालिका:</div>
               <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
-                वडा नं. {report.wardNumber}, पाँचपोखरी थाङपाल
+                वडा नं. {report.wardNumber}, {tenant.palikaName}
               </div>
             </div>
             <div>
