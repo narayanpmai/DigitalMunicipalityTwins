@@ -7,6 +7,7 @@ import uuid
 
 from core.database import get_db
 from models.asset import PublicAsset
+from models.digital_twin_assets import UnifiedAsset
 from core.tenant import TenantContext, get_tenant_context
 from core.permissions import require_staff_access
 
@@ -103,11 +104,10 @@ def create_asset(
     cost = float(payload.get("purchaseCost") or 0)
     dep_rate = float(payload.get("depreciationRatePercent") or 10.0)
     book_val = float(payload.get("currentBookValue") or (cost * (1 - dep_rate / 100.0)))
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
 
     new_asset = PublicAsset(
         id=aid,
-        tenant_id=eff_tenant,
+        tenant_id=ctx.write_tenant_id,
         asset_code=code,
         asset_name=payload.get("assetName", "नयाँ सम्पत्ति"),
         category=payload.get("category", "अन्य पुँजीगत सम्पत्ति"),
@@ -180,6 +180,87 @@ def update_asset(
     return asset.to_dict()
 
 
+@router.post("/pams/recalculate-depreciation", dependencies=[Depends(require_staff_access)])
+def recalculate_pams_depreciation(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Recalculates annual depreciation & current book values on all tenant PAMS assets."""
+    assets = (
+        ctx.filter_query(db.query(PublicAsset).filter(PublicAsset.deleted_at.is_(None)), PublicAsset)
+        .all()
+    )
+    updated = 0
+    total_cost = 0.0
+    total_book_value = 0.0
+    for a in assets:
+        cost = float(a.purchase_cost or 0)
+        rate = float(a.depreciation_rate_percent or 0)
+        new_book = round(max(0.0, cost * (1.0 - rate / 100.0)), 2)
+        if abs(float(a.current_book_value or 0) - new_book) > 0.01:
+            a.current_book_value = new_book
+            a.updated_at = datetime.utcnow()
+            updated += 1
+        total_cost += cost
+        total_book_value += new_book
+
+    db.commit()
+    return {
+        "success": True,
+        "totalAssets": len(assets),
+        "updatedCount": updated,
+        "totalPurchaseCostNpr": round(total_cost, 2),
+        "totalCurrentBookValueNpr": round(total_book_value, 2),
+    }
+
+
+@router.post("/pams/sync-to-digital-twin", dependencies=[Depends(require_staff_access)])
+def sync_pams_to_digital_twin(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Synchronizes PAMS PublicAsset rows into UnifiedAsset Digital Twin Registry."""
+    assets = (
+        ctx.filter_query(db.query(PublicAsset).filter(PublicAsset.deleted_at.is_(None)), PublicAsset)
+        .all()
+    )
+    existing_twin = {
+        u.asset_code: u
+        for u in ctx.filter_query(db.query(UnifiedAsset), UnifiedAsset).all()
+    }
+    created = 0
+    updated = 0
+    for a in assets:
+        code = a.asset_code or f"PAMS-{str(a.id)[:8].upper()}"
+        twin = existing_twin.get(code)
+        cost = float(a.current_book_value or a.purchase_cost or 0)
+        if twin:
+            twin.name = a.asset_name or twin.name
+            twin.category = a.category or twin.category
+            twin.current_condition = a.condition or twin.current_condition
+            twin.acquisition_cost = cost
+            twin.updated_at = datetime.utcnow()
+            updated += 1
+        else:
+            db.add(
+                UnifiedAsset(
+                    id=str(uuid.uuid4()),
+                    tenant_id=ctx.write_tenant_id,
+                    asset_code=code,
+                    asset_type="pams_public_asset",
+                    category=a.category or "सार्वजनिक सम्पत्ति",
+                    name=a.asset_name or "PAMS सम्पत्ति",
+                    description=f"{a.malepa_form or ''} • {a.department or ''} • {a.location or ''}".strip(" •"),
+                    acquisition_cost=cost,
+                    current_condition=a.condition or "good",
+                )
+            )
+            created += 1
+
+    db.commit()
+    return {"success": True, "created": created, "updated": updated, "totalAssetsSynced": created + updated}
+
+
 @router.delete("/{id}", dependencies=[Depends(require_staff_access)])
 def delete_asset(
     id: str, 
@@ -227,5 +308,86 @@ def inspect_asset(
     db.commit()
     db.refresh(asset)
     return asset.to_dict()
+
+
+@router.post("/pams/recalculate-depreciation", dependencies=[Depends(require_staff_access)])
+def recalculate_pams_depreciation(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Recalculates annual depreciation & current book values on all tenant PAMS assets."""
+    assets = (
+        ctx.filter_query(db.query(PublicAsset).filter(PublicAsset.deleted_at.is_(None)), PublicAsset)
+        .all()
+    )
+    updated = 0
+    total_cost = 0.0
+    total_book_value = 0.0
+    for a in assets:
+        cost = float(a.purchase_cost or 0)
+        rate = float(a.depreciation_rate_percent or 0)
+        new_book = round(max(0.0, cost * (1.0 - rate / 100.0)), 2)
+        if abs(float(a.current_book_value or 0) - new_book) > 0.01:
+            a.current_book_value = new_book
+            a.updated_at = datetime.utcnow()
+            updated += 1
+        total_cost += cost
+        total_book_value += new_book
+
+    db.commit()
+    return {
+        "success": True,
+        "totalAssets": len(assets),
+        "updatedCount": updated,
+        "totalPurchaseCostNpr": round(total_cost, 2),
+        "totalCurrentBookValueNpr": round(total_book_value, 2),
+    }
+
+
+@router.post("/pams/sync-to-digital-twin", dependencies=[Depends(require_staff_access)])
+def sync_pams_to_digital_twin(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Synchronizes PAMS PublicAsset rows into UnifiedAsset Digital Twin Registry."""
+    assets = (
+        ctx.filter_query(db.query(PublicAsset).filter(PublicAsset.deleted_at.is_(None)), PublicAsset)
+        .all()
+    )
+    existing_twin = {
+        u.asset_code: u
+        for u in ctx.filter_query(db.query(UnifiedAsset), UnifiedAsset).all()
+    }
+    created = 0
+    updated = 0
+    for a in assets:
+        code = a.asset_code or f"PAMS-{str(a.id)[:8].upper()}"
+        twin = existing_twin.get(code)
+        cost = float(a.current_book_value or a.purchase_cost or 0)
+        if twin:
+            twin.name = a.asset_name or twin.name
+            twin.category = a.category or twin.category
+            twin.current_condition = a.condition or twin.current_condition
+            twin.acquisition_cost = cost
+            twin.updated_at = datetime.utcnow()
+            updated += 1
+        else:
+            db.add(
+                UnifiedAsset(
+                    id=str(uuid.uuid4()),
+                    tenant_id=ctx.write_tenant_id,
+                    asset_code=code,
+                    asset_type="pams_public_asset",
+                    category=a.category or "सार्वजनिक सम्पत्ति",
+                    name=a.asset_name or "PAMS सम्पत्ति",
+                    description=f"{a.malepa_form or ''} • {a.department or ''} • {a.location or ''}".strip(" •"),
+                    acquisition_cost=cost,
+                    current_condition=a.condition or "good",
+                )
+            )
+            created += 1
+
+    db.commit()
+    return {"success": True, "created": created, "updated": updated, "totalAssetsSynced": created + updated}
 
 

@@ -400,6 +400,24 @@ export const GonSyncHubPage: React.FC = () => {
                       >
                         <FileSpreadsheet size={13} /> Export
                       </button>
+                      {sys.systemCode === 'bipad' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const res = await gonSyncApi.pullBipadIncidents();
+                              queryClient.invalidateQueries({ queryKey: ['gon-sync-catalog'] });
+                              queryClient.invalidateQueries({ queryKey: ['gon-sync-logs'] });
+                              setStatusBanner({ type: res.pulledRemotely ? 'success' : 'error', text: res.message });
+                            } catch (e: any) {
+                              setStatusBanner({ type: 'error', text: e?.response?.data?.detail || e.message });
+                            }
+                          }}
+                          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', padding: '0.42rem 0.6rem', borderRadius: '8px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#B91C1C', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}
+                        >
+                          <RefreshCw size={13} /> BIPAD API बाट तान्नुहोस् (Pull)
+                        </button>
+                      )}
                       {sys.systemCode === 'dhis2' && (
                         <button
                           type="button"

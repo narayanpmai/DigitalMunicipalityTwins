@@ -173,4 +173,12 @@ export const gonSyncApi = {
     reportCount: number;
     bundles: any[];
   }> => api.get('/gon-sync/dhis2/datavalueset', { params }),
+
+  pullBipadIncidents: (): Promise<{
+    success: boolean;
+    pulledRemotely: boolean;
+    inserted: number;
+    updated: number;
+    message: string;
+  }> => api.post('/gon-sync/bipad/pull', {}),
 };

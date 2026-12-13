@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   Database,
   Search,
@@ -18,6 +20,7 @@ import {
   Coins,
   Download,
   FileSpreadsheet,
+  RefreshCw,
 } from 'lucide-react';
 import { exportAssetsData } from '../../utils/exportUtils';
 
@@ -52,6 +55,10 @@ const ASSET_CATEGORIES = [
 
 export const AssetsPamsPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { settings, tenantId } = useTenant();
+  const officeTitle = settings?.office_name || (settings?.palika_name ? `${settings.palika_name} कार्यपालिकाको कार्यालय` : 'स्थानीय तह कार्यपालिकाको कार्यालय');
+  const [pamsNotice, setPamsNotice] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -78,10 +85,10 @@ export const AssetsPamsPage: React.FC = () => {
 
   // Fetch Assets
   const { data: assets = [], isLoading } = useQuery<Asset[]>({
-    queryKey: ['pams-assets'],
+    queryKey: ['pams-assets', tenantId],
     queryFn: async () => {
       const res: any = await api.get('/assets');
-      return res.data || [];
+      return Array.isArray(res) ? res : (res?.data || []);
     },
   });
 
@@ -168,7 +175,71 @@ export const AssetsPamsPage: React.FC = () => {
             </div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={async () => {
+              const res: any = await api.post('/assets/pams/recalculate-depreciation', {});
+              queryClient.invalidateQueries({ queryKey: ['pams-assets'] });
+              setPamsNotice(`ह्रासकट्टी अद्यावधिक: ${res?.updatedCount ?? 0} सम्पत्ति परिमार्जन, हालको किताबी मूल्य रु. ${Number(res?.totalCurrentBookValueNpr || 0).toLocaleString()}`);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.58rem 0.9rem',
+              background: '#f59e0b',
+              border: 'none',
+              borderRadius: '8px',
+              color: '#0f172a',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+            }}
+          >
+            <Coins size={15} /> ह्रासकट्टी गणना
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const res: any = await api.post('/assets/pams/sync-to-digital-twin', {});
+              setPamsNotice(`डिजिटल ट्विन सिङ्क सफल: ${res?.created ?? 0} नयाँ, ${res?.updated ?? 0} अद्यावधिक।`);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.58rem 0.9rem',
+              background: '#2563eb',
+              border: 'none',
+              borderRadius: '8px',
+              color: '#fff',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+            }}
+          >
+            <RefreshCw size={15} /> Digital Twin सिङ्क
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/app/gon-sync')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.58rem 0.9rem',
+              background: 'rgba(255,255,255,0.2)',
+              border: '1px solid rgba(255,255,255,0.35)',
+              borderRadius: '8px',
+              color: '#fff',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+            }}
+          >
+            <Database size={15} /> GoN PAMS Sync
+          </button>
           <button
             onClick={() => exportAssetsData(filteredList, 'xlsx')}
             style={{
@@ -246,6 +317,11 @@ export const AssetsPamsPage: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
+      {pamsNotice && (
+        <div style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '10px', backgroundColor: '#ECFDF5', border: '1px solid #86EFAC', color: '#065F46', fontWeight: 700, fontSize: '0.84rem' }}>
+          {pamsNotice}
+        </div>
+      )}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
@@ -741,8 +817,9 @@ export const AssetsPamsPage: React.FC = () => {
               <div style={{ textAlign: 'center', borderBottom: '1px solid #bae6fd', paddingBottom: '0.75rem', marginBottom: '0.75rem' }}>
                 <div style={{ fontSize: '0.8rem', color: '#dc2626', fontWeight: 700 }}>नेपाल सरकार</div>
                 <div style={{ fontSize: '1rem', color: '#0369a1', fontWeight: 700, marginTop: '0.2rem' }}>
-                  पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय
+                  {officeTitle}
                 </div>
+                {pamsNotice && <div style={{ fontSize: '0.72rem', color: '#047857', marginTop: '0.15rem' }}>{pamsNotice}</div>}
                 <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#047857', marginTop: '0.25rem' }}>
                   सार्वजनिक जिन्सी परिचय ट्याग (मलेप फाराम नं. ४०७)
                 </div>

@@ -363,3 +363,96 @@ def test_dhis2_datavalueset_and_iemis_school_student_teacher_sync(client):
         db.query(GonSyncLog).filter(GonSyncLog.system_code.in_(["dhis2", "iemis", "iemis_students", "iemis_teachers"])).delete(synchronize_session=False)
         db.commit()
         db.close()
+
+
+def test_pams_depreciation_digital_twin_and_bipad_verspis_copomis_sync(client):
+    from models.asset import PublicAsset
+    from models.cooperative import Cooperative
+    from models.digital_twin_assets import UnifiedAsset
+    from models.disaster_risk import DisasterIncident
+    from models.vital_registration import VitalEvent
+
+    tenant = "helambu"
+    admin = make_test_user(UserRole.ADMIN, tenant_id=tenant, user_id="admin-pams-bipad")
+    app.dependency_overrides[get_current_user] = lambda: admin
+
+    tag = uuid.uuid4().hex[:6].upper()
+    db = SessionLocal()
+    try:
+        # 1. Import PAMS asset -> recalculate depreciation -> sync to Digital Twin UnifiedAsset
+        p_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "pams",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"pams_{tag}.xlsx",
+                "rows": [
+                    {
+                        "assetCode": f"PAMS-{tag}",
+                        "assetName": f"GoN Survey Rover {tag}",
+                        "category": "उपकरण",
+                        "purchaseCost": 200000,
+                        "depreciationRatePercent": 25,
+                    }
+                ],
+            },
+        )
+        assert p_res.status_code == 200
+        assert p_res.json()["inserted"] == 1
+
+        dep = client.post("/api/v1/assets/pams/recalculate-depreciation", headers={"X-Tenant-Id": tenant})
+        assert dep.status_code == 200
+        assert dep.json()["totalAssets"] >= 1
+
+        pa = db.query(PublicAsset).filter(PublicAsset.asset_code == f"PAMS-{tag}").first()
+        assert pa is not None
+        assert float(pa.current_book_value) == 150000.0
+
+        twin = client.post("/api/v1/assets/pams/sync-to-digital-twin", headers={"X-Tenant-Id": tenant})
+        assert twin.status_code == 200
+        assert twin.json()["totalAssetsSynced"] >= 1
+        assert db.query(UnifiedAsset).filter(UnifiedAsset.asset_code == f"PAMS-{tag}").count() == 1
+
+        # 2. VERSPIS, COPOMIS, BIPAD sync
+        v_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "verspis",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"verspis_{tag}.xlsx",
+                "rows": [{"registrationNo": f"VER-{tag}", "eventType": "birth", "personName": f"Baby {tag}", "wardNumber": 1}],
+            },
+        )
+        assert v_res.status_code == 200 and v_res.json()["inserted"] == 1
+
+        c_res = client.post(
+            "/api/v1/gon-sync/import/commit",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "systemCode": "copomis",
+                "fiscalYear": "२०८१/०८२",
+                "fileName": f"copomis_{tag}.xlsx",
+                "rows": [{"registrationNo": f"COP-{tag}", "name": f"Coop {tag}", "totalMembers": 150, "shareCapital": 500000}],
+            },
+        )
+        assert c_res.status_code == 200 and c_res.json()["inserted"] == 1
+
+        b_pull = client.post(
+            "/api/v1/gon-sync/bipad/pull",
+            headers={"X-Tenant-Id": tenant},
+            json={"incidents": [{"incidentType": f"Flood {tag}", "incidentDate": "2026-08-01", "wardId": "2", "severity": "high", "description": f"River bank test {tag}"}]},
+        )
+        assert b_pull.status_code == 200
+        assert b_pull.json()["inserted"] == 1
+        assert db.query(DisasterIncident).filter(DisasterIncident.incident_type == f"Flood {tag}").count() == 1
+    finally:
+        db.query(UnifiedAsset).filter(UnifiedAsset.asset_code == f"PAMS-{tag}").delete(synchronize_session=False)
+        db.query(PublicAsset).filter(PublicAsset.asset_code == f"PAMS-{tag}").delete(synchronize_session=False)
+        db.query(VitalEvent).filter(VitalEvent.registration_no == f"VER-{tag}").delete(synchronize_session=False)
+        db.query(Cooperative).filter(Cooperative.registration_no == f"COP-{tag}").delete(synchronize_session=False)
+        db.query(DisasterIncident).filter(DisasterIncident.incident_type == f"Flood {tag}").delete(synchronize_session=False)
+        db.query(GonSyncLog).filter(GonSyncLog.system_code.in_(["pams", "verspis", "copomis", "bipad"])).delete(synchronize_session=False)
+        db.commit()
+        db.close()

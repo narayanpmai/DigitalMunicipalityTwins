@@ -112,7 +112,9 @@ GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
             {"key": "condition", "label": "हालको अवस्था (good/fair/needs_repair)", "aliases": ["condition", "अवस्था", "status"]},
             {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
             {"key": "department", "label": "शाखा / कार्यालय", "aliases": ["department", "शाखा"]},
+            {"key": "purchaseDateBs", "label": "खरिद मिति (वि.सं.)", "aliases": ["purchasedate", "खरिद मिति", "date"]},
             {"key": "purchaseCost", "label": "खरिद / मूल्याङ्कन मूल्य (रु.)", "aliases": ["cost", "मूल्य", "price", "value"]},
+            {"key": "depreciationRatePercent", "label": "ह्रासकट्टी दर %", "aliases": ["depreciation", "ह्रास"]},
         ],
         "sampleRow": {
             "assetCode": "PAMS-EQP-001",
@@ -122,7 +124,9 @@ GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
             "condition": "good",
             "wardNumber": 0,
             "department": "पूर्वाधार तथा GIS शाखा",
+            "purchaseDateBs": "२०८१-०४-१५",
             "purchaseCost": 185000,
+            "depreciationRatePercent": 20,
         },
     },
     {
@@ -255,11 +259,25 @@ GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
         "systemNameEn": "BIPAD Disaster Risk Reduction Portal",
         "ministryNp": "NDRRMA (गृह मन्त्रालय)",
         "targetModule": "विपद् व्यवस्थापन (DRRM)",
-        "supportsExcelImport": False,
+        "supportsExcelImport": True,
         "supportsApiSync": True,
-        "defaultApiUrl": "https://bipadportal.gov.np/api/v1",
-        "columns": [],
-        "sampleRow": {},
+        "defaultApiUrl": "https://bipadportal.gov.np/api/v1/incident/",
+        "columns": [
+            {"key": "incidentType", "label": "विपद्को प्रकार (पहिरो/बाढी/आगलागी)*", "aliases": ["incidenttype", "hazard", "प्रकार", "विपद्"]},
+            {"key": "incidentDate", "label": "घटना मिति (YYYY-MM-DD)*", "aliases": ["date", "मिति", "incident_date"]},
+            {"key": "wardId", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "severity", "label": "गम्भीरता (low/medium/high/critical)", "aliases": ["severity", "गम्भीरता"]},
+            {"key": "description", "label": "घटना तथा क्षति विवरण*", "aliases": ["description", "विवरण", "title"]},
+            {"key": "status", "label": "अवस्था (active/resolved)", "aliases": ["status", "अवस्था"]},
+        ],
+        "sampleRow": {
+            "incidentType": "पहिरो (Landslide)",
+            "incidentDate": "2026-07-15",
+            "wardId": "2",
+            "severity": "high",
+            "description": "नमुना विपद् घटना प्रतिवेदन",
+            "status": "active",
+        },
     },
     {
         "systemCode": "verspis",
@@ -267,11 +285,29 @@ GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
         "systemNameEn": "VERSPIS Vital Events & SSA",
         "ministryNp": "राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग (DoNIDCR)",
         "targetModule": "घटना दर्ता र सामाजिक सुरक्षा",
-        "supportsExcelImport": False,
+        "supportsExcelImport": True,
         "supportsApiSync": True,
         "defaultApiUrl": "https://verspis.donidcr.gov.np/api",
-        "columns": [],
-        "sampleRow": {},
+        "columns": [
+            {"key": "registrationNo", "label": "दर्ता नं. (Registration No.)*", "aliases": ["registration", "दर्ता"]},
+            {"key": "eventType", "label": "घटना प्रकार (birth/death/marriage/divorce/migration)*", "aliases": ["eventtype", "प्रकार"]},
+            {"key": "personName", "label": "व्यक्तिको नाम*", "aliases": ["personname", "नाम", "name"]},
+            {"key": "gender", "label": "लिङ्ग", "aliases": ["gender", "लिङ्ग"]},
+            {"key": "eventDateBs", "label": "घटना मिति (वि.सं.)", "aliases": ["date", "मिति"]},
+            {"key": "eventPlace", "label": "घटना स्थान", "aliases": ["place", "स्थान"]},
+            {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "status", "label": "अवस्था (issued/verified)", "aliases": ["status", "अवस्था"]},
+        ],
+        "sampleRow": {
+            "registrationNo": "VERS-2081-0001",
+            "eventType": "birth",
+            "personName": "नमुना शिशु",
+            "gender": "Female",
+            "eventDateBs": "२०८१-०५-१०",
+            "eventPlace": "स्वास्थ्य संस्था",
+            "wardNumber": 1,
+            "status": "issued",
+        },
     },
     {
         "systemCode": "copomis",
@@ -279,11 +315,29 @@ GON_SYSTEM_CATALOG: List[Dict[str, Any]] = [
         "systemNameEn": "COPOMIS Cooperatives Portal",
         "ministryNp": "सहकारी विभाग",
         "targetModule": "सहकारी व्यवस्थापन (Cooperatives)",
-        "supportsExcelImport": False,
+        "supportsExcelImport": True,
         "supportsApiSync": True,
         "defaultApiUrl": "https://copomis.gov.np/api",
-        "columns": [],
-        "sampleRow": {},
+        "columns": [
+            {"key": "registrationNo", "label": "दर्ता नं. (Registration No.)*", "aliases": ["registration", "दर्ता"]},
+            {"key": "copomisCode", "label": "COPOMIS कोड", "aliases": ["copomis", "कोड"]},
+            {"key": "name", "label": "सहकारी संस्थाको नाम*", "aliases": ["name", "नाम", "सहकारी"]},
+            {"key": "coopType", "label": "सहकारी प्रकार (बचत तथा ऋण/कृषि/बहुउद्देश्यीय)", "aliases": ["type", "प्रकार"]},
+            {"key": "wardNumber", "label": "वडा नं.", "aliases": ["ward", "वडा"]},
+            {"key": "totalMembers", "label": "कुल सदस्य संख्या", "aliases": ["members", "सदस्य"]},
+            {"key": "shareCapital", "label": "शेयर पूँजी (रु.)", "aliases": ["share", "पूँजी", "capital"]},
+            {"key": "status", "label": "सक्रियता अवस्था (active/inactive)", "aliases": ["status", "अवस्था"]},
+        ],
+        "sampleRow": {
+            "registrationNo": "COOP-2081-001",
+            "copomisCode": "COP-01-001",
+            "name": "नमुना कृषि सहकारी संस्था लि.",
+            "coopType": "कृषि",
+            "wardNumber": 1,
+            "totalMembers": 240,
+            "shareCapital": 1850000,
+            "status": "active",
+        },
     },
 ]
 
@@ -435,6 +489,8 @@ def _normalize_row(system_code: str, row: Dict[str, Any], fiscal_year: str) -> T
         norm["condition"] = str(norm.get("condition") or "good").lower()
         norm["wardNumber"] = max(0, _safe_int(norm.get("wardNumber")))
         norm["purchaseCost"] = max(0.0, _safe_float(norm.get("purchaseCost")))
+        norm["depreciationRatePercent"] = max(0.0, min(100.0, _safe_float(norm.get("depreciationRatePercent") or 10.0)))
+        norm["purchaseDateBs"] = str(norm.get("purchaseDateBs") or "").strip() or "२०८१-०४-१५"
         norm["department"] = str(norm.get("department") or "जिन्सी शाखा")
         return norm, None
 
@@ -497,6 +553,49 @@ def _normalize_row(system_code: str, row: Dict[str, Any], fiscal_year: str) -> T
         norm["fullyImmunizedChildren"] = max(0, _safe_int(norm.get("fullyImmunizedChildren")))
         return norm, None
 
+    if system_code == "bipad":
+        itype = str(norm.get("incidentType") or "").strip()
+        desc = str(norm.get("description") or "").strip()
+        if not itype or not desc:
+            return norm, "विपद्को प्रकार र विवरण अनिवार्य छ।"
+        norm["incidentType"] = itype
+        norm["incidentDate"] = str(norm.get("incidentDate") or datetime.utcnow().strftime("%Y-%m-%d")).strip()
+        norm["wardId"] = str(norm.get("wardId") or "0").strip()
+        norm["severity"] = str(norm.get("severity") or "medium").lower()
+        norm["description"] = desc
+        norm["status"] = str(norm.get("status") or "active").lower()
+        return norm, None
+
+    if system_code == "verspis":
+        reg = str(norm.get("registrationNo") or "").strip()
+        pname = str(norm.get("personName") or "").strip()
+        if not reg or not pname:
+            return norm, "दर्ता नं. र व्यक्तिको नाम अनिवार्य छ।"
+        norm["registrationNo"] = reg
+        norm["eventType"] = str(norm.get("eventType") or "birth").lower()
+        norm["personName"] = pname
+        norm["gender"] = str(norm.get("gender") or "").strip() or None
+        norm["eventDateBs"] = str(norm.get("eventDateBs") or "").strip() or None
+        norm["eventPlace"] = str(norm.get("eventPlace") or "").strip() or None
+        norm["wardNumber"] = max(1, _safe_int(norm.get("wardNumber") or 1))
+        norm["status"] = str(norm.get("status") or "issued").lower()
+        return norm, None
+
+    if system_code == "copomis":
+        reg = str(norm.get("registrationNo") or "").strip()
+        cname = str(norm.get("name") or "").strip()
+        if not reg or not cname:
+            return norm, "सहकारी दर्ता नं. र नाम अनिवार्य छ।"
+        norm["registrationNo"] = reg
+        norm["copomisCode"] = str(norm.get("copomisCode") or "").strip() or None
+        norm["name"] = cname
+        norm["coopType"] = str(norm.get("coopType") or "बचत तथा ऋण").strip()
+        norm["wardNumber"] = max(1, _safe_int(norm.get("wardNumber") or 1))
+        norm["totalMembers"] = max(0, _safe_int(norm.get("totalMembers")))
+        norm["shareCapital"] = max(0.0, _safe_float(norm.get("shareCapital")))
+        norm["status"] = str(norm.get("status") or "active").lower()
+        return norm, None
+
     return norm, "असमर्थित प्रणाली।"
 
 
@@ -552,6 +651,27 @@ def _find_existing(db: Session, ctx: TenantContext, system_code: str, norm: Dict
                 HealthDhis2Report.month_nepali == norm["monthNepali"],
                 HealthDhis2Report.health_facility_name == norm["healthFacilityName"],
             )
+            .first()
+        )
+    if system_code == "bipad":
+        return (
+            ctx.filter_query(db.query(DisasterIncident), DisasterIncident)
+            .filter(
+                DisasterIncident.incident_type == norm["incidentType"],
+                DisasterIncident.description == norm["description"],
+            )
+            .first()
+        )
+    if system_code == "verspis":
+        return (
+            ctx.filter_query(db.query(VitalEvent), VitalEvent)
+            .filter(VitalEvent.registration_no == norm["registrationNo"])
+            .first()
+        )
+    if system_code == "copomis":
+        return (
+            ctx.filter_query(db.query(Cooperative), Cooperative)
+            .filter(Cooperative.registration_no == norm["registrationNo"])
             .first()
         )
     return None
@@ -614,10 +734,15 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
         return "inserted"
 
     if system_code == "pams":
+        dep_rate = norm["depreciationRatePercent"]
+        book_val = round(max(0.0, norm["purchaseCost"] * (1.0 - dep_rate / 100.0)), 2)
         if existing:
             existing.asset_name = norm["assetName"]
             existing.condition = norm["condition"]
             existing.purchase_cost = norm["purchaseCost"]
+            existing.depreciation_rate_percent = dep_rate
+            existing.current_book_value = book_val
+            existing.purchase_date_bs = norm["purchaseDateBs"]
             existing.department = norm["department"]
             return "updated"
         db.add(
@@ -631,8 +756,10 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
                 condition=norm["condition"],
                 ward_number=norm["wardNumber"],
                 department=norm["department"],
+                purchase_date_bs=norm["purchaseDateBs"],
                 purchase_cost=norm["purchaseCost"],
-                current_book_value=norm["purchaseCost"],
+                depreciation_rate_percent=dep_rate,
+                current_book_value=book_val,
             )
         )
         return "inserted"
@@ -747,6 +874,77 @@ def _upsert_row(db: Session, ctx: TenantContext, system_code: str, norm: Dict[st
                 fully_immunized_children=norm["fullyImmunizedChildren"],
                 sync_status="imported",
                 synced_at=datetime.utcnow(),
+            )
+        )
+        return "inserted"
+
+    if system_code == "bipad":
+        try:
+            inc_dt = datetime.fromisoformat(norm["incidentDate"][:10])
+        except ValueError:
+            inc_dt = datetime.utcnow()
+        if existing:
+            existing.severity = norm["severity"]
+            existing.status = norm["status"]
+            existing.ward_id = norm["wardId"]
+            return "updated"
+        db.add(
+            DisasterIncident(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                incident_type=norm["incidentType"],
+                incident_date=inc_dt,
+                ward_id=norm["wardId"],
+                severity=norm["severity"],
+                description=norm["description"],
+                status=norm["status"],
+            )
+        )
+        return "inserted"
+
+    if system_code == "verspis":
+        if existing:
+            existing.person_name = norm["personName"]
+            existing.event_type = norm["eventType"]
+            existing.status = norm["status"]
+            return "updated"
+        db.add(
+            VitalEvent(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                registration_no=norm["registrationNo"],
+                event_type=norm["eventType"],
+                status=norm["status"],
+                person_name=norm["personName"],
+                gender=norm.get("gender"),
+                event_date_bs=norm.get("eventDateBs"),
+                event_place=norm.get("eventPlace"),
+                ward_number=norm["wardNumber"],
+            )
+        )
+        return "inserted"
+
+    if system_code == "copomis":
+        if existing:
+            existing.name = norm["name"]
+            existing.total_members = norm["totalMembers"]
+            existing.share_capital = norm["shareCapital"]
+            existing.copomis_code = norm.get("copomisCode") or existing.copomis_code
+            existing.copomis_sync_status = "synced"
+            return "updated"
+        db.add(
+            Cooperative(
+                id=str(uuid.uuid4()),
+                tenant_id=tid,
+                registration_no=norm["registrationNo"],
+                copomis_code=norm.get("copomisCode"),
+                name=norm["name"],
+                coop_type=norm["coopType"],
+                ward_number=norm["wardNumber"],
+                total_members=norm["totalMembers"],
+                share_capital=norm["shareCapital"],
+                status=norm["status"],
+                copomis_sync_status="synced",
             )
         )
         return "inserted"
@@ -1052,7 +1250,50 @@ def export_for_gon_portal(
                     "condition": a.condition or "good",
                     "wardNumber": a.ward_number or 0,
                     "department": a.department or "",
+                    "purchaseDateBs": a.purchase_date_bs or "",
                     "purchaseCost": float(a.purchase_cost or 0),
+                    "depreciationRatePercent": float(a.depreciation_rate_percent or 0),
+                    "currentBookValue": float(a.current_book_value or 0),
+                }
+            )
+    elif system_code == "bipad":
+        for d in ctx.filter_query(db.query(DisasterIncident), DisasterIncident).limit(limit).all():
+            rows.append(
+                {
+                    "incidentType": d.incident_type or "",
+                    "incidentDate": d.incident_date.strftime("%Y-%m-%d") if d.incident_date else "",
+                    "wardId": d.ward_id or "",
+                    "severity": d.severity or "",
+                    "description": d.description or "",
+                    "status": d.status or "",
+                }
+            )
+    elif system_code == "verspis":
+        for v in ctx.filter_query(db.query(VitalEvent), VitalEvent).limit(limit).all():
+            rows.append(
+                {
+                    "registrationNo": v.registration_no or "",
+                    "eventType": v.event_type or "",
+                    "personName": v.person_name or "",
+                    "gender": v.gender or "",
+                    "eventDateBs": v.event_date_bs or "",
+                    "eventPlace": v.event_place or "",
+                    "wardNumber": v.ward_number or 1,
+                    "status": v.status or "",
+                }
+            )
+    elif system_code == "copomis":
+        for c in ctx.filter_query(db.query(Cooperative), Cooperative).limit(limit).all():
+            rows.append(
+                {
+                    "registrationNo": c.registration_no or "",
+                    "copomisCode": c.copomis_code or "",
+                    "name": c.name or "",
+                    "coopType": c.coop_type or "",
+                    "wardNumber": c.ward_number or 1,
+                    "totalMembers": int(c.total_members or 0),
+                    "shareCapital": float(c.share_capital or 0),
+                    "status": c.status or "",
                 }
             )
     elif system_code == "iemis":
@@ -1386,3 +1627,88 @@ def export_dhis2_datavalueset_bundle(
     fallback_org = cfg.org_unit_or_palika_code if cfg else ""
     bundles = [build_dhis2_datavalueset(r, fallback_org) for r in reports]
     return {"systemCode": "dhis2", "reportCount": len(bundles), "bundles": bundles}
+
+
+@router.post("/bipad/pull")
+def pull_bipad_incidents(
+    payload: Optional[Dict[str, Any]] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    """
+    Pulls disaster incident alerts from configured BIPAD Portal API URL (with SSRF check)
+    or ingests supplied incident array, upserting into DisasterIncident and logging in GonSyncLog.
+    """
+    import json as _json
+
+    cfg = (
+        ctx.filter_query(db.query(GonConnectorConfig), GonConnectorConfig)
+        .filter(GonConnectorConfig.system_code == "bipad")
+        .first()
+    )
+    body = payload or {}
+    raw_items = body.get("incidents")
+    pulled_remotely = False
+    msg = ""
+
+    if raw_items is None:
+        target = (cfg.api_base_url if cfg and cfg.api_base_url else CATALOG_BY_CODE["bipad"]["defaultApiUrl"]).strip()
+        ok, err = _is_safe_external_url(target)
+        if not ok:
+            raise HTTPException(status_code=400, detail=err)
+        try:
+            req = urllib.request.Request(target, method="GET", headers={"User-Agent": "MunicipalDigitalTwin-BIPAD/1.0"})
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                parsed = _json.loads(resp.read().decode("utf-8"))
+                raw_items = parsed.get("results", parsed) if isinstance(parsed, dict) else parsed
+                pulled_remotely = True
+        except Exception as exc:
+            msg = f"BIPAD पोर्टल API पहुँच उपलब्ध नभएकोले म्यानुअल Excel/CSV अपलोड प्रयोग गर्नुहोस् ({type(exc).__name__})।"
+            raw_items = []
+
+    inserted = 0
+    updated = 0
+    for item in (raw_items if isinstance(raw_items, list) else [])[:100]:
+        if not isinstance(item, dict):
+            continue
+        mapped = {
+            "incidentType": item.get("incidentType") or item.get("hazard") or item.get("title") or "अन्य विपद्",
+            "incidentDate": str(item.get("incidentDate") or item.get("incident_on") or datetime.utcnow().strftime("%Y-%m-%d")),
+            "wardId": str(item.get("wardId") or item.get("ward") or "0"),
+            "severity": str(item.get("severity") or "medium").lower(),
+            "description": str(item.get("description") or item.get("title") or "BIPAD Incident"),
+            "status": str(item.get("status") or "active").lower(),
+        }
+        norm, err = _normalize_row("bipad", mapped, _active_fy(db, ctx))
+        if err:
+            continue
+        ex = _find_existing(db, ctx, "bipad", norm)
+        res = _upsert_row(db, ctx, "bipad", norm, ex)
+        if res == "inserted":
+            inserted += 1
+        elif res == "updated":
+            updated += 1
+
+    final_msg = msg or f"BIPAD सिङ्क सम्पन्न: {inserted} नयाँ विपद् घटना थपियो, {updated} अद्यावधिक।"
+    log = GonSyncLog(
+        id=str(uuid.uuid4()),
+        tenant_id=ctx.write_tenant_id,
+        system_code="bipad",
+        direction="api_pull",
+        channel="api" if pulled_remotely else "excel",
+        fiscal_year=_active_fy(db, ctx),
+        file_name="BIPAD_API_Pull.json",
+        total_rows=inserted + updated,
+        inserted_count=inserted,
+        updated_count=updated,
+        skipped_count=0,
+        error_count=0,
+        status="success" if (pulled_remotely or inserted + updated > 0) else "partial",
+        summary_message=final_msg,
+        executed_by_user_id=str(getattr(current_user, "id", "")),
+        executed_by_name=str(getattr(current_user, "full_name", None) or getattr(current_user, "email", "")),
+    )
+    db.add(log)
+    db.commit()
+    return {"success": True, "pulledRemotely": pulled_remotely, "inserted": inserted, "updated": updated, "message": final_msg}
