@@ -38,12 +38,31 @@ export interface PublicNoticeNewsItem {
   actionUrl?: string;
   isExternalFeed?: boolean;
   alreadyArchived?: boolean;
+  eventDateBs?: string;
+  startTime?: string;
+  endTime?: string;
+  venue?: string;
+  organizer?: string;
+  showOnTv?: boolean;
+}
+
+export interface TvBoardBundle {
+  municipalityName: string;
+  province: string;
+  address: string;
+  schedules: PublicNoticeNewsItem[];
+  activities: PublicNoticeNewsItem[];
+  notices: PublicNoticeNewsItem[];
+  tickerItems: PublicNoticeNewsItem[];
+  charterTotal: number;
+  charterHighlights: any[];
 }
 
 export const publicNoticesApi = {
   listPublic: (params?: {
     category?: string;
     wardNo?: number;
+    branchName?: string;
     tickerOnly?: boolean;
     includeLinkedFeeds?: boolean;
     search?: string;
@@ -52,6 +71,7 @@ export const publicNoticesApi = {
     municipalityName: string;
     province: string;
     address: string;
+    branches?: string[];
     total: number;
     items: PublicNoticeNewsItem[];
   }> => api.get('/public-notices/public', { params }),
@@ -88,4 +108,6 @@ export const publicNoticesApi = {
 
   publishFromCircular: (circularId: string): Promise<PublicNoticeNewsItem> =>
     api.post(`/public-notices/from-circular/${circularId}`, {}),
+
+  getTvBoard: (): Promise<TvBoardBundle> => api.get('/public-notices/tv-board'),
 };

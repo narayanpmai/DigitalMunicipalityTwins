@@ -885,49 +885,72 @@ export const WasteManagementDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* ── MODULE TABS ──────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: '0.5rem', margin: '0.5rem 0 1rem', background: '#f8fafc', padding: '0.5rem', borderRadius: '12px', border: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
-        <button 
+      {/* ── MODULE TABS (Official Nepal Gov 3×2 Balanced Grid) ── */}
+      <div
+        className="gov-tab-dock gov-tab-dock--3"
+        role="tablist"
+        aria-label="फोहोरमैला व्यवस्थापन खण्डहरू"
+        style={{ margin: '0.5rem 0 1rem' }}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'overview'}
           onClick={() => setActiveTab('overview')}
-          className={`waste-btn ${activeTab === 'overview' ? 'waste-btn-primary' : ''}`}
-          style={{ background: activeTab !== 'overview' ? 'transparent' : '', color: activeTab !== 'overview' ? '#64748b' : '' }}
+          className={`gov-tab-btn${activeTab === 'overview' ? ' active' : ''}`}
         >
-          <TrendingUp size={16} /> Overview (ड्यासबोर्ड)
+          <TrendingUp size={16} />
+          <span>१. ड्यासबोर्ड (Overview)</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'routes_schedule'}
           onClick={() => setActiveTab('routes_schedule')}
-          className={`waste-btn ${activeTab === 'routes_schedule' ? 'waste-btn-primary' : ''}`}
-          style={{ background: activeTab !== 'routes_schedule' ? 'transparent' : '', color: activeTab !== 'routes_schedule' ? '#64748b' : '' }}
+          className={`gov-tab-btn${activeTab === 'routes_schedule' ? ' active' : ''}`}
         >
-          <Calendar size={16} /> वडा संकलन तालिका तथा रुट
+          <Calendar size={16} />
+          <span>२. वडा संकलन तालिका तथा रुट</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'disposal_sites'}
           onClick={() => setActiveTab('disposal_sites')}
-          className={`waste-btn ${activeTab === 'disposal_sites' ? 'waste-btn-primary' : ''}`}
-          style={{ background: activeTab !== 'disposal_sites' ? 'transparent' : '', color: activeTab !== 'disposal_sites' ? '#64748b' : '' }}
+          className={`gov-tab-btn${activeTab === 'disposal_sites' ? ' active' : ''}`}
         >
-          <Factory size={16} /> डम्पिङ तथा कम्पोस्ट प्लान्ट
+          <Factory size={16} />
+          <span>३. डम्पिङ तथा कम्पोस्ट प्लान्ट</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'sanitation_staff'}
           onClick={() => setActiveTab('sanitation_staff')}
-          className={`waste-btn ${activeTab === 'sanitation_staff' ? 'waste-btn-primary' : ''}`}
-          style={{ background: activeTab !== 'sanitation_staff' ? 'transparent' : '', color: activeTab !== 'sanitation_staff' ? '#64748b' : '' }}
+          className={`gov-tab-btn${activeTab === 'sanitation_staff' ? ' active' : ''}`}
         >
-          <HardHat size={16} /> सफाइ कर्मचारी तथा PPE सुरक्षा
+          <HardHat size={16} />
+          <span>४. सफाइ कर्मचारी तथा PPE सुरक्षा</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'wallet'}
           onClick={() => setActiveTab('wallet')}
-          className={`waste-btn ${activeTab === 'wallet' ? 'waste-btn-primary' : ''}`}
-          style={{ background: activeTab !== 'wallet' ? 'transparent' : '', color: activeTab !== 'wallet' ? '#64748b' : '' }}
+          className={`gov-tab-btn${activeTab === 'wallet' ? ' active' : ''}`}
         >
-          <Wallet size={16} /> Clean for Cash (वालेट)
+          <Wallet size={16} />
+          <span>५. Clean for Cash (वालेट)</span>
         </button>
-        <button 
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'alerts'}
           onClick={() => setActiveTab('alerts')}
-          className={`waste-btn ${activeTab === 'alerts' ? 'waste-btn-primary' : ''}`}
-          style={{ background: activeTab !== 'alerts' ? 'transparent' : '', color: activeTab !== 'alerts' ? '#64748b' : '' }}
+          className={`gov-tab-btn${activeTab === 'alerts' ? ' active' : ''}`}
         >
-          <AlertTriangle size={16} /> नागरिक गुनासो
+          <AlertTriangle size={16} />
+          <span>६. नागरिक गुनासो</span>
         </button>
       </div>
 

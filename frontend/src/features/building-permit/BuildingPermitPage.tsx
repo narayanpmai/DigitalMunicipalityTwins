@@ -3,6 +3,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import {
+  CentralDocumentSheet,
+  useLetterheadConfig,
+  printElement,
+} from '../../components/common/CentralLetterhead';
 import {
   Layers,
   Search,
@@ -227,6 +234,7 @@ export const STRUCTURE_TYPES = [
 ];
 
 export const BuildingPermitPage: React.FC = () => {
+  const lh = useLetterheadConfig();
   let tenantSettings: any = null;
   try {
     const tenantCtx = useTenant();
@@ -539,6 +547,12 @@ export const BuildingPermitPage: React.FC = () => {
       return matchSearch && matchStatus && matchWard && matchClass;
     });
   }, [permits, searchTerm, selectedStatus, selectedWard, selectedClass]);
+
+  const permitPagination = usePagination(
+    filteredList,
+    20,
+    `${searchTerm}-${selectedStatus}-${selectedWard}-${selectedClass}`
+  );
 
   // Leaflet Map Initialization for GIS Tab
   useEffect(() => {
@@ -1549,7 +1563,7 @@ export const BuildingPermitPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredList.map((p) => {
+                    permitPagination.paginatedItems.map((p) => {
                       const curIdx = getStageIndex(p.status);
                       const isCompleted = p.status.includes('सम्पन्न');
                       const isPlinth = p.status.includes('प्लिन्थ') || p.status.includes('DPC');
@@ -1990,6 +2004,16 @@ export const BuildingPermitPage: React.FC = () => {
                 </tbody>
               </table>
 </div>
+            <Pagination
+              currentPage={permitPagination.currentPage}
+              totalPages={permitPagination.totalPages}
+              totalItems={permitPagination.totalItems}
+              pageSize={permitPagination.pageSize}
+              startIndex={permitPagination.startIndex}
+              endIndex={permitPagination.endIndex}
+              onPageChange={permitPagination.setCurrentPage}
+              onPageSizeChange={permitPagination.setPageSize}
+            />
             </div>
           </div>
         </div>
@@ -3652,7 +3676,7 @@ export const BuildingPermitPage: React.FC = () => {
 
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
-                  onClick={() => window.print()}
+                  onClick={() => printElement('printable-certificate-sheet', 'A4')}
                   style={{
                     padding: '0.45rem 1rem',
                     borderRadius: '8px',
@@ -3675,59 +3699,24 @@ export const BuildingPermitPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Printable Document Sheet */}
-            <div
+            {/* Printable Document Sheet — Dynamic Central Letterhead */}
+            <CentralDocumentSheet
               id="printable-certificate-sheet"
+              branchTitle="भवन निर्माण तथा सहरी विकास शाखा (e-BPS Unit)"
+              patraSankhya={lh.activeFiscalYear}
+              chalaniNo={printableDoc.permit.applicationNo}
+              dateBs={printableDoc.permit.applicationDateBs || ''}
+              showHeader={true}
+              showFooter={true}
+              showWatermark={true}
+              showNepalSambat={true}
               style={{
                 border: '2px solid #312e81',
                 borderRadius: '12px',
-                padding: '2rem',
-                backgroundColor: '#ffffff',
-                color: '#0f172a',
                 lineHeight: 1.6,
-                position: 'relative',
+                margin: '0 auto',
               }}
             >
-              {/* Header Letterhead */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
-                <div style={{ width: '75px', textAlign: 'center' }}>
-                  <img
-                    src={tenantSettings?.emblem_url || "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png"}
-                    style={{ width: '65px', height: 'auto', maxHeight: '65px', objectFit: 'contain' }}
-                    alt="नेपाल सरकार निशाना छाप"
-                  />
-                </div>
-                <div style={{ flex: 1, textAlign: 'center', padding: '0 0.5rem' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#dc2626' }}>नेपाल सरकार / {tenantSettings?.province || 'बागमती प्रदेश'}</div>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#1e1b4b', marginTop: '2px' }}>
-                    {tenantSettings?.palika_name || 'पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय'}
-                  </div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#475569' }}>
-                    {tenantSettings?.office_title || 'गाउँ कार्यपालिकाको कार्यालय'}, {tenantSettings?.headquarters || 'थाङपालधाप, सिन्धुपाल्चोक'}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>
-                    भवन निर्माण तथा सहरी विकास शाखा (e-BPS Unit)
-                  </div>
-                </div>
-                <div style={{ width: '75px', textAlign: 'center' }}>
-                  <img
-                    src={tenantSettings?.logo_url || '/panchpokhari-logo.png'}
-                    style={{ width: '65px', height: '65px', borderRadius: '50%', objectFit: 'contain', border: '1.5px solid #cbd5e1' }}
-                    alt="Palika Logo"
-                    onError={(e: any) => {
-                      e.target.src = '/panchpokhari-logo.png';
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Certificate Metadata strip */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#475569', marginBottom: '1.25rem' }}>
-                <div>पत्र संख्या: <strong>२०८१/०८२</strong></div>
-                <div>दरखास्त नं: <strong>{printableDoc.permit.applicationNo}</strong></div>
-                <div>मिति: <strong>{printableDoc.permit.applicationDateBs || '२०८१/०५/२५'}</strong></div>
-              </div>
-
               {/* Title based on document type */}
               <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                 <span
@@ -3822,7 +3811,7 @@ export const BuildingPermitPage: React.FC = () => {
                 {printableDoc.type === 'sarjamin' && (
                   <div>
                     <p>
-                      आज मिति <strong>{printableDoc.permit.sarjaminDateBs || '२०८१/०५/२५'}</strong> गते यस पाँचपोखरी थाङपाल गाउँपालिका वडा नं. <strong>{printableDoc.permit.wardNumber}</strong> स्थित कित्ता नं. <strong>{printableDoc.permit.kittaNo}</strong> को जग्गामा उपस्थित भई प्राविधिक, अमिन तथा चारकिल्लाका साँध-सिमानाका रोहबरमा स्थलगत नापजाँच तथा सर्जमिन मुचुल्का सम्पन्न गरियो।
+                      आज मिति <strong>{printableDoc.permit.sarjaminDateBs || '................'}</strong> गते यस <strong>{lh.palikaName}</strong> वडा नं. <strong>{printableDoc.permit.wardNumber}</strong> स्थित कित्ता नं. <strong>{printableDoc.permit.kittaNo}</strong> को जग्गामा उपस्थित भई प्राविधिक, अमिन तथा चारकिल्लाका साँध-सिमानाका रोहबरमा स्थलगत नापजाँच तथा सर्जमिन मुचुल्का सम्पन्न गरियो।
                     </p>
                     <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0', marginTop: '0.75rem', fontSize: '0.82rem' }}>
                       <div>१. सडकको चौडाइ <strong>{printableDoc.permit.roadWidthFt || 20} फिट</strong> कायम रहेको।</div>
@@ -3863,17 +3852,17 @@ export const BuildingPermitPage: React.FC = () => {
 
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ width: '140px', borderBottom: '1px solid #475569', margin: '0 auto 4px' }} />
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>इ. सन्तोष खड्का</div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>प्राविधिक / इन्जिनियर</div>
                   <div style={{ fontSize: '0.72rem', color: '#64748b' }}>पालिका इन्जिनियर (प्राविधिक शाखा)</div>
                 </div>
 
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ width: '140px', borderBottom: '1px solid #475569', margin: '0 auto 4px' }} />
                   <div style={{ fontSize: '0.8rem', fontWeight: 800 }}>प्रमुख प्रशासकीय अधिकृत</div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{tenantSettings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका'}</div>
+                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{lh.palikaName}</div>
                 </div>
               </div>
-            </div>
+            </CentralDocumentSheet>
           </div>
         </div>
       )}

@@ -318,16 +318,17 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
                 setCmdOpen(false);
               }
             }}
-            placeholder="मोड्युल वा सेवा खोज्नुहोस्... (Ctrl+K)"
+            placeholder="मोड्युल वा सेवा खोज्नुहोस्..."
             style={{
               width: '100%',
-              padding: '0.45rem 2.7rem 0.45rem 2rem',
+              padding: '0.45rem 3.8rem 0.45rem 2rem',
               border: `1.5px solid ${cmdOpen ? '#003893' : N.border}`,
               borderRadius: '8px',
               fontSize: '0.82rem',
               color: N.text,
               backgroundColor: cmdOpen ? '#ffffff' : '#f8fafc',
               outline: 'none',
+              boxSizing: 'border-box',
             }}
           />
           <span

@@ -31,6 +31,11 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import '../agriculture-pro.css';
+import {
+  CentralDocumentSheet,
+  useLetterheadConfig,
+  printElement,
+} from '../../../components/common/CentralLetterhead';
 
 // Panchpokhari Thangpal Verified Baseline / Benchmark Market Rates
 const BENCHMARK_RATES: Record<string, { min: number; max: number; avg: number; trend: 'up' | 'down' | 'stable'; trendPct: string }> = {
@@ -60,6 +65,7 @@ const CATEGORIES = [
 
 export const MarketPricesTab: React.FC = () => {
   const queryClient = useQueryClient();
+  const lh = useLetterheadConfig();
 
   const [selectedDate, setSelectedDate] = useState<string>(
     new Date().toISOString().slice(0, 10)
@@ -980,7 +986,7 @@ export const MarketPricesTab: React.FC = () => {
               <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => printElement('printable-agri-market-bulletin', 'A4')}
                   style={{
                     padding: '0.45rem 1rem',
                     borderRadius: '8px',
@@ -1008,35 +1014,31 @@ export const MarketPricesTab: React.FC = () => {
               </div>
             </div>
 
-            {/* Printable Bulletin Sheet */}
-            <div className="agri-bulletin-sheet" style={{ padding: '2.5rem', background: '#ffffff', color: '#0f172a' }}>
-              {/* Header with National Emblem */}
-              <div style={{ textAlign: 'center', borderBottom: '2px solid #991b1b', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png"
-                    alt="नेपाल सरकार निशान छाप"
-                    style={{ height: '70px', width: 'auto' }}
-                  />
-                </div>
-                <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#991b1b' }}>नेपाल सरकार</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#1e3a8a', margin: '2px 0' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिका
-                </div>
-                <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#334155' }}>
-                  गाउँ कार्यपालिकाको कार्यालय, थाङपालधाप, सिन्धुपाल्चोक
-                </div>
-                <div style={{ fontSize: '0.84rem', color: '#64748b' }}>बागमती प्रदेश, नेपाल</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#065f46', marginTop: '0.65rem', textDecoration: 'underline' }}>
+            {/* Printable Bulletin Sheet — Dynamic Central Letterhead */}
+            <CentralDocumentSheet
+              id="printable-agri-market-bulletin"
+              className="agri-bulletin-sheet"
+              branchTitle="कृषि तथा पशुपन्छी विकास शाखा"
+              patraSankhya={lh.activeFiscalYear}
+              chalaniNo={`AGRI-MKT-${selectedDate.replace(/-/g, '')}`}
+              dateBs={selectedDate}
+              showHeader={true}
+              showFooter={true}
+              showWatermark={true}
+              showNepalSambat={true}
+              style={{ margin: '0 auto' }}
+            >
+              <div style={{ textAlign: 'center', marginBottom: '1.1rem' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#065f46', textDecoration: 'underline' }}>
                   कृषि तथा पशुपन्छी दैनिक बजार मूल्य बुलेटिन
                 </div>
               </div>
 
               {/* Metadata strip */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '1.25rem', padding: '0.6rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '1.25rem', padding: '0.6rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>प्रकाशन मिति: <strong>{selectedDate}</strong></div>
-                <div>बुलेटिन नं: <strong>P5-AGRI-MKT-{selectedDate.replace(/-/g, '')}</strong></div>
-                <div>संकलन क्षेत्र: <strong>पाँचपोखरी स्थानीय हाटबजार तथा संकलन केन्द्रहरू</strong></div>
+                <div>बुलेटिन नं: <strong>AGRI-MKT-{selectedDate.replace(/-/g, '')}</strong></div>
+                <div>संकलन क्षेत्र: <strong>{lh.palikaName} स्थानीय हाटबजार तथा संकलन केन्द्रहरू</strong></div>
               </div>
 
               {/* Table */}
@@ -1078,15 +1080,15 @@ export const MarketPricesTab: React.FC = () => {
 
               {/* Instructions */}
               <div style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.6, padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', borderLeft: '3px solid #059669', marginBottom: '2.5rem' }}>
-                <strong>📌 सूचना तथा निर्देशन:</strong> उल्लिखित दररेट पाँचपोखरी थाङपाल गाउँपालिका अन्तर्गतका स्थानीय संकलन केन्द्र तथा हाटबजारका आधारमा संकलित गरिएको हो। अधिक मूल्य लिने व्यापारी वा बिचौलियामाथि पालिकाको उपभोक्ता हकहित संरक्षण ऐन अनुसार कारबाही हुनेछ।
+                <strong>📌 सूचना तथा निर्देशन:</strong> उल्लिखित दररेट {lh.palikaName} अन्तर्गतका स्थानीय संकलन केन्द्र तथा हाटबजारका आधारमा संकलित गरिएको हो। अधिक मूल्य लिने व्यापारी वा बिचौलियामाथि पालिकाको उपभोक्ता हकहित संरक्षण ऐन अनुसार कारबाही हुनेछ।
               </div>
 
               {/* Signature Blocks */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '3rem', paddingTop: '1.5rem' }}>
                 <div style={{ textAlign: 'center', width: '200px' }}>
                   <div style={{ borderBottom: '1px dashed #64748b', marginBottom: '6px', height: '35px' }}></div>
-                  <div style={{ fontWeight: 800, fontSize: '0.85rem' }}>नारायण क्षेत्री</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>कृषि प्रसार अधिकृत</div>
+                  <div style={{ fontWeight: 800, fontSize: '0.85rem' }}>कृषि प्रसार अधिकृत</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>कृषि तथा पशुपन्छी शाखा</div>
                 </div>
 
                 <div style={{ textAlign: 'center' }}>
@@ -1098,10 +1100,10 @@ export const MarketPricesTab: React.FC = () => {
                 <div style={{ textAlign: 'center', width: '200px' }}>
                   <div style={{ borderBottom: '1px dashed #64748b', marginBottom: '6px', height: '35px' }}></div>
                   <div style={{ fontWeight: 800, fontSize: '0.85rem' }}>प्रमुख प्रशासकीय अधिकृत</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>गाउँ कार्यपालिकाको कार्यालय</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{lh.officeTitle}</div>
                 </div>
               </div>
-            </div>
+            </CentralDocumentSheet>
           </div>
         </div>
       )}

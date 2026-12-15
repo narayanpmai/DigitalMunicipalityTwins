@@ -278,11 +278,31 @@ export const LegalRepository: React.FC = () => {
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '24px' }}>
-        <button onClick={() => setActiveTab('all')} style={{ padding: '8px 18px', fontSize: '0.9rem', fontWeight: 600, borderRadius: '9999px', cursor: 'pointer', fontFamily: 'inherit', border: '1.5px solid transparent', background: activeTab === 'all' ? '#0F172A' : '#F1F5F9', color: activeTab === 'all' ? '#fff' : '#64748B' }}>सबै</button>
+      <div
+        className="gov-tab-dock gov-tab-dock--5"
+        role="tablist"
+        aria-label="कानुन तथा राजपत्र वर्गहरू"
+        style={{ marginBottom: '24px' }}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          onClick={() => setActiveTab('all')}
+          className={`gov-tab-btn${activeTab === 'all' ? ' active' : ''}`}
+        >
+          <span>सबै</span>
+        </button>
         {Object.entries(CAT_CONFIG).map(([k, v]) => (
-          <button key={k} onClick={() => setActiveTab(k as any)} style={{ padding: '8px 18px', fontSize: '0.9rem', fontWeight: 600, borderRadius: '9999px', cursor: 'pointer', fontFamily: 'inherit', border: `1.5px solid ${activeTab === k ? v.color : 'transparent'}`, background: activeTab === k ? v.bg : '#F1F5F9', color: activeTab === k ? v.color : '#64748B' }}>
-            {v.label}
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === k}
+            onClick={() => setActiveTab(k as any)}
+            className={`gov-tab-btn${activeTab === k ? ' active' : ''}`}
+          >
+            <span>{v.label}</span>
           </button>
         ))}
       </div>

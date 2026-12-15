@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { projectsApi, type BudgetSubHeadItem, type BudgetSourceItem } from '../../../api/projects';
+import { useTenant } from '../../../context/TenantContext';
+import { useFiscalYear } from '../../../context/FiscalYearContext';
 import {
   Layers,
   Plus,
@@ -41,7 +43,22 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
   onStartAgreementWithSubhead,
 }) => {
   const queryClient = useQueryClient();
-  const [fiscalYear, setFiscalYear] = useState('२०८१/०८२');
+  const { settings } = useTenant();
+  const { activeFiscalYear, currentFiscalYear, fiscalYears } = useFiscalYear();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const defaultFy = activeFiscalYear || currentFiscalYear?.name || '२०८३/०८४';
+  const wardCount = Number(settings?.ward_count || 0) || 9;
+  const wardNumbers = Array.from({ length: wardCount }, (_, i) => i + 1);
+  const fyOptions = Array.from(new Set([defaultFy, ...(fiscalYears || []).map((f) => f.name)].filter(Boolean)));
+
+  const [fiscalYear, setFiscalYear] = useState(defaultFy);
+  const [userPickedFy, setUserPickedFy] = useState(false);
+
+  React.useEffect(() => {
+    if (!userPickedFy && defaultFy && defaultFy !== fiscalYear) {
+      setFiscalYear(defaultFy);
+    }
+  }, [defaultFy, userPickedFy, fiscalYear]);
   const [levelFilter, setLevelFilter] = useState('all');
   const [wardFilter, setWardFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
@@ -228,7 +245,7 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
               बजेट उप-शीर्षक रकम सूची (Budget Sub-Head Allocations)
             </h2>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.825rem', color: '#e0f2fe' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका अन्तर्गत स्वीकृत कार्यक्रमहरू (कार्यक्रम संख्या: {toNepaliNum(subheads.length)}, कुल विनियोजन: रु. {formatNpr(totalAllocated)})
+              {palikaName} अन्तर्गत स्वीकृत कार्यक्रमहरू (कार्यक्रम संख्या: {toNepaliNum(subheads.length)}, कुल विनियोजन: रु. {formatNpr(totalAllocated)})
             </p>
           </div>
         </div>
@@ -296,7 +313,10 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
           </label>
           <select
             value={fiscalYear}
-            onChange={(e) => setFiscalYear(e.target.value)}
+            onChange={(e) => {
+              setUserPickedFy(true);
+              setFiscalYear(e.target.value);
+            }}
             style={{
               width: '100%',
               padding: '0.5rem 0.65rem',
@@ -307,9 +327,11 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
               outline: 'none',
             }}
           >
-            <option value="२०८१/०८२">२०८१/०८२ (चालु)</option>
-            <option value="२०८०/०८१">२०८०/०८१</option>
-            <option value="२०७९/०८०">२०७९/०८०</option>
+            {fyOptions.map((fy) => (
+              <option key={fy} value={fy}>
+                {fy}{fy === defaultFy ? ' (चालु)' : ''}
+              </option>
+            ))}
             <option value="all">सबै आर्थिक वर्ष</option>
           </select>
         </div>
@@ -355,7 +377,7 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
             }}
           >
             <option value="all">सबै वडाहरू</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+            {wardNumbers.map((w) => (
               <option key={w} value={String(w)}>
                 वडा नं. {toNepaliNum(w)}
               </option>

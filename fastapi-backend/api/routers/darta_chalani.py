@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year, normalize_nepali_fy
 from models.darta_chalani import Darta, Chalani
 from core.tenant import TenantContext, get_tenant_context
 from core.permissions import is_central_admin, require_staff_access, require_tenant_roles
@@ -184,7 +185,7 @@ def create_darta(
     current_user: User = Depends(require_staff_access)
 ):
     reg_no = payload.get("registrationNo") or payload.get("registration_no")
-    fy = payload.get("fiscalYear") or payload.get("fiscal_year") or "२०८१/०८२"
+    fy = normalize_nepali_fy(payload.get("fiscalYear") or payload.get("fiscal_year")) or get_tenant_active_fiscal_year(db, ctx)
     if is_central_admin(current_user):
         eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
     else:
@@ -442,7 +443,7 @@ def create_chalani(
     current_user: User = Depends(require_staff_access)
 ):
     dispatch_no = payload.get("dispatchNo") or payload.get("chalaniNo")
-    fy = payload.get("fiscalYear") or payload.get("fiscal_year") or "२०८१/०८२"
+    fy = normalize_nepali_fy(payload.get("fiscalYear") or payload.get("fiscal_year")) or get_tenant_active_fiscal_year(db, ctx)
     if is_central_admin(current_user):
         eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
     else:
@@ -705,7 +706,7 @@ def get_next_numbers(
     ctx: TenantContext = Depends(get_tenant_context),
     current_user: User = Depends(require_staff_access)
 ):
-    fy = fiscalYear or "२०८१/०८२"
+    fy = normalize_nepali_fy(fiscalYear) or get_tenant_active_fiscal_year(db, ctx)
     dartas = ctx.filter_query(db.query(Darta).filter(Darta.fiscal_year == fy), Darta).all()
     chalanis = ctx.filter_query(db.query(Chalani).filter(Chalani.fiscal_year == fy), Chalani).all()
     

@@ -5,8 +5,11 @@ import * as XLSX from 'xlsx';
 import { projectsApi } from '../../api/projects';
 import type { Project, ProjectDocument } from '../../api/projects';
 import { useFiscalYear } from '../../context/FiscalYearContext';
+import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { useWardScope } from '../../utils/wardScope';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   FolderGit2,
   CheckCircle2,
@@ -49,6 +52,8 @@ import {
   Smartphone,
   LayoutGrid,
   List,
+  ChevronDown,
+  MoreHorizontal,
 } from 'lucide-react';
 import { nepaliNumberToWords } from '../../utils/nepaliNumberWords';
 import { ProjectAgreementModal } from './components/ProjectAgreementModal';
@@ -70,6 +75,7 @@ import { ProjectsDashboardTab } from './components/ProjectsDashboardTab';
 import { ProjectsGisTab } from './components/ProjectsGisTab';
 import { BudgetSourcesTab } from './components/BudgetSourcesTab';
 import { BudgetSubHeadsTab } from './components/BudgetSubHeadsTab';
+import { ProcurementWorksSyncModal } from './components/ProcurementWorksSyncModal';
 import type { BudgetSubHeadItem, TimeExtensionRecord } from '../../types/sectoral';
 
 // Nepali digit converter
@@ -121,6 +127,8 @@ export const ProjectsPage: React.FC = () => {
   const [projectViewMode, setProjectViewMode] = useState<'table' | 'cards'>('table');
 
   const { fiscalYears, activeFiscalYear } = useFiscalYear();
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const { hasRole } = useAuth();
   const { assignedWard, isWardScopedUser, wardLabel } = useWardScope();
   const [onlyMyWardProjects, setOnlyMyWardProjects] = useState(false);
@@ -144,8 +152,21 @@ export const ProjectsPage: React.FC = () => {
   const canDeleteProject = hasRole(['super_admin', 'admin', 'cao', 'planning_officer']);
   const canTransferBudget = hasRole(['super_admin', 'admin', 'cao', 'accountant', 'planning_officer']);
 
-  // Filter states
+  // Filter states (automatically follow global activeFiscalYear unless manually overridden on page)
   const [filterFiscalYear, setFilterFiscalYear] = useState<string>(activeFiscalYear || 'all');
+  const [userPickedFy, setUserPickedFy] = useState<boolean>(false);
+  const prevActiveFyRef = React.useRef<string>(activeFiscalYear);
+
+  React.useEffect(() => {
+    if (!activeFiscalYear) return;
+    if (activeFiscalYear !== prevActiveFyRef.current) {
+      prevActiveFyRef.current = activeFiscalYear;
+      setUserPickedFy(false);
+      setFilterFiscalYear(activeFiscalYear);
+    } else if (!userPickedFy && filterFiscalYear !== activeFiscalYear) {
+      setFilterFiscalYear(activeFiscalYear);
+    }
+  }, [activeFiscalYear, userPickedFy, filterFiscalYear]);
   const [filterLevel, setFilterLevel] = useState<string>('all');
   const [filterBudgetSource, setFilterBudgetSource] = useState<string>('all');
   const [filterProjectName, setFilterProjectName] = useState<string>('');
@@ -154,6 +175,7 @@ export const ProjectsPage: React.FC = () => {
   // Modals state
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
   const [isExcelImportModalOpen, setIsExcelImportModalOpen] = useState(false);
+  const [isProcurementSyncModalOpen, setIsProcurementSyncModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isVirementModalOpen, setIsVirementModalOpen] = useState(false);
   const [isLettersModalOpen, setIsLettersModalOpen] = useState(false);
@@ -171,7 +193,28 @@ export const ProjectsPage: React.FC = () => {
 
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const [actionMenuState, setActionMenuState] = useState<{
+    project: Project;
+    top: number;
+    left: number;
+  } | null>(null);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  React.useEffect(() => {
+    if (!actionMenuState) return;
+    const closeMenu = () => setActionMenuState(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMenu();
+    };
+    window.addEventListener('click', closeMenu);
+    window.addEventListener('scroll', closeMenu, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('click', closeMenu);
+      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [actionMenuState]);
 
   // Queries
   const { data: projectsData, isLoading, refetch } = useQuery({
@@ -413,7 +456,7 @@ export const ProjectsPage: React.FC = () => {
     onError: (err: any) => showToast(err?.response?.data?.detail || err?.message || 'SMS पठाउँदा त्रुटि भयो', 'error'),
   });
 
-  // Financial calculations
+  // Financial calculations & dynamic budget source list
   const { totalOfficeCost, totalCommitteeCost, totalPaidAmount } = useMemo(() => {
     let office = 0;
     let committee = 0;
@@ -425,6 +468,24 @@ export const ProjectsPage: React.FC = () => {
     });
     return { totalOfficeCost: office, totalCommitteeCost: committee, totalPaidAmount: paid };
   }, [projects]);
+
+  const budgetSourceOptions = useMemo(() => {
+    const defaults = [
+      'गाउँपालिका आन्तरिक स्रोत',
+      'संघीय सरकार वित्तीय समानीकरण अनुदान',
+      'संघीय विशेष अनुदान',
+      'प्रदेश समपूरक अनुदान',
+      'प्रदेश विशेष अनुदान',
+      'वडास्तरीय बजेट',
+      'प्रकोप/विपद् व्यवस्थापन कोष',
+    ];
+    const fromProjects = rawProjects
+      .map((p: any) => String(p.budgetSource || '').trim())
+      .filter(Boolean);
+    return Array.from(new Set([...fromProjects, ...defaults]));
+  }, [rawProjects]);
+
+  const projectPagination = usePagination(projects, 20);
 
   // Handlers
   const handleOpenEditModal = (p: Project) => {
@@ -622,12 +683,36 @@ export const ProjectsPage: React.FC = () => {
               आधुनिक योजना सम्झौता तथा कार्यान्वयन व्यवस्थापन प्रणाली
             </h1>
             <p style={{ fontSize: '0.8rem', color: '#bfdbfe', margin: 0 }}>
-              पाँचपोखरी थाङपाल गाउँपालिका — योजना सम्झौता, उपभोक्ता समिति, कार्यादेश, नापी किताब (MB), किस्ता निकासा, अनुगमन र फरफारक
+              {palikaName} — योजना सम्झौता, उपभोक्ता समिति, कार्यादेश, नापी किताब (MB), किस्ता निकासा, अनुगमन र फरफारक
             </p>
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          {canCreateEditProject && (
+            <button
+              type="button"
+              onClick={() => setIsProcurementSyncModalOpen(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.55rem 0.95rem',
+                borderRadius: '8px',
+                backgroundColor: '#10b981',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: '0.825rem',
+                cursor: 'pointer',
+                boxShadow: '0 2px 8px rgba(16, 185, 129, 0.35)',
+              }}
+            >
+              <FolderOpen size={15} />
+              <span>खरिद योजनाबाट निर्माण योजना तान्नुहोस्</span>
+            </button>
+          )}
+
           <button
             onClick={() => setIsExcelImportModalOpen(true)}
             style={{
@@ -1213,9 +1298,9 @@ export const ProjectsPage: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
                 gap: '0.75rem',
-                alignItems: 'flex-end',
+                alignItems: 'end',
               }}
             >
               <div>
@@ -1224,8 +1309,11 @@ export const ProjectsPage: React.FC = () => {
                 </label>
                 <select
                   value={filterFiscalYear}
-                  onChange={(e) => setFilterFiscalYear(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.6rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none' }}
+                  onChange={(e) => {
+                    setUserPickedFy(true);
+                    setFilterFiscalYear(e.target.value);
+                  }}
+                  style={{ width: '100%', height: '38px', padding: '0 0.6rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none', boxSizing: 'border-box' }}
                 >
                   <option value="all">सबै आर्थिक वर्ष</option>
                   {fiscalYears.map((fy) => (
@@ -1243,7 +1331,7 @@ export const ProjectsPage: React.FC = () => {
                 <select
                   value={filterLevel}
                   onChange={(e) => setFilterLevel(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.6rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none' }}
+                  style={{ width: '100%', height: '38px', padding: '0 0.6rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none', boxSizing: 'border-box' }}
                 >
                   <option value="all">सबै (गाउँपालिका तथा वडा)</option>
                   <option value="नगर स्तरिय">गाउँपालिका स्तरीय</option>
@@ -1258,16 +1346,14 @@ export const ProjectsPage: React.FC = () => {
                 <select
                   value={filterBudgetSource}
                   onChange={(e) => setFilterBudgetSource(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.6rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none' }}
+                  style={{ width: '100%', height: '38px', padding: '0 0.6rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none', boxSizing: 'border-box' }}
                 >
                   <option value="all">सबै बजेट स्रोतहरू</option>
-                  <option value="गाउँपालिका आन्तरिक स्रोत">गाउँपालिका आन्तरिक स्रोत</option>
-                  <option value="संघीय सरकार वित्तीय समानीकरण अनुदान">संघीय सरकार वित्तीय समानीकरण अनुदान</option>
-                  <option value="संघीय विशेष अनुदान">संघीय विशेष अनुदान</option>
-                  <option value="प्रदेश समपूरक अनुदान">प्रदेश समपूरक अनुदान</option>
-                  <option value="प्रदेश विशेष अनुदान">प्रदेश विशेष अनुदान</option>
-                  <option value="वडास्तरीय बजेट">वडास्तरीय बजेट</option>
-                  <option value="प्रकोप/विपद् व्यवस्थापन कोष">प्रकोप/विपद् व्यवस्थापन कोष</option>
+                  {budgetSourceOptions.map((src) => (
+                    <option key={src} value={src}>
+                      {src}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1280,7 +1366,7 @@ export const ProjectsPage: React.FC = () => {
                   placeholder="खोजी गर्नुहोस्..."
                   value={filterProjectName}
                   onChange={(e) => setFilterProjectName(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none', boxSizing: 'border-box' }}
+                  style={{ width: '100%', height: '38px', padding: '0 0.65rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '0.825rem', outline: 'none', boxSizing: 'border-box' }}
                 />
               </div>
 
@@ -1292,15 +1378,16 @@ export const ProjectsPage: React.FC = () => {
                   value={filterDate}
                   onChange={(bs) => setFilterDate(bs)}
                   placeholder="मिति छान्नुहोस्"
-                  inputStyle={{ padding: '0.45rem 0.6rem', fontSize: '0.825rem', border: '1px solid #cbd5e1', borderRadius: '7px' }}
+                  inputStyle={{ height: '38px', padding: '0 0.6rem', fontSize: '0.825rem', border: '1px solid #cbd5e1', borderRadius: '7px', boxSizing: 'border-box' }}
                 />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.4rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', height: '38px' }}>
                 <button
                   onClick={() => refetch()}
                   style={{
-                    padding: '0.55rem 1rem',
+                    height: '38px',
+                    padding: '0 1rem',
                     borderRadius: '7px',
                     backgroundColor: '#0f4c81',
                     color: '#ffffff',
@@ -1308,9 +1395,10 @@ export const ProjectsPage: React.FC = () => {
                     fontSize: '0.825rem',
                     border: 'none',
                     cursor: 'pointer',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
+                    whiteSpace: 'nowrap',
                     boxShadow: '0 2px 4px rgba(15, 76, 129, 0.25)',
                   }}
                 >
@@ -1320,6 +1408,7 @@ export const ProjectsPage: React.FC = () => {
 
                 <button
                   onClick={() => {
+                    setUserPickedFy(true);
                     setFilterFiscalYear('all');
                     setFilterLevel('all');
                     setFilterBudgetSource('all');
@@ -1327,7 +1416,8 @@ export const ProjectsPage: React.FC = () => {
                     setFilterDate('');
                   }}
                   style={{
-                    padding: '0.55rem 0.85rem',
+                    height: '38px',
+                    padding: '0 0.85rem',
                     borderRadius: '7px',
                     backgroundColor: '#f1f5f9',
                     fontWeight: 600,
@@ -1335,6 +1425,7 @@ export const ProjectsPage: React.FC = () => {
                     border: '1px solid #cbd5e1',
                     color: '#475569',
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   रिसेट
@@ -1343,15 +1434,15 @@ export const ProjectsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* View Mode: 10-Column Primary MIS Table OR Interactive Cards View */}
+          {/* View Mode: Streamlined 7-Column MIS Table OR Interactive Cards View */}
           {projectViewMode === 'table' ? (
             <div style={{ borderRadius: '10px', border: '1px solid #cbd5e1', boxShadow: '0 2px 6px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-              <div className="dt-responsive-table-wrapper">
+              <div className="dt-responsive-table-wrapper" style={{ marginBottom: 0 }}>
                 <table
                   style={{
                     width: '100%',
                     borderCollapse: 'collapse',
-                    fontSize: '0.825rem',
+                    fontSize: '0.815rem',
                     textAlign: 'left',
                   }}
                 >
@@ -1361,39 +1452,39 @@ export const ProjectsPage: React.FC = () => {
                         background: 'linear-gradient(135deg, #0f2942 0%, #1e3a8a 100%)',
                         color: '#ffffff',
                         fontWeight: 700,
-                        fontSize: '0.8rem',
+                        fontSize: '0.785rem',
                       }}
                     >
-                      <th style={{ padding: '11px 8px', border: '1px solid #1e3a8a', textAlign: 'center', width: '45px' }}>क्र.स.</th>
-                      <th style={{ padding: '11px 8px', border: '1px solid #1e3a8a', width: '90px' }}>आर्थिक वर्ष</th>
-                      <th style={{ padding: '11px 10px', border: '1px solid #1e3a8a', minWidth: '150px' }}>बजेट स्रोत</th>
-                      <th style={{ padding: '11px 8px', border: '1px solid #1e3a8a', width: '85px' }}>वडा/नगर</th>
-                      <th style={{ padding: '11px 12px', border: '1px solid #1e3a8a', minWidth: '220px' }}>आयोजनाको नाम</th>
-                      <th style={{ padding: '11px 8px', border: '1px solid #1e3a8a', width: '105px' }}>मार्फत</th>
-                      <th style={{ padding: '11px 8px', border: '1px solid #1e3a8a', width: '90px' }}>सुरु हुने मिति</th>
-                      <th style={{ padding: '11px 8px', border: '1px solid #1e3a8a', width: '90px' }}>सम्पन्न हुने मिति</th>
-                      <th style={{ padding: '11px 10px', border: '1px solid #1e3a8a', textAlign: 'right', width: '115px' }}>कार्यालय लागत</th>
-                      <th style={{ padding: '11px 10px', border: '1px solid #1e3a8a', textAlign: 'right', width: '125px' }}>उपभोक्ता समिति लागत</th>
-                      <th className="d-print-none" style={{ padding: '11px 8px', border: '1px solid #1e3a8a', textAlign: 'center', width: '275px', minWidth: '275px' }}>कार्य</th>
+                      <th style={{ padding: '10px 6px', border: '1px solid #1e3a8a', textAlign: 'center', width: '42px', whiteSpace: 'nowrap' }}>क्र.स.</th>
+                      <th style={{ padding: '10px 8px', border: '1px solid #1e3a8a', width: '112px', whiteSpace: 'nowrap' }}>आ.व. / वडा</th>
+                      <th style={{ padding: '10px 10px', border: '1px solid #1e3a8a', minWidth: '215px' }}>आयोजनाको नाम र स्थिति</th>
+                      <th style={{ padding: '10px 9px', border: '1px solid #1e3a8a', minWidth: '160px', maxWidth: '215px' }}>बजेट स्रोत र मार्फत</th>
+                      <th style={{ padding: '10px 8px', border: '1px solid #1e3a8a', width: '116px', whiteSpace: 'nowrap' }}>अवधि (वि.सं.)</th>
+                      <th style={{ padding: '10px 10px', border: '1px solid #1e3a8a', textAlign: 'right', width: '126px', whiteSpace: 'nowrap' }}>लागत (रु.)</th>
+                      <th className="d-print-none" style={{ padding: '10px 6px', border: '1px solid #1e3a8a', textAlign: 'center', width: '204px', minWidth: '204px', whiteSpace: 'nowrap' }}>कार्य</th>
                     </tr>
                   </thead>
                   <tbody>
                     {isLoading ? (
                       <tr>
-                        <td colSpan={11} style={{ textAlign: 'center', padding: '2rem', color: '#475569' }}>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#475569' }}>
                           डेटा लोड हुँदैछ...
                         </td>
                       </tr>
                     ) : projects.length === 0 ? (
                       <tr>
-                        <td colSpan={11} style={{ textAlign: 'center', padding: '2rem', color: '#475569' }}>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#475569' }}>
                           कुनै रेकर्ड फेला परेन।
                         </td>
                       </tr>
                     ) : (
-                      projects.map((p: any, idx: number) => {
+                      projectPagination.paginatedItems.map((p: any, idx: number) => {
                         const officeAmt = Number(p.officeCost || p.budget || 0);
                         const committeeAmt = Number(p.committeeCost || 0);
+                        const serialNo = (projectPagination.currentPage - 1) * projectPagination.pageSize + idx + 1;
+                        const marfatStr = p.marfat || 'उपभोक्ता समिति';
+                        const isTenderMethod = /ठेक्का|बोलपत्र|ncb|दरभाउपत्र|sq|contract/i.test(marfatStr);
+                        const hasDates = Boolean(p.startDateBs || p.completionDateBs);
 
                         return (
                           <tr
@@ -1403,73 +1494,138 @@ export const ProjectsPage: React.FC = () => {
                               transition: 'background-color 0.15s ease',
                             }}
                           >
-                            <td style={{ padding: '9px 8px', border: '1.5px solid #e2e8f0', textAlign: 'center', fontWeight: 600, color: '#475569' }}>
-                              {idx + 1}
+                            <td style={{ padding: '9px 6px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: 700, color: '#475569', whiteSpace: 'nowrap' }}>
+                              {toNepaliNum(serialNo)}
                             </td>
-                            <td style={{ padding: '9px 8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>{p.fiscalYear || ''}</td>
-                            <td style={{ padding: '9px 10px', border: '1.5px solid #e2e8f0', color: '#334155' }}>
-                              {p.budgetSource || 'संघीय सरकार वित्तीय समानीकरण अनुदान'}
+
+                            <td style={{ padding: '9px 8px', border: '1px solid #e2e8f0', whiteSpace: 'nowrap', verticalAlign: 'top' }}>
+                              <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.78rem' }}>
+                                {p.fiscalYear || '—'}
+                              </div>
+                              <div
+                                style={{
+                                  display: 'inline-block',
+                                  marginTop: '3px',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  backgroundColor: p.wardNumber ? '#eff6ff' : '#f1f5f9',
+                                  color: p.wardNumber ? '#1d4ed8' : '#334155',
+                                }}
+                              >
+                                {p.wardNumber ? `वडा नं. ${toNepaliNum(p.wardNumber)}` : p.level || 'गाउँपालिकास्तरीय'}
+                              </div>
                             </td>
-                            <td style={{ padding: '9px 8px', border: '1.5px solid #e2e8f0', fontWeight: 500 }}>
-                              {p.wardNumber ? `वडा नं. ${p.wardNumber}` : p.level || 'नगर स्तरिय'}
-                            </td>
-                            <td style={{ padding: '9px 12px', border: '1.5px solid #e2e8f0', fontWeight: 600, color: '#0f172a' }}>
-                              <div>{p.name}</div>
+
+                            <td style={{ padding: '9px 10px', border: '1px solid #e2e8f0', fontWeight: 600, color: '#0f172a', verticalAlign: 'top' }}>
+                              <div style={{ lineHeight: 1.35 }}>{p.name}</div>
                               {p.committeeName && (
-                                <div style={{ fontSize: '0.725rem', color: '#475569', fontWeight: 400 }}>
+                                <div style={{ fontSize: '0.72rem', color: '#475569', fontWeight: 400, marginTop: '2px' }}>
                                   {p.committeeName}
                                 </div>
                               )}
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '3px' }}>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
                                 <span
                                   style={{
                                     fontSize: '0.68rem',
                                     backgroundColor: (p.approvalStage || 'draft') === 'completed' ? '#dcfce7' : (p.approvalStage || 'draft') === 'cao_approved' ? '#e0e7ff' : '#f1f5f9',
                                     color: (p.approvalStage || 'draft') === 'completed' ? '#166534' : (p.approvalStage || 'draft') === 'cao_approved' ? '#3730a3' : '#334155',
                                     padding: '1px 6px',
-                                    borderRadius: '3px',
+                                    borderRadius: '4px',
                                     fontWeight: 700,
                                   }}
                                 >
                                   {APPROVAL_PIPELINE_STAGES.find((s) => s.key === (p.approvalStage || 'draft'))?.labelNp || '१. योजना दर्ता'}
                                 </span>
                                 {p.budgetId && (
-                                  <span style={{ fontSize: '0.68rem', backgroundColor: '#ede9fe', color: '#5b21b6', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>
+                                  <span style={{ fontSize: '0.68rem', backgroundColor: '#ede9fe', color: '#5b21b6', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
                                     रातो किताब आबद्ध
                                   </span>
                                 )}
                                 {p.procurementNo && (
-                                  <span style={{ fontSize: '0.68rem', backgroundColor: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: '3px', fontFamily: 'monospace', fontWeight: 600 }}>
+                                  <span style={{ fontSize: '0.68rem', backgroundColor: '#fef3c7', color: '#92400e', padding: '1px 6px', borderRadius: '4px', fontFamily: 'monospace', fontWeight: 600 }}>
                                     ठेक्का: {p.procurementNo}
                                   </span>
                                 )}
                                 {p.responsibleEngineer && (
-                                  <span style={{ fontSize: '0.68rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 5px', borderRadius: '3px' }}>
+                                  <span style={{ fontSize: '0.68rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: '4px' }}>
                                     👷 {p.responsibleEngineer}
                                   </span>
                                 )}
                               </div>
                             </td>
-                            <td style={{ padding: '9px 8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>{p.marfat || 'उपभोक्ता समिति'}</td>
-                            <td style={{ padding: '9px 8px', border: '1.5px solid #e2e8f0', color: '#475569' }}>
-                              {p.startDateBs || 'मिति उपलब्ध छैन'}
+
+                            <td style={{ padding: '9px 9px', border: '1px solid #e2e8f0', color: '#334155', verticalAlign: 'top' }}>
+                              <div style={{ fontSize: '0.78rem', lineHeight: 1.35, fontWeight: 500 }}>
+                                {p.budgetSource || 'संघीय सरकार वित्तीय समानीकरण अनुदान'}
+                              </div>
+                              <div style={{ marginTop: '4px' }}>
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    fontSize: '0.69rem',
+                                    fontWeight: 700,
+                                    padding: '1px 6px',
+                                    borderRadius: '4px',
+                                    backgroundColor: isTenderMethod ? '#fef3c7' : '#f0fdfa',
+                                    color: isTenderMethod ? '#92400e' : '#0f766e',
+                                    border: `1px solid ${isTenderMethod ? '#fde68a' : '#99f6e4'}`,
+                                  }}
+                                >
+                                  {marfatStr}
+                                </span>
+                              </div>
                             </td>
-                            <td style={{ padding: '9px 8px', border: '1.5px solid #e2e8f0', color: '#475569' }}>
-                              {p.completionDateBs || 'मिति उपलब्ध छैन'}
+
+                            <td style={{ padding: '9px 8px', border: '1px solid #e2e8f0', whiteSpace: 'nowrap', verticalAlign: 'top', fontSize: '0.74rem', color: '#475569' }}>
+                              {hasDates ? (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                  <div>
+                                    <span style={{ color: '#64748b' }}>सुरु:</span>{' '}
+                                    <strong style={{ color: '#0f172a' }}>{p.startDateBs || '—'}</strong>
+                                  </div>
+                                  <div>
+                                    <span style={{ color: '#64748b' }}>अन्तिम:</span>{' '}
+                                    <strong style={{ color: '#0f172a' }}>{p.completionDateBs || '—'}</strong>
+                                  </div>
+                                </div>
+                              ) : (
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    fontSize: '0.7rem',
+                                    color: '#64748b',
+                                    backgroundColor: '#f1f5f9',
+                                    padding: '2px 7px',
+                                    borderRadius: '4px',
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  मिति तय बाँकी
+                                </span>
+                              )}
                             </td>
-                            <td style={{ padding: '9px 10px', border: '1.5px solid #e2e8f0', textAlign: 'right', fontWeight: 600, color: '#0f172a' }}>
-                              {officeAmt.toFixed(2)}
+
+                            <td style={{ padding: '9px 10px', border: '1px solid #e2e8f0', textAlign: 'right', whiteSpace: 'nowrap', verticalAlign: 'top' }}>
+                              <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.82rem', fontVariantNumeric: 'tabular-nums' }}>
+                                रु. {officeAmt.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                              </div>
+                              {committeeAmt > 0 && (
+                                <div style={{ fontSize: '0.7rem', color: '#b45309', fontWeight: 600, marginTop: '2px' }}>
+                                  समिति: रु. {committeeAmt.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                </div>
+                              )}
                             </td>
-                            <td style={{ padding: '9px 10px', border: '1.5px solid #e2e8f0', textAlign: 'right', color: '#0f172a' }}>
-                              {committeeAmt.toFixed(2)}
-                            </td>
-                            <td className="d-print-none" style={{ padding: '6px 6px', border: '1.5px solid #e2e8f0', textAlign: 'center', verticalAlign: 'middle', width: '275px', minWidth: '275px' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '270px', margin: '0 auto' }}>
-                                {/* Row 1: मुख्य सरकारी प्रक्रियाहरू (४ वटा बटन) */}
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
+
+                            <td className="d-print-none" style={{ padding: '7px 6px', border: '1px solid #e2e8f0', textAlign: 'center', verticalAlign: 'middle', width: '204px', minWidth: '204px' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '192px', margin: '0 auto' }}>
+                                {/* Row 1: ३ मुख्य कार्य बटन */}
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '4px' }}>
                                   <button
+                                    type="button"
                                     onClick={() => handleOpenPrintModal(p)}
-                                    title="कानूनी सम्झौता पत्र (Formal Legal Agreement Deed) प्रिन्ट"
+                                    title="औपचारिक योजना सम्झौता पत्र प्रिन्ट"
                                     style={actionBtnStyle('#0369a1', '#f0f9ff', '#bae6fd')}
                                   >
                                     <FileText size={11} />
@@ -1477,36 +1633,7 @@ export const ProjectsPage: React.FC = () => {
                                   </button>
 
                                   <button
-                                    onClick={() => handleOpenLettersModal(p, 'bank_rec')}
-                                    title="बैंक खाता सञ्चालन सिफारिस पत्र"
-                                    style={actionBtnStyle('#0f766e', '#f0fdfa', '#99f6e4')}
-                                  >
-                                    <Building size={11} />
-                                    <span>बैंक खाता</span>
-                                  </button>
-
-                                  <button
-                                    onClick={() => handleOpenHoardingModal(p)}
-                                    title="नागरिक सूचना पाटी (Citizen Information Hoarding Board) अटो-जेनेरेटर"
-                                    style={actionBtnStyle('#b45309', '#fffbeb', '#fde68a')}
-                                  >
-                                    <QrCode size={11} />
-                                    <span>सूचना पाटी</span>
-                                  </button>
-
-                                  <button
-                                    onClick={() => handleOpenTimeExtModal(p)}
-                                    title="योजना म्याद थप (Time Extension) व्यवस्थापन तथा आदेश पत्र"
-                                    style={actionBtnStyle('#6d28d9', '#f5f3ff', '#ddd6fe')}
-                                  >
-                                    <Clock size={11} />
-                                    <span>म्याद थप</span>
-                                  </button>
-                                </div>
-
-                                {/* Row 2: सञ्चार, अडिट, फाइल तथा व्यवस्थापन (५ वा ६ वटा बटन) */}
-                                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${canCreateEditProject && canDeleteProject ? 6 : canCreateEditProject || canDeleteProject ? 5 : 4}, 1fr)`, gap: '4px' }}>
-                                  <button
+                                    type="button"
                                     onClick={() => handleOpenApprovalModal(p)}
                                     title="तहगत स्वीकृति प्रक्रिया (Workflow & RBAC)"
                                     style={actionBtnStyle('#4338ca', '#eef2ff', '#c7d2fe')}
@@ -1516,24 +1643,7 @@ export const ProjectsPage: React.FC = () => {
                                   </button>
 
                                   <button
-                                    onClick={() => handleOpenSmsModal(p)}
-                                    title="उपभोक्ता समितिलाई SMS सूचना पठाउनुहोस् र लग हेर्नुहोस्"
-                                    style={actionBtnStyle('#0284c7', '#f0f9ff', '#bae6fd')}
-                                  >
-                                    <Smartphone size={11} />
-                                    <span>SMS</span>
-                                  </button>
-
-                                  <button
-                                    onClick={() => handleOpenSutraModal(p)}
-                                    title="SuTRA अडिट ट्रेल तथा वित्तीय प्रतिवेदन"
-                                    style={actionBtnStyle('#0f4c81', '#eff6ff', '#bfdbfe')}
-                                  >
-                                    <FileSpreadsheet size={11} />
-                                    <span>अडिट</span>
-                                  </button>
-
-                                  <button
+                                    type="button"
                                     onClick={() => handleOpenDocsModal(p)}
                                     title="कागजात अभिलेख (माइन्युट, नागरिकता, इस्टिमेट)"
                                     style={actionBtnStyle('#0f766e', '#f0fdfa', '#99f6e4')}
@@ -1541,26 +1651,66 @@ export const ProjectsPage: React.FC = () => {
                                     <FolderOpen size={11} />
                                     <span>कागजात ({toNepaliNum(Array.isArray(p.documents) ? p.documents.length : 0)})</span>
                                   </button>
+                                </div>
 
-                                  {canCreateEditProject && (
+                                {/* Row 2: बैंक + सम्पादन + अन्य मेनु (Zero Clipping) */}
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '4px' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenLettersModal(p, 'bank_rec')}
+                                    title="बैंक खाता सञ्चालन सिफारिस तथा आधिकारिक पत्रहरू"
+                                    style={actionBtnStyle('#0f766e', '#f0fdfa', '#99f6e4')}
+                                  >
+                                    <Building size={11} />
+                                    <span>पत्र/बैंक</span>
+                                  </button>
+
+                                  {canCreateEditProject ? (
                                     <button
+                                      type="button"
                                       onClick={() => handleOpenEditModal(p)}
                                       title="आयोजना सम्पादन गर्नुहोस्"
                                       style={actionBtnStyle('#2563eb', '#eff6ff', '#bfdbfe')}
                                     >
                                       <Edit2 size={11} />
+                                      <span>सम्पादन</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenHoardingModal(p)}
+                                      title="नागरिक सूचना पाटी"
+                                      style={actionBtnStyle('#b45309', '#fffbeb', '#fde68a')}
+                                    >
+                                      <QrCode size={11} />
+                                      <span>सूचना</span>
                                     </button>
                                   )}
 
-                                  {canDeleteProject && (
-                                    <button
-                                      onClick={() => setProjectToDelete(p)}
-                                      title="आयोजना मेटाउनुहोस्"
-                                      style={actionBtnStyle('#dc2626', '#fef2f2', '#fecaca')}
-                                    >
-                                      <Trash2 size={11} />
-                                    </button>
-                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (actionMenuState?.project.id === p.id) {
+                                        setActionMenuState(null);
+                                        return;
+                                      }
+                                      const rect = e.currentTarget.getBoundingClientRect();
+                                      const menuHeight = 250;
+                                      const openUpward = rect.bottom + menuHeight > window.innerHeight - 16;
+                                      setActionMenuState({
+                                        project: p,
+                                        top: openUpward ? Math.max(12, rect.top - menuHeight) : rect.bottom + 4,
+                                        left: Math.max(12, rect.right - 205),
+                                      });
+                                    }}
+                                    title="थप कार्यहरू (सूचना पाटी, म्याद थप, किस्ता, SMS, अडिट)"
+                                    style={actionBtnStyle('#334155', '#f8fafc', '#cbd5e1')}
+                                  >
+                                    <MoreHorizontal size={12} />
+                                    <span>अन्य</span>
+                                    <ChevronDown size={10} />
+                                  </button>
                                 </div>
                               </div>
                             </td>
@@ -1572,32 +1722,47 @@ export const ProjectsPage: React.FC = () => {
                   {!isLoading && projects.length > 0 && (
                     <tfoot>
                       <tr style={{ backgroundColor: '#f1f5f9', fontWeight: 800, borderTop: '2px solid #0284c7' }}>
-                        <td colSpan={4} style={{ padding: '10px 12px', textAlign: 'left', border: '1.5px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', outline: 'none', color: '#0f172a' }}>
+                        <td colSpan={3} style={{ padding: '10px 12px', textAlign: 'left', border: '1px solid #cbd5e1', color: '#0f172a' }}>
                           कुल जम्मा ({toNepaliNum(projects.length)} वटा आयोजना)
                         </td>
-                        <td colSpan={4} style={{ padding: '10px 12px', textAlign: 'right', border: '1.5px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', outline: 'none', color: '#475569' }}>
-                          लागत योगफल (रु.):
+                        <td colSpan={2} style={{ padding: '10px 12px', textAlign: 'right', border: '1px solid #cbd5e1', color: '#475569' }}>
+                          लागत योगफल:
                         </td>
-                        <td style={{ padding: '10px 10px', textAlign: 'right', border: '1.5px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', outline: 'none', color: '#0369a1', fontSize: '0.9rem' }}>
-                          {totalOfficeCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        <td style={{ padding: '10px 10px', textAlign: 'right', border: '1px solid #cbd5e1', color: '#0369a1', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
+                          <div>रु. {totalOfficeCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+                          {totalCommitteeCost > 0 && (
+                            <div style={{ fontSize: '0.72rem', color: '#b45309', fontWeight: 700 }}>
+                              समिति: रु. {totalCommitteeCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                            </div>
+                          )}
                         </td>
-                        <td style={{ padding: '10px 10px', textAlign: 'right', border: '1.5px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', outline: 'none', color: '#0369a1', fontSize: '0.9rem' }}>
-                          {totalCommitteeCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </td>
-                        <td className="d-print-none" style={{ border: '1.5px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', outline: 'none', color: '#0f172a' }}></td>
+                        <td className="d-print-none" style={{ border: '1px solid #cbd5e1' }}></td>
                       </tr>
                     </tfoot>
                   )}
                 </table>
+                <div style={{ padding: '0 0.75rem' }}>
+                  <Pagination
+                    currentPage={projectPagination.currentPage}
+                    totalPages={projectPagination.totalPages}
+                    totalItems={projectPagination.totalItems}
+                    pageSize={projectPagination.pageSize}
+                    startIndex={projectPagination.startIndex}
+                    endIndex={projectPagination.endIndex}
+                    onPageChange={projectPagination.setCurrentPage}
+                    onPageSizeChange={projectPagination.setPageSize}
+                  />
+                </div>
               </div>
             </div>
           ) : (
             /* Interactive Cards View (अक्षरेपी, प्रगति टाइमलाइन तथा पूर्ण कार्यहरू) */
+            <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
               {projects.length === 0 ? (
                 <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>कुनै रेकर्ड फेला परेन।</div>
               ) : (
-                projects.map((p: any) => {
+                projectPagination.paginatedItems.map((p: any) => {
                   const officeAmt = Number(p.officeCost || p.budget || 0);
                   const committeeAmt = Number(p.committeeCost || 0);
                   const stageKey = p.approvalStage || 'draft';
@@ -1754,6 +1919,19 @@ export const ProjectsPage: React.FC = () => {
                 })
               )}
             </div>
+            <div style={{ marginTop: '1rem', borderRadius: '12px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+              <Pagination
+                currentPage={projectPagination.currentPage}
+                totalPages={projectPagination.totalPages}
+                totalItems={projectPagination.totalItems}
+                pageSize={projectPagination.pageSize}
+                startIndex={projectPagination.startIndex}
+                endIndex={projectPagination.endIndex}
+                onPageChange={projectPagination.setCurrentPage}
+                onPageSizeChange={projectPagination.setPageSize}
+              />
+            </div>
+            </>
           )}
         </div>
       )}
@@ -2412,6 +2590,24 @@ export const ProjectsPage: React.FC = () => {
         }}
       />
 
+      <ProcurementWorksSyncModal
+        isOpen={isProcurementSyncModalOpen}
+        initialFiscalYear={filterFiscalYear !== 'all' ? filterFiscalYear : activeFiscalYear}
+        onClose={() => setIsProcurementSyncModalOpen(false)}
+        onSuccess={(res) => {
+          queryClient.invalidateQueries({ queryKey: ['projects-list'] });
+          queryClient.invalidateQueries({ queryKey: ['action-plans'] });
+          queryClient.invalidateQueries({ queryKey: ['works-sync-candidates'] });
+          queryClient.invalidateQueries({ queryKey: ['public-projects'] });
+          setIsProcurementSyncModalOpen(false);
+          showToast(
+            `खरिद योजनाबाट ${toNepaliNum(res.createdCount)} नयाँ निर्माण योजना दर्ता गरियो${
+              res.skippedCount > 0 ? ` (${toNepaliNum(res.skippedCount)} पहिले नै दर्ता थिए)` : ''
+            }!`
+          );
+        }}
+      />
+
       <BudgetVirementModal
         isOpen={isVirementModalOpen}
         onClose={() => {
@@ -2421,7 +2617,12 @@ export const ProjectsPage: React.FC = () => {
         projects={projects}
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ['projects-list'] });
-          showToast('बजेट रकमान्तर सफलतापूर्वक सुरक्षित गरियो!');
+          queryClient.invalidateQueries({ queryKey: ['action-plans'] });
+          queryClient.invalidateQueries({ queryKey: ['budgets'] });
+          queryClient.invalidateQueries({ queryKey: ['budget-sub-heads'] });
+          queryClient.invalidateQueries({ queryKey: ['public-budgets'] });
+          queryClient.invalidateQueries({ queryKey: ['public-projects'] });
+          showToast('बजेट रकमान्तर सफलतापूर्वक सुरक्षित गरी कार्ययोजना र बजेटमा स्वतः सिङ्क गरियो!');
         }}
       />
 
@@ -2489,6 +2690,188 @@ export const ProjectsPage: React.FC = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Floating Row Actions Menu (Zero Table Clipping) */}
+      {actionMenuState && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            top: `${actionMenuState.top}px`,
+            left: `${actionMenuState.left}px`,
+            width: '205px',
+            backgroundColor: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '10px',
+            boxShadow: '0 12px 28px rgba(15, 23, 42, 0.18)',
+            padding: '0.35rem',
+            zIndex: 9999,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '2px',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              const p = actionMenuState.project;
+              setActionMenuState(null);
+              handleOpenHoardingModal(p);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              width: '100%',
+              padding: '0.45rem 0.65rem',
+              border: 'none',
+              borderRadius: '6px',
+              backgroundColor: 'transparent',
+              color: '#b45309',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <QrCode size={14} /> नागरिक सूचना पाटी
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const p = actionMenuState.project;
+              setActionMenuState(null);
+              handleOpenTimeExtModal(p);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              width: '100%',
+              padding: '0.45rem 0.65rem',
+              border: 'none',
+              borderRadius: '6px',
+              backgroundColor: 'transparent',
+              color: '#6d28d9',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <Clock size={14} /> योजना म्याद थप
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const p = actionMenuState.project;
+              setActionMenuState(null);
+              handleOpenMBModal(p);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              width: '100%',
+              padding: '0.45rem 0.65rem',
+              border: 'none',
+              borderRadius: '6px',
+              backgroundColor: 'transparent',
+              color: '#0369a1',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <Calculator size={14} /> नापी किताब (MB) र किस्ता
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const p = actionMenuState.project;
+              setActionMenuState(null);
+              handleOpenSmsModal(p);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              width: '100%',
+              padding: '0.45rem 0.65rem',
+              border: 'none',
+              borderRadius: '6px',
+              backgroundColor: 'transparent',
+              color: '#0284c7',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <Smartphone size={14} /> SMS सूचना पठाउनुहोस्
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const p = actionMenuState.project;
+              setActionMenuState(null);
+              handleOpenSutraModal(p);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              width: '100%',
+              padding: '0.45rem 0.65rem',
+              border: 'none',
+              borderRadius: '6px',
+              backgroundColor: 'transparent',
+              color: '#0f4c81',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <FileSpreadsheet size={14} /> SuTRA अडिट ट्रेल
+          </button>
+
+          {canDeleteProject && (
+            <>
+              <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '2px 0' }} />
+              <button
+                type="button"
+                onClick={() => {
+                  const p = actionMenuState.project;
+                  setActionMenuState(null);
+                  setProjectToDelete(p);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  width: '100%',
+                  padding: '0.45rem 0.65rem',
+                  border: 'none',
+                  borderRadius: '6px',
+                  backgroundColor: '#fef2f2',
+                  color: '#dc2626',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <Trash2 size={14} /> आयोजना मेटाउनुहोस्
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

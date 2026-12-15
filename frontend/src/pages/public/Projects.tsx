@@ -45,294 +45,6 @@ import type { Project } from '../../types/sectoral';
 import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
 
-// Comprehensive authentic fallback demo projects for Panchpokhari Thangpal
-const DEMO_PROJECTS: Project[] = [
-  {
-    id: 'prj-101',
-    projectCode: 'PPK-W01-RD-081-001',
-    name: 'बाँसखर्क–याङ्ग्री कृषि सडक कालोपत्रे तथा स्तरोन्नति',
-    nameEn: 'Banskharka-Yangri Agricultural Road Pavement',
-    wardNumber: 1,
-    sector: 'सडक तथा यातायात',
-    fiscalYear: '२०८१/०८२',
-    allocatedBudget: 4500000,
-    expenditureAmount: 3600000,
-    physicalProgressPercent: 88,
-    status: 'ongoing',
-    level: 'नगर स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'संघीय समपूरक तथा गाउँसभा विशेष अनुदान',
-    contractorName: 'बाँसखर्क सडक निर्माण उपभोक्ता समिति',
-    committeeName: 'बाँसखर्क सडक निर्माण उपभोक्ता समिति',
-    committeeChair: 'पासाङ दावा तामाङ',
-    committeeSecretary: 'माया श्रेष्ठ',
-    committeeTreasurer: 'निर्मला पराजुली',
-    committeePhone: '९८४१२३४५६७',
-    startDateBs: '२०८१-०४-१५',
-    completionDateBs: '२०८२-०२-३०',
-    officeCost: 4500000,
-    committeeCost: 450000,
-    palikaGrant: 4050000,
-    communityContribution: 450000,
-    totalAgreementAmount: 4500000,
-    paidAmount: 3600000,
-    financialProgress: 80,
-    agreementStatus: 'पेश्की तथा दोस्रो किस्ता भुक्तानी',
-    workOrderNumber: 'WO-2081-014',
-    latitude: 27.9124,
-    longitude: 85.6412,
-    location: 'बाँसखर्क, वडा नं. १',
-    description: 'बाँसखर्क बस्तीदेखि याङ्ग्री खोलासम्म ६.२ कि.मि. सडक चौडा, नाली निर्माण तथा ओटासिल कालोपत्रे कार्य।',
-  },
-  {
-    id: 'prj-102',
-    projectCode: 'PPK-W02-BR-081-002',
-    name: 'बरुवा खोला आरसीसी मोटरेबल पुल निर्माण',
-    nameEn: 'Baruwa Khola RCC Motorable Bridge Construction',
-    wardNumber: 2,
-    sector: 'पुल तथा कल्भर्ट',
-    fiscalYear: '२०८०/०८१',
-    allocatedBudget: 12500000,
-    expenditureAmount: 12500000,
-    physicalProgressPercent: 100,
-    status: 'completed',
-    level: 'नगर स्तरिय',
-    marfat: 'ठेक्का / बोलपत्र',
-    budgetSource: 'प्रदेश पूर्वाधार साझेदारी कोष',
-    contractorName: 'सिन्धु हिमशिखर निर्माण सेवा प्रा.लि.',
-    committeeName: 'बरुवा पुल अनुगमन तथा समन्वय समिति',
-    committeeChair: 'ल्हाक्पा शेर्पा',
-    committeePhone: '९८५१२२३३४४',
-    startDateBs: '२०८०-०५-१०',
-    completionDateBs: '२०८१-०३-१५',
-    officeCost: 12500000,
-    committeeCost: 0,
-    palikaGrant: 12500000,
-    communityContribution: 0,
-    totalAgreementAmount: 12500000,
-    paidAmount: 12500000,
-    financialProgress: 100,
-    agreementStatus: 'फरफारक सम्पन्न',
-    workOrderNumber: 'WO-2080-089',
-    latitude: 27.9482,
-    longitude: 85.6215,
-    location: 'बरुवा खोला दोभान, वडा नं. २',
-    description: '३५ मिटर लम्बाइको दुई लेन आरसीसी मोटरेबल पुल निर्माण सम्पन्न, बाह्रै महिना सवारी सञ्चालन सुनिश्चित।',
-  },
-  {
-    id: 'prj-103',
-    projectCode: 'PPK-W03-TR-081-003',
-    name: 'भोताङ–पाँचपोखरी धार्मिक पदमार्ग स्तरोन्नति तथा रेलिङ निर्माण',
-    nameEn: 'Bhotang-Panchpokhari Heritage Trail Upgrade',
-    wardNumber: 3,
-    sector: 'पर्यटन तथा सम्पदा',
-    fiscalYear: '२०८१/०८२',
-    allocatedBudget: 3500000,
-    expenditureAmount: 2625000,
-    physicalProgressPercent: 75,
-    status: 'ongoing',
-    level: 'नगर स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'गाउँपालिका आन्तरिक पर्यटन प्रवर्द्धन कोष',
-    contractorName: 'पाँचपोखरी तीर्थ पदमार्ग उपभोक्ता समिति',
-    committeeName: 'पाँचपोखरी तीर्थ पदमार्ग उपभोक्ता समिति',
-    committeeChair: 'दावा दोर्जे लामा',
-    committeeSecretary: 'छिरिङ तामाङ',
-    committeeTreasurer: 'पासाङ याङ्जी शेर्पा',
-    committeePhone: '९८६१२३८८९९',
-    startDateBs: '२०८१-०६-०१',
-    completionDateBs: '२०८२-०१-२५',
-    officeCost: 3500000,
-    committeeCost: 350000,
-    palikaGrant: 3150000,
-    communityContribution: 350000,
-    totalAgreementAmount: 3500000,
-    paidAmount: 2625000,
-    financialProgress: 75,
-    agreementStatus: 'नापी किताब रुजु भई दोस्रो किस्ता',
-    workOrderNumber: 'WO-2081-032',
-    latitude: 27.9789,
-    longitude: 85.7103,
-    location: 'भोताङ–हवेली–पाँचपोखरी खण्ड, वडा नं. ३',
-    description: 'चिम्तीदेखि नोर्सिङपाटी हुँदै पाँचपोखरीसम्म ढुङ्गाको सिँढी, फलामे रेलिङ तथा २ वटा विश्रामस्थल निर्माण।',
-  },
-  {
-    id: 'prj-104',
-    projectCode: 'PPK-W04-IR-081-004',
-    name: 'थाङपालकोट एकीकृत पक्की सिँचाइ कुलो तथा मुहान संरक्षण',
-    nameEn: 'Thangpalkot Integrated Irrigation Canal',
-    wardNumber: 4,
-    sector: 'सिँचाइ तथा नदी नियन्त्रण',
-    fiscalYear: '२०८०/०८१',
-    allocatedBudget: 2200000,
-    expenditureAmount: 2200000,
-    physicalProgressPercent: 100,
-    status: 'completed',
-    level: 'वडा स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'कृषि तथा जलस्रोत सशर्त अनुदान',
-    contractorName: 'थाङपालकोट कृषक सिँचाइ उपभोक्ता समिति',
-    committeeName: 'थाङपालकोट कृषक सिँचाइ उपभोक्ता समिति',
-    committeeChair: 'रामबहादुर दनुवार',
-    committeePhone: '९८४३९९११२२',
-    startDateBs: '२०८०-०७-१५',
-    completionDateBs: '२०८१-०१-३०',
-    officeCost: 2200000,
-    committeeCost: 220000,
-    palikaGrant: 1980000,
-    communityContribution: 220000,
-    totalAgreementAmount: 2200000,
-    paidAmount: 2200000,
-    financialProgress: 100,
-    agreementStatus: 'फरफारक सम्पन्न',
-    workOrderNumber: 'WO-2080-055',
-    latitude: 27.9341,
-    longitude: 85.6023,
-    location: 'थाङपालकोट, वडा नं. ४',
-    description: '३.२ कि.मि. आरसीसी सिँचाइ कुलो निर्माण भई ४५ हेक्टर खेतीयोग्य जमिनमा बाह्रै महिना सिँचाइ सुविधा।',
-  },
-  {
-    id: 'prj-105',
-    projectCode: 'PPK-W05-WS-081-005',
-    name: 'गुन्सा–थाङपाल सौर्य ऊर्जा लिफ्टिङ खानेपानी आयोजना',
-    nameEn: 'Gunsa-Thangpal Solar Lift Drinking Water Scheme',
-    wardNumber: 5,
-    sector: 'खानेपानी तथा सरसफाइ',
-    fiscalYear: '२०८१/०८२',
-    allocatedBudget: 6800000,
-    expenditureAmount: 4760000,
-    physicalProgressPercent: 70,
-    status: 'ongoing',
-    level: 'नगर स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'जलवायु अनुकूलन तथा खानेपानी कोष',
-    contractorName: 'गुन्सा खानेपानी उपभोक्ता समिति',
-    committeeName: 'गुन्सा खानेपानी उपभोक्ता समिति',
-    committeeChair: 'कान्छा तामाङ',
-    committeePhone: '९८५११२३४८०',
-    startDateBs: '२०८१-०५-०१',
-    completionDateBs: '२०८२-०३-१५',
-    officeCost: 6800000,
-    committeeCost: 680000,
-    palikaGrant: 6120000,
-    communityContribution: 680000,
-    totalAgreementAmount: 6800000,
-    paidAmount: 4760000,
-    financialProgress: 70,
-    agreementStatus: 'पाइपलाइन तथा ट्याङ्की निर्माण चालु',
-    workOrderNumber: 'WO-2081-048',
-    latitude: 27.9256,
-    longitude: 85.5891,
-    location: 'गुन्सा, वडा नं. ५',
-    description: '५० हजार लिटरको रिजर्भ्वायर ट्याङ्की र सौर्य पम्पिङमार्फत ६४० घरधुरीमा स्वच्छ खानेपानी विस्तार।',
-  },
-  {
-    id: 'prj-106',
-    projectCode: 'PPK-W06-BL-081-006',
-    name: 'थाङपालधाप माध्यमिक विद्यालय चारकोठे आधुनिक भूकम्प प्रतिरोधी भवन',
-    nameEn: 'Thangpaldhap Secondary School Building',
-    wardNumber: 6,
-    sector: 'शिक्षा तथा भवन',
-    fiscalYear: '२०८०/०८१',
-    allocatedBudget: 4800000,
-    expenditureAmount: 4800000,
-    physicalProgressPercent: 100,
-    status: 'completed',
-    level: 'नगर स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'संघीय शिक्षा विशेष अनुदान',
-    contractorName: 'थाङपालधाप मा.वि. विद्यालय व्यवस्थापन समिति',
-    committeeName: 'थाङपालधाप मा.वि. विद्यालय व्यवस्थापन समिति',
-    committeeChair: 'सुशील सापकोटा',
-    committeePhone: '९८५१२२४४६६',
-    startDateBs: '२०८०-०३-०१',
-    completionDateBs: '२०८१-०१-१५',
-    officeCost: 4800000,
-    committeeCost: 480000,
-    palikaGrant: 4320000,
-    communityContribution: 480000,
-    totalAgreementAmount: 4800000,
-    paidAmount: 4800000,
-    financialProgress: 100,
-    agreementStatus: 'फरफारक सम्पन्न',
-    workOrderNumber: 'WO-2080-021',
-    latitude: 27.9398,
-    longitude: 85.5921,
-    location: 'थाङपालधाप, वडा नं. ६',
-    description: 'चारवटा आधुनिक स्मार्ट कक्षाकोठा, विज्ञान प्रयोगशाला तथा छात्र-छात्रा अपाङ्गमैत्री शौचालय निर्माण।',
-  },
-  {
-    id: 'prj-107',
-    projectCode: 'PPK-W07-FL-081-007',
-    name: 'तिपेनी बजार इन्द्रावती नदी नियन्त्रण ग्याबियन पर्खाल तथा खेलमैदान',
-    nameEn: 'Tipeni Indrawati River Training & Sports Ground',
-    wardNumber: 7,
-    sector: 'सिँचाइ तथा नदी नियन्त्रण',
-    fiscalYear: '२०८१/०८२',
-    allocatedBudget: 3200000,
-    expenditureAmount: 1920000,
-    physicalProgressPercent: 60,
-    status: 'ongoing',
-    level: 'वडा स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'विपद् व्यवस्थापन तथा पूर्वाधार कोष',
-    contractorName: 'तिपेनी नदी नियन्त्रण समिति',
-    committeeName: 'तिपेनी नदी नियन्त्रण समिति',
-    committeeChair: 'गणेश अधिकारी',
-    committeePhone: '९८४१५५६६७७',
-    startDateBs: '२०८१-०६-१५',
-    completionDateBs: '२०८२-०२-१५',
-    officeCost: 3200000,
-    committeeCost: 320000,
-    palikaGrant: 2880000,
-    communityContribution: 320000,
-    totalAgreementAmount: 3200000,
-    paidAmount: 1920000,
-    financialProgress: 60,
-    agreementStatus: 'ग्याबियन जाली भर्ने कार्य चालु',
-    workOrderNumber: 'WO-2081-057',
-    latitude: 27.9189,
-    longitude: 85.5812,
-    location: 'तिपेनी बजार, वडा नं. ७',
-    description: 'इन्द्रावती नदीको कटानबाट तिपेनी बजार तथा स्थानीय खेलमैदान जोगाउन १.२ कि.मि. ग्याबियन पर्खाल।',
-  },
-  {
-    id: 'prj-108',
-    projectCode: 'PPK-W08-DS-081-008',
-    name: 'लाँगर्चे पहिरो रोकथाम बायो–इन्जिनियरिङ तथा ड्रेनेज व्यवस्थापन',
-    nameEn: 'Langarche Landslide Mitigation & Drainage System',
-    wardNumber: 8,
-    sector: 'विपद् तथा वातावरण',
-    fiscalYear: '२०८१/०८२',
-    allocatedBudget: 1800000,
-    expenditureAmount: 900000,
-    physicalProgressPercent: 50,
-    status: 'ongoing',
-    level: 'वडा स्तरिय',
-    marfat: 'उपभोक्ता समिति',
-    budgetSource: 'प्रकोप व्यवस्थापन कोष',
-    contractorName: 'लाँगर्चे पहिरो नियन्त्रण समिति',
-    committeeName: 'लाँगर्चे पहिरो नियन्त्रण समिति',
-    committeeChair: 'दान बहादुर तामाङ',
-    committeePhone: '९८६०११२२३३',
-    startDateBs: '२०८१-०७-०१',
-    completionDateBs: '२०८२-०२-२८',
-    officeCost: 1800000,
-    committeeCost: 180000,
-    palikaGrant: 1620000,
-    communityContribution: 180000,
-    totalAgreementAmount: 1800000,
-    paidAmount: 900000,
-    financialProgress: 50,
-    agreementStatus: 'प्रथम किस्ता फुकुवा तथा काम चालु',
-    workOrderNumber: 'WO-2081-063',
-    latitude: 27.9087,
-    longitude: 85.5745,
-    location: 'लाँगर्चे भिर, वडा नं. ८',
-    description: 'घाँस रोपण, बाँसका बिरुवा, भिरालो जमिनमा चेक ड्याम तथा पानीको निकास नाली निर्माण।',
-  },
-];
-
 // Authentic Infrastructure Assets for Panchpokhari Thangpal
 const INFRASTRUCTURE_ASSETS = [
   {
@@ -403,22 +115,23 @@ export const Projects: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  // Fetch projects from backend API (fallback to DEMO_PROJECTS only for Panchpokhari)
+  // Fetch projects strictly from live backend API (zero hardcoded/demo budget fallback)
   const { data: apiProjects = [], isLoading, refetch } = useQuery<Project[]>({
     queryKey: ['public-projects', tenantId],
     queryFn: async () => {
       try {
         const data = await sectoralApi.getProjects({});
-        if (data && data.length > 0) return data;
-        return isPanchpokhari ? DEMO_PROJECTS : [];
+        return Array.isArray(data) ? data : [];
       } catch {
-        return isPanchpokhari ? DEMO_PROJECTS : [];
+        return [];
       }
     },
   });
 
-  const allProjects = apiProjects.length > 0 ? apiProjects : (isPanchpokhari ? DEMO_PROJECTS : []);
+  const allProjects = apiProjects;
   const infrastructureAssets = isPanchpokhari ? INFRASTRUCTURE_ASSETS : [];
+  const wardCountNum = Number(settings?.ward_count || 0) || Math.max(8, ...allProjects.map((p) => Number(p.wardNumber || 0)));
+  const wardList = Array.from({ length: wardCountNum }, (_, idx) => idx + 1);
 
   // Filtered projects
   const filteredProjects = useMemo(() => {
@@ -455,8 +168,9 @@ export const Projects: React.FC = () => {
   const totalExpNPR = allProjects.reduce((acc, p) => acc + (p.expenditureAmount || (p as any).paidAmount || 0), 0);
   const avgPhysicalProgress = totalCount > 0
     ? Math.round(allProjects.reduce((acc, p) => acc + (p.physicalProgressPercent || (p as any).progressPercentage || 0), 0) / totalCount)
-    : 78;
-  const avgFinancialProgress = totalBudgetNPR > 0 ? Math.round((totalExpNPR / totalBudgetNPR) * 100) : 68;
+    : 0;
+  const avgFinancialProgress = totalBudgetNPR > 0 ? Math.round((totalExpNPR / totalBudgetNPR) * 100) : 0;
+  const completedPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return (
     <div style={{ width: '100%', maxWidth: '100%', margin: '0', padding: '1.5rem 0.5rem', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -602,7 +316,7 @@ export const Projects: React.FC = () => {
             {totalCount} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>आयोजना</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#0284c7', fontWeight: 700 }}>
-            आ.व. २०८०/०८१ र २०८१/०८२ (वडा १-८)
+            प्रत्यक्ष डेटाबेस अभिलेख (वडा १–{wardCountNum})
           </div>
         </div>
 
@@ -613,7 +327,7 @@ export const Projects: React.FC = () => {
             <CheckCircle2 size={22} color="#16a34a" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#16a34a', margin: '0.35rem 0 0.1rem' }}>
-            {completedCount} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>({Math.round((completedCount / totalCount) * 100)}%)</span>
+            {completedCount} <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#64748b' }}>({completedPercent}%)</span>
           </div>
           <div style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700 }}>
             नापी किताब रुजु तथा फरफारक सम्पन्न
@@ -649,100 +363,47 @@ export const Projects: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── 3-TAB INTEGRATED NAVIGATION BAR ─── */}
+      {/* ─── 3-TAB INTEGRATED NAVIGATION BAR (Official Nepal Gov 3-Column Dock) ─── */}
       <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          backgroundColor: '#f1f5f9',
-          padding: '0.4rem',
-          borderRadius: '12px',
-          marginBottom: '1.75rem',
-          flexWrap: 'wrap',
-        }}
+        className="gov-tab-dock gov-tab-dock--3"
+        role="tablist"
+        aria-label="विकास योजना तथा पूर्वाधार खण्डहरू"
+        style={{ marginBottom: '1.75rem' }}
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'projects'}
           onClick={() => setActiveTab('projects')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'projects' ? '#0284c7' : 'transparent',
-            color: activeTab === 'projects' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'projects' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'projects' ? ' active' : ''}`}
         >
-          <Pickaxe size={18} />
-          <span>१. विकास योजना अनुगमन (Projects Tracker)</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'projects' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'projects' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {totalCount}
-          </span>
+          <Pickaxe size={16} />
+          <span>१. विकास योजना अनुगमन</span>
+          <span className="gov-tab-badge">{totalCount}</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'infrastructure'}
           onClick={() => setActiveTab('infrastructure')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'infrastructure' ? '#0284c7' : 'transparent',
-            color: activeTab === 'infrastructure' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'infrastructure' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'infrastructure' ? ' active' : ''}`}
         >
-          <Building size={18} />
-          <span>२. भौतिक पूर्वाधार सम्पत्ति ट्विन (Assets Twin)</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'infrastructure' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'infrastructure' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            २४४+ कि.मि.
-          </span>
+          <Building size={16} />
+          <span>२. भौतिक पूर्वाधार सम्पत्ति ट्विन</span>
+          <span className="gov-tab-badge">२४४+ कि.मि.</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'governance'}
           onClick={() => setActiveTab('governance')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'governance' ? '#0284c7' : 'transparent',
-            color: activeTab === 'governance' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'governance' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'governance' ? ' active' : ''}`}
         >
-          <ShieldCheck size={18} />
-          <span>३. सुशासन, नापी किताब (MB) र फरफारक</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'governance' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'governance' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            १००% पारदर्शी
-          </span>
+          <ShieldCheck size={16} />
+          <span>३. सुशासन, नापी किताब र फरफारक</span>
+          <span className="gov-tab-badge">१००% पारदर्शी</span>
         </button>
       </div>
 
@@ -802,8 +463,8 @@ export const Projects: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                <option value="all">सबै वडाहरू (वडा १-८)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                <option value="all">सबै वडाहरू (वडा १–{wardCountNum})</option>
+                {wardList.map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>

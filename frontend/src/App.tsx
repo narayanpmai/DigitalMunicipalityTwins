@@ -60,6 +60,8 @@ const PageLoader: React.FC = () => (
 const DashboardOverview = lazyNamed(() => import('./features/dashboard/DashboardOverview'), 'DashboardOverview');
 const OrganizationsPage = lazyNamed(() => import('./features/organizations/OrganizationsPage'), 'OrganizationsPage');
 const BadapatraPage = lazyNamed(() => import('./features/badapatra/BadapatraPage'), 'BadapatraPage');
+const BadapatraTvPage = lazyNamed(() => import('./features/badapatra/BadapatraTvPage'), 'BadapatraTvPage');
+const TvBoardPage = lazyNamed(() => import('./features/open-portal/TvBoardPage'), 'TvBoardPage');
 const ComplaintsPage = lazyNamed(() => import('./features/complaints/ComplaintsPage'), 'ComplaintsPage');
 const AIDemoPage = lazyNamed(() => import('./pages/public/AIDemoPage'), 'AIDemoPage');
 const Agriculture = lazyNamed(() => import('./pages/public/Agriculture'), 'Agriculture');
@@ -207,6 +209,14 @@ const ADMIN_ROLES = [
   'engineer',
 ];
 const CENTRAL_ADMIN_ROLES = ['super_admin', 'admin', 'cao', 'it_admin'];
+const RECRUITMENT_ACCESS_ROLES = [
+  'super_admin',
+  'admin',
+  'cao',
+  'it_admin',
+  'revenue_officer',
+  'education_officer',
+];
 const NON_WARD_STAFF_ROLES = [
   'super_admin',
   'admin',
@@ -216,6 +226,21 @@ const NON_WARD_STAFF_ROLES = [
   'revenue_officer',
   'accountant',
   'engineer',
+];
+const SECTORAL_BRANCH_ROLES = [
+  'super_admin',
+  'admin',
+  'cao',
+  'it_admin',
+  'planning_officer',
+  'revenue_officer',
+  'accountant',
+  'engineer',
+  'education_officer',
+  'health_officer',
+  'agriculture_officer',
+  'disaster_officer',
+  'tourism_officer',
 ];
 const SUPER_ADMIN_ROLES = ['super_admin', 'it_admin'];
 
@@ -322,6 +347,10 @@ export const App: React.FC = () => {
     <TenantProvider>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+        {/* STANDALONE FULLSCREEN PRESENTATION / TV SIGNAGE ROUTES */}
+        <Route path="/badapatra-tv" element={<ErrorBoundary><BadapatraTvPage /></ErrorBoundary>} />
+        <Route path="/tv-board" element={<ErrorBoundary><TvBoardPage /></ErrorBoundary>} />
+
         {/* PUBLIC PORTAL ROUTES */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
@@ -547,65 +576,65 @@ export const App: React.FC = () => {
           <Route path="/app.html" element={<Navigate to="/app" replace />} />
           <Route path="/households" element={<Navigate to="/app/households" replace />} />
 
-          {/* Admin Feature Routes under /app/... */}
-          <Route path="/app/progress-reports" element={<ErrorBoundary><ProgressReportsPage /></ErrorBoundary>} />
+          {/* Admin Feature Routes under /app/... (Matrix-driven featureId + System requiredRoles) */}
+          <Route path="/app/progress-reports" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ProgressReportsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/admin" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><AdminConsolePage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/fiscal-years" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/fiscal-years" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/mdm" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><MasterDataManagement /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/e-office" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><EOfficeManagement /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/project-lifecycle" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ProjectLifecycle /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/sifaris" element={<ErrorBoundary><DigitalSifaris /></ErrorBoundary>} />
-          <Route path="/app/engineers" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><EngineersDirectoryPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/ebps-admin" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/ebps" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/executive-dashboard" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><ExecutiveDashboard /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/asset-twin" element={<ErrorBoundary><AssetGisTwin /></ErrorBoundary>} />
-          <Route path="/app/ai-portal" element={<ErrorBoundary><AiAssistantPortal /></ErrorBoundary>} />
-          <Route path="/app/badapatra" element={<ErrorBoundary><BadapatraPage /></ErrorBoundary>} />
-          <Route path="/app/citizen-portal" element={<ErrorBoundary><CitizenPortalPage /></ErrorBoundary>} />
-          <Route path="/app/citizen-services" element={<ErrorBoundary><CitizenServicesPage /></ErrorBoundary>} />
-          <Route path="/app/health" element={<ErrorBoundary><HealthPage /></ErrorBoundary>} />
-          <Route path="/app/education" element={<ErrorBoundary><EducationPage /></ErrorBoundary>} />
-          <Route path="/app/library" element={<ErrorBoundary><LibraryPage /></ErrorBoundary>} />
-          <Route path="/app/museum" element={<ErrorBoundary><MuseumPage /></ErrorBoundary>} />
-          <Route path="/app/legal-repository" element={<ErrorBoundary><LegalRepository /></ErrorBoundary>} />
-          <Route path="/app/budget-tracker" element={<ErrorBoundary><BudgetTrackerPage /></ErrorBoundary>} />
-          <Route path="/app/action-plans" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="plans" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/procurement-plan" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="procurement" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/branch-progress" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ActionPlansPage standaloneMode="reporting" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/open-procurement" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><OpenProcurementPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/open-training" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><OpenTrainingPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/notices-news" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><PublicNoticesNewsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/meetings" element={<ErrorBoundary><MeetingDecisionPage /></ErrorBoundary>} />
-          <Route path="/app/verify-certificate" element={<ErrorBoundary><CertificateVerification /></ErrorBoundary>} />
-          <Route path="/app/social-inclusion" element={<ErrorBoundary><SocialInclusionPage /></ErrorBoundary>} />
-          <Route path="/app/open-data" element={<ErrorBoundary><OpenDataReportsPage /></ErrorBoundary>} />
-          <Route path="/app/tourism" element={<ErrorBoundary><TourismPage /></ErrorBoundary>} />
+          <Route path="/app/mdm" element={<PrivateRoute featureId="f_mdm"><ErrorBoundary><MasterDataManagement /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/e-office" element={<PrivateRoute featureId="f_eoffice"><ErrorBoundary><EOfficeManagement /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/project-lifecycle" element={<PrivateRoute featureId="f_project_lifecycle"><ErrorBoundary><ProjectLifecycle /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/sifaris" element={<PrivateRoute featureId="f_digital_sifaris"><ErrorBoundary><DigitalSifaris /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/engineers" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><EngineersDirectoryPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ebps-admin" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ebps" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/executive-dashboard" element={<PrivateRoute featureId="f_executive"><ErrorBoundary><ExecutiveDashboard /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/asset-twin" element={<PrivateRoute featureId="f_asset_twin"><ErrorBoundary><AssetGisTwin /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ai-portal" element={<PrivateRoute featureId="f_ai"><ErrorBoundary><AiAssistantPortal /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/badapatra" element={<PrivateRoute featureId="f_charter"><ErrorBoundary><BadapatraPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/citizen-portal" element={<PrivateRoute featureId="f_portal"><ErrorBoundary><CitizenPortalPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/citizen-services" element={<PrivateRoute featureId="f_digital_sifaris"><ErrorBoundary><CitizenServicesPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/health" element={<PrivateRoute featureId="f_health"><ErrorBoundary><HealthPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/education" element={<PrivateRoute featureId="f_education"><ErrorBoundary><EducationPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/library" element={<PrivateRoute featureId="f_library"><ErrorBoundary><LibraryPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/museum" element={<PrivateRoute featureId="f_museum"><ErrorBoundary><MuseumPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/legal-repository" element={<PrivateRoute featureId="f_eoffice"><ErrorBoundary><LegalRepository /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/budget-tracker" element={<PrivateRoute featureId="f_planning"><ErrorBoundary><BudgetTrackerPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/action-plans" element={<PrivateRoute featureId="f_planning"><ErrorBoundary><ActionPlansPage standaloneMode="plans" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/procurement-plan" element={<PrivateRoute featureId="f_procurement"><ErrorBoundary><ActionPlansPage standaloneMode="procurement" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/branch-progress" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ActionPlansPage standaloneMode="reporting" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/open-procurement" element={<PrivateRoute featureId="f_procurement"><ErrorBoundary><OpenProcurementPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/open-training" element={<PrivateRoute featureId="f_open_training"><ErrorBoundary><OpenTrainingPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/notices-news" element={<PrivateRoute requiredRoles={SECTORAL_BRANCH_ROLES}><ErrorBoundary><PublicNoticesNewsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/meetings" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><MeetingDecisionPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/verify-certificate" element={<PrivateRoute featureId="f_digital_sifaris"><ErrorBoundary><CertificateVerification /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/social-inclusion" element={<PrivateRoute featureId="f_vital"><ErrorBoundary><SocialInclusionPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/open-data" element={<PrivateRoute featureId="f_master"><ErrorBoundary><OpenDataReportsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/tourism" element={<PrivateRoute featureId="f_tourism"><ErrorBoundary><TourismPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/tourism" element={<ErrorBoundary><TourismPage /></ErrorBoundary>} />
-          <Route path="/app/waste-management" element={<ErrorBoundary><WasteManagementDashboard /></ErrorBoundary>} />
-          <Route path="/app/gis-map" element={<ErrorBoundary><GisMapPage /></ErrorBoundary>} />
-          <Route path="/app/land-classification" element={<ErrorBoundary><LandClassificationPage /></ErrorBoundary>} />
+          <Route path="/app/waste-management" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><WasteManagementDashboard /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/gis-map" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><GisMapPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/land-classification" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><LandClassificationPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/event-calendar" element={<ErrorBoundary><EventCalendarPage /></ErrorBoundary>} />
-          <Route path="/app/agriculture" element={<ErrorBoundary><AgriculturePage /></ErrorBoundary>} />
-          <Route path="/app/farmer-profile" element={<ErrorBoundary><FarmerProfileAdminPage /></ErrorBoundary>} />
-          <Route path="/app/vet-medicine" element={<ErrorBoundary><VetMedicinePage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/agri-market" element={<ErrorBoundary><AgriMarketAdminPage /></ErrorBoundary>} />
-          <Route path="/app/agri-advisory" element={<ErrorBoundary><AgriAdvisoryAdminPage /></ErrorBoundary>} />
-          <Route path="/app/projects" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ProjectsPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/disaster" element={<ErrorBoundary><DisasterPage /></ErrorBoundary>} />
+          <Route path="/app/agriculture" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgriculturePage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/farmer-profile" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><FarmerProfileAdminPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/vet-medicine" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><VetMedicinePage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/agri-market" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgriMarketAdminPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/agri-advisory" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgriAdvisoryAdminPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/projects" element={<PrivateRoute featureId="f_planning"><ErrorBoundary><ProjectsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/disaster" element={<PrivateRoute featureId="f_disaster"><ErrorBoundary><DisasterPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
           <Route path="/app/palika-profile" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
-          <Route path="/app/representatives" element={<ErrorBoundary><RepresentativesPage /></ErrorBoundary>} />
+          <Route path="/app/representatives" element={<PrivateRoute featureId="f_master"><ErrorBoundary><RepresentativesPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/wards" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
           <Route path="/app/demographics" element={<Navigate to="/app/demographics/households" replace />} />
-          <Route path="/app/demographics/households" element={<ErrorBoundary><DemographicsPage standaloneTab="households" /></ErrorBoundary>} />
-          <Route path="/app/demographics/analytics" element={<ErrorBoundary><DemographicsPage standaloneTab="analytics" /></ErrorBoundary>} />
-          <Route path="/app/demographics/survey" element={<ErrorBoundary><DemographicsPage standaloneTab="survey_engine" /></ErrorBoundary>} />
-          <Route path="/app/demographics/raw-data" element={<ErrorBoundary><DemographicsPage standaloneTab="raw_data" /></ErrorBoundary>} />
-          <Route path="/app/households" element={<ErrorBoundary><HouseholdMasterPage /></ErrorBoundary>} />
-          <Route path="/app/organizations" element={<ErrorBoundary><OrganizationsPage /></ErrorBoundary>} />
-          <Route path="/app/ai-assistant" element={<ErrorBoundary><AiAssistantPage /></ErrorBoundary>} />
+          <Route path="/app/demographics/households" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="households" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/analytics" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="analytics" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/survey" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="survey_engine" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/raw-data" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="raw_data" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/households" element={<PrivateRoute featureId="f_master"><ErrorBoundary><HouseholdMasterPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/organizations" element={<PrivateRoute featureId="f_master"><ErrorBoundary><OrganizationsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ai-assistant" element={<PrivateRoute featureId="f_ai"><ErrorBoundary><AiAssistantPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/camera" element={<ErrorBoundary><CameraModule /></ErrorBoundary>} />
           <Route path="/app/admin-info" element={<ErrorBoundary><AdminInfoPage /></ErrorBoundary>} />
 
@@ -613,21 +642,21 @@ export const App: React.FC = () => {
           <Route path="/camera.html" element={<Navigate to="/app/camera" replace />} />
           <Route path="/darta-chalani.html" element={<Navigate to="/app/darta-chalani" replace />} />
           <Route path="/admin-info.html" element={<Navigate to="/app/admin-info" replace />} />
-          <Route path="/app/complaints" element={<ErrorBoundary><ComplaintsPage /></ErrorBoundary>} />
-          <Route path="/app/darta-chalani" element={<ErrorBoundary><DartaChalaniPage /></ErrorBoundary>} />
-          <Route path="/app/businesses" element={<ErrorBoundary><BusinessRegistrationPage /></ErrorBoundary>} />
-          <Route path="/app/cooperatives" element={<ErrorBoundary><CooperativesPage isPublic={false} /></ErrorBoundary>} />
+          <Route path="/app/complaints" element={<PrivateRoute featureId="f_grievance"><ErrorBoundary><ComplaintsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/darta-chalani" element={<PrivateRoute featureId="f_darta"><ErrorBoundary><DartaChalaniPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/businesses" element={<PrivateRoute featureId="f_business"><ErrorBoundary><BusinessRegistrationPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/cooperatives" element={<PrivateRoute featureId="f_revenue"><ErrorBoundary><CooperativesPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/social-security" element={<Navigate to="/app/vital-events?tab=beneficiaries" replace />} />
-          <Route path="/app/employment" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><EmploymentPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/recruitment" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><RecruitmentPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/building-permits" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/revenue" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'cao', 'revenue_officer', 'accountant']}><ErrorBoundary><RevenueTaxPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/procurement" element={<PrivateRoute requiredRoles={NON_WARD_STAFF_ROLES}><ErrorBoundary><ProcurementPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/assets" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'cao', 'accountant']}><ErrorBoundary><AssetsPamsPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/judicial" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><JudicialCommitteePage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/vital-events" element={<ErrorBoundary><VitalRegistrationPage /></ErrorBoundary>} />
-          <Route path="/app/employees" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><EmployeeManagementPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/tasks" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><TaskBoardPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/employment" element={<PrivateRoute featureId="f_employment"><ErrorBoundary><EmploymentPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/recruitment" element={<PrivateRoute featureId="f_recruitment"><ErrorBoundary><RecruitmentPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/building-permits" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/revenue" element={<PrivateRoute featureId="f_revenue"><ErrorBoundary><RevenueTaxPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/procurement" element={<PrivateRoute featureId="f_procurement"><ErrorBoundary><ProcurementPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/assets" element={<PrivateRoute featureId="f_assets"><ErrorBoundary><AssetsPamsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/judicial" element={<PrivateRoute featureId="f_judicial"><ErrorBoundary><JudicialCommitteePage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/vital-events" element={<PrivateRoute featureId="f_vital"><ErrorBoundary><VitalRegistrationPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/employees" element={<PrivateRoute featureId="f_hrms"><ErrorBoundary><EmployeeManagementPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/tasks" element={<PrivateRoute featureId="f_hrms"><ErrorBoundary><TaskBoardPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/my-profile" element={<ErrorBoundary><WardProfileSettingsPage /></ErrorBoundary>} />
           <Route path="/app/palika-settings" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><PalikaSettingsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/settings" element={<Navigate to="/app/palika-settings" replace />} />
@@ -637,18 +666,18 @@ export const App: React.FC = () => {
           <Route path="/app/audit" element={<Navigate to="/app/audit-logs" replace />} />
           <Route path="/app/document-archive" element={<ErrorBoundary><DocumentArchivePage /></ErrorBoundary>} />
           <Route path="/app/documents" element={<Navigate to="/app/document-archive" replace />} />
-          <Route path="/app/citizen-360" element={<ErrorBoundary><Citizen360Page /></ErrorBoundary>} />
+          <Route path="/app/citizen-360" element={<PrivateRoute featureId="f_master"><ErrorBoundary><Citizen360Page /></ErrorBoundary></PrivateRoute>} />
           <Route path="/citizen-360" element={<Navigate to="/app/citizen-360" replace />} />
           <Route path="/app/c360" element={<Navigate to="/app/citizen-360" replace />} />
 
           {/* New Comprehensive Sectoral Modules (Admin Management) */}
-          <Route path="/app/wash" element={<ErrorBoundary><WashPage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/roads" element={<ErrorBoundary><RoadsPage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/environment" element={<ErrorBoundary><EnvironmentPage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/market-inspection" element={<ErrorBoundary><MarketInspectionPage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/cflg-sports" element={<ErrorBoundary><CflgSportsPage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/social-audit" element={<ErrorBoundary><SocialAuditPage isPublic={false} /></ErrorBoundary>} />
-          <Route path="/app/circulars" element={<ErrorBoundary><CircularCorrespondencePage /></ErrorBoundary>} />
+          <Route path="/app/wash" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><WashPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/roads" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><RoadsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/environment" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><EnvironmentPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/market-inspection" element={<PrivateRoute featureId="f_business"><ErrorBoundary><MarketInspectionPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/cflg-sports" element={<PrivateRoute featureId="f_vital"><ErrorBoundary><CflgSportsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/social-audit" element={<PrivateRoute featureId="f_social_audit"><ErrorBoundary><SocialAuditPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/circulars" element={<PrivateRoute featureId="f_darta"><ErrorBoundary><CircularCorrespondencePage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/lgoa-compliance" element={<ErrorBoundary><LgoaCompliancePage /></ErrorBoundary>} />
           <Route path="/app/gon-sync" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><GonSyncHubPage /></ErrorBoundary></PrivateRoute>} />
 

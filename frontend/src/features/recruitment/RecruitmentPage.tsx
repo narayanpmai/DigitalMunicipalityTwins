@@ -4,6 +4,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import { isVacancyOpen, isBsDateExpired } from '../../utils/nepaliCalendar';
 import * as XLSX from 'xlsx';
 import QRCode from 'qrcode';
@@ -44,6 +47,8 @@ import {
   FileText,
   UserCheck,
   UserPlus,
+  UserMinus,
+  FileSignature,
   Clock,
   Sparkles,
   ExternalLink,
@@ -76,6 +81,12 @@ import {
 } from '../../components/common/CentralLetterhead';
 import { bsToAd, toEnglishDigits, adToBs, toNepaliDigits } from '../../utils/nepaliCalendar';
 import type { Vacancy, Application, RecruitmentSummary, OfficialReceipt } from './types';
+import {
+  SelectionAndContractTab,
+  PublicResultsTab,
+  ServiceContractModal,
+  RemoveFromHrmsModal,
+} from './SelectionAndContractTab';
 
 export const RecruitmentPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -199,14 +210,35 @@ export const RecruitmentPage: React.FC = () => {
   // Detect whether page is public or admin
   const isPublicView = location.pathname === '/recruitment';
 
-  // Active Tab: 'vacancies' | 'applications' | 'apply' | 'admitCard' | 'finance' | 'audit'
-  const [activeTab, setActiveTab] = useState<'vacancies' | 'applications' | 'apply' | 'admitCard' | 'finance' | 'audit'>('vacancies');
+  // Active Tab: 'vacancies' | 'applications' | 'selection' | 'results' | 'apply' | 'admitCard' | 'finance' | 'audit'
+  const initialUrlTab = new URLSearchParams(location.search).get('tab');
+  const [activeTab, setActiveTab] = useState<'vacancies' | 'applications' | 'selection' | 'results' | 'apply' | 'admitCard' | 'finance' | 'audit'>(
+    initialUrlTab === 'results' ? 'results' : 'vacancies'
+  );
+
+  const { data: publicResultsList = [] } = useQuery<any[]>({
+    queryKey: ['recruitment-public-results'],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/recruitment/public/results');
+        const d = res?.data ?? res;
+        return Array.isArray(d) ? d : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 60 * 1000,
+  });
 
   useEffect(() => {
-    if (isPublicView && (activeTab === 'applications' || activeTab === 'finance' || activeTab === 'audit')) {
+    if (isPublicView && (activeTab === 'applications' || activeTab === 'selection' || activeTab === 'finance' || activeTab === 'audit')) {
       setActiveTab('vacancies');
     }
   }, [isPublicView, activeTab]);
+
+  // Selection / Service Contract / Remove HRMS Modals
+  const [removeHrmsApp, setRemoveHrmsApp] = useState<any | null>(null);
+  const [serviceContractApp, setServiceContractApp] = useState<any | null>(null);
 
   // Search & Filter States
   const [searchTerm, setSearchTerm] = useState('');
@@ -623,9 +655,11 @@ export const RecruitmentPage: React.FC = () => {
   const [isOnboardingLoading, setIsOnboardingLoading] = useState(false);
   const [onboardSuccessData, setOnboardSuccessData] = useState<any>(null);
 
+  const { defaultBranchName, findBranchByKeyword, withCurrentOption } = useOfficialBranches();
+
   const [onboardForm, setOnboardForm] = useState({
     employeeId: '',
-    department: 'प्रशासन तथा सामान्य प्रशासन शाखा',
+    department: '',
     designation: '',
     levelGrade: 'सहायक पाँचौं (Assistant 5th)',
     serviceGroup: 'नेपाल प्रशासन सेवा',
@@ -647,7 +681,7 @@ export const RecruitmentPage: React.FC = () => {
 
     setOnboardForm({
       employeeId: suggestedEmpId,
-      department: isTechnical ? 'योजना तथा भौतिक पूर्वाधार विकास शाखा' : 'प्रशासन तथा सामान्य प्रशासन शाखा',
+      department: isTechnical ? findBranchByKeyword(['पूर्वाधार', 'inf']) : defaultBranchName,
       designation: postTitle,
       levelGrade: postTitle.includes('अधिकृत') ? 'अधिकृत छैटौं (Officer 6th)' : 'सहायक पाँचौं (Assistant 5th)',
       serviceGroup: isTechnical ? 'नेपाल इन्जिनियरिङ्ग सेवा' : 'नेपाल प्रशासन सेवा',
@@ -1200,6 +1234,8 @@ const filteredApplications = applications.filter(a => {
   return matchesSearch && matchesStatus && matchesPayment && matchesVacancy;
 });
 
+const appPagination = usePagination(filteredApplications, 20, selectedVacancyFilter);
+
 return (
   <div className="rec-page">
     {/* 1. TOP HERO BANNER & STATS */}
@@ -1415,6 +1451,26 @@ return (
           </span>
         </button>
 
+        {/* Row 1 - Card 2B: Selection Decision, Alternate List & Service Contract */}
+        <button
+          onClick={() => setActiveTab('selection')}
+          className={`rec-tab-card ${activeTab === 'selection' ? 'active-applications' : ''}`}
+          style={activeTab === 'selection' ? { borderColor: '#059669', boxShadow: '0 4px 14px rgba(5,150,105,0.16)' } : undefined}
+        >
+          <div className="rec-tab-card-left">
+            <div className="rec-tab-icon-box" style={{ background: '#ecfdf5', color: '#047857' }}>
+              <FileSignature size={22} />
+            </div>
+            <div className="rec-tab-text-group">
+              <div className="rec-tab-title">छनौट निर्णय, वैकल्पिक र सेवा करार</div>
+              <div className="rec-tab-subtitle">योग्यताक्रम, वैकल्पिक सूची र करार पत्र</div>
+            </div>
+          </div>
+          <span className="rec-tab-pill-badge" style={{ background: '#d1fae5', color: '#065f46' }}>
+            निर्णय / करार
+          </span>
+        </button>
+
         {/* Row 1 - Card 3: Finance & Reconciliation */}
         <button
           onClick={() => setActiveTab('finance')}
@@ -1551,6 +1607,26 @@ return (
             </div>
           </div>
           <span className="rec-tab-pill-badge">Admit Card</span>
+        </button>
+
+        {/* Tab 4: Public Final Selection Results & Alternate List */}
+        <button
+          onClick={() => setActiveTab('results')}
+          className={`rec-tab-card ${activeTab === 'results' ? 'active-applications' : ''}`}
+          style={activeTab === 'results' ? { borderColor: '#059669', boxShadow: '0 4px 14px rgba(5,150,105,0.16)' } : undefined}
+        >
+          <div className="rec-tab-card-left">
+            <div className="rec-tab-icon-box" style={{ background: '#ecfdf5', color: '#047857' }}>
+              <Award size={22} />
+            </div>
+            <div className="rec-tab-text-group">
+              <div className="rec-tab-title">अन्तिम नतिजा तथा छनौट निर्णय</div>
+              <div className="rec-tab-subtitle">मुख्य र वैकल्पिक उम्मेदवार सूची</div>
+            </div>
+          </div>
+          <span className="rec-tab-pill-badge" style={{ background: '#d1fae5', color: '#065f46' }}>
+            {publicResultsList.length} नतिजा
+          </span>
         </button>
       </div>
     )}
@@ -1754,6 +1830,68 @@ return (
     )}
 
     {/* ============================================================== */}
+    {/* 4C. PUBLIC TAB: FINAL SELECTION RESULTS & ALTERNATE LIST       */}
+    {/* ============================================================== */}
+    {activeTab === 'results' && (
+      <PublicResultsTab
+        fiscalYear={dynamicActiveFiscalYear}
+        letterhead={{
+          palikaName: dynamicPalikaName,
+          palikaNameEn: dynamicPalikaNameEn,
+          localGovType: dynamicLocalGovType,
+          officeTitle: dynamicOfficeTitle,
+          location: dynamicAddress,
+          provinceCountry: dynamicProvinceCountry,
+          establishedYear: dynamicEstablishedYear,
+          activeFiscalYear: dynamicActiveFiscalYear,
+          slogan: dynamicSlogan,
+          website: dynamicWebsite,
+          email: dynamicEmail,
+          phone: dynamicPhone,
+          logoUrl: dynamicPalikaLogo,
+          emblemUrl: dynamicEmblemUrl,
+          dateBs: getDynamicDocDates().dateBs,
+          dateAd: getDynamicDocDates().dateAd,
+        }}
+      />
+    )}
+
+    {/* ============================================================== */}
+    {/* 4B. TAB: SELECTION DECISION, ALTERNATE LIST & SERVICE CONTRACT */}
+    {/* ============================================================== */}
+    {activeTab === 'selection' && !isPublicView && (
+      <SelectionAndContractTab
+        vacancies={vacancies}
+        fiscalYear={dynamicActiveFiscalYear}
+        letterhead={{
+          palikaName: dynamicPalikaName,
+          palikaNameEn: dynamicPalikaNameEn,
+          localGovType: dynamicLocalGovType,
+          officeTitle: dynamicOfficeTitle,
+          location: dynamicAddress,
+          provinceCountry: dynamicProvinceCountry,
+          establishedYear: dynamicEstablishedYear,
+          activeFiscalYear: dynamicActiveFiscalYear,
+          slogan: dynamicSlogan,
+          website: dynamicWebsite,
+          email: dynamicEmail,
+          phone: dynamicPhone,
+          logoUrl: dynamicPalikaLogo,
+          emblemUrl: dynamicEmblemUrl,
+          dateBs: getDynamicDocDates().dateBs,
+          dateAd: getDynamicDocDates().dateAd,
+        }}
+        onOpenOnboard={(app) => openOnboardModal(app)}
+        onOpenRemoveHrms={(app) => setRemoveHrmsApp(app)}
+        onOpenContract={(app) => setServiceContractApp(app)}
+        onOpenAppointment={(app) => {
+          setSelectedAppointmentApp(app);
+          setShowAppointmentModal(true);
+        }}
+      />
+    )}
+
+    {/* ============================================================== */}
     {/* 4. TAB 2: APPLICATIONS REVIEW (दरखास्त रुजु तथा पदपूर्ति डेस्क) */}
     {/* ============================================================== */}
     {activeTab === 'applications' && !isPublicView && (
@@ -1844,7 +1982,7 @@ return (
                     </td>
                   </tr>
                 ) : (
-                  filteredApplications.map((app, idx) => {
+                  appPagination.paginatedItems.map((app, idx) => {
                     const isApproved = app.status.includes('स्वीकृत');
                     const isRejected = app.status.includes('अस्वीकृत');
                     const isDocIncomplete = app.status.includes('कागजात अपूरो');
@@ -1856,7 +1994,7 @@ return (
 
                     return (
                       <tr key={app.id}>
-                        <td style={{ textAlign: 'center', fontWeight: 600, color: '#64748b' }}>{idx + 1}</td>
+                        <td style={{ textAlign: 'center', fontWeight: 600, color: '#64748b' }}>{appPagination.startIndex + idx + 1}</td>
                         <td>
                           <span className="rec-app-no-badge">
                             {app.applicationNo || app.application_no}
@@ -2156,7 +2294,7 @@ return (
                               </button>
                             )}
 
-                            {/* HRMS Onboarding Action */}
+                            {/* HRMS Onboarding Action (Add / Undo Remove) & Service Contract */}
                             {app.onboardedEmployeeId || app.onboarded_employee_id ? (
                               <>
                                 <a
@@ -2166,6 +2304,22 @@ return (
                                 >
                                   <UserCheck size={15} />
                                 </a>
+                                <button
+                                  onClick={() => setRemoveHrmsApp(app)}
+                                  className="rec-icon-btn"
+                                  style={{ background: '#fef2f2', color: '#dc2626', borderColor: '#fecaca' }}
+                                  title="HRMS पदस्थापन हटाउनुहोस् (Undo Add)"
+                                >
+                                  <UserMinus size={15} />
+                                </button>
+                                <button
+                                  onClick={() => setServiceContractApp(app)}
+                                  className="rec-icon-btn"
+                                  style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }}
+                                  title="सेवा करार सम्झौता पत्र तयार / प्रिन्ट गर्नुहोस्"
+                                >
+                                  <FileSignature size={15} />
+                                </button>
                                 <button
                                   onClick={() => {
                                     setSelectedAppointmentApp(app);
@@ -2179,13 +2333,23 @@ return (
                                 </button>
                               </>
                             ) : (
-                              <button
-                                onClick={() => openOnboardModal(app)}
-                                className="rec-icon-btn rec-icon-btn-onboard"
-                                title="कर्मचारी अभिलेख तथा व्यक्तिगत विवरण (HRMS) मा OnBoarding दर्ता गर्नुहोस्"
-                              >
-                                <UserPlus size={15} />
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => openOnboardModal(app)}
+                                  className="rec-icon-btn rec-icon-btn-onboard"
+                                  title="कर्मचारी अभिलेख तथा व्यक्तिगत विवरण (HRMS) मा OnBoarding दर्ता गर्नुहोस्"
+                                >
+                                  <UserPlus size={15} />
+                                </button>
+                                <button
+                                  onClick={() => setServiceContractApp(app)}
+                                  className="rec-icon-btn"
+                                  style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }}
+                                  title="सेवा करार सम्झौता पत्र तयार / प्रिन्ट गर्नुहोस्"
+                                >
+                                  <FileSignature size={15} />
+                                </button>
+                              </>
                             )}
 
                             {isPaid && (
@@ -2207,6 +2371,16 @@ return (
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={appPagination.currentPage}
+            totalPages={appPagination.totalPages}
+            totalItems={appPagination.totalItems}
+            pageSize={appPagination.pageSize}
+            startIndex={appPagination.startIndex}
+            endIndex={appPagination.endIndex}
+            onPageChange={appPagination.setCurrentPage}
+            onPageSizeChange={appPagination.setPageSize}
+          />
         </div>
       </div>
     )}
@@ -2376,6 +2550,16 @@ return (
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={appPagination.currentPage}
+            totalPages={appPagination.totalPages}
+            totalItems={appPagination.totalItems}
+            pageSize={appPagination.pageSize}
+            startIndex={appPagination.startIndex}
+            endIndex={appPagination.endIndex}
+            onPageChange={appPagination.setCurrentPage}
+            onPageSizeChange={appPagination.setPageSize}
+          />
         </div>
       </div>
     )}
@@ -5573,16 +5757,9 @@ return (
                                 onChange={e => setOnboardForm(p => ({ ...p, department: e.target.value }))}
                                 className="rec-onboard-select"
                               >
-                                <option value="प्रशासन तथा सामान्य प्रशासन शाखा">प्रशासन तथा सामान्य प्रशासन शाखा</option>
-                                <option value="योजना तथा भौतिक पूर्वाधार विकास शाखा">योजना तथा भौतिक पूर्वाधार विकास शाखा</option>
-                                <option value="स्वास्थ्य शाखा">स्वास्थ्य शाखा</option>
-                                <option value="शिक्षा, युवा तथा खेलकुद शाखा">शिक्षा, युवा तथा खेलकुद शाखा</option>
-                                <option value="आर्थिक प्रशासन (लेखा) शाखा">आर्थिक प्रशासन (लेखा) शाखा</option>
-                                <option value="राजस्व तथा आन्तरिक नियन्त्रण शाखा">राजस्व तथा आन्तरिक नियन्त्रण शाखा</option>
-                                <option value="कृषि तथा पशुपन्छी विकास शाखा">कृषि तथा पशुपन्छी विकास शाखा</option>
-                                <option value="महिला, बालबालिका तथा ज्येष्ठ नागरिक शाखा">महिला, बालबालिका तथा ज्येष्ठ नागरिक शाखा</option>
-                                <option value="सूचना प्रविधि (IT) तथा डिजिटल शाखा">सूचना प्रविधि (IT) तथा डिजिटल शाखा</option>
-                                <option value="विपद् व्यवस्थापन तथा वातावरण शाखा">विपद् व्यवस्थापन तथा वातावरण शाखा</option>
+                                {withCurrentOption(onboardForm.department).map((b) => (
+                                  <option key={b} value={b}>{b}</option>
+                                ))}
                               </select>
                             </div>
 
@@ -6224,7 +6401,7 @@ return (
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
                         <div><strong>पद / तह:</strong> {selectedAppointmentApp.postTitle || selectedAppointmentApp.post_title}</div>
                         <div><strong>कर्मचारी संकेत नं:</strong> {selectedAppointmentApp.onboardedEmployeeId || selectedAppointmentApp.onboarded_employee_id}</div>
-                        <div><strong>पदस्थापन शाखा:</strong> प्रशासन तथा सामान्य प्रशासन शाखा</div>
+                        <div><strong>पदस्थापन शाखा:</strong> {selectedAppointmentApp.contractDepartment || selectedAppointmentApp.contract_department || defaultBranchName}</div>
                         <div><strong>नियुक्ति मिति:</strong> {getDynamicDocDates(selectedAppointmentApp.created_at).dateBs} ({getDynamicDocDates(selectedAppointmentApp.created_at).dateAd})</div>
                       </div>
                     </div>
@@ -6514,6 +6691,38 @@ return (
                 </div>
               </div>
             )}
+            {/* Undo / Remove HRMS Onboarding Modal */}
+            <RemoveFromHrmsModal
+              application={removeHrmsApp}
+              onClose={() => setRemoveHrmsApp(null)}
+              onSuccess={(msg) => alert(msg)}
+            />
+
+            {/* Service Contract Agreement Modal (सेवा करार सम्झौता पत्र) */}
+            <ServiceContractModal
+              application={serviceContractApp}
+              fiscalYear={dynamicActiveFiscalYear}
+              letterhead={{
+                palikaName: dynamicPalikaName,
+                palikaNameEn: dynamicPalikaNameEn,
+                localGovType: dynamicLocalGovType,
+                officeTitle: dynamicOfficeTitle,
+                location: dynamicAddress,
+                provinceCountry: dynamicProvinceCountry,
+                establishedYear: dynamicEstablishedYear,
+                activeFiscalYear: dynamicActiveFiscalYear,
+                slogan: dynamicSlogan,
+                website: dynamicWebsite,
+                email: dynamicEmail,
+                phone: dynamicPhone,
+                logoUrl: dynamicPalikaLogo,
+                emblemUrl: dynamicEmblemUrl,
+                dateBs: getDynamicDocDates().dateBs,
+                dateAd: getDynamicDocDates().dateAd,
+              }}
+              onClose={() => setServiceContractApp(null)}
+              onSaved={(msg) => alert(msg)}
+            />
           </div>
         );
 };

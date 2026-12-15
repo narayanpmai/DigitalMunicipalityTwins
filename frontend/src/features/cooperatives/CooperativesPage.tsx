@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   cooperativesApi,
   type Cooperative,
@@ -184,6 +186,12 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
       return matchSearch && matchWard && matchType && matchRisk;
     });
   }, [cooperatives, searchQuery, selectedWard, selectedType, selectedRisk]);
+
+  const coopPagination = usePagination(
+    filteredCooperatives,
+    20,
+    `${searchQuery}-${selectedWard}-${selectedType}-${selectedRisk}`
+  );
 
   // Aggregate Metrics
   const metrics = useMemo(() => {
@@ -588,100 +596,27 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
         </div>
       </div>
 
-      {/* ── Ultra-Premium Segmented Tab Navigation ─────────────────── */}
+      {/* ── Official Nepal Gov Balanced Tab Dock (Admin & Public) ──── */}
       <div
-        style={{
-          background: '#f8fafc',
-          borderRadius: '20px',
-          border: '1px solid #e2e8f0',
-          padding: '12px',
-          marginBottom: '24px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '12px',
-          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)',
-        }}
+        className={`gov-tab-dock ${tabsList.length <= 3 ? 'gov-tab-dock--3' : 'gov-tab-dock--4'}`}
+        role="tablist"
+        aria-label="सहकारी व्यवस्थापन खण्डहरू"
+        style={{ marginBottom: '24px' }}
       >
         {tabsList.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                flex: isPublic ? '1 1 300px' : '1 1 240px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                padding: '12px 18px',
-                borderRadius: '14px',
-                border: isActive ? '1.5px solid rgba(59, 130, 246, 0.4)' : '1.5px solid transparent',
-                background: isActive 
-                  ? 'linear-gradient(145deg, #ffffff 0%, #f0f9ff 100%)' 
-                  : '#ffffff',
-                color: isActive ? '#1e40af' : '#475569',
-                fontWeight: isActive ? 700 : 500,
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: isActive
-                  ? '0 6px 16px rgba(59, 130, 246, 0.12), 0 2px 4px rgba(59, 130, 246, 0.04)'
-                  : '0 2px 6px rgba(0,0,0,0.03)',
-                outline: 'none',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.06)';
-                  e.currentTarget.style.color = '#0f172a';
-                  e.currentTarget.style.borderColor = '#e2e8f0';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.transform = 'none';
-                  e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.03)';
-                  e.currentTarget.style.color = '#475569';
-                  e.currentTarget.style.borderColor = 'transparent';
-                }
-              }}
+              className={`gov-tab-btn${isActive ? ' active' : ''}`}
             >
-              {isActive && (
-                <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px', background: '#3b82f6', borderRadius: '4px 0 0 4px' }} />
-              )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', zIndex: 1 }}>
-                <span style={{ 
-                  color: isActive ? '#2563eb' : '#64748b', 
-                  display: 'flex', 
-                  alignItems: 'center',
-                  background: isActive ? '#dbeafe' : '#f1f5f9',
-                  padding: '8px',
-                  borderRadius: '10px',
-                  transition: 'all 0.3s'
-                }}>
-                  {tab.icon}
-                </span>
-                <span style={{ letterSpacing: '-0.01em' }}>{tab.label}</span>
-              </div>
-              {tab.badge && (
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    padding: '4px 10px',
-                    borderRadius: '20px',
-                    backgroundColor: isActive ? '#bfdbfe' : '#f1f5f9',
-                    color: isActive ? '#1e40af' : '#64748b',
-                    border: isActive ? '1px solid #93c5fd' : '1px solid #e2e8f0',
-                    zIndex: 1
-                  }}
-                >
-                  {tab.badge}
-                </span>
-              )}
+              {tab.icon}
+              <span>{tab.label}</span>
+              {tab.badge && <span className="gov-tab-badge">{tab.badge}</span>}
             </button>
           );
         })}
@@ -780,7 +715,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredCooperatives.map((c) => {
+                  {coopPagination.paginatedItems.map((c) => {
                     const isHighRisk = c.risk_level.includes('उच्च');
                     const isModRisk = c.risk_level.includes('मध्यम');
 
@@ -972,6 +907,16 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={coopPagination.currentPage}
+              totalPages={coopPagination.totalPages}
+              totalItems={coopPagination.totalItems}
+              pageSize={coopPagination.pageSize}
+              startIndex={coopPagination.startIndex}
+              endIndex={coopPagination.endIndex}
+              onPageChange={coopPagination.setCurrentPage}
+              onPageSizeChange={coopPagination.setPageSize}
+            />
           </div>
           )}
         </div>

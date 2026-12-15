@@ -102,5 +102,10 @@ export const usersApi = {
   updateRolePermissions: async (name: string, permissions: string[]): Promise<Role> => {
     const response = await api.put(`/users/roles/${name}`, { permissions });
     return (response as any).data || response;
+  },
+
+  resetBranchDefaults: async (): Promise<Role[]> => {
+    const response = await api.post('/users/roles/reset-branch-defaults', {});
+    return Array.isArray(response) ? response : (response as any).data || [];
   }
 };

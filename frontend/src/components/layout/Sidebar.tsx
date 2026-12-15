@@ -165,12 +165,14 @@ export const adminNavSections: NavSection[] = [
         label: 'कर्मचारी (HRMS)',
         path: '/app/employees',
         icon: <Users size={16} />,
+        featureId: 'f_hrms',
         roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
         label: 'कार्यभार (Tasks)',
         path: '/app/tasks',
         icon: <ClipboardList size={16} />,
+        featureId: 'f_hrms',
         roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
@@ -213,7 +215,8 @@ export const adminNavSections: NavSection[] = [
         icon: <FileCheck size={16} style={{ color: '#f59e0b' }} />,
         badge: 'खुला',
         badgeColor: '#d97706',
-        roles: ['super_admin', 'admin', 'cao'],
+        featureId: 'f_recruitment',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'revenue_officer', 'education_officer'],
       },
       {
         label: 'खुला नागरिक तालिम',
@@ -221,7 +224,8 @@ export const adminNavSections: NavSection[] = [
         icon: <GraduationCap size={16} style={{ color: '#10b981' }} />,
         badge: 'तालिम/QR',
         badgeColor: '#059669',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'education_officer', 'agriculture_officer'],
+        featureId: 'f_open_training',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'education_officer', 'health_officer', 'agriculture_officer', 'disaster_officer', 'tourism_officer'],
       },
       {
         label: 'सूचना, समाचार र गतिविधि',
@@ -229,7 +233,7 @@ export const adminNavSections: NavSection[] = [
         icon: <BookOpen size={16} style={{ color: '#0284c7' }} />,
         badge: 'CMS',
         badgeColor: '#0284c7',
-        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer'],
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'education_officer', 'health_officer', 'agriculture_officer', 'disaster_officer', 'tourism_officer'],
       },
       {
         label: 'QR प्रमाणपत्र जाँच',
@@ -247,7 +251,8 @@ export const adminNavSections: NavSection[] = [
         label: 'न्यायिक समिति',
         path: '/app/judicial',
         icon: <Scale size={16} />,
-        roles: ['super_admin', 'admin', 'cao'],
+        featureId: 'f_judicial',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
     ],
   },
@@ -267,7 +272,7 @@ export const adminNavSections: NavSection[] = [
         badge: 'RedBook',
         badgeColor: '#0284c7',
         featureId: 'f_planning',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'engineer', 'accountant', 'education_officer', 'health_officer', 'agriculture_officer'],
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'revenue_officer', 'engineer', 'accountant', 'education_officer', 'health_officer', 'agriculture_officer', 'disaster_officer', 'tourism_officer'],
       },
       {
         label: 'वार्षिक खरिद योजना',
@@ -275,8 +280,8 @@ export const adminNavSections: NavSection[] = [
         icon: <CalendarRange size={16} style={{ color: '#8b5cf6' }} />,
         badge: 'योजना',
         badgeColor: '#7c3aed',
-        featureId: 'f_planning',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'engineer', 'accountant'],
+        featureId: 'f_procurement',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'engineer', 'accountant'],
       },
       {
         label: 'मासिक / त्रैमासिक प्रगति',
@@ -284,15 +289,15 @@ export const adminNavSections: NavSection[] = [
         icon: <TrendingUp size={16} style={{ color: '#10b981' }} />,
         badge: '७-दिने SLA',
         badgeColor: '#059669',
-        featureId: 'f_planning',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'engineer', 'accountant', 'education_officer', 'health_officer', 'agriculture_officer'],
+        featureId: 'f_progress',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'revenue_officer', 'engineer', 'accountant', 'education_officer', 'health_officer', 'agriculture_officer', 'disaster_officer', 'tourism_officer'],
       },
       {
         label: 'ई-बोलपत्र (खरिद)',
         path: '/app/procurement',
         icon: <FileText size={16} />,
-        featureId: 'f_planning',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'accountant'],
+        featureId: 'f_procurement',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'accountant', 'engineer'],
       },
       {
         label: 'सार्वजनिक ई-खरिद र रोस्टर',
@@ -300,8 +305,8 @@ export const adminNavSections: NavSection[] = [
         icon: <Briefcase size={16} style={{ color: '#0ea5e9' }} />,
         badge: 'खरिद/ToR',
         badgeColor: '#0284c7',
-        featureId: 'f_planning',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer', 'accountant', 'engineer'],
+        featureId: 'f_procurement',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'accountant', 'engineer'],
       },
       {
         label: 'घर-नक्सा (e-BPS)',
@@ -361,7 +366,8 @@ export const adminNavSections: NavSection[] = [
         label: 'जिन्सी र सम्पत्ति',
         path: '/app/assets',
         icon: <Database size={16} />,
-        roles: ['super_admin', 'admin', 'accountant', 'cao'],
+        featureId: 'f_assets',
+        roles: ['super_admin', 'admin', 'accountant', 'cao', 'it_admin'],
       },
     ],
   },
@@ -437,7 +443,8 @@ export const adminNavSections: NavSection[] = [
         label: 'रोजगार सेवा केन्द्र',
         path: '/app/employment',
         icon: <Briefcase size={16} />,
-        roles: ['super_admin', 'admin', 'cao'],
+        featureId: 'f_employment',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer'],
       },
       {
         label: 'स्वास्थ्य (HMIS)',
@@ -534,7 +541,8 @@ export const adminNavSections: NavSection[] = [
         icon: <Gavel size={16} style={{ color: '#38bdf8' }} />,
         badge: 'Audit',
         badgeColor: '#0284c7',
-        roles: ['super_admin', 'admin', 'cao', 'planning_officer'],
+        featureId: 'f_social_audit',
+        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer'],
       },
       {
         label: 'सूचना प्रविधि (IT)',
@@ -580,7 +588,6 @@ export const adminNavSections: NavSection[] = [
         label: 'मेरो प्रोफाइल र पासवर्ड',
         path: '/app/my-profile',
         icon: <UserCircle size={16} />,
-        roles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'ward_user', 'staff'],
       },
       {
         label: 'पालिका सेटिङ',
@@ -608,7 +615,6 @@ export const adminNavSections: NavSection[] = [
         label: 'मद्दत पुस्तिका',
         path: '/app/faq-help',
         icon: <HelpCircle size={16} />,
-        roles: ['super_admin', 'admin', 'cao', 'it_admin'],
       },
       {
         label: 'सुपर एडमिन',
@@ -945,15 +951,48 @@ export const publicNavSections: NavSection[] = [
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useQuery } from '@tanstack/react-query';
+import { api } from '../../api/client';
 import { usersApi, type Role as ApiRole } from '../../api/users';
+
+const MAX_PINNED_ITEMS = 10;
+
+const NEPALI_NUM = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+const toNepaliNum = (n: number): string => String(n).replace(/\d/g, (d) => NEPALI_NUM[Number(d)]);
+
+const ROLE_DEFAULT_PINS: Record<string, string[]> = {
+  super_admin: ['/app/e-office', '/app/darta-chalani', '/app/employees', '/app/badapatra', '/app/recruitment', '/app/action-plans'],
+  admin: ['/app/e-office', '/app/darta-chalani', '/app/employees', '/app/badapatra', '/app/recruitment', '/app/action-plans'],
+  cao: ['/app/e-office', '/app/darta-chalani', '/app/employees', '/app/branch-progress', '/app/action-plans', '/app/recruitment'],
+  it_admin: ['/app/it-branch', '/app/admin', '/app/e-office', '/app/darta-chalani', '/app/audit-logs'],
+  education_officer: ['/app/education', '/app/recruitment', '/app/open-training', '/app/library', '/app/e-office', '/app/branch-progress'],
+  health_officer: ['/app/health', '/app/e-office', '/app/darta-chalani', '/app/branch-progress'],
+  medical_officer: ['/app/health', '/app'],
+  lab_technician: ['/app/health', '/app'],
+  pharmacist: ['/app/health', '/app'],
+  agriculture_officer: ['/app/agriculture', '/app/farmer-profile', '/app/vet-medicine', '/app/e-office', '/app/branch-progress'],
+  planning_officer: ['/app/action-plans', '/app/projects', '/app/procurement', '/app/branch-progress', '/app/e-office'],
+  revenue_officer: ['/app/revenue', '/app/businesses', '/app/cooperatives', '/app/e-office', '/app/darta-chalani'],
+  accountant: ['/app/revenue', '/app/assets', '/app/procurement', '/app/action-plans', '/app/e-office'],
+  engineer: ['/app/ebps-admin', '/app/engineers', '/app/gis-map', '/app/roads', '/app/projects', '/app/e-office'],
+  disaster_officer: ['/app/disaster', '/app/gis-map', '/app/e-office', '/app/darta-chalani'],
+  tourism_officer: ['/app/tourism', '/app/museum', '/app/e-office', '/app/darta-chalani'],
+  ward_user: ['/app/citizen-services', '/app/vital-events', '/app/darta-chalani', '/app/badapatra', '/app/businesses', '/app/complaints'],
+  data_entry: ['/app/demographics/households', '/app/demographics/analytics', '/app/darta-chalani'],
+};
 
 interface SidebarProps {
   isPublic?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
+  const location = useLocation();
+  const { user } = useAuth();
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || 'डिजिटल ट्विन';
+
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [sidebarQuery, setSidebarQuery] = useState('');
+  const [pinLimitMsg, setPinLimitMsg] = useState<string | null>(null);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('p5_sidebar_collapsed') === 'true';
@@ -961,14 +1000,71 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       return false;
     }
   });
+
+  const pinStorageKey = useMemo(() => {
+    if (isPublic) return 'p5_sidebar_pinned_v3_public';
+    const uid = user?.id || user?.email || 'guest';
+    return `p5_sidebar_pinned_v3_${uid}`;
+  }, [isPublic, user?.id, user?.email]);
+
+  const getDefaultPinsForUser = (role?: string): string[] => {
+    if (isPublic) return [];
+    const r = (role || '').toLowerCase();
+    return ROLE_DEFAULT_PINS[r] ? [...ROLE_DEFAULT_PINS[r]] : [];
+  };
+
   const [pinnedPaths, setPinnedPaths] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('p5_sidebar_pinned_v2');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+      const saved = localStorage.getItem(pinStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.slice(0, MAX_PINNED_ITEMS);
+      }
+    } catch {}
+    return getDefaultPinsForUser(user?.role);
   });
+
+  // Sync per-user pinned menus when switching logged-in account & load from DB User.preferences
+  useEffect(() => {
+    let active = true;
+    try {
+      const saved = localStorage.getItem(pinStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setPinnedPaths(parsed.slice(0, MAX_PINNED_ITEMS));
+        }
+      } else {
+        setPinnedPaths(getDefaultPinsForUser(user?.role));
+      }
+    } catch {
+      setPinnedPaths(getDefaultPinsForUser(user?.role));
+    }
+
+    if (!isPublic && user?.id) {
+      api
+        .get('/auth/preferences/pins')
+        .then((res: any) => {
+          if (!active) return;
+          const serverPins = res?.pinnedPaths ?? res?.data?.pinnedPaths;
+          if (Array.isArray(serverPins)) {
+            const clean = serverPins.slice(0, MAX_PINNED_ITEMS);
+            setPinnedPaths(clean);
+            try {
+              localStorage.setItem(pinStorageKey, JSON.stringify(clean));
+            } catch {}
+          }
+        })
+        .catch(() => {
+          // Fallback silently to per-user localStorage / branch defaults
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [pinStorageKey, isPublic, user?.id, user?.role]);
+
   const toggleCollapse = () => {
     setIsCollapsed((prev) => {
       const next = !prev;
@@ -978,21 +1074,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
       return next;
     });
   };
-  const togglePin = (e: React.MouseEvent, path: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setPinnedPaths((prev) => {
-      const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path].slice(0, 7);
-      try {
-        localStorage.setItem('p5_sidebar_pinned_v2', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
-  const location = useLocation();
-  const { user } = useAuth();
-  const { settings, tenantId } = useTenant();
-  const palikaName = settings?.palika_name || 'डिजिटल ट्विन';
 
   // Load dynamic RBAC roles & permissions (from API & synced with localStorage)
   const { data: dbRoles = [] } = useQuery<ApiRole[]>({
@@ -1073,17 +1154,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
             return true;
           }
 
-          // If role-restricted admin item (e.g. HRMS, IT Branch, Admin Console)
-          if (item.roles && item.roles.length > 0) {
-            if (!item.roles.includes(userRole)) return false;
+          // If linked to an RBAC Matrix feature: the Matrix IS the single source of truth!
+          // Branch roles see only their assigned branch features + any specific feature ticked in Admin Console.
+          if (item.featureId) {
+            return Boolean(rolePermissions && rolePermissions.includes(item.featureId));
           }
 
-          // If linked to an RBAC Matrix feature: STRICT FILTERING!
-          // Only show if the role explicitly has this feature checked in the matrix!
-          if (item.featureId) {
-            if (!rolePermissions || !rolePermissions.includes(item.featureId)) {
-              return false;
-            }
+          // System-only items without featureId (Admin Console, IT Branch, Audit Logs, Super Admin)
+          if (item.roles && item.roles.length > 0) {
+            if (!item.roles.includes(userRole)) return false;
           }
 
           return true;
@@ -1115,8 +1194,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
         if (!x || seen.has(x.path)) return false;
         seen.add(x.path);
         return true;
-      });
+      })
+      .slice(0, MAX_PINNED_ITEMS);
   }, [currentSections, pinnedPaths]);
+
+  const togglePin = (e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const availablePaths = new Set(currentSections.flatMap((s) => s.items.map((i) => i.path)));
+    setPinnedPaths((prev) => {
+      const validPrev = prev.filter((p) => availablePaths.has(p));
+      let next: string[];
+      if (validPrev.includes(path)) {
+        next = validPrev.filter((p) => p !== path);
+        setPinLimitMsg(null);
+      } else {
+        if (validPrev.length >= MAX_PINNED_ITEMS) {
+          setPinLimitMsg(`अधिकतम ${toNepaliNum(MAX_PINNED_ITEMS)} वटा मेनु मात्र पिन गर्न मिल्छ — नयाँ थप्न पहिले कुनै एक हटाउनुहोस्।`);
+          setTimeout(() => setPinLimitMsg(null), 3500);
+          return validPrev;
+        }
+        next = [...validPrev, path];
+        setPinLimitMsg(null);
+      }
+      try {
+        localStorage.setItem(pinStorageKey, JSON.stringify(next));
+      } catch {}
+      if (!isPublic && user?.id) {
+        api.put('/auth/preferences/pins', { pinnedPaths: next }).catch(() => {});
+      }
+      return next;
+    });
+  };
 
   const visibleSections = useMemo(() => {
     const q = sidebarQuery.trim().toLowerCase();
@@ -1308,11 +1417,46 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
 
       {/* Nav Sections with Collapsible Accordion */}
       <div style={{ flex: 1, overflowY: 'auto', padding: isCollapsed ? '0.5rem 0.35rem' : '0.45rem 0.625rem' }}>
-        {/* Pinned Quick Favorites */}
+        {/* Pin Limit Warning */}
+        {!isCollapsed && pinLimitMsg && (
+          <div
+            style={{
+              marginBottom: '0.55rem',
+              padding: '0.45rem 0.6rem',
+              borderRadius: '7px',
+              backgroundColor: 'rgba(251, 191, 36, 0.16)',
+              border: '1px solid rgba(251, 191, 36, 0.5)',
+              color: '#FEF3C7',
+              fontSize: '0.72rem',
+              lineHeight: 1.4,
+              fontWeight: 600,
+            }}
+          >
+            {pinLimitMsg}
+          </div>
+        )}
+
+        {/* Pinned Quick Favorites (Up to 10 per user) */}
         {!isCollapsed && !sidebarQuery.trim() && allPinnedItems.length > 0 && (
           <div style={{ marginBottom: '0.7rem', paddingBottom: '0.55rem', borderBottom: `1px solid ${S.border}` }}>
-            <div style={{ fontSize: '0.67rem', fontWeight: 700, color: '#fbbf24', padding: '0.2rem 0.5rem', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Star size={11} fill="#fbbf24" color="#fbbf24" /> प्रमुख छिटो मेनु (Pinned)
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#fbbf24', padding: '0.2rem 0.5rem', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Star size={11} fill="#fbbf24" color="#fbbf24" /> प्रमुख छिटो मेनु (Pinned)
+              </span>
+              <span
+                style={{
+                  backgroundColor: 'rgba(251, 191, 36, 0.18)',
+                  color: '#FDE68A',
+                  border: '1px solid rgba(251, 191, 36, 0.4)',
+                  borderRadius: '999px',
+                  padding: '0 6px',
+                  fontSize: '0.65rem',
+                  fontWeight: 800,
+                }}
+                title={`अधिकतम ${toNepaliNum(MAX_PINNED_ITEMS)} वटा मेनु पिन गर्न सकिन्छ`}
+              >
+                {toNepaliNum(allPinnedItems.length)}/{toNepaliNum(MAX_PINNED_ITEMS)}
+              </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
               {allPinnedItems.map((item) => (
@@ -1330,12 +1474,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ isPublic = false }) => {
                     fontSize: '0.79rem',
                     fontWeight: isActive ? 700 : 500,
                     color: isActive ? S.textActive : '#e2e8f0',
-                    backgroundColor: isActive ? S.bgActive : 'rgba(255,255,255,0.03)',
+                    backgroundColor: isActive ? S.bgActive : 'rgba(255,255,255,0.04)',
                     borderLeft: isActive ? '3px solid #dc2626' : '3px solid transparent',
                   })}
                 >
                   <span style={{ flexShrink: 0 }}>{item.icon}</span>
                   <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.label}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => togglePin(e, item.path)}
+                    title="पिन हटाउनुहोस्"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '1px',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      opacity: 0.9,
+                    }}
+                  >
+                    <Star size={11} fill="#fbbf24" color="#fbbf24" />
+                  </button>
                 </NavLink>
               ))}
             </div>

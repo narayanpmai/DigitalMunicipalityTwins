@@ -3,6 +3,7 @@ import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { Employee } from './EmployeeManagementPage';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import {
   ClipboardList,
   Plus,
@@ -33,6 +34,7 @@ export interface EmployeeTask {
 
 export const TaskBoardPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { branchNames: officialBranchNames } = useOfficialBranches();
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -131,7 +133,9 @@ export const TaskBoardPage: React.FC = () => {
   const inProgressTasks = filteredTasks.filter(t => t.status === 'In Progress');
   const completedTasks = filteredTasks.filter(t => t.status === 'Completed');
 
-  const departments = Array.from(new Set(employees.map(e => e.department)));
+  const departments = Array.from(
+    new Set([...officialBranchNames, ...employees.map((e) => e.department).filter(Boolean)])
+  );
 
   const getPriorityColor = (p: string) => {
     if (p === 'High') return '#ef4444';

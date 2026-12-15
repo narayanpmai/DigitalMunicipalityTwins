@@ -105,6 +105,26 @@ class JobApplicationSchema(BaseModel):
     documents_json: Optional[str] = Field(None, alias="documentsJson")
     onboarded_employee_id: Optional[str] = Field(None, alias="onboardedEmployeeId")
     onboarded_at: Optional[datetime] = Field(None, alias="onboardedAt")
+
+    # Merit, Selection (Main/Alternate) & Service Contract
+    written_score: Optional[float] = Field(None, alias="writtenScore")
+    practical_score: Optional[float] = Field(None, alias="practicalScore")
+    interview_score: Optional[float] = Field(None, alias="interviewScore")
+    total_score: Optional[float] = Field(None, alias="totalScore")
+    merit_rank: Optional[int] = Field(None, alias="meritRank")
+    selection_status: Optional[str] = Field(None, alias="selectionStatus")
+    alternate_rank: Optional[int] = Field(None, alias="alternateRank")
+    selection_decision_no: Optional[str] = Field(None, alias="selectionDecisionNo")
+    selection_decision_date_bs: Optional[str] = Field(None, alias="selectionDecisionDateBs")
+    selection_remarks: Optional[str] = Field(None, alias="selectionRemarks")
+    contract_no: Optional[str] = Field(None, alias="contractNo")
+    contract_start_date_bs: Optional[str] = Field(None, alias="contractStartDateBs")
+    contract_end_date_bs: Optional[str] = Field(None, alias="contractEndDateBs")
+    contract_salary_npr: Optional[float] = Field(None, alias="contractSalaryNpr")
+    contract_department: Optional[str] = Field(None, alias="contractDepartment")
+    contract_signed_date_bs: Optional[str] = Field(None, alias="contractSignedDateBs")
+    contract_terms_json: Optional[str] = Field(None, alias="contractTermsJson")
+
     created_at: Optional[datetime] = Field(None, alias="createdAt")
 
     class Config:
@@ -351,6 +371,55 @@ class OnboardToHrmsRequest(BaseModel):
     appointment_date_bs: Optional[str] = Field(None, alias="appointmentDateBs")
     join_date_bs: Optional[str] = Field(None, alias="joinDateBs")
     remarks: Optional[str] = None
+
+    class Config:
+        populate_by_name = True
+
+
+class RemoveFromHrmsRequest(BaseModel):
+    delete_employee_record: bool = Field(True, alias="deleteEmployeeRecord")
+    reason: Optional[str] = Field("", alias="reason")
+
+    class Config:
+        populate_by_name = True
+
+
+class SelectionCandidateItem(BaseModel):
+    application_id: str = Field(alias="applicationId")
+    written_score: Optional[float] = Field(None, alias="writtenScore")
+    practical_score: Optional[float] = Field(None, alias="practicalScore")
+    interview_score: Optional[float] = Field(None, alias="interviewScore")
+    total_score: Optional[float] = Field(None, alias="totalScore")
+    merit_rank: Optional[int] = Field(None, alias="meritRank")
+    selection_status: Optional[str] = Field(None, alias="selectionStatus")
+    alternate_rank: Optional[int] = Field(None, alias="alternateRank")
+    selection_remarks: Optional[str] = Field(None, alias="selectionRemarks")
+
+    class Config:
+        populate_by_name = True
+
+
+class VacancySelectionDecisionRequest(BaseModel):
+    decision_no: Optional[str] = Field(None, alias="decisionNo")
+    decision_date_bs: Optional[str] = Field(None, alias="decisionDateBs")
+    joining_deadline_days: Optional[int] = Field(7, alias="joiningDeadlineDays")
+    committee_members: Optional[List[Dict[str, str]]] = Field(None, alias="committeeMembers")
+    notice_remarks: Optional[str] = Field(None, alias="noticeRemarks")
+    published_status: Optional[str] = Field("PUBLISHED", alias="publishedStatus")
+    candidates: List[SelectionCandidateItem] = Field(default_factory=list)
+
+    class Config:
+        populate_by_name = True
+
+
+class ServiceContractUpdateRequest(BaseModel):
+    contract_no: Optional[str] = Field(None, alias="contractNo")
+    contract_start_date_bs: Optional[str] = Field(None, alias="contractStartDateBs")
+    contract_end_date_bs: Optional[str] = Field(None, alias="contractEndDateBs")
+    contract_salary_npr: Optional[float] = Field(None, alias="contractSalaryNpr")
+    contract_department: Optional[str] = Field(None, alias="contractDepartment")
+    contract_signed_date_bs: Optional[str] = Field(None, alias="contractSignedDateBs")
+    contract_terms: Optional[Dict[str, Any]] = Field(None, alias="contractTerms")
 
     class Config:
         populate_by_name = True

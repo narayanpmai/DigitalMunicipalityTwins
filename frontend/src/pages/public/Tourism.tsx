@@ -1229,87 +1229,67 @@ export const Tourism: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* MODERN 9-TAB NAVIGATION BAR */}
+      {/* OFFICIAL NEPAL GOV BALANCED TAB DOCK + SEARCH                             */}
       {/* ========================================================================= */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1rem',
-        marginBottom: '1.75rem',
-        background: '#ffffff',
-        padding: '0.65rem 0.85rem',
-        borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.03)'
-      }}>
-        <div style={{
-          display: 'flex',
-          gap: '0.35rem',
-          flexWrap: 'wrap',
-        }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.75rem' }}>
+        <div
+          className={`gov-tab-dock ${isPanchpokhari ? 'gov-tab-dock--5' : 'gov-tab-dock--3'}`}
+          role="tablist"
+          aria-label="पर्यटन तथा सम्पदा खण्डहरू"
+        >
           {(isPanchpokhari ? [
-            { id: 'trails', label: 'पदमार्ग तथा ३D प्रोफाइल', icon: <Footprints size={15} /> },
-            { id: 'lakes', label: '५ पवित्र कुण्डहरू', icon: <Waves size={15} /> },
-            { id: 'weather', label: 'मौसम तथा क्यालेन्डर', icon: <CloudSun size={15} /> },
-            { id: 'hotels', label: 'सामुदायिक होमस्टे लगत', icon: <Home size={15} /> },
-            { id: 'heritage', label: 'ह्योल्मो संस्कृति र गुम्बा', icon: <Sparkles size={15} /> },
-            { id: 'visitors', label: 'पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
-            { id: 'destinations', label: 'गन्तव्यहरू', icon: <Mountain size={15} /> },
-            { id: 'packages', label: 'ट्रेकिङ प्याकेज', icon: <Compass size={15} /> },
-            { id: 'safety', label: 'सुरक्षा र AMS उद्धार', icon: <ShieldAlert size={15} /> },
-            { id: 'products', label: 'स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
+            { id: 'trails', label: '१. पदमार्ग तथा ३D प्रोफाइल', icon: <Footprints size={15} /> },
+            { id: 'lakes', label: '२. ५ पवित्र कुण्डहरू', icon: <Waves size={15} /> },
+            { id: 'weather', label: '३. मौसम तथा क्यालेन्डर', icon: <CloudSun size={15} /> },
+            { id: 'hotels', label: '४. सामुदायिक होमस्टे लगत', icon: <Home size={15} /> },
+            { id: 'heritage', label: '५. ह्योल्मो संस्कृति र गुम्बा', icon: <Sparkles size={15} /> },
+            { id: 'visitors', label: '६. पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
+            { id: 'destinations', label: '७. गन्तव्यहरू', icon: <Mountain size={15} /> },
+            { id: 'packages', label: '८. ट्रेकिङ प्याकेज', icon: <Compass size={15} /> },
+            { id: 'safety', label: '९. सुरक्षा र AMS उद्धार', icon: <ShieldAlert size={15} /> },
+            { id: 'products', label: '१०. स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
           ] : [
-            { id: 'destinations', label: 'पर्यटकीय गन्तव्यहरू', icon: <Mountain size={15} /> },
-            { id: 'packages', label: 'टुर तथा भ्रमण प्याकेज', icon: <Compass size={15} /> },
-            { id: 'hotels', label: 'होटल तथा होमस्टे लगत', icon: <Home size={15} /> },
-            { id: 'heritage', label: 'सांस्कृतिक सम्पदा', icon: <Sparkles size={15} /> },
-            { id: 'visitors', label: 'पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
-            { id: 'products', label: 'स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
+            { id: 'destinations', label: '१. पर्यटकीय गन्तव्यहरू', icon: <Mountain size={15} /> },
+            { id: 'packages', label: '२. टुर तथा भ्रमण प्याकेज', icon: <Compass size={15} /> },
+            { id: 'hotels', label: '३. होटल तथा होमस्टे लगत', icon: <Home size={15} /> },
+            { id: 'heritage', label: '४. सांस्कृतिक सम्पदा', icon: <Sparkles size={15} /> },
+            { id: 'visitors', label: '५. पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
+            { id: 'products', label: '६. स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
           ]).map(tab => (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.6rem 0.95rem',
-                borderRadius: '10px',
-                border: 'none',
-                background: activeTab === tab.id ? '#0284c7' : 'transparent',
-                color: activeTab === tab.id ? '#ffffff' : '#475569',
-                fontWeight: activeTab === tab.id ? 700 : 600,
-                fontSize: '0.86rem',
-                cursor: 'pointer',
-                boxShadow: activeTab === tab.id ? '0 4px 8px rgba(2, 132, 199, 0.25)' : 'none',
-                transition: 'all 0.15s ease-in-out',
-              }}
+              className={`gov-tab-btn${activeTab === tab.id ? ' active' : ''}`}
             >
-              {tab.icon} {tab.label}
+              {tab.icon}
+              <span>{tab.label}</span>
             </button>
           ))}
         </div>
 
         {/* Global Search */}
-        <div style={{ position: 'relative', width: '250px', maxWidth: '100%' }}>
-          <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-          <input
-            type="text"
-            placeholder="खोज्नुहोस् (स्थान, होमस्टे, कुण्ड)..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.9rem 0.5rem 2.1rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontSize: '0.82rem',
-              outline: 'none',
-              background: '#f8fafc',
-            }}
-          />
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ position: 'relative', width: '320px', maxWidth: '100%' }}>
+            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+            <input
+              type="text"
+              placeholder="खोज्नुहोस् (स्थान, होमस्टे, कुण्ड)..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.55rem 0.9rem 0.55rem 2.25rem',
+                borderRadius: '10px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.84rem',
+                outline: 'none',
+                background: '#ffffff',
+              }}
+            />
+          </div>
         </div>
       </div>
 

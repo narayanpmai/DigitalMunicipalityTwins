@@ -28,6 +28,8 @@ import {
 import { SchoolModal } from './components/SchoolModal';
 import { StudentModal } from './components/StudentModal';
 import { TeacherModal } from './components/TeacherModal';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import { EducationExcelImportModal } from './components/EducationExcelImportModal';
 import { SchoolDetailModal } from './components/SchoolDetailModal';
 import { AssessmentsTab } from './components/AssessmentsTab';
@@ -125,6 +127,8 @@ export const EducationPage: React.FC = () => {
 
     return matchesSearch && matchesLevel;
   });
+
+  const schoolPagination = usePagination(filteredSchools, 20, `${searchTerm}-${selectedLevel}`);
 
   // Export to CSV
   const handleExportSchools = () => {
@@ -325,120 +329,72 @@ export const EducationPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Modern Tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
+      {/* Official Nepal Gov Balanced 3×2 Tab Dock */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="शिक्षा व्यवस्थापन खण्डहरू">
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'schools'}
           onClick={() => setActiveTab('schools')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: activeTab === 'schools' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'schools' ? '#fff' : 'var(--text-muted)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontSize: '0.875rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'schools' ? ' active' : ''}`}
         >
-          <SchoolIcon size={16} /> विद्यालय निर्देशिका (Schools)
+          <SchoolIcon size={16} />
+          <span>१. विद्यालय निर्देशिका (Schools)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'students'}
           onClick={() => setActiveTab('students')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: activeTab === 'students' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'students' ? '#fff' : 'var(--text-muted)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontSize: '0.875rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'students' ? ' active' : ''}`}
         >
-          <GraduationCap size={16} /> विद्यार्थी तथा IEMIS (Students)
+          <GraduationCap size={16} />
+          <span>२. विद्यार्थी तथा IEMIS (Students)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'teachers'}
           onClick={() => setActiveTab('teachers')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: activeTab === 'teachers' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'teachers' ? '#fff' : 'var(--text-muted)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontSize: '0.875rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'teachers' ? ' active' : ''}`}
         >
-          <Users size={16} /> शिक्षक तथा कर्मचारी (Teachers)
+          <Users size={16} />
+          <span>३. शिक्षक तथा कर्मचारी (Teachers)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'nutrition'}
           onClick={() => setActiveTab('nutrition')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: activeTab === 'nutrition' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'nutrition' ? '#fff' : 'var(--text-muted)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontSize: '0.875rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'nutrition' ? ' active' : ''}`}
         >
-          <Utensils size={16} /> दिवा खाजा अनुगमन (Meals)
+          <Utensils size={16} />
+          <span>४. दिवा खाजा अनुगमन (Meals)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'analytics'}
           onClick={() => setActiveTab('analytics')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: activeTab === 'analytics' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'analytics' ? '#fff' : 'var(--text-muted)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontSize: '0.875rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'analytics' ? ' active' : ''}`}
         >
-          <BarChart3 size={16} /> शैक्षिक नतिजा र पूर्वाधार (Analytics)
+          <BarChart3 size={16} />
+          <span>५. शैक्षिक नतिजा र पूर्वाधार (Analytics)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'assessments'}
           onClick={() => setActiveTab('assessments')}
-          style={{
-            padding: '0.5rem 1rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: activeTab === 'assessments' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'assessments' ? '#fff' : 'var(--text-muted)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            fontSize: '0.875rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'assessments' ? ' active' : ''}`}
         >
-          <Award size={16} /> परीक्षा मूल्याङ्कन तथा लब्धाङ्क (Assessments)
+          <Award size={16} />
+          <span>६. परीक्षा मूल्याङ्कन तथा लब्धाङ्क</span>
         </button>
       </div>
 
@@ -556,7 +512,7 @@ export const EducationPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredSchools.map((s) => (
+                    {schoolPagination.paginatedItems.map((s) => (
                       <tr key={s.id} style={{ borderBottom: '1px solid var(--border)' }}>
                         <td style={{ padding: '0.75rem' }}>
                           <span
@@ -760,6 +716,16 @@ export const EducationPage: React.FC = () => {
                   </tbody>
                 </table>
 </div>
+              <Pagination
+                currentPage={schoolPagination.currentPage}
+                totalPages={schoolPagination.totalPages}
+                totalItems={schoolPagination.totalItems}
+                pageSize={schoolPagination.pageSize}
+                startIndex={schoolPagination.startIndex}
+                endIndex={schoolPagination.endIndex}
+                onPageChange={schoolPagination.setCurrentPage}
+                onPageSizeChange={schoolPagination.setPageSize}
+              />
               </div>
             )}
           </div>

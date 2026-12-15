@@ -47,12 +47,21 @@ export interface ProjectAgreementModalProps {
 const MARFAT_OPTIONS = [
   'उपभोक्ता समिति',
   'ठेक्का / बोलपत्र',
+  'बोलपत्र (NCB / e-GP)',
+  'सिलबन्दी दरभाउपत्र (SQ)',
+  'सोझै खरिद / अमानत',
+  'परामर्श सेवा (EOI/RFP)',
   'रोजगार सेवा केन्द्र',
   'विद्यालय',
   'टोल सुधार समिति',
   'अमानत',
   'संस्था / समूह',
 ];
+
+const isContractorMarfat = (marfat?: string | null): boolean => {
+  const m = String(marfat || '').toLowerCase();
+  return ['ठेक्का', 'बोलपत्र', 'ncb', 'दरभाउपत्र', 'sq', 'contract', 'परामर्श'].some((k) => m.includes(k));
+};
 
 const WARD_COORDS: Record<number, { lat: number; lng: number }> = {
   0: { lat: 27.9398, lng: 85.5921 },
@@ -833,7 +842,13 @@ export const ProjectAgreementModal: React.FC<ProjectAgreementModalProps> = ({
                   </label>
                   <select
                     value={formData.marfat || 'उपभोक्ता समिति'}
-                    onChange={(e) => handleInputChange('marfat', e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      handleInputChange('marfat', val);
+                      if (isContractorMarfat(val) && Number(formData.contingencyRatePercent ?? 3) === 3) {
+                        handleInputChange('contingencyRatePercent', 1.5);
+                      }
+                    }}
                     style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
                   >
                     {MARFAT_OPTIONS.map((m) => (
@@ -1106,6 +1121,113 @@ export const ProjectAgreementModal: React.FC<ProjectAgreementModalProps> = ({
               </div>
             </div>
           </div>
+
+          {/* ═══════════════════════════════════════════════════════════════════════
+              CONTRACTOR / TENDER DETAILS (ठेक्का / बोलपत्र / NCB / e-GP / SQ)
+              ═══════════════════════════════════════════════════════════════════════ */}
+          {isContractorMarfat(formData.marfat) && (
+            <div style={{ border: '1.5px solid #93c5fd', borderRadius: '12px', padding: '1.25rem', backgroundColor: '#f0f9ff' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0c4a6e', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <ShieldCheck size={18} color="#0284c7" />
+                <span>ठेक्का / बोलपत्र तथा निर्माण व्यवसायी विवरण (Contractor &amp; Tender Details — VAT/TDS/Retention)</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#0c4a6e', marginBottom: '0.25rem' }}>
+                    निर्माण व्यवसायी / फर्मको नाम *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contractorName || (formData as any).contractor || ''}
+                    onChange={(e) => {
+                      handleInputChange('contractorName', e.target.value);
+                      handleInputChange('contractor' as any, e.target.value);
+                    }}
+                    placeholder="उदा. जुगल कन्स्ट्रक्सन प्रा.लि."
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#0c4a6e', marginBottom: '0.25rem' }}>
+                    PAN / VAT नं. *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contractorPan || ''}
+                    onChange={(e) => handleInputChange('contractorPan', e.target.value)}
+                    placeholder="उदा. ६०१२३४५६७"
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#0c4a6e', marginBottom: '0.25rem' }}>
+                    ठेक्का / e-GP प्याकेज नं.
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.procurementNo || ''}
+                    onChange={(e) => handleInputChange('procurementNo', e.target.value)}
+                    placeholder="उदा. PPK/W/NCB/2083-84/01"
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#0c4a6e', marginBottom: '0.25rem' }}>
+                    आशयपत्र / स्वीकृति मिति (LOA BS)
+                  </label>
+                  <input
+                    type="text"
+                    value={(formData.contractDetails as any)?.loaDateBs || ''}
+                    onChange={(e) =>
+                      handleInputChange('contractDetails', {
+                        ...(formData.contractDetails || {}),
+                        loaDateBs: e.target.value,
+                      })
+                    }
+                    placeholder="उदा. २०८३-०७-२०"
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#0c4a6e', marginBottom: '0.25rem' }}>
+                    कार्यसम्पादन जमानत (Performance Bond रु.)
+                  </label>
+                  <input
+                    type="number"
+                    value={(formData.contractDetails as any)?.performanceBondAmount ?? ''}
+                    onChange={(e) =>
+                      handleInputChange('contractDetails', {
+                        ...(formData.contractDetails || {}),
+                        performanceBondAmount: Number(e.target.value || 0),
+                      })
+                    }
+                    placeholder="बोलपत्र रकमको ५%"
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#0c4a6e', marginBottom: '0.25rem' }}>
+                    आधिकारिक प्रतिनिधि तथा सम्पर्क नं.
+                  </label>
+                  <input
+                    type="text"
+                    value={(formData.contractDetails as any)?.contractorRep || ''}
+                    onChange={(e) =>
+                      handleInputChange('contractDetails', {
+                        ...(formData.contractDetails || {}),
+                        contractorRep: e.target.value,
+                      })
+                    }
+                    placeholder="प्रतिनिधिको नाम / ९८XXXXXXXX"
+                    style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
+                  />
+                </div>
+              </div>
+              <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
+                ✓ ठेक्का/बोलपत्र मोड सक्रिय छ: किस्ता तथा रनिङ बिलमा १३% VAT, ५०% VAT कट्टी, १.५% TDS र ५% धरौटी (Retention) स्वतः गणना हुनेछ।
+              </div>
+            </div>
+          )}
 
           {/* ═══════════════════════════════════════════════════════════════════════
               SECTION 4: ४. उपभोक्ता समिति पदाधिकारी तथा अनुगमन समिति विवरण

@@ -43,5 +43,11 @@ export const branchesApi = {
   update: (id: string, data: Partial<Branch>) => api.put<Branch>(`/branches/${id}`, data),
   remove: (id: string) => api.delete<{ success: boolean }>(`/branches/${id}`),
   seedDefault: () => api.post<Branch[]>('/branches/seed-default', {}),
+  syncModules: () =>
+    api.post<{
+      officialBranchCount: number;
+      totalUpdatedRows: number;
+      details: Record<string, number>;
+    }>('/branches/sync-modules', {}),
 };
 

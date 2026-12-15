@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import {
+  CentralDocumentSheet,
+  useLetterheadConfig,
+  printElement,
+} from '../../components/common/CentralLetterhead';
 import {
   FileText,
   Search,
@@ -157,6 +164,7 @@ const PROCUREMENT_METHODS = [
 
 export const ProcurementPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const lh = useLetterheadConfig();
   const [activeTab, setActiveTab] = useState<'registry' | 'evaluation' | 'documents' | 'execution' | 'grievance'>('registry');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -373,6 +381,12 @@ export const ProcurementPage: React.FC = () => {
 
     return matchSearch && matchStatus && matchMethod && matchWard;
   });
+
+  const tenderPagination = usePagination(
+    filteredList,
+    20,
+    `${searchTerm}-${selectedStatus}-${selectedMethod}-${selectedWard}`
+  );
 
   // Export Table Data to CSV with Devanagari UTF-8 BOM
   const exportToCsv = () => {
@@ -1122,7 +1136,7 @@ export const ProcurementPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredList.map((t) => {
+                    tenderPagination.paginatedItems.map((t) => {
                       const est = t.estimatedAmountNPR || t.estimatedAmount || 0;
                       const awd = t.contractAmountNPR || t.awardedAmount;
                       const savings = awd && est > awd ? est - awd : 0;
@@ -1322,6 +1336,16 @@ export const ProcurementPage: React.FC = () => {
               </table>
 </div>
             </div>
+            <Pagination
+              currentPage={tenderPagination.currentPage}
+              totalPages={tenderPagination.totalPages}
+              totalItems={tenderPagination.totalItems}
+              pageSize={tenderPagination.pageSize}
+              startIndex={tenderPagination.startIndex}
+              endIndex={tenderPagination.endIndex}
+              onPageChange={tenderPagination.setCurrentPage}
+              onPageSizeChange={tenderPagination.setPageSize}
+            />
           </div>
         </>
       )}
@@ -1776,7 +1800,7 @@ export const ProcurementPage: React.FC = () => {
             </select>
 
             <button
-              onClick={() => window.print()}
+              onClick={() => printElement('printable-procurement-doc-sheet', 'A4')}
               style={{
                 width: '100%',
                 marginTop: '1.5rem',
@@ -1798,49 +1822,44 @@ export const ProcurementPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Printable Sheet View */}
-          <div style={{
-            background: '#fff',
-            padding: '3rem 3.5rem',
-            borderRadius: '12px',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-            minHeight: '800px',
-            color: '#000',
-            fontFamily: "'Noto Sans Devanagari', 'Outfit', sans-serif"
-          }}>
-            {/* Header Crest & Letterhead */}
-            <div style={{ textAlign: 'center', borderBottom: '2px solid #dc2626', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
-                <img
-                  src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png"
-                  alt="Nepal Government Crest"
-                  style={{ height: '75px', objectFit: 'contain' }}
-                  onError={(e: any) => { e.target.style.display = 'none'; }}
-                />
-              </div>
-              <div style={{ fontSize: '1rem', fontWeight: 600, color: '#dc2626' }}>गाउँ कार्यपालिकाको कार्यालय</div>
-              <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#1e3a8a', margin: '0.2rem 0' }}>
-                पाँचपोखरी थाङपाल गाउँपालिका
-              </div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#475569' }}>
-                थाङपालधाप, सिन्धुपाल्चोक, बागमती प्रदेश, नेपाल
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.25rem' }}>
-                सार्वजनिक खरिद, ई-प्रोक्योरमेन्ट तथा बोलपत्र व्यवस्थापन शाखा
-              </div>
-            </div>
+          {/* Printable Sheet View — Dynamic Central Letterhead */}
+          <CentralDocumentSheet
+            id="printable-procurement-doc-sheet"
+            branchTitle="सार्वजनिक खरिद, ई-प्रोक्योरमेन्ट तथा बोलपत्र व्यवस्थापन शाखा"
+            patraSankhya={activeDocTender.fiscalYear || lh.activeFiscalYear}
+            chalaniNo={
+              selectedDocType === 'ifb'
+                ? `${activeDocTender.procurementNo}/खरिद-११`
+                : selectedDocType === 'loi'
+                ? `${activeDocTender.procurementNo}/LOI-०७`
+                : selectedDocType === 'loa'
+                ? `${activeDocTender.procurementNo}/LoA-०१`
+                : activeDocTender.procurementNo
+            }
+            dateBs={
+              selectedDocType === 'ifb'
+                ? activeDocTender.advertisedDateBs || activeDocTender.publishDateBs || ''
+                : selectedDocType === 'loi'
+                ? activeDocTender.loiPublishDateBs || ''
+                : activeDocTender.contractDateBs || ''
+            }
+            showHeader={true}
+            showFooter={true}
+            showWatermark={true}
+            showNepalSambat={true}
+            style={{
+              borderRadius: '12px',
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              minHeight: '800px',
+              margin: '0 auto',
+            }}
+          >
 
             {/* Document Specific Content */}
             {selectedDocType === 'ifb' && (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  <div>पत्र संख्या: ०८१/०८२</div>
-                  <div>चलानी नं: {activeDocTender.procurementNo}/खरिद-११</div>
-                  <div>मिति: {activeDocTender.advertisedDateBs || activeDocTender.publishDateBs || '२०८१/०५/०१'}</div>
-                </div>
-
-                <div style={{ textAlign: 'center', margin: '1.5rem 0' }}>
+                <div style={{ textAlign: 'center', margin: '1rem 0 1.5rem' }}>
                   <div style={{
                     display: 'inline-block',
                     background: '#fef2f2',
@@ -1854,12 +1873,12 @@ export const ProcurementPage: React.FC = () => {
                     सिलबन्दी ई-बोलपत्र आह्वानको राष्ट्रिय सूचना
                   </div>
                   <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.4rem' }}>
-                    (प्रथम पटक प्रकाशित मिति: {activeDocTender.advertisedDateBs || activeDocTender.publishDateBs || '२०८१/०५/०१'})
+                    (प्रथम पटक प्रकाशित मिति: {activeDocTender.advertisedDateBs || activeDocTender.publishDateBs || '—'})
                   </div>
                 </div>
 
                 <p style={{ lineHeight: 1.8, fontSize: '0.92rem', textAlign: 'justify' }}>
-                  यस पाँचपोखरी थाङपाल गाउँपालिकाको चालु आर्थिक वर्ष <strong>{activeDocTender.fiscalYear || '२०८१/०८२'}</strong> को स्वीकृत वार्षिक कार्यक्रम अनुसार देहाय बमोजिमको निर्माण/आपूर्ति कार्यका लागि <strong>सार्वजनिक खरिद ऐन, २०६३</strong> र <strong>सार्वजनिक खरिद नियमावली, २०६४ (संशोधन सहित)</strong> बमोजिम रीतपूर्वक योग्यता पुगेका इच्छुक इजाजतप्राप्त निर्माण व्यवसायी, सप्लायर्स वा फर्महरूबाट सिलबन्दी ई-बोलपत्र (e-Bidding) आह्वान गरिन्छ।
+                  यस <strong>{lh.palikaName}</strong> को चालु आर्थिक वर्ष <strong>{activeDocTender.fiscalYear || lh.activeFiscalYear}</strong> को स्वीकृत वार्षिक कार्यक्रम अनुसार देहाय बमोजिमको निर्माण/आपूर्ति कार्यका लागि <strong>सार्वजनिक खरिद ऐन, २०६३</strong> र <strong>सार्वजनिक खरिद नियमावली, २०६४ (संशोधन सहित)</strong> बमोजिम रीतपूर्वक योग्यता पुगेका इच्छुक इजाजतप्राप्त निर्माण व्यवसायी, सप्लायर्स वा फर्महरूबाट सिलबन्दी ई-बोलपत्र (e-Bidding) आह्वान गरिन्छ।
                 </p>
 
                 <div style={{ margin: '1.25rem 0', border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden' }}>
@@ -1910,13 +1929,7 @@ export const ProcurementPage: React.FC = () => {
 
             {selectedDocType === 'loi' && (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  <div>पत्र संख्या: ०८१/०८२</div>
-                  <div>चलानी नं: {activeDocTender.procurementNo}/LOI-०७</div>
-                  <div>मिति: {activeDocTender.loiPublishDateBs || '२०८१/०५/१८'}</div>
-                </div>
-
-                <div style={{ textAlign: 'center', margin: '1.5rem 0' }}>
+                <div style={{ textAlign: 'center', margin: '1rem 0 1.5rem' }}>
                   <div style={{
                     display: 'inline-block',
                     background: '#eff6ff',
@@ -1969,12 +1982,6 @@ export const ProcurementPage: React.FC = () => {
 
             {selectedDocType === 'loa' && (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '1rem' }}>
-                  <div>पत्र संख्या: ०८१/०८२</div>
-                  <div>चलानी नं: {activeDocTender.procurementNo}/LoA-०१</div>
-                  <div>मिति: {activeDocTender.contractDateBs || '२०८१/०६/०२'}</div>
-                </div>
-
                 <div style={{ margin: '1rem 0' }}>
                   <strong>श्री {activeDocTender.awardedVendorName || activeDocTender.awardedTo || 'सफल निर्माण व्यवसायी'}</strong><br />
                   प्यान/भ्याट नं: {activeDocTender.awardedVendorPan || '३०१४८२९१०'}
@@ -2022,7 +2029,7 @@ export const ProcurementPage: React.FC = () => {
                 </div>
 
                 <p style={{ lineHeight: 1.8, fontSize: '0.92rem', textAlign: 'justify' }}>
-                  यो सम्झौता पत्र आज मिति <strong>{activeDocTender.contractDateBs || '२०८१ साल असार १५ गते'}</strong> का दिन एकातर्फ <strong>पाँचपोखरी थाङपाल गाउँपालिका कार्यपालिकाको कार्यालय</strong> (जसलाई यसपछि 'कार्यालय' भनिनेछ) र अर्कातर्फ निर्माण व्यवसायी <strong>श्री {activeDocTender.awardedVendorName || activeDocTender.awardedTo || 'निर्माण सेवा'}</strong> (प्यान नं: {activeDocTender.awardedVendorPan || '३०१४८२९१०'}) बीच सार्वजनिक खरिद ऐन २०६३ बमोजिम आपसी सहमतिमा सम्पन्न गरिएको छ।
+                  यो सम्झौता पत्र आज मिति <strong>{activeDocTender.contractDateBs || '................'}</strong> का दिन एकातर्फ <strong>{lh.palikaName}, {lh.officeTitle}</strong> (जसलाई यसपछि 'कार्यालय' भनिनेछ) र अर्कातर्फ निर्माण व्यवसायी <strong>श्री {activeDocTender.awardedVendorName || activeDocTender.awardedTo || 'निर्माण सेवा'}</strong> (प्यान नं: {activeDocTender.awardedVendorPan || '—'}) बीच सार्वजनिक खरिद ऐन २०६३ बमोजिम आपसी सहमतिमा सम्पन्न गरिएको छ।
                 </p>
 
                 <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', margin: '1rem 0', fontSize: '0.85rem', lineHeight: 1.8 }}>
@@ -2056,18 +2063,18 @@ export const ProcurementPage: React.FC = () => {
               {/* Engineer */}
               <div style={{ textAlign: 'center' }}>
                 <div style={{ borderBottom: '1px dashed #000', width: '160px', marginBottom: '0.4rem' }}></div>
-                <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>इ. सुरज भण्डारी</div>
-                <div style={{ fontSize: '0.75rem', color: '#475569' }}>खरिद तथा योजना शाखा प्रमुख</div>
+                <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>शाखा प्रमुख / प्राविधिक</div>
+                <div style={{ fontSize: '0.75rem', color: '#475569' }}>खरिद तथा योजना शाखा</div>
               </div>
 
               {/* CAO */}
               <div style={{ textAlign: 'center' }}>
                 <div style={{ borderBottom: '1px dashed #000', width: '160px', marginBottom: '0.4rem' }}></div>
                 <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>प्रमुख प्रशासकीय अधिकृत</div>
-                <div style={{ fontSize: '0.75rem', color: '#475569' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
+                <div style={{ fontSize: '0.75rem', color: '#475569' }}>{lh.palikaName}</div>
               </div>
             </div>
-          </div>
+          </CentralDocumentSheet>
           </div>
           )}
         </div>

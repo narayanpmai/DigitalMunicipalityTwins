@@ -288,12 +288,13 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         delete localData.office_title;
       }
 
-      // Merge priority: common < tenant defaults < backend < local override
+      // Merge priority: common < tenant defaults < backend < local override (backend active_fiscal_year wins on load)
       const merged: PublicSettings = {
         ...COMMON_DEFAULTS,
         ...tenantDefaults,
         ...remoteData,
         ...localData,
+        ...(remoteData?.active_fiscal_year ? { active_fiscal_year: remoteData.active_fiscal_year } : {}),
       } as PublicSettings;
 
       // Ensure Municipalities don't accidentally display "गाउँकार्यपालिकाको कार्यालय"
@@ -383,13 +384,27 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     };
 
+    // Keep settings.active_fiscal_year in sync with Top Navbar / FiscalYearContext
+    const handleFiscalYearChanged = (e: Event) => {
+      const fy = (e as CustomEvent)?.detail?.fiscalYear;
+      if (!fy) return;
+      setSettings((prev) => (prev ? { ...prev, active_fiscal_year: fy } : prev));
+      try {
+        const key = `palika_settings_${tenantId}`;
+        const cur = JSON.parse(localStorage.getItem(key) || '{}');
+        localStorage.setItem(key, JSON.stringify({ ...cur, active_fiscal_year: fy }));
+      } catch {}
+    };
+
     window.addEventListener('storage', handleSync);
     window.addEventListener('storage', handleAuthChange);
     window.addEventListener('palika-settings-updated', handleSync);
+    window.addEventListener('fiscalYearChanged', handleFiscalYearChanged);
     return () => {
       window.removeEventListener('storage', handleSync);
       window.removeEventListener('storage', handleAuthChange);
       window.removeEventListener('palika-settings-updated', handleSync);
+      window.removeEventListener('fiscalYearChanged', handleFiscalYearChanged);
     };
   }, [fetchSettings, tenantId]);
 

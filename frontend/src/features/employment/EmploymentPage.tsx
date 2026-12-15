@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import * as XLSX from 'xlsx';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   HardHat,
   Search,
@@ -420,6 +422,12 @@ export const EmploymentPage: React.FC = () => {
 
     return matchSearch && matchSkill && matchWard && matchStatus;
   });
+
+  const workerPagination = usePagination(
+    filteredWorkers,
+    20,
+    `${searchTerm}-${selectedSkill}-${selectedWard}-${selectedStatus}`
+  );
 
   return (
     <div style={{ padding: '1.5rem', minHeight: '100vh', background: '#f8fafc', color: '#0f172a' }}>
@@ -1064,7 +1072,7 @@ export const EmploymentPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredWorkers.map((w) => {
+                    workerPagination.paginatedItems.map((w) => {
                       const daysWorked = w.totalDaysWorked || w.total_days_worked || 0;
                       const progressPct = Math.min(Math.round((daysWorked / 100) * 100), 100);
                       const dailyWage = w.dailyWageRate || w.daily_wage_rate || 850;
@@ -1256,6 +1264,16 @@ export const EmploymentPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={workerPagination.currentPage}
+              totalPages={workerPagination.totalPages}
+              totalItems={workerPagination.totalItems}
+              pageSize={workerPagination.pageSize}
+              startIndex={workerPagination.startIndex}
+              endIndex={workerPagination.endIndex}
+              onPageChange={workerPagination.setCurrentPage}
+              onPageSizeChange={workerPagination.setPageSize}
+            />
           </div>
         </div>
       )}

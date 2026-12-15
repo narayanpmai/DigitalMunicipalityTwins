@@ -24,6 +24,9 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { exportComplaintsData } from '../../utils/exportUtils';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 
 export const ComplaintsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,9 +36,10 @@ export const ComplaintsPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const { defaultBranchName, withCurrentOption } = useOfficialBranches();
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [actionNotes, setActionNotes] = useState('');
-  const [forwardBranch, setForwardBranch] = useState('पूर्वाधार विकास तथा प्राविधिक शाखा');
+  const [forwardBranch, setForwardBranch] = useState('');
   const [statusUpdate, setStatusUpdate] = useState<ComplaintStatus>('in_progress');
   const [trackQuery, setTrackQuery] = useState('');
   const [trackResult, setTrackResult] = useState<Complaint | null>(null);
@@ -108,7 +112,7 @@ export const ComplaintsPage: React.FC = () => {
     setSelectedComplaint(c);
     setActionNotes(c.actionTakenNotes || '');
     setStatusUpdate(c.status);
-    setForwardBranch(c.assignedDepartment || 'पूर्वाधार विकास तथा प्राविधिक शाखा');
+    setForwardBranch(c.assignedDepartment || defaultBranchName);
   };
 
   const handleSaveAction = (e: React.FormEvent) => {
@@ -187,6 +191,8 @@ export const ComplaintsPage: React.FC = () => {
       );
     });
   }, [complaints, searchTerm]);
+
+  const complaintPagination = usePagination(filteredComplaints, 20, searchTerm);
 
   const getStatusBadge = (status: ComplaintStatus) => {
     switch (status) {
@@ -467,7 +473,7 @@ export const ComplaintsPage: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              filteredComplaints.map((c) => (
+              complaintPagination.paginatedItems.map((c) => (
                 <tr key={c.id}>
                   <td>
                     <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>{c.title}</div>
@@ -534,6 +540,16 @@ export const ComplaintsPage: React.FC = () => {
           </tbody>
         </table>
 </div>
+      <Pagination
+        currentPage={complaintPagination.currentPage}
+        totalPages={complaintPagination.totalPages}
+        totalItems={complaintPagination.totalItems}
+        pageSize={complaintPagination.pageSize}
+        startIndex={complaintPagination.startIndex}
+        endIndex={complaintPagination.endIndex}
+        onPageChange={complaintPagination.setCurrentPage}
+        onPageSizeChange={complaintPagination.setPageSize}
+      />
       </div>
 
       {/* Create Complaint Modal */}
@@ -785,14 +801,9 @@ export const ComplaintsPage: React.FC = () => {
                   value={forwardBranch}
                   onChange={(e) => setForwardBranch(e.target.value)}
                 >
-                  <option value="पूर्वाधार विकास तथा प्राविधिक/इन्जिनियरिङ शाखा">पूर्वाधार विकास तथा प्राविधिक/इन्जिनियरिङ शाखा</option>
-                  <option value="खानेपानी, सरसफाइ तथा स्वच्छता (WASH) शाखा">खानेपानी, सरसफाइ तथा स्वच्छता (WASH) शाखा</option>
-                  <option value="स्वास्थ्य तथा जनसंख्या शाखा">स्वास्थ्य तथा जनसंख्या शाखा</option>
-                  <option value="शिक्षा, युवा तथा खेलकुद शाखा">शिक्षा, युवा तथा खेलकुद शाखा</option>
-                  <option value="कृषि तथा पशुपन्छी विकास शाखा">कृषि तथा पशुपन्छी विकास शाखा</option>
-                  <option value="वन, वातावरण, विपद् व्यवस्थापन शाखा">वन, वातावरण, विपद् व्यवस्थापन शाखा</option>
-                  <option value="प्रशासन तथा आन्तरिक व्यवस्थापन शाखा">प्रशासन तथा आन्तरिक व्यवस्थापन शाखा</option>
-                  <option value="सम्बन्धित वडा कार्यालय">सम्बन्धित वडा कार्यालय</option>
+                  {withCurrentOption(forwardBranch).map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
                 </select>
               </div>
 

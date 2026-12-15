@@ -1,11 +1,14 @@
 import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { GovPublicHeader } from '../components/layout/GovPublicHeader';
 import { GovPublicFooter } from '../components/layout/GovPublicFooter';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { CitizenLiveChatWidget } from '../components/chat/CitizenLiveChatWidget';
 
 export const PublicLayout: React.FC = () => {
+  const { pathname } = useLocation();
+  const isHomePage = pathname === '/' || pathname === '/index.html';
+
   return (
     <div
       className="app-container public-portal-layout gov-public-shell"
@@ -27,7 +30,13 @@ export const PublicLayout: React.FC = () => {
         }}
       >
         <ErrorBoundary>
-          <Outlet />
+          {isHomePage ? (
+            <Outlet />
+          ) : (
+            <div className="gov-container gov-public-page-frame">
+              <Outlet />
+            </div>
+          )}
         </ErrorBoundary>
       </main>
       <GovPublicFooter />

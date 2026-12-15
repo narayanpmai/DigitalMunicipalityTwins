@@ -6,7 +6,13 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.tenant import get_tenant_context, TenantContext
+from core.budget_cascade import (
+    resolve_active_fy,
+    run_budget_book_cascade,
+    upsert_budget_sources_for_tenant,
+)
 from models.budget import Budget, BudgetSource
 from core.permissions import require_staff_access
 
@@ -169,7 +175,7 @@ def create_budget(
         title=payload.get("title", "नयाँ बजेट उपशीर्षक"),
         sub_head_no=payload.get("subHeadNo") or payload.get("sub_head_no"),
         expense_type=payload.get("expenseType") or payload.get("expense_type") or "capital",
-        fiscal_year=payload.get("fiscalYear", "२०८१/०८२"),
+        fiscal_year=normalize_nepali_fy(payload.get("fiscalYear")) or get_tenant_active_fiscal_year(db, ctx),
         type=normalize_budget_type(payload.get("type")),
         status=normalize_budget_status(payload.get("status")),
         sector=payload.get("sector", "पूर्वाधार विकास"),
@@ -185,6 +191,7 @@ def create_budget(
         updated_at=datetime.utcnow()
     )
     db.add(new_budget)
+    upsert_budget_sources_for_tenant(db, ctx, [new_budget.source_of_fund or ""])
     db.commit()
     db.refresh(new_budget)
     return new_budget.to_dict()
@@ -193,71 +200,49 @@ def create_budget(
 @router.post("/bulk-import", dependencies=[Depends(require_staff_access)])
 def bulk_import_budgets(
     items: List[Dict[str, Any]],
+    fiscalYear: Optional[str] = Query(None),
+    syncWorksToProjects: bool = Query(True),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
     """
-    SuTRA / Excel Bulk Importer for Municipal Budgets.
-    Deduplicates/upserts matching (sub_head_no, fiscal_year, title) rows cleanly.
+    SuTRA / Red Book Excel Bulk Importer for Municipal Budgets.
+    Runs the unified Single Budget SSOT Cascade Pipeline (`core/budget_cascade.py`)
+    to update `budget_sources`, `budgets`, `action_plan_items`, Annual Procurement Plan,
+    and physical construction `projects` automatically.
     """
-    imported = 0
-    updated = 0
-    for item in items:
-        alloc = float(item.get("allocatedAmount") or item.get("allocated_amount") or item.get("budget") or 0)
-        rel = float(item.get("releasedAmount") or item.get("released_amount") or alloc)
-        spent = float(item.get("spentAmount") or item.get("spent_amount") or 0)
-        title = item.get("title") or item.get("programName") or item.get("budgetHead") or "बजेट कार्यक्रम"
-        fy = item.get("fiscalYear") or item.get("fiscal_year") or "२०८१/०८२"
-        sub_head = item.get("subHeadNo") or item.get("sub_head_no")
-        exp_type = item.get("expenseType") or item.get("expense_type") or "capital"
+    if not items:
+        return {
+            "success": True,
+            "message": "आयात गर्न कुनै बजेट हरफ फेला परेन।",
+            "count": 0,
+            "inserted": 0,
+            "updated": 0,
+            "cascadeSummary": {},
+        }
 
-        existing = None
-        if sub_head:
-            existing = (
-                ctx.filter_query(db.query(Budget), Budget)
-                .filter(Budget.sub_head_no == sub_head, Budget.fiscal_year == fy, Budget.title == title)
-                .first()
-            )
-        if existing:
-            existing.allocated_amount = alloc
-            existing.released_amount = rel
-            existing.spent_amount = spent
-            existing.expense_type = exp_type
-            existing.updated_at = datetime.utcnow()
-            updated += 1
-            continue
-
-        b = Budget(
-            id=uuid.uuid4(),
-            tenant_id=ctx.write_tenant_id,
-            title=title,
-            sub_head_no=sub_head,
-            expense_type=exp_type,
-            fiscal_year=fy,
-            type=normalize_budget_type(item.get("type")),
-            status=normalize_budget_status(item.get("status") or "approved"),
-            sector=item.get("sector") or "पूर्वाधार विकास",
-            ward_number=item.get("wardNumber") or item.get("ward_number"),
-            allocated_amount=alloc,
-            released_amount=rel,
-            spent_amount=spent,
-            source_of_fund=item.get("sourceOfFund") or item.get("source") or "आन्तरिक स्रोत",
-            description=item.get("description", ""),
-            approved_by=item.get("approvedBy", "सभा"),
-            approved_at=datetime.utcnow(),
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow()
-        )
-        db.add(b)
-        imported += 1
-
-    db.commit()
+    fy = (
+        fiscalYear
+        or next((str(it.get("fiscalYear") or it.get("fiscal_year") or "").strip() for it in items if isinstance(it, dict) and (it.get("fiscalYear") or it.get("fiscal_year"))), "")
+        or resolve_active_fy(db, ctx)
+    )
+    cascade_res = run_budget_book_cascade(
+        db=db,
+        ctx=ctx,
+        fiscal_year=fy,
+        rows=items,
+        sync_red_book=True,
+        sync_works_to_projects=syncWorksToProjects,
+    )
+    imported = cascade_res["budgetsCreated"]
+    updated = cascade_res["budgetsUpdated"]
     return {
         "success": True,
-        "message": f"SuTRA आयात सफल: {imported} नयाँ थपियो, {updated} अद्यावधिक",
+        "message": f"बजेटबुक एकीकृत सिङ्क सफल: {imported} नयाँ बजेट, {updated} अद्यावधिक, {cascade_res['cascadeSummary']['totalActionPlansAffected']} कार्ययोजना, {cascade_res['cascadeSummary']['totalProjectsAffected']} निर्माण आयोजना।",
         "count": imported + updated,
         "inserted": imported,
         "updated": updated,
+        "cascadeSummary": cascade_res["cascadeSummary"],
     }
 
 
@@ -460,7 +445,7 @@ def create_budget_sub_head(
     level = str(payload.get("level") or "नगर स्तरिय").strip()
     expense_type = str(payload.get("expenseType") or "पुँजीगत खर्च").strip()
     approval_state = str(payload.get("approvalState") or "स्विकृत भएको").strip()
-    fiscal_year = str(payload.get("fiscalYear") or "२०८१/०८२").strip()
+    fiscal_year = normalize_nepali_fy(str(payload.get("fiscalYear") or "").strip()) or get_tenant_active_fiscal_year(db, ctx)
     ward_no = None
     if payload.get("wardNumber") is not None and str(payload.get("wardNumber")) != "":
         try:
@@ -492,6 +477,7 @@ def create_budget_sub_head(
         updated_at=datetime.utcnow()
     )
     db.add(b)
+    upsert_budget_sources_for_tenant(db, ctx, [source])
     db.commit()
     db.refresh(b)
     return b.to_dict()
@@ -548,6 +534,50 @@ def update_budget(
             pass
 
     b.updated_at = datetime.utcnow()
+    if "sourceOfFund" in payload and b.source_of_fund:
+        upsert_budget_sources_for_tenant(db, ctx, [b.source_of_fund])
+
+    # Propagate budget update to linked ActionPlanItem & Project for Single Budget SSOT
+    if any(k in payload for k in ("allocatedAmount", "sourceOfFund", "subHeadNo", "title")):
+        from models.action_plan import ActionPlanItem
+        from models.project import Project
+
+        linked_aps = (
+            ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+            .filter(ActionPlanItem.budget_id == str(b.id))
+            .all()
+        )
+        for ap in linked_aps:
+            if "allocatedAmount" in payload:
+                ap.annual_budget_npr = b.allocated_amount
+            if "sourceOfFund" in payload and b.source_of_fund:
+                ap.source_of_fund = b.source_of_fund
+            if "subHeadNo" in payload or "sub_head_no" in payload:
+                ap.sub_head_no = b.sub_head_no
+            if "title" in payload:
+                ap.program_title = b.title
+            ap.updated_at = datetime.utcnow()
+
+        linked_projs = (
+            ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
+            .filter(Project.budget_id == str(b.id))
+            .all()
+        )
+        for lp in linked_projs:
+            if "allocatedAmount" in payload:
+                amt_val = float(b.allocated_amount or 0)
+                lp.budget = amt_val
+                lp.office_cost = amt_val
+                lp.palika_grant = amt_val
+                if float(lp.community_contribution or 0) <= 0:
+                    lp.total_agreement_amount = amt_val
+            if "sourceOfFund" in payload and b.source_of_fund:
+                lp.funding_source = b.source_of_fund
+                lp.budget_source = b.source_of_fund
+            if "subHeadNo" in payload or "sub_head_no" in payload:
+                lp.budget_sub_head = b.sub_head_no
+            lp.updated_at = datetime.utcnow()
+
     db.commit()
     db.refresh(b)
     return b.to_dict()

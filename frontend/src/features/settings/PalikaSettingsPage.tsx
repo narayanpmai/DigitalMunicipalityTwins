@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
+import { useFiscalYear } from '../../context/FiscalYearContext';
 import {
   Building2,
   Settings,
@@ -46,6 +47,7 @@ import {
 
 export const PalikaSettingsPage: React.FC = () => {
   const { settings, updateSettings, reloadSettings } = useTenant();
+  const { fiscalYears, activeFiscalYear, setActiveFiscalYear } = useFiscalYear();
   const { user, hasRole } = useAuth();
   const [activeTab, setActiveTab] = useState<'branding' | 'contact' | 'emergency' | 'system' | 'letterhead' | 'slider'>('branding');
   const [isSaving, setIsSaving] = useState(false);
@@ -313,6 +315,9 @@ export const PalikaSettingsPage: React.FC = () => {
 
       const success = await updateSettings(updates);
       if (success) {
+        if (form.active_fiscal_year.trim() && form.active_fiscal_year.trim() !== activeFiscalYear) {
+          setActiveFiscalYear(form.active_fiscal_year.trim());
+        }
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 4000);
       } else {
@@ -1046,10 +1051,17 @@ export const PalikaSettingsPage: React.FC = () => {
                   onChange={(e) => setForm({ ...form, active_fiscal_year: e.target.value })}
                   style={{ height: '38px', fontSize: '0.9rem', fontWeight: 700 }}
                 >
-                  <option value="२०८०/०८१">२०८०/०८१</option>
-                  <option value="२०८१/०८२">२०८१/०८२ (हाल सक्रिय)</option>
-                  <option value="२०८२/०८३">२०८२/०८३</option>
-                  <option value="२०८३/०८४">२०८३/०८४</option>
+                  {form.active_fiscal_year &&
+                    !fiscalYears.some((fy) => fy.name === form.active_fiscal_year) && (
+                      <option value={form.active_fiscal_year}>
+                        {form.active_fiscal_year}
+                      </option>
+                    )}
+                  {fiscalYears.map((fy) => (
+                    <option key={fy.id || fy.name} value={fy.name}>
+                      {fy.name} {fy.name === activeFiscalYear ? '(हाल सक्रिय)' : ''}
+                    </option>
+                  ))}
                 </select>
                 <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px', display: 'block' }}>
                   दर्ता, चलानी र योजना कार्यक्रमहरूमा यही आर्थिक वर्ष स्वतः प्रयोग हुनेछ।

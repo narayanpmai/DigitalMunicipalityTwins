@@ -6,6 +6,8 @@ import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import * as XLSX from 'xlsx';
 import { exportVitalEventsData } from '../../utils/exportUtils';
 import { useTenant } from '../../context/TenantContext';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import { isPanchpokhariTenant } from '../../api/client';
 import ssisFallbackData from '../../data/ssis_vital_report.json';
 import {
@@ -517,6 +519,9 @@ export const VitalRegistrationPage: React.FC = () => {
     const matchWard = selectedWard === 'all' || e.wardNumber === Number(selectedWard);
     return matchSearch && matchType && matchWard;
   });
+
+  const benPagination = usePagination(filteredBeneficiaries);
+  const regPagination = usePagination(filteredRegistry);
 
   return (
     <div style={{ padding: '1.5rem', background: '#f8fafc', minHeight: '100vh' }}>
@@ -1226,7 +1231,7 @@ export const VitalRegistrationPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredBeneficiaries.map((b) => (
+                    benPagination.paginatedItems.map((b) => (
                       <tr key={b.id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}>
                         {/* ID */}
                         <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: '#1e40af' }}>
@@ -1371,6 +1376,16 @@ export const VitalRegistrationPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={benPagination.currentPage}
+              totalPages={benPagination.totalPages}
+              totalItems={benPagination.totalItems}
+              pageSize={benPagination.pageSize}
+              startIndex={benPagination.startIndex}
+              endIndex={benPagination.endIndex}
+              onPageChange={benPagination.setCurrentPage}
+              onPageSizeChange={benPagination.setPageSize}
+            />
           </div>
         </div>
       )}
@@ -1778,7 +1793,7 @@ export const VitalRegistrationPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredRegistry.map((e) => (
+                    regPagination.paginatedItems.map((e) => (
                       <tr key={e.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                         <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#0284c7' }}>
                           {e.registrationNumber}
@@ -1846,6 +1861,16 @@ export const VitalRegistrationPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={regPagination.currentPage}
+              totalPages={regPagination.totalPages}
+              totalItems={regPagination.totalItems}
+              pageSize={regPagination.pageSize}
+              startIndex={regPagination.startIndex}
+              endIndex={regPagination.endIndex}
+              onPageChange={regPagination.setCurrentPage}
+              onPageSizeChange={regPagination.setPageSize}
+            />
           </div>
         </div>
       )}

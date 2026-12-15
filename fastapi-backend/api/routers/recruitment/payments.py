@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from api.routers.auth import _get_token_payload, require_roles
 from api.routers.recruitment.helpers import (
     RECRUITMENT_ADMIN_ROLES,
+    require_recruitment_access,
     calculate_application_fee,
     mark_application_paid_and_issue_receipt,
     record_audit,
@@ -356,7 +357,7 @@ def admin_confirm_payment(
     transaction_uuid: str,
     request: Request,
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     db: Session = Depends(get_db),
 ):
     """Confirm offline or bank voucher payment and issue an official receipt."""
@@ -570,7 +571,7 @@ def list_admin_payments(
     gateway: Optional[str] = None,
     status: Optional[str] = None,
     search: Optional[str] = None,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -595,7 +596,7 @@ def list_admin_payments(
 
 @router.get("/admin/reconciliation")
 def get_payment_reconciliation(
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -646,7 +647,7 @@ def get_payment_reconciliation(
 def process_refund(
     data: RefundCreateRequest,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -704,7 +705,7 @@ def process_refund(
 def list_audit_logs(
     entity_type: Optional[str] = None,
     limit: int = 50,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):

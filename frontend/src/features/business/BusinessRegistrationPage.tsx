@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   Briefcase,
   Search,
@@ -219,6 +221,12 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
         return matchSearch && matchCategory && matchWard && matchStatus;
       }),
     [businesses, searchTerm, selectedCategory, selectedWard, selectedStatus]
+  );
+
+  const bizPagination = usePagination(
+    filteredList,
+    20,
+    `${searchTerm}-${selectedCategory}-${selectedWard}-${selectedStatus}`
   );
 
   const getStatusBadge = (status: Business['status']) => {
@@ -472,7 +480,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                     <tr><td colSpan={10} style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>व्यवसाय सूची लोड हुँदैछ...</td></tr>
                   ) : filteredList.length === 0 ? (
                     <tr><td colSpan={10} style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>कुनै व्यवसाय फेला परेन।</td></tr>
-                  ) : filteredList.map((b) => (
+                  ) : bizPagination.paginatedItems.map((b) => (
                     <tr key={b.id} style={{ borderBottom: '1px solid #f1f5f9' }}
                       onMouseEnter={(e) => (e.currentTarget.style.background = '#f8fafc')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = '#fff')}>
@@ -560,6 +568,16 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={bizPagination.currentPage}
+              totalPages={bizPagination.totalPages}
+              totalItems={bizPagination.totalItems}
+              pageSize={bizPagination.pageSize}
+              startIndex={bizPagination.startIndex}
+              endIndex={bizPagination.endIndex}
+              onPageChange={bizPagination.setCurrentPage}
+              onPageSizeChange={bizPagination.setPageSize}
+            />
           </div>
         </div>
       )}

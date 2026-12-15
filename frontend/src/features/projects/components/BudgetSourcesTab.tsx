@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { projectsApi, type BudgetSourceItem } from '../../../api/projects';
+import { useTenant } from '../../../context/TenantContext';
 import {
   Coins,
   Plus,
@@ -22,6 +23,8 @@ const toNepaliNum = (num: number | string): string => {
 
 export const BudgetSourcesTab: React.FC = () => {
   const queryClient = useQueryClient();
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'सक्रिय' | 'निष्क्रिय'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -181,7 +184,7 @@ export const BudgetSourcesTab: React.FC = () => {
               बजेट स्रोत सूची (Budget Sources Master)
             </h2>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.825rem', color: '#94a3b8' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका अन्तर्गत स्वीकृत बजेट स्रोतहरू (कुल स्रोतहरू: {toNepaliNum(sources.length)}, सक्रिय: {toNepaliNum(activeCount)}, निष्क्रिय: {toNepaliNum(inactiveCount)})
+              {palikaName} अन्तर्गत स्वीकृत बजेट स्रोतहरू (कुल स्रोतहरू: {toNepaliNum(sources.length)}, सक्रिय: {toNepaliNum(activeCount)}, निष्क्रिय: {toNepaliNum(inactiveCount)})
             </p>
           </div>
         </div>

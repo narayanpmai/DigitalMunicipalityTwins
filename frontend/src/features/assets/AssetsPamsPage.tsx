@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import {
   Database,
   Search,
@@ -23,6 +24,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { exportAssetsData } from '../../utils/exportUtils';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 
 interface Asset {
   id: string;
@@ -67,6 +70,8 @@ export const AssetsPamsPage: React.FC = () => {
   const [inspectionAssetData, setInspectionAssetData] = useState<Asset | null>(null);
   const [inspectionForm, setInspectionForm] = useState({ dateBs: '२०८१-०५-२५', inspector: '', condition: 'चालु अवस्थामा (Operational)', remarks: '' });
 
+  const { defaultBranchName, withCurrentOption } = useOfficialBranches();
+
   // Form State
   const [formData, setFormData] = useState({
     assetName: '',
@@ -74,7 +79,7 @@ export const AssetsPamsPage: React.FC = () => {
     malepaForm: 'मलेप फारम नं ४०७ (खर्च नहुने जिन्सी खाता)',
     condition: 'चालु अवस्थामा (Operational)',
     wardNumber: 0,
-    department: 'सामान्य प्रशासन शाखा',
+    department: '',
     custodianName: '',
     location: 'कार्यपालिका भवन',
     purchaseDateBs: '२०८१-०४-१५',
@@ -82,6 +87,11 @@ export const AssetsPamsPage: React.FC = () => {
     depreciationRatePercent: 20,
     modelOrPlateNo: '',
   });
+
+  useEffect(() => {
+    if (!defaultBranchName) return;
+    setFormData((prev) => (prev.department ? prev : { ...prev, department: defaultBranchName }));
+  }, [defaultBranchName]);
 
   // Fetch Assets
   const { data: assets = [], isLoading } = useQuery<Asset[]>({
@@ -107,7 +117,7 @@ export const AssetsPamsPage: React.FC = () => {
         malepaForm: 'मलेप फारम नं ४०७ (खर्च नहुने जिन्सी खाता)',
         condition: 'चालु अवस्थामा (Operational)',
         wardNumber: 0,
-        department: 'सामान्य प्रशासन शाखा',
+        department: defaultBranchName,
         custodianName: '',
         location: 'कार्यपालिका भवन',
         purchaseDateBs: '२०८१-०४-१५',
@@ -140,6 +150,8 @@ export const AssetsPamsPage: React.FC = () => {
     const matchCategory = selectedCategory === 'all' || a.category === selectedCategory;
     return matchSearch && matchCategory;
   });
+
+  const assetPagination = usePagination(filteredList, 20, `${searchTerm}-${selectedCategory}`);
 
   const totalCost = assets.reduce((sum, a) => sum + Number(a.purchaseCost || 0), 0);
   const totalBookVal = assets.reduce((sum, a) => sum + Number(a.currentBookValue || a.purchaseCost || 0), 0);
@@ -505,7 +517,7 @@ export const AssetsPamsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredList.map((a) => (
+                assetPagination.paginatedItems.map((a) => (
                   <tr key={a.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#0284c7' }}>
                       {a.assetCode}
@@ -595,6 +607,16 @@ export const AssetsPamsPage: React.FC = () => {
             </tbody>
           </table>
 </div>
+        <Pagination
+          currentPage={assetPagination.currentPage}
+          totalPages={assetPagination.totalPages}
+          totalItems={assetPagination.totalItems}
+          pageSize={assetPagination.pageSize}
+          startIndex={assetPagination.startIndex}
+          endIndex={assetPagination.endIndex}
+          onPageChange={assetPagination.setCurrentPage}
+          onPageSizeChange={assetPagination.setPageSize}
+        />
         </div>
       </div>
 
@@ -672,16 +694,18 @@ export const AssetsPamsPage: React.FC = () => {
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                    सम्बन्धित शाखा / विभाग*
+                    सम्बन्धित आधिकारिक शाखा / विभाग*
                   </label>
-                  <input
-                    type="text"
+                  <select
                     required
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    placeholder="जस्तै: स्वास्थ्य शाखा"
-                    style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                  />
+                    style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}
+                  >
+                    {withCurrentOption(formData.department).map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

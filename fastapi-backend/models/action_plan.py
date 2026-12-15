@@ -18,14 +18,22 @@ class ActionPlanItem(Base):
     branch_name = Column(String(140), index=True, nullable=False)
     budget_id = Column(String(80), index=True, nullable=True)
     sub_head_no = Column(String(64), nullable=True)
+    activity_code = Column(String(32), nullable=True)
+    is_heading = Column(Boolean, default=False)
     program_title = Column(Text, nullable=False)
     sector = Column(String(100), default="विविध")
+    sub_sector = Column(String(140), nullable=True)
+    source_of_fund = Column(String(180), index=True, nullable=True)
+    cost_center = Column(String(220), nullable=True)
     ward_number = Column(Integer, default=0)
 
-    # Result-oriented (Measurable) Indicators
+    # Result-oriented (Measurable) Indicators & 12-Month Official Schedule
     measurable_unit = Column(String(60), default="वटा")
     annual_physical_target = Column(Numeric(12, 2), default=0)
     annual_budget_npr = Column(Numeric(15, 2), default=0)
+    schedule_months = Column(JsonType, nullable=True)  # List[int] 1..12 (1=श्रावण .. 12=आषाढ)
+    responsible_person = Column(String(160), nullable=True)
+    sort_order = Column(Integer, default=0)
 
     q1_physical_target = Column(Numeric(12, 2), default=0)
     q2_physical_target = Column(Numeric(12, 2), default=0)
@@ -37,7 +45,13 @@ class ActionPlanItem(Base):
     q3_financial_target = Column(Numeric(15, 2), default=0)
     q4_financial_target = Column(Numeric(15, 2), default=0)
 
-    # Annual Procurement Plan (Public Procurement Act 2063)
+    # Annual Procurement Plan (Public Procurement Act 2063 & PPR 2064 Rule 8(1) + e-GP)
+    procurement_category = Column(String(40), nullable=True)  # works | goods | services | program_review | non_procurement
+    procurement_inclusion = Column(String(30), nullable=True)  # included | pending_review | excluded
+    is_egp = Column(Boolean, default=False)  # True => mandatory in APP regardless of amount
+    package_no = Column(String(80), index=True, nullable=True)
+    implementation_location = Column(String(160), nullable=True)
+    procurement_decision_note = Column(Text, nullable=True)
     procurement_method = Column(String(40), default="users_committee")  # ncb | sq | direct | users_committee | consulting
     estimate_target_date_bs = Column(String(30), nullable=True)
     tender_publish_date_bs = Column(String(30), nullable=True)
@@ -60,12 +74,20 @@ class ActionPlanItem(Base):
             "branchName": self.branch_name,
             "budgetId": self.budget_id,
             "subHeadNo": self.sub_head_no,
+            "activityCode": self.activity_code,
+            "isHeading": bool(self.is_heading),
             "programTitle": self.program_title,
             "sector": self.sector,
+            "subSector": self.sub_sector or "",
+            "sourceOfFund": self.source_of_fund or "",
+            "costCenter": self.cost_center or "",
             "wardNumber": self.ward_number or 0,
             "measurableUnit": self.measurable_unit or "वटा",
             "annualPhysicalTarget": float(self.annual_physical_target or 0),
             "annualBudgetNpr": float(self.annual_budget_npr or 0),
+            "scheduleMonths": self.schedule_months if isinstance(self.schedule_months, list) else [],
+            "responsiblePerson": self.responsible_person or "",
+            "sortOrder": int(self.sort_order or 0),
             "q1PhysicalTarget": float(self.q1_physical_target or 0),
             "q2PhysicalTarget": float(self.q2_physical_target or 0),
             "q3PhysicalTarget": float(self.q3_physical_target or 0),
@@ -74,6 +96,12 @@ class ActionPlanItem(Base):
             "q2FinancialTarget": float(self.q2_financial_target or 0),
             "q3FinancialTarget": float(self.q3_financial_target or 0),
             "q4FinancialTarget": float(self.q4_financial_target or 0),
+            "procurementCategory": self.procurement_category or "",
+            "procurementInclusion": self.procurement_inclusion or "",
+            "isEgp": bool(self.is_egp),
+            "packageNo": self.package_no or "",
+            "implementationLocation": self.implementation_location or "",
+            "procurementDecisionNote": self.procurement_decision_note or "",
             "procurementMethod": self.procurement_method or "users_committee",
             "estimateTargetDateBs": self.estimate_target_date_bs,
             "tenderPublishDateBs": self.tender_publish_date_bs,

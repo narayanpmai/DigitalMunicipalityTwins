@@ -186,12 +186,26 @@ def get_dashboard_stats(
     # ── रोजगारी (Employment) ────────────────────────────────────
     total_employment_registrations = _scoped_count(db, 'employment_labour_bank', ctx)
 
-    # ── खरिद (Procurement) ──────────────────────────────────────
+    # ── खरिद (Procurement) र वार्षिक कार्ययोजना (Action Plans) ────
     total_procurements = _scoped_count(db, 'procurements', ctx, fy_filter, fy_params)
     active_proc_where = "status='advertised'"
     if fy_filter:
         active_proc_where = f'({active_proc_where}) AND {fy_filter}'
     active_procurements = _scoped_count(db, 'procurements', ctx, active_proc_where, fy_params)
+
+    ap_where = "COALESCE(is_heading, false) = false"
+    ap_params = {}
+    if fiscalYear and fiscalYear != "all":
+        ap_where += " AND fiscal_year = :fy"
+        ap_params["fy"] = fiscalYear
+    total_action_plans = _scoped_count(db, 'action_plan_items', ctx, ap_where, ap_params)
+    included_procurement_plans = _scoped_count(
+        db,
+        'action_plan_items',
+        ctx,
+        f"{ap_where} AND procurement_inclusion = 'included'",
+        ap_params,
+    )
 
     # ── पर्यटन (Tourism) ────────────────────────────────────────
     total_destinations = _scoped_count(db, 'tourism_destinations', ctx)
@@ -288,9 +302,11 @@ def get_dashboard_stats(
         # रोजगारी
         "totalEmploymentRegistrations": total_employment_registrations,
 
-        # खरिद
+        # खरिद तथा कार्ययोजना
         "totalProcurements": total_procurements,
         "activeProcurements": active_procurements,
+        "totalActionPlans": total_action_plans,
+        "includedProcurementPlans": included_procurement_plans,
 
         # पर्यटन
         "totalDestinations": total_destinations,

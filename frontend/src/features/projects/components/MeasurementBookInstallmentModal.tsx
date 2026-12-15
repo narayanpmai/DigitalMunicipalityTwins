@@ -142,7 +142,9 @@ export const MeasurementBookInstallmentModal: React.FC<MeasurementBookInstallmen
         ? 'तेस्रो किस्ता'
         : 'अन्तिम किस्ता (Final Payment)',
     );
-    const isContr = project.marfat === 'ठेक्का / बोलपत्र';
+    const isContr = ['ठेक्का', 'बोलपत्र', 'ncb', 'दरभाउपत्र', 'sq', 'contract'].some((k) =>
+      String(project.marfat || '').toLowerCase().includes(k)
+    );
     setClaimAmount(0);
     setContingencyRate(isContr ? 0 : Number(project.contingencyRatePercent ?? 3));
     setMaintenanceRate(isContr ? 0 : Number(project.maintenanceFundPercent ?? 3));
@@ -249,7 +251,9 @@ export const MeasurementBookInstallmentModal: React.FC<MeasurementBookInstallmen
     setMbItemDrafts(next);
   };
 
-  const isContractor = project.marfat === 'ठेक्का / बोलपत्र';
+  const isContractor = ['ठेक्का', 'बोलपत्र', 'ncb', 'दरभाउपत्र', 'sq', 'contract'].some((k) =>
+    String(project.marfat || '').toLowerCase().includes(k)
+  );
   const billExclVat =
     isContractor && vatPercent > 0
       ? Math.round((claimAmount / (1 + vatPercent / 100)) * 100) / 100

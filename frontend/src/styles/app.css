@@ -124,6 +124,22 @@ body {
   box-sizing: border-box;
 }
 
+/* Unified Home-matching horizontal margin frame for every public sub-page */
+.gov-public-page-frame {
+  max-width: min(97vw, 1760px) !important;
+  width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 1.25rem 1.25rem 2.75rem !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .gov-public-page-frame {
+    padding: 0.85rem 0.75rem 2rem !important;
+  }
+}
+
 .gov-mobile-toggle {
   display: none;
 }
@@ -141,15 +157,28 @@ body {
   }
 }
 
-/* Ensure top-level page containers stretch to 100% of available screen width */
-.public-portal-layout .public-page-body > div,
+/* Ensure top-level page containers fill the unified gov-public-page-frame cleanly */
+.public-portal-layout .public-page-body > div:not(.gov-public-page-frame),
 .public-portal-layout .public-page-body > main,
-.public-portal-layout .public-page-body > section {
+.public-portal-layout .public-page-body > section,
+.gov-public-page-frame > div,
+.gov-public-page-frame > main,
+.gov-public-page-frame > section {
   width: 100% !important;
   max-width: 100% !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
   box-sizing: border-box;
+}
+
+/* Prevent nested pages from shrinking unevenly or adding lopsided outer padding inside the frame */
+.gov-public-page-frame > div[style*="padding: '1.5rem 0.5rem'"],
+.gov-public-page-frame > div[style*="padding: 1.5rem 0.5rem"],
+.gov-public-page-frame > div[style*="padding: 1.2rem"],
+.gov-public-page-frame > div[style*="padding: '1.2rem'"] {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 0 !important;
 }
 
 /* Expand content containers that had artificial narrow max-width & auto margins */
@@ -439,5 +468,265 @@ body {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   OFFICIAL NEPAL GOVERNMENT UNIFIED TAB SYSTEM (Admin & Public Pages)
+   Balanced equal-width grid rows • Official Blue (#19478C) + Crimson (#DC143C)
+   ========================================================================== */
+.gov-tab-dock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.55rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 0.65rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  font-family: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
+}
+
+.gov-tab-dock--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gov-tab-dock--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gov-tab-dock--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.gov-tab-dock--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 1180px) {
+  .gov-tab-dock--5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gov-tab-dock--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .gov-tab-dock--3,
+  .gov-tab-dock--4,
+  .gov-tab-dock--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .gov-tab-dock,
+  .gov-tab-dock--2,
+  .gov-tab-dock--3,
+  .gov-tab-dock--4,
+  .gov-tab-dock--5 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gov-tab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.gov-tab-btn:hover {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+  color: #19478c;
+}
+
+.gov-tab-btn.active {
+  background-color: #19478c;
+  color: #ffffff;
+  border: 1.5px solid #19478c;
+  border-bottom: 3px solid #dc143c;
+  box-shadow: 0 3px 10px rgba(25, 71, 140, 0.22);
+}
+
+.gov-tab-btn.active:hover {
+  background-color: #153c78;
+  color: #ffffff;
+}
+
+.gov-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background-color: #e2e8f0;
+  color: #334155;
+  flex-shrink: 0;
+}
+
+.gov-tab-btn.active .gov-tab-badge {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.gov-tab-badge--alert {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.gov-tab-btn.active .gov-tab-badge--alert {
+  background-color: #dc143c;
+  color: #ffffff;
+}
+
+.gov-tab-badge--live {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.gov-tab-btn.active .gov-tab-badge--live {
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+/* Global Official Nepal Gov harmonization for legacy .dt-tabs & flat Public/Admin tab bars */
+.dt-tabs,
+.tabs-pills-row,
+.mdm-tabs,
+.sifaris-tabs,
+.ebps-tabs,
+.twin-tabs,
+.project-tabs,
+.facility-tab-nav,
+.eoffice-tabs,
+.unified-tabs-container,
+.reg-subtabs,
+.biz-tab-ribbon,
+.palika-tab-ribbon {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)) !important;
+  gap: 0.5rem !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 14px !important;
+  padding: 0.6rem !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+  overflow: visible !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.dt-tabs > button,
+.tabs-pills-row > button,
+.mdm-tabs > button,
+.sifaris-tabs > button,
+.ebps-tabs > button,
+.twin-tabs > button,
+.project-tabs > button,
+.facility-tab-nav > button,
+.eoffice-tabs > button,
+.unified-tabs-container > button,
+.reg-subtabs > button,
+.biz-tab-ribbon > button,
+.palika-tab-ribbon > button,
+.agri-tab-ribbon > button,
+.agri-tab-row-grid > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.42rem !important;
+  padding: 0.68rem 0.85rem !important;
+  border-radius: 10px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  font-size: 0.82rem !important;
+  line-height: 1.25 !important;
+  min-height: 42px !important;
+  margin-bottom: 0 !important;
+  white-space: normal !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: all 0.16s ease !important;
+}
+
+.dt-tabs > button:hover,
+.tabs-pills-row > button:hover,
+.mdm-tabs > button:hover,
+.sifaris-tabs > button:hover,
+.ebps-tabs > button:hover,
+.twin-tabs > button:hover,
+.project-tabs > button:hover,
+.facility-tab-nav > button:hover,
+.eoffice-tabs > button:hover,
+.unified-tabs-container > button:hover,
+.reg-subtabs > button:hover,
+.biz-tab-ribbon > button:hover,
+.palika-tab-ribbon > button:hover,
+.agri-tab-ribbon > button:hover,
+.agri-tab-row-grid > button:hover {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #19478c !important;
+  transform: none !important;
+}
+
+.dt-tabs > button.active,
+.dt-tabs > button[aria-selected="true"],
+.tabs-pills-row > button.active,
+.mdm-tabs > button.active,
+.sifaris-tabs > button.active,
+.ebps-tabs > button.active,
+.twin-tabs > button.active,
+.project-tabs > button.active,
+.facility-tab-nav > button.active,
+.eoffice-tabs > button.active,
+.unified-tabs-container > button.active,
+.reg-subtabs > button.active,
+.biz-tab-ribbon > button.active,
+.palika-tab-ribbon > button.active,
+.agri-tab-ribbon > button.active,
+.agri-tab-row-grid > button.active {
+  background: #19478c !important;
+  color: #ffffff !important;
+  border: 1.5px solid #19478c !important;
+  border-bottom: 3px solid #dc143c !important;
+  box-shadow: 0 3px 10px rgba(25, 71, 140, 0.22) !important;
+}
+
+.dt-tabs > button.active .badge,
+.dt-tabs > button.active .dt-badge,
+.dt-tabs > button.active .gov-tab-badge,
+.tabs-pills-row > button.active .tab-pill-count,
+.mdm-tabs > button.active .mdm-tab-pill,
+.biz-tab-ribbon > button.active .biz-tab-badge,
+.palika-tab-ribbon > button.active .palika-tab-badge,
+.agri-tab-ribbon > button.active .agri-tab-badge,
+.agri-tab-row-grid > button.active .agri-tab-badge {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+
 
 

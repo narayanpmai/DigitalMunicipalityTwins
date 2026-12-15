@@ -193,10 +193,20 @@ export const Home: React.FC = () => {
     queryKey: ['home-public-notices', tenantId],
     queryFn: () =>
       api
-        .get('/public-notices/public', { params: { limit: 12 } })
+        .get('/public-notices/public', { params: { limit: 15 } })
         .then((r: any) => (Array.isArray(r) ? r : r?.items || []))
         .catch(() => []),
-    staleTime: 2 * 60 * 1000,
+    staleTime: 60 * 1000,
+  });
+
+  const { data: tickerNotices = [] } = useQuery<any[]>({
+    queryKey: ['home-public-ticker', tenantId],
+    queryFn: () =>
+      api
+        .get('/public-notices/public', { params: { tickerOnly: true, includeLinkedFeeds: true, limit: 25 } })
+        .then((r: any) => (Array.isArray(r) ? r : r?.items || []))
+        .catch(() => []),
+    staleTime: 60 * 1000,
   });
 
   // Automatically display a populated tab by default when procurement notices are empty
@@ -366,60 +376,35 @@ export const Home: React.FC = () => {
     }));
   }, [wardsData, wardBoundariesGeo, totalWards]);
 
-  // Breaking news items built strictly from active tenant DB data
+  // Breaking scrolling ticker built 100% strictly from Centralized Public Notices & News CMS
+  // (All Branch & Ward notices/news + published recruitment results — ZERO hardcoded items)
   const tickerItems = useMemo(() => {
-    const list: { label: string; to: string; tag: string }[] = [];
-    publicNotices
-      .filter((n: any) => n.isBreakingTicker || n.isPinned)
-      .slice(0, 4)
-      .forEach((n: any) => {
-        const tagMap: Record<string, string> = {
-          service_delivery: 'सेवा प्रवाह',
-          notice: 'सूचना',
-          recruitment: 'पदपूर्ति',
-          procurement: 'खरिद/बोलपत्र',
-          training: 'तालिम',
-          news: 'समाचार',
-          press_release: 'विज्ञप्ति',
-          activity: 'गतिविधि',
-          event: 'कार्यक्रम',
-          emergency: 'सतर्कता',
-        };
-        list.push({
-          label: `${n.title}${n.publishedDateBs ? ` (${n.publishedDateBs})` : ''}`,
-          to: n.actionUrl || '/notices',
-          tag: tagMap[n.category] || 'सूचना',
-        });
-      });
-    vacancies.slice(0, 2).forEach((v: any) => {
-      list.push({
-        label: `अनलाइन दरखास्त खुला: ${v.title || 'पदपूर्ति विज्ञापन'}${v.vacancyNo ? ` (वि.नं. ${v.vacancyNo})` : ''} — यहाँबाट आवेदन दिनुहोस्`,
-        to: '/recruitment',
-        tag: 'e-Recruit खुला',
-      });
+    const tagMap: Record<string, string> = {
+      service_delivery: 'सेवा प्रवाह',
+      notice: 'सूचना',
+      recruitment: 'पदपूर्ति',
+      procurement: 'खरिद/बोलपत्र',
+      training: 'तालिम',
+      news: 'समाचार',
+      press_release: 'विज्ञप्ति',
+      activity: 'गतिविधि',
+      event: 'कार्यक्रम',
+      emergency: 'अति जरुरी',
+    };
+    const sourceList = tickerNotices.length > 0 ? tickerNotices : publicNotices;
+    return sourceList.slice(0, 20).map((n: any) => {
+      const originLabel = n.branchName
+        ? n.branchName
+        : Number(n.wardNo || 0) > 0
+        ? `वडा नं. ${toNepaliDigits(n.wardNo)}`
+        : '';
+      return {
+        label: `${originLabel ? `[${originLabel}] ` : ''}${n.title}${n.publishedDateBs ? ` (${n.publishedDateBs})` : ''}`,
+        to: n.actionUrl || (n.id && !n.isExternalFeed ? `/notices?noticeId=${n.id}` : '/notices'),
+        tag: tagMap[n.category] || 'सूचना',
+      };
     });
-    procurements.slice(0, 3).forEach((p: any) => {
-      list.push({
-        label: `${p.tenderNumber || p.procurementNo ? `[${p.tenderNumber || p.procurementNo}] ` : ''}${p.title}`,
-        to: '/procurement',
-        tag: 'बोलपत्र',
-      });
-    });
-    projects.slice(0, 2).forEach((pr: any) => {
-      list.push({
-        label: `${pr.name} (वडा नं. ${toNepaliDigits(pr.wardNumber || 1)})`,
-        to: '/projects',
-        tag: 'योजना',
-      });
-    });
-    if (list.length === 0) {
-      list.push(
-        { label: `${palikaName} — अनलाइन ई-सिफारिस र नागरिक बडापत्र सेवा २४सै घण्टा उपलब्ध छ।`, to: '/citizen-services', tag: 'सेवा' },
-        { label: `डिजिटल नक्सा (GIS Twin) र खुला तथ्याङ्क पोर्टलमा वडागत विवरण अद्यावधिक गरिएको छ।`, to: '/gis-map', tag: 'GIS' }
-      );
-    }
-    return list;
-  }, [publicNotices, vacancies, procurements, projects, palikaName]);
+  }, [tickerNotices, publicNotices]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -495,9 +480,11 @@ export const Home: React.FC = () => {
           text-decoration: underline !important;
         }
       `}</style>
+      {tickerItems.length > 0 && (
       <div style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${GOV.border}`, padding: '0.45rem 0' }}>
         <div className="gov-container" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0 1.25rem', overflow: 'hidden' }}>
-          <span
+          <Link
+            to="/notices"
             style={{
               backgroundColor: GOV.crimson,
               color: '#ffffff',
@@ -509,15 +496,16 @@ export const Home: React.FC = () => {
               alignItems: 'center',
               gap: '0.35rem',
               flexShrink: 0,
+              textDecoration: 'none',
               boxShadow: '0 2px 6px rgba(220, 20, 60, 0.25)',
             }}
           >
             <Megaphone size={13} /> ताजा सूचना
-          </span>
+          </Link>
           <div className="gov-ticker-wrap" style={{ fontSize: '0.82rem' }}>
             <div className="gov-ticker-track">
               {[...tickerItems, ...tickerItems].map((it, i) => {
-                const isUrgent = it.tag.includes('e-Recruit') || it.tag.includes('खुला');
+                const isUrgent = it.tag.includes('जरुरी') || it.tag.includes('पदपूर्ति');
                 return (
                   <Link
                     key={i}
@@ -555,6 +543,7 @@ export const Home: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* ── 2. OFFICIAL 2-COLUMN HERO + LEADERSHIP GRID ──────────────────────── */}
       <section style={{ padding: '1.35rem 0 1rem' }}>
@@ -1285,8 +1274,8 @@ export const Home: React.FC = () => {
                 <Link to="/progress-reports" style={{ color: GOV.navy, fontWeight: 700, textDecoration: 'none' }}>
                   ३३ विषयगत प्रगति प्रतिवेदन हेर्नुहोस् →
                 </Link>
-                <Link to="/procurement" style={{ color: GOV.crimson, fontWeight: 700, textDecoration: 'none' }}>
-                  सबै सूचना र बोलपत्र →
+                <Link to="/notices" style={{ color: GOV.crimson, fontWeight: 700, textDecoration: 'none' }}>
+                  सबै सूचना तथा समाचार →
                 </Link>
               </div>
             </div>

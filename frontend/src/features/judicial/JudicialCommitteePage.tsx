@@ -477,58 +477,27 @@ export const JudicialCommitteePage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── TAB SYSTEM ───────────────────────────────────────────── */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '0.6rem', 
-        background: '#ffffff',
-        padding: '0.55rem',
-        borderRadius: '16px',
-        border: '1px solid #e2e8f0',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
-        flexWrap: 'wrap'
-      }}>
+      {/* ── TAB SYSTEM (Official Nepal Gov 4-Column Dock) ────────── */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="न्यायिक समिति खण्डहरू">
         {[
-          { id: 'registry', label: 'उजुरी दर्ता तथा लगत', count: cases.length, icon: <FileText size={17} /> },
-          { id: 'bench', label: 'दैनिक इजलास पेशी सूची (Cause List)', count: causeList.length, icon: <Gavel size={17} /> },
-          { id: 'mediators', label: 'सूचीकृत मेलमिलापकर्ता रोष्टर', count: mediators.length, icon: <UserCheck size={17} /> },
-          { id: 'verdicts', label: 'मिलापत्र तथा फैसला अभिलेख', count: decidedCount, icon: <Award size={17} /> },
+          { id: 'registry', label: '१. उजुरी दर्ता तथा लगत', count: cases.length, icon: <FileText size={16} /> },
+          { id: 'bench', label: '२. दैनिक इजलास पेशी सूची', count: causeList.length, icon: <Gavel size={16} /> },
+          { id: 'mediators', label: '३. मेलमिलापकर्ता रोष्टर', count: mediators.length, icon: <UserCheck size={16} /> },
+          { id: 'verdicts', label: '४. मिलापत्र तथा फैसला', count: decidedCount, icon: <Award size={16} /> },
         ].map(tab => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                flex: '1 1 auto',
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                gap: '0.5rem',
-                padding: '0.85rem 1.35rem',
-                background: isActive ? 'linear-gradient(135deg, #581c87 0%, #4a044e 100%)' : 'transparent',
-                border: 'none',
-                color: isActive ? '#ffffff' : '#64748b',
-                fontWeight: isActive ? 700 : 600,
-                cursor: 'pointer',
-                borderRadius: '12px',
-                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: isActive ? '0 4px 14px rgba(74, 4, 78, 0.25)' : 'none',
-              }}
+              className={`gov-tab-btn${isActive ? ' active' : ''}`}
             >
               {tab.icon}
-              <span style={{ fontSize: '0.92rem' }}>{tab.label}</span>
-              <span style={{ 
-                background: isActive ? 'rgba(255,255,255,0.22)' : '#f1f5f9',
-                color: isActive ? '#ffffff' : '#475569',
-                padding: '0.15rem 0.55rem',
-                borderRadius: '12px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                marginLeft: '4px'
-              }}>
-                {tab.count}
-              </span>
+              <span>{tab.label}</span>
+              <span className="gov-tab-badge">{tab.count}</span>
             </button>
           );
         })}

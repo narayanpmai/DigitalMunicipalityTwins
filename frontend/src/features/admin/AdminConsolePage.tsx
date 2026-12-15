@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import {
@@ -45,6 +45,8 @@ import { SecurityAuditPage } from '../security-audit/SecurityAuditPage';
 import { BackupManagement } from './BackupManagement';
 import { DataExportCenter } from './DataExportCenter';
 import { FiscalYearManagement } from './FiscalYearManagement';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 
 type AdminTab = 'users' | 'wards' | 'branches' | 'rti' | 'audit' | 'permissions' | 'backup' | 'export' | 'fiscal-year';
 
@@ -222,7 +224,10 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     });
   }, [realUsers, userCategoryFilter, userSearchTerm]);
 
+  const userPagination = usePagination(filteredUsers, 20, `${userCategoryFilter}-${userSearchTerm}`);
+
   // Branches State & API Query
+  const navigate = useNavigate();
   const [branchTypeFilter, setBranchTypeFilter] = useState<'all' | 'palika' | 'ward'>('all');
   const [branchSearch, setBranchSearch] = useState('');
   const [expandedBranchId, setExpandedBranchId] = useState<string | null>(null);
@@ -230,6 +235,13 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
   const { data: branches = [], isLoading: isLoadingBranches } = useQuery<Branch[]>({
     queryKey: ['branches', branchTypeFilter],
     queryFn: () => branchesApi.getAll(branchTypeFilter),
+  });
+
+  const branchMatrixPagination = usePagination(branches, 10, branchTypeFilter);
+
+  const { data: branchEOfficeSummary } = useQuery<{ branches: Array<{ branchName: string; activeFilesCount: number; incomingMovementsCount: number; unreadCount: number }> }>({
+    queryKey: ['eoffice-branch-summary'],
+    queryFn: () => api.get('/e-office/branch-summary'),
   });
 
   // RTI (Right to Information) State & API Query
@@ -258,8 +270,15 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     { id: 'f_digital_sifaris', name: 'डिजिटल सिफारिस प्रणाली (Digital Sifaris 40+)' },
     { id: 'f_portal', name: 'नागरिक सेवा पोर्टल (Citizen 360)' },
     { id: 'f_charter', name: 'नागरिक बडापत्र (Citizen Charter)' },
+    { id: 'f_recruitment', name: 'खुला अनलाइन दरखास्त तथा पदपूर्ति (e-Recruitment)' },
+    { id: 'f_open_training', name: 'खुला नागरिक तालिम पोर्टल (Open Training)' },
+    { id: 'f_hrms', name: 'कर्मचारी अभिलेख तथा कार्यभार (HRMS & Tasks)' },
+    { id: 'f_judicial', name: 'न्यायिक समिति तथा मेलमिलाप (Judicial)' },
     { id: 'f_project_lifecycle', name: 'सम्पूर्ण आयोजना जीवनचक्र ३६० (Project Lifecycle)' },
     { id: 'f_planning', name: 'वार्षिक योजना तथा कार्यक्रम (Planning & LMBIS)' },
+    { id: 'f_procurement', name: 'ई-बोलपत्र तथा सार्वजनिक खरिद (Procurement)' },
+    { id: 'f_assets', name: 'जिन्सी तथा सम्पत्ति व्यवस्थापन (Assets / PAMS)' },
+    { id: 'f_employment', name: 'रोजगार सेवा केन्द्र (Employment / PMEP)' },
     { id: 'f_ebps', name: 'डिजिटल नक्सा पास (e-BPS Building Permit)' },
     { id: 'f_asset_twin', name: '३डी/जीआईएस डिजिटल ट्विन (3D GIS Asset Twin)' },
     { id: 'f_gis', name: 'डिजिटल क्याडास्ट्रल नक्सा (GIS Map)' },
@@ -273,7 +292,8 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     { id: 'f_agriculture', name: 'कृषि तथा कृषक प्रोफाइल (Agriculture & Farmer Twin)' },
     { id: 'f_tourism', name: 'पर्यटन तथा सम्पदा (Tourism & Cultural Twin)' },
     { id: 'f_library', name: 'डिजिटल पुस्तकालय (Digital Library)' },
-    { id: 'f_museum', name: 'सांस्कृतिक सङ्ग्रहालय (Cultural Museum)' }
+    { id: 'f_museum', name: 'सांस्कृतिक सङ्ग्रहालय (Cultural Museum)' },
+    { id: 'f_social_audit', name: 'सामाजिक परीक्षण तथा सुशासन (Social Audit)' }
   ];
 
   // Map of Roles to assigned Feature IDs
@@ -415,6 +435,28 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     });
   };
 
+  const resetBranchDefaultsMutation = useMutation({
+    mutationFn: () => usersApi.resetBranchDefaults(),
+    onSuccess: (roles) => {
+      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      try {
+        if (Array.isArray(roles) && roles.length > 0) {
+          localStorage.setItem('p5_role_permissions', JSON.stringify(roles));
+        }
+      } catch { }
+      setMatrixSavedMsg('✓ सबै भूमिकालाई सम्बन्धित शाखाको मात्र अधिकार (Branch-Only) मा रिसेट गरियो');
+      setTimeout(() => setMatrixSavedMsg(''), 3500);
+    },
+    onError: () => {
+      alert('शाखागत मानक रिसेट गर्दा त्रुटि भयो।');
+    }
+  });
+
+  const handleResetBranchDefaults = () => {
+    if (!window.confirm('के तपाईं सबै भूमिकाहरूलाई सम्बन्धित शाखाको मात्र अधिकार (Branch-Only) मा रिसेट गर्न चाहनुहुन्छ? त्यसपछि कुनै विशेष (Specific) सुविधा दिनुपरेमा तलको कोठामा टिक लगाउन सक्नुहुन्छ।')) return;
+    resetBranchDefaultsMutation.mutate();
+  };
+
   const handleGrantAllPermissions = () => {
     if (!window.confirm('के तपाईं निश्चित हुनुहुन्छ? यसले सबै भूमिकाहरूलाई सबै सुविधाहरूको पहुँच दिनेछ।')) return;
 
@@ -525,6 +567,8 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
         await branchesApi.create(payload);
       }
       queryClient.invalidateQueries({ queryKey: ['branches'] });
+      queryClient.invalidateQueries({ queryKey: ['official-branches'] });
+      queryClient.invalidateQueries({ queryKey: ['action-plans'] });
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['representatives'] });
       setBranchModalOpen(false);
@@ -538,6 +582,8 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     try {
       await branchesApi.remove(id);
       queryClient.invalidateQueries({ queryKey: ['branches'] });
+      queryClient.invalidateQueries({ queryKey: ['official-branches'] });
+      queryClient.invalidateQueries({ queryKey: ['action-plans'] });
     } catch (err) {
       alert('शाखा हटाउन सकिएन।');
     }
@@ -904,7 +950,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                         कुनै प्रयोगकर्ता फेला परेन।
                       </td>
                     </tr>
-                  ) : filteredUsers.map((u) => {
+                  ) : userPagination.paginatedItems.map((u) => {
                     const roleDef = ROLE_DEFINITIONS.find(r => r.value === u.role);
                     const isPublicRole = u.role?.startsWith('public_');
 
@@ -1023,6 +1069,16 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={userPagination.currentPage}
+              totalPages={userPagination.totalPages}
+              totalItems={userPagination.totalItems}
+              pageSize={userPagination.pageSize}
+              startIndex={userPagination.startIndex}
+              endIndex={userPagination.endIndex}
+              onPageChange={userPagination.setCurrentPage}
+              onPageSizeChange={userPagination.setPageSize}
+            />
           </div>
         </div>
       )}
@@ -1148,16 +1204,41 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 className="dt-btn dt-btn-outline"
+                style={{ fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderColor: '#059669', color: '#047857', backgroundColor: '#ECFDF5' }}
+                onClick={async () => {
+                  try {
+                    const res = await branchesApi.syncModules();
+                    queryClient.invalidateQueries({ queryKey: ['branches'] });
+                    queryClient.invalidateQueries({ queryKey: ['official-branches'] });
+                    queryClient.invalidateQueries({ queryKey: ['action-plans'] });
+                    queryClient.invalidateQueries({ queryKey: ['employees'] });
+                    alert(
+                      `आधिकारिक शाखा सिङ्क सफल भयो!\nआधिकारिक शाखा संख्या: ${res.officialBranchCount}\nअद्यावधिक गरिएका अभिलेख: ${res.totalUpdatedRows} वटा`
+                    );
+                  } catch (err) {
+                    console.error('Failed to sync official branches', err);
+                    alert('मोड्युलहरूमा शाखा सिङ्क गर्दा समस्या आयो।');
+                  }
+                }}
+                title="यहाँ दर्ता भएका आधिकारिक शाखा नामहरूलाई वार्षिक कार्ययोजना, खरिद योजना, दर्ता/चलानी, परिपत्र, कर्मचारी लगायत सबै मोड्युलमा एकरूप (SSOT) बनाउनुहोस्"
+              >
+                <CheckCircle2 size={14} />
+                <span>सबै मोड्युलमा शाखा सिङ्क (SSOT)</span>
+              </button>
+
+              <button
+                className="dt-btn dt-btn-outline"
                 style={{ fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                 onClick={async () => {
                   try {
                     await branchesApi.seedDefault();
                     queryClient.invalidateQueries({ queryKey: ['branches'] });
+                    queryClient.invalidateQueries({ queryKey: ['official-branches'] });
                   } catch (err) {
                     console.error('Failed to seed default branches', err);
                   }
                 }}
-                title="नेपाल सरकार तथा पालिका मानक ११ शाखाहरू तथा ८ वडा कार्यालयहरू स्वतः लोड गर्नुहोस्"
+                title="नेपाल सरकार तथा पालिका मानक शाखाहरू तथा वडा कार्यालयहरू स्वतः लोड गर्नुहोस्"
               >
                 <RefreshCw size={14} />
                 <span>मानक शाखाहरू लोड गर्नुहोस्</span>
@@ -1181,6 +1262,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                     <th>शाखा प्रमुख / सम्पर्क</th>
                     <th>तोकिएका विशेष भूमिका</th>
                     <th>कार्यक्षेत्र (Roles & Responsibilities)</th>
+                    <th>ई-अफिस फाइलहरू</th>
                     <th>स्थिति</th>
                     <th style={{ textAlign: 'right' }}>कार्य</th>
                   </tr>
@@ -1188,7 +1270,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                 <tbody>
                   {isLoadingBranches ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '3rem' }}>शाखाहरू लोड हुँदैछन्...</td>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem' }}>शाखाहरू लोड हुँदैछन्...</td>
                     </tr>
                   ) : branches.filter(b => {
                     if (!branchSearch.trim()) return true;
@@ -1201,7 +1283,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                     );
                   }).length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
                         कुनै शाखा फेला परेन।
                       </td>
                     </tr>
@@ -1219,6 +1301,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                       })
                       .map((b) => {
                         const isExpanded = expandedBranchId === b.id;
+                        const eoInfo = branchEOfficeSummary?.branches?.find((x) => x.branchName === b.name);
                         return (
                           <React.Fragment key={b.id}>
                             <tr>
@@ -1290,6 +1373,20 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                                 )}
                               </td>
                               <td>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#6b21a8', background: '#faf5ff', padding: '2px 8px', borderRadius: '6px', border: '1px solid #e9d5ff' }}>
+                                    फाइल: {eoInfo?.activeFilesCount ?? 0} {eoInfo && eoInfo.unreadCount > 0 ? `(${eoInfo.unreadCount} नयाँ)` : ''}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/app/e-office?branch=${encodeURIComponent(b.name)}`)}
+                                    style={{ background: 'none', border: 'none', padding: 0, color: '#0284c7', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}
+                                  >
+                                    फाइल हेर्नुहोस् →
+                                  </button>
+                                </div>
+                              </td>
+                              <td>
                                 <span className={`dt-badge ${b.status === 'active' ? 'dt-badge-success' : 'dt-badge-danger'}`}>
                                   {b.status === 'active' ? 'सक्रिय' : 'निष्क्रिय'}
                                 </span>
@@ -1319,7 +1416,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                             {/* Expanded Responsibilities Row */}
                             {isExpanded && b.rolesAndResponsibilities && (
                               <tr style={{ background: '#f8fafc' }}>
-                                <td colSpan={7} style={{ padding: '1rem 1.5rem', borderLeft: '4px solid var(--primary)' }}>
+                                <td colSpan={8} style={{ padding: '1rem 1.5rem', borderLeft: '4px solid var(--primary)' }}>
                                   <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem' }}>
                                     स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुसार {b.name} का मुख्य काम, कर्तव्य र जिम्मेवारीहरू:
                                   </div>
@@ -1340,6 +1437,16 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={userPagination.currentPage}
+              totalPages={userPagination.totalPages}
+              totalItems={userPagination.totalItems}
+              pageSize={userPagination.pageSize}
+              startIndex={userPagination.startIndex}
+              endIndex={userPagination.endIndex}
+              onPageChange={userPagination.setCurrentPage}
+              onPageSizeChange={userPagination.setPageSize}
+            />
           </div>
         </div>
       )}
@@ -1533,6 +1640,16 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={userPagination.currentPage}
+              totalPages={userPagination.totalPages}
+              totalItems={userPagination.totalItems}
+              pageSize={userPagination.pageSize}
+              startIndex={userPagination.startIndex}
+              endIndex={userPagination.endIndex}
+              onPageChange={userPagination.setCurrentPage}
+              onPageSizeChange={userPagination.setPageSize}
+            />
           </div>
         </div>
       )}
@@ -1556,24 +1673,33 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                     अटो-सेभ हुन्छ
                   </span>
                 </div>
-                <p style={{ fontSize: '0.85rem', color: '#64748b', margin: 0 }}>
-                  कुन भूमिका (Role) ले प्रणालीको कुन-कुन सुविधाहरू (Features) प्रयोग गर्न पाउने भनेर यहाँबाट सेटिङ गर्न सकिन्छ।
+                <p style={{ fontSize: '0.85rem', color: '#475569', margin: 0, lineHeight: 1.5 }}>
+                  प्रत्येक शाखालाई आफ्नो सम्बन्धित क्षेत्रको मात्र अधिकार दिइएको छ। कुनै भूमिकामा <strong>विशेष (Specific) अतिरिक्त सुविधा</strong> दिनुपरेमा मात्र तलको कोठामा टिक लगाउनुहोस् — साइडबार र पृष्ठ पहुँच स्वतः अद्यावधिक हुन्छ।
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <button
+                  onClick={handleResetBranchDefaults}
+                  disabled={resetBranchDefaultsMutation.isPending}
+                  className="dt-btn dt-btn-primary"
+                  style={{ fontSize: '0.82rem', padding: '0.45rem 0.85rem', backgroundColor: '#2460B9', borderColor: '#19478C' }}
+                  title="प्रत्येक भूमिकालाई सम्बन्धित शाखाको मात्र अधिकारमा रिसेट गर्नुहोस्"
+                >
+                  <RefreshCw size={14} /> शाखागत मानक लागू (Branch-Only)
+                </button>
                 <button
                   onClick={handleGrantAllPermissions}
                   className="dt-btn dt-btn-primary"
-                  style={{ fontSize: '0.85rem', padding: '0.4rem 0.8rem', backgroundColor: '#10b981', borderColor: '#10b981' }}
+                  style={{ fontSize: '0.82rem', padding: '0.45rem 0.8rem', backgroundColor: '#059669', borderColor: '#059669' }}
                 >
-                  <CheckCircle2 size={14} /> सबैलाई सबै पहुँच दिनुहोस्
+                  <CheckCircle2 size={14} /> सबैलाई सबै पहुँच
                 </button>
                 <button
                   onClick={handleRevokeAllPermissions}
                   className="dt-btn dt-btn-outline"
-                  style={{ fontSize: '0.85rem', padding: '0.4rem 0.8rem', color: '#ef4444', borderColor: '#ef4444' }}
+                  style={{ fontSize: '0.82rem', padding: '0.45rem 0.8rem', color: '#dc2626', borderColor: '#dc2626' }}
                 >
-                  <X size={14} /> सबैको पहुँच हटाउनुहोस्
+                  <X size={14} /> सबै हटाउनुहोस्
                 </button>
               </div>
             </div>
@@ -1665,9 +1791,9 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
             <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
               कुन-कुन वडाहरूले प्रणालीको कुन सुविधा प्रयोग गर्न पाउने भन्ने नियन्त्रण गर्नुहोस् (परिवर्तन स्वतः PostgreSQL डेटाबेसमा सुरक्षित हुन्छ)।
             </p>
-            <div className="dt-responsive-table-wrapper">
+            <div className="dt-responsive-table-wrapper" style={{ maxHeight: '480px', overflow: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
-                <thead>
+                <thead style={{ position: 'sticky', top: 0, zIndex: 5 }}>
                   <tr>
                     <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700 }}>सुविधाहरू (Features)</th>
                     {wardNumbersList.map(ward => (
@@ -1676,7 +1802,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                   </tr>
                 </thead>
                 <tbody>
-                  {FEATURES.slice(0, 8).map((feature, idx) => (
+                  {FEATURES.map((feature, idx) => (
                     <tr key={feature.id} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
                       <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155' }}>{feature.name}</td>
                       {wardNumbersList.map(ward => {
@@ -1719,14 +1845,14 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                   </tr>
                 </thead>
                 <tbody>
-                  {branches.slice(0, 8).map((branch, idx) => {
+                  {branchMatrixPagination.paginatedItems.map((branch, idx) => {
                     const assigned = branchFeatureMatrix[String(branch.id)] || [];
                     return (
                       <tr key={branch.id} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                        <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155' }}>{branch.name}</td>
+                        <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155', verticalAlign: 'top' }}>{branch.name}</td>
                         <td style={{ padding: '0.75rem' }}>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                            {FEATURES.slice(0, 10).map(f => {
+                            {FEATURES.map(f => {
                               const active = assigned.includes(f.id);
                               return (
                                 <button
@@ -1756,6 +1882,16 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={branchMatrixPagination.currentPage}
+              totalPages={branchMatrixPagination.totalPages}
+              totalItems={branchMatrixPagination.totalItems}
+              pageSize={branchMatrixPagination.pageSize}
+              startIndex={branchMatrixPagination.startIndex}
+              endIndex={branchMatrixPagination.endIndex}
+              onPageChange={branchMatrixPagination.setCurrentPage}
+              onPageSizeChange={branchMatrixPagination.setPageSize}
+            />
           </div>
         </div>
       )}

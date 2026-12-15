@@ -320,46 +320,29 @@ export const PublicProcurement: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Main Navigation Grid (5 Tabs) ─────────────────────────── */}
+      {/* ── Main Navigation Grid (5 Tabs — Official Nepal Gov Unified Bar) ── */}
       <div style={{ width: '100%', maxWidth: '100%', margin: '-2rem 0 0 0', padding: '0 0.5rem', position: 'relative', zIndex: 10 }}>
-        <div
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            boxShadow: '0 12px 30px -8px rgba(0,0,0,0.12)',
-            border: '1.5px solid #e2e8f0',
-            padding: '0.6rem',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '0.5rem',
-          }}
-        >
+        <div className="gov-tab-dock gov-tab-dock--5" role="tablist" aria-label="सार्वजनिक खरिद पोर्टल खण्डहरू">
           {[
-            { id: 'tenders', label: '📋 खुलेका बोलपत्रहरू', desc: `चालू सूचना तथा BOQ (${tenders.length})` },
-            { id: 'apply', label: '📝 अनलाइन बिड आवेदन', desc: 'व्यवसायी / उपभोक्ता समिति' },
-            { id: 'track', label: '🔍 ई-बोलपत्र ट्र्याकिङ', desc: 'दर्ता स्थिति तथा नतिजा' },
-            { id: 'calculator', label: '🧮 धरौटी क्यालकुलेटर', desc: '२.५% बिड र दस्तुर हिसाब' },
-            { id: 'guidelines', label: '📚 मापदण्ड तथा निर्देशिका', desc: 'आवश्यक कागजात चेकलिस्ट' },
+            { id: 'tenders', label: '१. खुलेका बोलपत्रहरू', desc: `चालू सूचना तथा BOQ (${tenders.length})` },
+            { id: 'apply', label: '२. अनलाइन बिड आवेदन', desc: 'व्यवसायी / उपभोक्ता समिति' },
+            { id: 'track', label: '३. ई-बोलपत्र ट्र्याकिङ', desc: 'दर्ता स्थिति तथा नतिजा' },
+            { id: 'calculator', label: '४. धरौटी क्यालकुलेटर', desc: '२.५% बिड र दस्तुर हिसाब' },
+            { id: 'guidelines', label: '५. मापदण्ड तथा निर्देशिका', desc: 'आवश्यक कागजात चेकलिस्ट' },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id as any)}
-                style={{
-                  padding: '0.85rem 1rem',
-                  borderRadius: '12px',
-                  border: 'none',
-                  background: isActive ? 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #1e3a8a 100%)' : 'transparent',
-                  color: isActive ? '#ffffff' : '#334155',
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  transition: 'all 0.15s ease',
-                  boxShadow: isActive ? '0 4px 14px rgba(30, 58, 138, 0.25)' : 'none',
-                }}
+                className={`gov-tab-btn${isActive ? ' active' : ''}`}
+                style={{ flexDirection: 'column', gap: '0.15rem', padding: '0.75rem 0.85rem' }}
               >
-                <div style={{ fontSize: '0.92rem', fontWeight: 800 }}>{tab.label}</div>
-                <div style={{ fontSize: '0.72rem', opacity: isActive ? 0.9 : 0.65, marginTop: '2px' }}>
+                <div style={{ fontSize: '0.86rem', fontWeight: 800 }}>{tab.label}</div>
+                <div style={{ fontSize: '0.71rem', opacity: isActive ? 0.92 : 0.72, fontWeight: 600 }}>
                   {tab.desc}
                 </div>
               </button>

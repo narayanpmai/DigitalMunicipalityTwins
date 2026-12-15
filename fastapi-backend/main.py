@@ -21,7 +21,7 @@ from core.db_init import init_and_sync_db
 init_and_sync_db()
 
 
-from api.routers import demographics, gis, health, agriculture, education, business, vital_registration, revenue, complaint, citizen_services, infrastructure, budget, project, employee_task, procurement, darta_chalani, employee, ward, tourism, organization, document, report, fiscal_year, waste_management, judicial, livestock, asset, disaster, contract, building_permit, audit, planning, social_security, social_inclusion, senior_citizen, women_children, disability, dalit, employment, recruitment, heritage, rti, branch, citizen, representative, badapatra, notification, open_data, visitor, library, camera, sensor, media, tenant, setting, municipality, auth, users, dashboard, analytics, it_branch, cooperative, citizen_360, calendar, weather, gon_sync, action_plan, open_procurement, open_training, public_notices
+from api.routers import demographics, gis, health, agriculture, education, business, vital_registration, revenue, complaint, citizen_services, infrastructure, budget, project, employee_task, procurement, darta_chalani, employee, employee_evaluation, ward, tourism, organization, document, report, fiscal_year, waste_management, judicial, livestock, asset, disaster, contract, building_permit, audit, planning, social_security, social_inclusion, senior_citizen, women_children, disability, dalit, employment, recruitment, heritage, rti, branch, citizen, representative, badapatra, notification, open_data, visitor, library, camera, sensor, media, tenant, setting, municipality, auth, users, dashboard, analytics, it_branch, cooperative, citizen_360, calendar, weather, gon_sync, action_plan, open_procurement, open_training, public_notices, tts
 from api.routers.engineer_payment import engineer_router, payment_router
 from api.routers.odk_service_router import odk_router, service_router_api
 from api.routers.extra_stubs import extra_router
@@ -129,6 +129,7 @@ app.include_router(darta_chalani.router)
 app.include_router(darta_chalani.legacy_darta_router)
 app.include_router(darta_chalani.legacy_chalani_router)
 app.include_router(employee.router)
+app.include_router(employee_evaluation.router)
 app.include_router(ward.router)
 app.include_router(tourism.router)
 app.include_router(organization.router)
@@ -159,6 +160,7 @@ app.include_router(branch.router)
 app.include_router(citizen.router)
 app.include_router(representative.router)
 app.include_router(badapatra.router)
+app.include_router(tts.router)
 app.include_router(notification.router)
 app.include_router(open_data.router)
 app.include_router(visitor.router)

@@ -15,6 +15,8 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import type { OpenDataRecord, OpenDataCategory } from '../../../types/open-data';
+import { useOfficialBranches } from '../../../hooks/useOfficialBranches';
+import { useTenant } from '../../../context/TenantContext';
 
 export interface OpenDataModalProps {
   isOpen: boolean;
@@ -82,6 +84,9 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
   defaultCategory = 'datasets',
   isSubmitting = false,
 }) => {
+  const { settings } = useTenant();
+  const { defaultBranchName, findBranchByKeyword, withCurrentOption } = useOfficialBranches();
+  const palikaDisplayName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const [activeCategory, setActiveCategory] = useState<OpenDataCategory>(defaultCategory);
   const [formData, setFormData] = useState<Partial<OpenDataRecord>>({
     category: defaultCategory,
@@ -95,7 +100,7 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
     recordsCount: 0,
     fileUrl: '',
     publishDate: '२०८१/०५/०१',
-    authorOrDepartment: 'योजना तथा सूचना प्रविधि शाखा',
+    authorOrDepartment: '',
     targetGoal: '',
     budgetAllocated: 0,
     tagBadge: '',
@@ -157,7 +162,7 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
           subCategory: 'जनसांख्यिकी',
           format: 'CSV / JSON',
           fileSize: '1.2 MB',
-          department: 'योजना तथा सूचना प्रविधि शाखा',
+          department: findBranchByKeyword(['सूचना प्रविधि', 'अभिलेख', 'itr']),
           tagBadge: '',
         };
       case 'reports':
@@ -165,7 +170,7 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
           subCategory: 'वार्षिक प्रतिवेदन',
           format: 'PDF',
           fileSize: '3.5 MB',
-          department: 'प्रमुख प्रशासकीय अधिकृतको कार्यालय',
+          department: defaultBranchName,
           tagBadge: '',
         };
       case 'strategic':
@@ -173,7 +178,7 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
           subCategory: 'पूर्वाधार विकास',
           format: 'MTED ५-वर्षे स्तम्भ',
           fileSize: '',
-          department: 'योजना तथा पूर्वाधार विकास शाखा',
+          department: findBranchByKeyword(['पूर्वाधार', 'inf']),
           tagBadge: '',
         };
       case 'practices':
@@ -181,7 +186,7 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
           subCategory: 'डिजिटल सुशासन',
           format: 'नमुना असल अभ्यास',
           fileSize: '',
-          department: 'पाँचपोखरी थाङपाल गाउँपालिका',
+          department: defaultBranchName || palikaDisplayName,
           tagBadge: 'नमुना अभ्यास',
         };
       default:
@@ -189,7 +194,7 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
           subCategory: '',
           format: '',
           fileSize: '',
-          department: '',
+          department: defaultBranchName,
           tagBadge: '',
         };
     }
@@ -719,11 +724,9 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
-                शाखा / जिम्मेवार निकाय
+                आधिकारिक शाखा / जिम्मेवार निकाय
               </label>
-              <input
-                type="text"
-                placeholder="योजना तथा सूचना प्रविधि शाखा"
+              <select
                 value={formData.authorOrDepartment || ''}
                 onChange={(e) => handleInputChange('authorOrDepartment', e.target.value)}
                 style={{
@@ -732,8 +735,14 @@ export const OpenDataModal: React.FC<OpenDataModalProps> = ({
                   borderRadius: '8px',
                   border: '1px solid #cbd5e1',
                   fontSize: '0.875rem',
+                  backgroundColor: '#ffffff',
                 }}
-              />
+              >
+                <option value="">-- आधिकारिक शाखा छान्नुहोस् --</option>
+                {withCurrentOption(formData.authorOrDepartment).map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
             </div>
 
             <div>

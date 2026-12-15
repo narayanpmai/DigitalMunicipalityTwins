@@ -9,6 +9,7 @@ from models.user import User, UserRole
 from api.routers.auth import require_roles
 import uuid
 from core.permissions import require_admin_access
+from core.branch_ssot import cascade_rename_branch, sync_tenant_module_branches
 
 BRANCH_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
 
@@ -732,6 +733,19 @@ def seed_default_branches_endpoint(
     query = ctx.filter_query(db.query(Branch), Branch)
     return query.order_by(Branch.type.asc(), Branch.ward_number.asc(), Branch.name.asc()).all()
 
+@router.post("/sync-modules")
+def sync_official_branches_across_modules(
+    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context)
+):
+    """
+    Standardizes branch/department references across all modules (Action Plans, Procurement,
+    Darta/Chalani, Circulars, HRMS, Complaints, PAMS, Open Data, Notices, E-Office, etc.)
+    strictly to the tenant's official branches managed under `/app/admin?tab=branches`.
+    """
+    return sync_tenant_module_branches(db, ctx)
+
 def _find_branch_for_ctx(db: Session, ctx: TenantContext, id: str) -> Optional[Branch]:
     db_branch = ctx.filter_query(db.query(Branch), Branch).filter(Branch.id == id).first()
     if db_branch:
@@ -782,9 +796,14 @@ def update_branch(
     if not db_branch:
         raise HTTPException(status_code=404, detail="Branch not found")
     
+    old_name = db_branch.name
     update_data = data.model_dump(exclude_unset=True) if hasattr(data, 'model_dump') else data.dict(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_branch, key, value)
+
+    # Cascade official branch rename across all referencing municipal modules for this tenant
+    if old_name and db_branch.name and old_name.strip() != db_branch.name.strip():
+        cascade_rename_branch(db, ctx, old_name, db_branch.name, branch_id=db_branch.id)
 
     # Sync linked Employee / Representative cleanly if linked via head_employee_id
     if db_branch.head_employee_id:

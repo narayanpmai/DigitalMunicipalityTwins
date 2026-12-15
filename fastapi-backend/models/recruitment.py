@@ -138,3 +138,54 @@ class RecruitmentRefund(Base):
     status = Column(String, default='REQUESTED') # REQUESTED, PROCESSED, REJECTED
     processed_by = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class RecruitmentSelectionDecision(Base):
+    """Per-vacancy Recruitment Committee Final Selection Decision & Notice Metadata."""
+    __tablename__ = 'recruitment_selection_decisions'
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    tenant_id = Column(String, index=True, default='panchpokhari', nullable=True)
+    vacancy_id = Column(String, index=True, nullable=False)
+    vacancy_no = Column(String, nullable=True)
+    decision_no = Column(String, nullable=True)
+    decision_date_bs = Column(String, nullable=True)
+    joining_deadline_days = Column(Integer, default=7)
+    committee_members_json = Column(Text, nullable=True)
+    notice_remarks = Column(Text, nullable=True)
+    published_status = Column(String, default='DRAFT')  # DRAFT | PUBLISHED
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class RecruitmentApplicationSelection(Base):
+    """Per-application Merit Scores, Main/Alternate Selection Status & Service Contract Agreement."""
+    __tablename__ = 'recruitment_application_selections'
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    tenant_id = Column(String, index=True, default='panchpokhari', nullable=True)
+    application_id = Column(String, unique=True, index=True, nullable=False)
+    vacancy_id = Column(String, index=True, nullable=False)
+
+    written_score = Column(Numeric(6, 2), nullable=True)
+    practical_score = Column(Numeric(6, 2), nullable=True)
+    interview_score = Column(Numeric(6, 2), nullable=True)
+    total_score = Column(Numeric(6, 2), nullable=True)
+    merit_rank = Column(Integer, nullable=True)
+    selection_status = Column(String, nullable=True)  # MAIN | ALTERNATE | NOT_SELECTED | ABSENT
+    alternate_rank = Column(Integer, nullable=True)
+    selection_decision_no = Column(String, nullable=True)
+    selection_decision_date_bs = Column(String, nullable=True)
+    selection_remarks = Column(Text, nullable=True)
+
+    # Service Contract Agreement (सेवा करार सम्झौता)
+    contract_no = Column(String, nullable=True)
+    contract_start_date_bs = Column(String, nullable=True)
+    contract_end_date_bs = Column(String, nullable=True)
+    contract_salary_npr = Column(Numeric(12, 2), nullable=True)
+    contract_department = Column(String, nullable=True)
+    contract_signed_date_bs = Column(String, nullable=True)
+    contract_terms_json = Column(Text, nullable=True)
+
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)

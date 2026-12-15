@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from api.routers.open_procurement import public_portal_limiter, save_strict_portal_document
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year
 from core.permissions import require_admin_access, require_staff_access
 from core.tenant import TenantContext, get_tenant_context
 from models.fiscal_year import FiscalYear
@@ -25,12 +26,7 @@ router = APIRouter(
 
 
 def _active_fy(db: Session, ctx: TenantContext) -> str:
-    curr = (
-        ctx.filter_query(db.query(FiscalYear), FiscalYear)
-        .filter(FiscalYear.is_current.is_(True))
-        .first()
-    )
-    return curr.year_np if (curr and curr.year_np) else "२०८३/०८४"
+    return get_tenant_active_fiscal_year(db, ctx)
 
 
 def _municipality_header(db: Session, ctx: TenantContext) -> Dict[str, str]:

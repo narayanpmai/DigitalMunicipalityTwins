@@ -6,6 +6,7 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.tenant import TenantContext, get_tenant_context
 from models.planning import Plan
 from core.permissions import require_staff_access
@@ -138,7 +139,7 @@ def get_planning_stats(
 @router.post("/", dependencies=[Depends(require_staff_access)])
 @router.post("/plans", dependencies=[Depends(require_staff_access)])
 @router.post("/plans/", dependencies=[Depends(require_staff_access)])
-def create_plan(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_plan(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     pid = uuid.uuid4()
     est = float(payload.get("estimatedBudget") or payload.get("budget") or 0)
 
@@ -148,7 +149,7 @@ def create_plan(payload: Dict[str, Any], db: Session = Depends(get_db)):
         title_en=payload.get("titleEn", ""),
         type=normalize_plan_type(payload.get("type")),
         status=normalize_plan_status(payload.get("status")),
-        fiscal_year=payload.get("fiscalYear", "२०८१/०८२"),
+        fiscal_year=normalize_nepali_fy(payload.get("fiscalYear")) or get_tenant_active_fiscal_year(db, ctx),
         start_year=payload.get("startYear", 2081),
         end_year=payload.get("endYear", 2086),
         description=payload.get("description", ""),

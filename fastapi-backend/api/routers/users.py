@@ -22,27 +22,74 @@ router = APIRouter(
 
 ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.ADMIN)
 
+ALL_FEATURE_IDS = [
+    'f_executive', 'f_dashboard', 'f_progress', 'f_ai', 'f_mdm', 'f_master',
+    'f_eoffice', 'f_darta', 'f_digital_sifaris', 'f_portal', 'f_charter',
+    'f_recruitment', 'f_open_training', 'f_hrms', 'f_judicial',
+    'f_project_lifecycle', 'f_planning', 'f_procurement', 'f_assets',
+    'f_employment', 'f_ebps', 'f_asset_twin', 'f_gis', 'f_vital',
+    'f_revenue', 'f_business', 'f_grievance', 'f_disaster', 'f_education',
+    'f_health', 'f_agriculture', 'f_tourism', 'f_library', 'f_museum',
+    'f_social_audit',
+]
+
 ROLE_PERMISSIONS = {
-    UserRole.SUPER_ADMIN: ['f_dashboard', 'f_progress', 'f_ai', 'f_gis', 'f_master', 'f_portal', 'f_sifarish', 'f_charter', 'f_vital', 'f_business', 'f_grievance', 'f_planning', 'f_revenue', 'f_disaster', 'f_library', 'f_museum', 'f_darta', 'f_education', 'f_health', 'f_agriculture', 'f_tourism'],
-    UserRole.ADMIN: ['f_dashboard', 'f_progress', 'f_ai', 'f_gis', 'f_master', 'f_portal', 'f_sifarish', 'f_charter', 'f_vital', 'f_business', 'f_grievance', 'f_planning', 'f_revenue', 'f_disaster', 'f_library', 'f_museum', 'f_darta', 'f_education', 'f_health', 'f_agriculture', 'f_tourism'],
-    UserRole.CAO: ['f_dashboard', 'f_progress', 'f_ai', 'f_gis', 'f_master', 'f_portal', 'f_sifarish', 'f_charter', 'f_vital', 'f_business', 'f_grievance', 'f_planning', 'f_revenue', 'f_disaster', 'f_library', 'f_museum', 'f_darta', 'f_education', 'f_health', 'f_agriculture', 'f_tourism'],
-    UserRole.IT_ADMIN: ['f_dashboard', 'f_progress', 'f_gis'],
-    UserRole.PLANNING_OFFICER: ['f_dashboard', 'f_progress', 'f_gis', 'f_planning', 'f_charter'],
-    UserRole.REVENUE_OFFICER: ['f_dashboard', 'f_revenue', 'f_business', 'f_charter'],
-    UserRole.EDUCATION_OFFICER: ['f_dashboard', 'f_education'],
-    UserRole.HEALTH_OFFICER: ['f_dashboard', 'f_health'],
-    UserRole.AGRICULTURE_OFFICER: ['f_dashboard', 'f_agriculture'],
-    UserRole.TOURISM_OFFICER: ['f_dashboard', 'f_tourism'],
-    UserRole.DISASTER_OFFICER: ['f_dashboard', 'f_disaster'],
-    UserRole.WARD_USER: ['f_dashboard', 'f_digital_sifaris', 'f_vital', 'f_darta', 'f_master', 'f_charter', 'f_portal', 'f_business', 'f_grievance', 'f_ai'],
-    UserRole.DATA_ENTRY: ['f_dashboard', 'f_master'],
+    UserRole.SUPER_ADMIN: list(ALL_FEATURE_IDS),
+    UserRole.ADMIN: list(ALL_FEATURE_IDS),
+    UserRole.CAO: list(ALL_FEATURE_IDS),
+    UserRole.IT_ADMIN: list(ALL_FEATURE_IDS),
+    UserRole.PLANNING_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_planning', 'f_project_lifecycle', 'f_procurement', 'f_social_audit',
+    ],
+    UserRole.REVENUE_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_revenue', 'f_business', 'f_charter',
+    ],
+    UserRole.ACCOUNTANT: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_revenue', 'f_assets', 'f_procurement', 'f_planning',
+    ],
+    UserRole.ENGINEER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_ebps', 'f_gis', 'f_asset_twin', 'f_project_lifecycle', 'f_planning',
+    ],
+    UserRole.EDUCATION_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_education', 'f_library', 'f_open_training', 'f_recruitment',
+    ],
+    UserRole.HEALTH_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_health',
+    ],
+    UserRole.MEDICAL_OFFICER: ['f_dashboard', 'f_health'],
+    UserRole.LAB_TECHNICIAN: ['f_dashboard', 'f_health'],
+    UserRole.PHARMACIST: ['f_dashboard', 'f_health'],
+    UserRole.AGRICULTURE_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_agriculture',
+    ],
+    UserRole.TOURISM_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_tourism', 'f_museum',
+    ],
+    UserRole.DISASTER_OFFICER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_progress',
+        'f_disaster', 'f_gis',
+    ],
+    UserRole.WARD_USER: [
+        'f_dashboard', 'f_eoffice', 'f_darta', 'f_digital_sifaris', 'f_vital',
+        'f_master', 'f_charter', 'f_portal', 'f_business', 'f_grievance',
+    ],
+    UserRole.DATA_ENTRY: ['f_dashboard', 'f_darta', 'f_master'],
 }
 
 
 def seed_roles_if_empty(db: Session):
-    count = db.query(Role).count()
-    if count == 0:
-        for role_val in UserRole:
+    existing_names = {r[0] for r in db.query(Role.name).all()}
+    added = False
+    for role_val in UserRole:
+        if role_val.value not in existing_names:
             perms = ROLE_PERMISSIONS.get(role_val, ['f_dashboard'])
             role = Role(
                 id=str(uuid.uuid4()),
@@ -51,6 +98,8 @@ def seed_roles_if_empty(db: Session):
                 permissions=perms,
             )
             db.add(role)
+            added = True
+    if added:
         db.commit()
 
 
@@ -100,6 +149,25 @@ def get_roles(
 ):
     """सबै भूमिका र अनुमतिहरू प्राप्त गर्नुहोस्"""
     seed_roles_if_empty(db)
+    return db.query(Role).order_by(Role.name).all()
+
+
+@router.post("/roles/reset-branch-defaults")
+def reset_roles_to_branch_defaults(
+    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    db: Session = Depends(get_db)
+):
+    """प्रत्येक भूमिकालाई सम्बन्धित शाखाको मात्र न्यूनतम अधिकार (Branch-Only Least-Privilege) मा रिसेट गर्नुहोस्"""
+    seed_roles_if_empty(db)
+    for role_val in UserRole:
+        role = db.query(Role).filter(Role.name == role_val.value).first()
+        default_perms = list(ROLE_PERMISSIONS.get(role_val, []))
+        if role:
+            role.permissions = default_perms
+            db.add(role)
+        else:
+            db.add(Role(id=str(uuid.uuid4()), name=role_val.value, description=f"{role_val.value} role", permissions=default_perms))
+    db.commit()
     return db.query(Role).order_by(Role.name).all()
 
 

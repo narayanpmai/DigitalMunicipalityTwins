@@ -92,10 +92,13 @@ export const badapatraApi = {
     return res?.data || res;
   },
 
-  generateSpeech: async (text: string): Promise<Blob> => {
+  generateSpeech: async (
+    text: string,
+    voice: 'female' | 'male' = 'female'
+  ): Promise<Blob> => {
     const res = await apiClient.post(
-      '/tts/generate', 
-      { text }, 
+      '/tts/generate',
+      { text, voice, rate: '-5%', pitch: '-1Hz' },
       { responseType: 'blob' }
     );
     return res.data;

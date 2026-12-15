@@ -20,7 +20,11 @@ import {
 import type { Project, TimeExtensionRecord } from '../../../types/sectoral';
 import { NepaliDatePicker } from '../../../components/common/NepaliDatePicker';
 import { adToBs } from '../../../utils/nepaliCalendar';
-import { useTenant } from '../../../context/TenantContext';
+import {
+  CentralDocumentSheet,
+  printElement,
+  useLetterheadConfig,
+} from '../../../components/common/CentralLetterhead';
 import { municipalityApi } from '../../../api/municipality';
 import { representativesApi } from '../../../api/representatives';
 
@@ -52,11 +56,7 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
   project,
   onSaveTimeExtension,
 }) => {
-  let tenantSettings: any = null;
-  try {
-    const tenantCtx = useTenant();
-    tenantSettings = tenantCtx?.settings;
-  } catch {}
+  const lh = useLetterheadConfig();
 
   const todayBs = adToBs(new Date().toISOString().split('T')[0]) || '२०८१-०४-०१';
   const [activeTab, setActiveTab] = useState<'history' | 'new_entry' | 'order_letter'>('history');
@@ -816,83 +816,52 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
             </form>
           )}
 
-          {/* TAB 3: PRINTABLE OFFICIAL TIME EXTENSION ORDER LETTER */}
+          {/* TAB 3: PRINTABLE OFFICIAL TIME EXTENSION ORDER LETTER (Dynamic Central Letterhead) */}
           {activeTab === 'order_letter' && (
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <div
-                style={{
-                  backgroundColor: '#ffffff',
-                  padding: '2.5rem',
-                  maxWidth: '850px',
-                  width: '100%',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '6px',
-                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                  fontFamily: '"Mukta", "Kalimati", serif',
-                  fontSize: '0.9rem',
-                  lineHeight: 1.6,
-                  color: '#0f172a',
-                }}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+              <div className="no-print" style={{ width: '100%', maxWidth: '850px', display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={() => printElement('printable-time-extension-order', 'A4')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.48rem 1rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: '#0f4c81',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Printer size={15} /> म्याद थप आदेश पत्र प्रिन्ट गर्नुहोस्
+                </button>
+              </div>
+              <CentralDocumentSheet
+                id="printable-time-extension-order"
+                patraSankhya={toNepaliNum(project.fiscalYear || lh.activeFiscalYear)}
+                chalaniNo={toNepaliNum(activeExt?.chalaniNo || chalaniNo || '')}
+                dateBs={toNepaliNum(activeExt?.decisionDateBs || decisionDateBs || todayBs)}
+                branchTitle="योजना, पूर्वाधार विकास तथा अनुगमन शाखा"
+                branchPlacement="left"
+                documentTitle="म्याद थप आदेश पत्र"
+                showHeader={true}
+                showFooter={true}
+                showWatermark={true}
+                showNepalSambat={true}
+                style={{ maxWidth: '850px', width: '100%', fontSize: '0.9rem', lineHeight: 1.6 }}
               >
-                {/* Official Letterhead */}
-                <div style={{ textAlign: 'center', borderBottom: '2px solid #b91c1c', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ width: '65px' }}>
-                      <img
-                        src={tenantSettings?.emblem_url || "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png"}
-                        alt="नेपाल सरकार"
-                        style={{ width: '60px', height: '60px', objectFit: 'contain' }}
-                      />
-                    </div>
-                    <div style={{ flex: 1, padding: '0 0.5rem' }}>
-                      <p style={{ color: '#b91c1c', fontWeight: 700, fontSize: '0.8rem', margin: 0 }}>
-                        स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम
-                      </p>
-                      <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#991b1b', margin: '2px 0' }}>
-                        {tenantSettings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका'}
-                      </h1>
-                      <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#334155', margin: 0 }}>
-                        {tenantSettings?.office_title || 'गाउँ कार्यपालिकाको कार्यालय'}
-                      </h2>
-                      <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>
-                        {tenantSettings?.headquarters || 'थाङपालधाप, सिन्धुपाल्चोक'}, {tenantSettings?.province || 'बागमती प्रदेश'}, नेपाल
-                      </p>
-                      <p style={{ fontSize: '0.78rem', color: '#0f766e', fontWeight: 700, margin: '2px 0 0 0' }}>
-                        योजना, पूर्वाधार विकास तथा अनुगमन शाखा
-                      </p>
-                    </div>
-                    <div style={{ width: '65px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                      <img
-                        src={tenantSettings?.logo_url || '/panchpokhari-logo.png'}
-                        alt="Palika Logo"
-                        style={{ width: '60px', height: '60px', objectFit: 'contain', borderRadius: '50%' }}
-                        onError={(e: any) => {
-                          e.target.src = '/panchpokhari-logo.png';
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Ref & Date Line */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginTop: '0.75rem', paddingTop: '0.4rem', borderTop: '1px solid #e2e8f0' }}>
-                    <div>
-                      <span>पत्र संख्या: {toNepaliNum(project.fiscalYear || '२०८१/०८२')}</span>
-                      <span style={{ marginLeft: '1.5rem' }}>चलानी नं.: {toNepaliNum(activeExt?.chalaniNo || chalaniNo || '-')}</span>
-                    </div>
-                    <div>
-                      <span>मिति: वि.सं. {toNepaliNum(activeExt?.decisionDateBs || decisionDateBs || todayBs)}</span>
-                    </div>
-                  </div>
-                </div>
-
                 {/* Recipient */}
                 <div style={{ marginBottom: '1rem' }}>
-                  <p style={{ fontWeight: 700, margin: 0 }}>श्री अध्यक्षज्यू,</p>
+                  <p style={{ fontWeight: 700, margin: 0 }}>श्री अध्यक्षज्यू / प्रतिनिधिज्यू,</p>
                   <p style={{ fontWeight: 800, color: '#0f766e', margin: 0 }}>
-                    {project.committeeName || `${project.name} उपभोक्ता समिति`}
+                    {project.committeeName || project.contractorName || `${project.name} उपभोक्ता समिति`}
                   </p>
                   <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>
-                    पाँचपोखरी थाङपाल गाउँपालिका, वडा नं. {toNepaliNum(project.wardNumber)}
+                    {lh.palikaName}, वडा नं. {toNepaliNum(project.wardNumber)}
                   </p>
                 </div>
 
@@ -903,11 +872,11 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
 
                 {/* Letter Body */}
                 <div style={{ textAlign: 'justify', textIndent: '2rem', marginBottom: '1rem' }}>
-                  प्रस्तुत विषयमा यस पाँचपोखरी थाङपाल गाउँपालिकाको आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत वार्षिक नीति तथा कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> अन्तर्गत सञ्चालन हुने <strong>“{project.name}”</strong> (आयोजना कोड: <strong>{project.projectCode}</strong>{project.budgetSubHead ? `, बजेट उप-शीर्षक नं.: ${toNepaliNum(project.budgetSubHead)}` : ''}) को मिति <strong>{toNepaliNum(activeExt?.previousCompletionDateBs || project.completionDateBs || '-')}</strong> सम्म सम्पूर्ण निर्माण कार्य सम्पन्न गर्ने गरी त्यस समितिसँग योजना सम्झौता भएकोमा, समितिबाट मिति <strong>{toNepaliNum(activeExt?.applicationDateBs || applicationDateBs)}</strong> मा <em>"{activeExt?.reason || reason}"</em> कारणवश समयमै कार्य सम्पन्न गर्न नसकिएकोले म्याद थपका लागि पेश भएको निवेदन तथा प्राविधिक शाखाको स्थलगत राय बमोजिम;
+                  प्रस्तुत विषयमा यस <strong>{lh.palikaName}</strong> को आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत वार्षिक नीति तथा कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> अन्तर्गत सञ्चालन हुने <strong>“{project.name}”</strong> (आयोजना कोड: <strong>{project.projectCode}</strong>{project.budgetSubHead ? `, बजेट उप-शीर्षक नं.: ${toNepaliNum(project.budgetSubHead)}` : ''}) को मिति <strong>{toNepaliNum(activeExt?.previousCompletionDateBs || project.completionDateBs || '-')}</strong> सम्म सम्पूर्ण निर्माण कार्य सम्पन्न गर्ने गरी सम्झौता भएकोमा, मिति <strong>{toNepaliNum(activeExt?.applicationDateBs || applicationDateBs)}</strong> मा <em>"{activeExt?.reason || reason}"</em> कारणवश समयमै कार्य सम्पन्न गर्न नसकिएकोले म्याद थपका लागि पेश भएको निवेदन तथा प्राविधिक शाखाको स्थलगत राय बमोजिम;
                 </div>
 
                 <div style={{ textAlign: 'justify', textIndent: '2rem', marginBottom: '1rem' }}>
-                  गाउँ कार्यपालिकाको मिति <strong>{toNepaliNum(activeExt?.decisionDateBs || decisionDateBs)}</strong> को निर्णयानुसार (<strong>{activeExt?.decisionNumber || decisionNumber || 'निर्णयानुसार'}</strong>) साविक सम्झौताका सम्पूर्ण सर्तहरू यथावत रहने गरी मिति <strong>{toNepaliNum(activeExt?.extendedCompletionDateBs || extendedCompletionDateBs)}</strong> सम्मका लागि <strong>{toNepaliNum(activeExt?.extendedDays || extendedDays)} दिन</strong> म्याद थप गरी यो <strong>म्याद थप आदेश पत्र</strong> प्रदान गरिएको छ।
+                  <strong>{lh.officeTitle}</strong> को मिति <strong>{toNepaliNum(activeExt?.decisionDateBs || decisionDateBs)}</strong> को निर्णयानुसार (<strong>{activeExt?.decisionNumber || decisionNumber || 'निर्णयानुसार'}</strong>) साविक सम्झौताका सम्पूर्ण सर्तहरू यथावत रहने गरी मिति <strong>{toNepaliNum(activeExt?.extendedCompletionDateBs || extendedCompletionDateBs)}</strong> सम्मका लागि <strong>{toNepaliNum(activeExt?.extendedDays || extendedDays)} दिन</strong> म्याद थप गरी यो <strong>म्याद थप आदेश पत्र</strong> प्रदान गरिएको छ।
                 </div>
 
                 {/* Summary Box */}
@@ -974,11 +943,11 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
                 </div>
 
                 {/* Footer Stamp */}
-                <div style={{ marginTop: '2rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#94a3b8' }}>
-                  <span>पाँचपोखरी थाङपाल गाउँपालिका - डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
+                <div style={{ marginTop: '1.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#94a3b8' }}>
+                  <span>{lh.palikaName} — डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
                   <span>प्रमाणीकरण कोड: {project.projectCode} | आधिकारिक कम्प्युटर सिर्जित पत्र</span>
                 </div>
-              </div>
+              </CentralDocumentSheet>
             </div>
           )}
         </div>

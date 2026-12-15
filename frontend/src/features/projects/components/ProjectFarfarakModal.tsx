@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Project, FarfarakDetails } from '../../../types/sectoral';
 import { NepaliDatePicker } from '../../../components/common/NepaliDatePicker';
+import { useLetterheadConfig } from '../../../components/common/CentralLetterhead';
 import { adToBs } from '../../../utils/nepaliCalendar';
 import {
   X,
@@ -33,6 +34,7 @@ export const ProjectFarfarakModal: React.FC<ProjectFarfarakModalProps> = ({
   onOpenLetter,
 }) => {
   const todayBs = adToBs(new Date().toISOString().split('T')[0]) || '';
+  const lh = useLetterheadConfig();
 
   const [farfarakDate, setFarfarakDate] = useState<string>('');
   const [finalAuditedCost, setFinalAuditedCost] = useState<number>(0);
@@ -55,7 +57,10 @@ export const ProjectFarfarakModal: React.FC<ProjectFarfarakModalProps> = ({
     const totalCost = Number(project.officeCost || project.budget || 0);
     const maintRate = Number(project.maintenanceFundPercent ?? 3) / 100;
     const defaultMaintenance = Math.round(totalCost * maintRate);
-    const defaultSecurity = project.marfat === 'ठेक्का / बोलपत्र' ? Math.round(totalCost * 0.05) : 0;
+    const isContrMarfat = ['ठेक्का', 'बोलपत्र', 'ncb', 'दरभाउपत्र', 'sq', 'contract'].some((k) =>
+      String(project.marfat || '').toLowerCase().includes(k)
+    );
+    const defaultSecurity = isContrMarfat ? Math.round(totalCost * 0.05) : 0;
 
     setFarfarakDate(project.farfarakDetails?.farfarakDate || todayBs);
     setFinalAuditedCost(project.farfarakDetails?.finalAuditedCost ?? totalCost);
@@ -75,7 +80,7 @@ export const ProjectFarfarakModal: React.FC<ProjectFarfarakModalProps> = ({
     );
     setHandoverTo(
       project.farfarakDetails?.handoverTo ||
-        `पाँचपोखरी थाङपाल गाउँपालिका वडा नं. ${project.wardNumber} कार्यालय तथा उपभोक्ता समुदाय`,
+        `${lh.palikaName} वडा नं. ${project.wardNumber} कार्यालय तथा उपभोक्ता समुदाय`,
     );
     setRemarks(
       project.farfarakDetails?.remarks ||

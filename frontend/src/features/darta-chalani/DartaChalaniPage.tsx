@@ -39,6 +39,9 @@ import {
 } from '../../components/common/CentralLetterhead';
 import { adToBs, toNepaliDigits, toEnglishDigits } from '../../utils/nepaliCalendar';
 import { useTenant } from '../../context/TenantContext';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 
 const TOK_PRESETS = [
   '१. नियमानुसार आवश्यक कारबाही गरी पेश गर्नुहोला।',
@@ -50,29 +53,9 @@ const TOK_PRESETS = [
   '७. न्यायिक समितिमा दर्ता गरी आवश्यक प्रक्रिया अगाडि बढाउनुहोला।',
 ];
 
-const BRANCH_OPTIONS = [
-  'प्रशासन तथा सामान्य सेवा शाखा',
-  'योजना, अनुगमन तथा तथ्याङ्क शाखा',
-  'आर्थिक प्रशासन (लेखा) शाखा',
-  'शिक्षा, युवा तथा खेलकुद शाखा',
-  'स्वास्थ्य शाखा',
-  'पूर्वाधार विकास तथा प्राविधिक शाखा',
-  'सामाजिक विकास शाखा',
-  'कृषि तथा पशुपन्छी विकास शाखा',
-  'राजस्व तथा आन्तरिक लेखापरीक्षण शाखा',
-  'न्यायिक समिति तथा कानुन फाँट',
-  'विपद् व्यवस्थापन तथा वातावरण शाखा',
-  'वडा नं. १ कार्यालय',
-  'वडा नं. २ कार्यालय',
-  'वडा नं. ३ कार्यालय',
-  'वडा नं. ४ कार्यालय',
-  'वडा नं. ५ कार्यालय',
-  'वडा नं. ६ कार्यालय',
-  'वडा नं. ७ कार्यालय',
-  'वडा नं. ८ कार्यालय',
-];
-
 export const DartaChalaniPage: React.FC = () => {
+  const { branchNames: officialBranchNames, defaultBranchName } = useOfficialBranches();
+  const BRANCH_OPTIONS = officialBranchNames;
   let tenantSettings: any = null;
   try {
     const tenantCtx = useTenant();
@@ -117,7 +100,7 @@ export const DartaChalaniPage: React.FC = () => {
   const [tokRecord, setTokRecord] = useState<any | null>(null);
   const [tokForm, setTokForm] = useState({
     tokAdesh: '',
-    assignedBranch: 'प्रशासन तथा सामान्य सेवा शाखा',
+    assignedBranch: '',
     assignedOfficer: '',
     deadlineDate: '',
     priority: 'साधारण',
@@ -206,7 +189,7 @@ export const DartaChalaniPage: React.FC = () => {
     letterDateAd: new Date().toISOString().split('T')[0], // पत्र मिति (ई.सं.)
     entryDateBs: getInitialTodayBs(), // दर्ता / चलानी मिति (वि.सं.)
     entryTime: getCurrentTimeStr(), // समय
-    department: 'प्रशासन तथा सामान्य सेवा शाखा', // शाखा
+    department: '', // आधिकारिक शाखा
     assignedOfficer: '', // जिम्मेवार कर्मचारी
     remarks: '', // कैफियत
     classification: 'साधारण', // प्राथमिकता
@@ -214,6 +197,12 @@ export const DartaChalaniPage: React.FC = () => {
     pageCount: '१', // पाना संख्या
     signedBy: 'प्रमुख प्रशासकीय अधिकृत', // हस्ताक्षर गर्ने
   });
+
+  useEffect(() => {
+    if (!defaultBranchName) return;
+    setFormData((prev) => (prev.department ? prev : { ...prev, department: defaultBranchName }));
+    setTokForm((prev) => (prev.assignedBranch ? prev : { ...prev, assignedBranch: defaultBranchName }));
+  }, [defaultBranchName]);
 
   const resetForm = () => {
     setEditingRecord(null);
@@ -236,7 +225,7 @@ export const DartaChalaniPage: React.FC = () => {
       letterDateAd: now.toISOString().split('T')[0],
       entryDateBs: todayBs,
       entryTime: timeStr,
-      department: 'प्रशासन तथा सामान्य सेवा शाखा',
+      department: defaultBranchName,
       assignedOfficer: '',
       remarks: '',
       classification: 'साधारण',
@@ -340,7 +329,7 @@ export const DartaChalaniPage: React.FC = () => {
     setTokRecord(item);
     setTokForm({
       tokAdesh: item.tokAdesh || '',
-      assignedBranch: item.assignedBranch || item.department || 'प्रशासन तथा सामान्य सेवा शाखा',
+      assignedBranch: item.assignedBranch || item.department || defaultBranchName,
       assignedOfficer: item.assignedOfficer || '',
       deadlineDate: item.deadlineDate || '',
       priority: item.priority || item.classification || 'साधारण',
@@ -423,7 +412,7 @@ export const DartaChalaniPage: React.FC = () => {
       letterDateAd: item.registeredDateAd || item.dispatchDateAd || now.toISOString().split('T')[0],
       entryDateBs: toNepaliDigits(item.registeredDate || item.dispatchDate || todayBs),
       entryTime: formatNepaliTime(item.registeredTime || item.dispatchTime || getCurrentTimeStr()),
-      department: item.department || item.assignedBranch || 'प्रशासन तथा सामान्य सेवा शाखा',
+      department: item.department || item.assignedBranch || defaultBranchName,
       assignedOfficer: item.assignedOfficer || '',
       remarks: item.remarks || '',
       classification: item.classification || item.priority || 'साधारण',
@@ -629,6 +618,9 @@ export const DartaChalaniPage: React.FC = () => {
       );
     });
   }, [chalaniList, searchTerm, branchFilter, statusFilter]);
+
+  const dartaPagination = usePagination(filteredDarta, 20, `${searchTerm}-${branchFilter}-${statusFilter}`);
+  const chalaniPagination = usePagination(filteredChalani, 20, `${searchTerm}-${branchFilter}-${statusFilter}-${sourceFilter}`);
 
   const stats = useMemo(() => {
     const totalDarta = dartaList.length;
@@ -2374,7 +2366,7 @@ export const DartaChalaniPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredDarta.map((d: any) => {
+                dartaPagination.paginatedItems.map((d: any) => {
                   const isApproved = d.approvalStatus === 'approved';
                   return (
                     <tr key={d.id}>
@@ -2499,6 +2491,16 @@ export const DartaChalaniPage: React.FC = () => {
             </tbody>
           </table>
 </div>
+          <Pagination
+            currentPage={dartaPagination.currentPage}
+            totalPages={dartaPagination.totalPages}
+            totalItems={dartaPagination.totalItems}
+            pageSize={dartaPagination.pageSize}
+            startIndex={dartaPagination.startIndex}
+            endIndex={dartaPagination.endIndex}
+            onPageChange={dartaPagination.setCurrentPage}
+            onPageSizeChange={dartaPagination.setPageSize}
+          />
         </div>
       ) : (
         <div className="dt-table-wrapper" style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)', overflow: 'hidden' }}>
@@ -2556,7 +2558,7 @@ export const DartaChalaniPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredChalani.map((c: any) => {
+                chalaniPagination.paginatedItems.map((c: any) => {
                   const isApproved = c.approvalStatus === 'approved';
                   return (
                     <tr key={c.id}>
@@ -2696,6 +2698,16 @@ export const DartaChalaniPage: React.FC = () => {
             </tbody>
           </table>
 </div>
+          <Pagination
+            currentPage={chalaniPagination.currentPage}
+            totalPages={chalaniPagination.totalPages}
+            totalItems={chalaniPagination.totalItems}
+            pageSize={chalaniPagination.pageSize}
+            startIndex={chalaniPagination.startIndex}
+            endIndex={chalaniPagination.endIndex}
+            onPageChange={chalaniPagination.setCurrentPage}
+            onPageSizeChange={chalaniPagination.setPageSize}
+          />
         </div>
       )}
       {/* BS Calendar Date Picker Modal */}

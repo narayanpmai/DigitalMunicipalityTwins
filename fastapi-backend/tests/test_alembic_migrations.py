@@ -17,7 +17,7 @@ def test_alembic_single_linear_head():
     cfg = _alembic_config()
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0009_sectoral_modules_db"]
+    assert heads == ["0011_eoffice_branch_tracking"]
     # Linearity: migrations must form a single straight chain from baseline.
     rev_hims = script.get_revision("0002_hospital_hims_config")
     assert rev_hims.down_revision == "0001_baseline"
@@ -35,6 +35,10 @@ def test_alembic_single_linear_head():
     assert rev_pn.down_revision == "0007_proc_training_portal"
     rev_sec = script.get_revision("0009_sectoral_modules_db")
     assert rev_sec.down_revision == "0008_public_notices_cms"
+    rev_eval = script.get_revision("0010_employee_evaluations")
+    assert rev_eval.down_revision == "0009_sectoral_modules_db"
+    rev_eoffice = script.get_revision("0011_eoffice_branch_tracking")
+    assert rev_eoffice.down_revision == "0010_employee_evaluations"
 
 
 def test_alembic_offline_sql_generation_succeeds(capsys):
@@ -67,4 +71,6 @@ def test_alembic_offline_sql_generation_succeeds(capsys):
     assert "training_certificates" in ddl
     assert "public_notices_news" in ddl
     assert "municipal_sectoral_records" in ddl
+    assert "staff_performance_evaluations" in ddl
+    assert "eoffice_branch_routes" in ddl
     assert "INSERT INTO alembic_version" in ddl

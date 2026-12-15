@@ -544,49 +544,36 @@ export const Disaster: React.FC = () => {
         </div>
       </div>
 
-      {/* Navigation Tabs Bar */}
-      <div style={{
-        display: 'flex',
-        gap: '0.4rem',
-        marginBottom: '1.75rem',
-        background: '#ffffff',
-        padding: '0.5rem',
-        borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
-        flexWrap: 'wrap'
-      }}>
+      {/* Official Nepal Gov Balanced 2-Line Tab Grid (3 × 2 on Desktop) */}
+      <div
+        className="gov-tab-dock gov-tab-dock--3"
+        role="tablist"
+        aria-label="विपद् पूर्वसूचना खण्डहरू"
+        style={{ marginBottom: '1.75rem' }}
+      >
         {[
-          { id: 'river_twin', label: '🌊 नदी जलसतह तथा बाढी गेज ट्विन', icon: <Waves size={16} /> },
-          { id: 'landslide', label: '⛰️ पहिरो जोखिम तथा इन्क्लिनोमिटर', icon: <Mountain size={16} /> },
-          { id: 'siren', label: '🚨 स्वचालित साइरन र नागरिक सुरक्षा', icon: <Radio size={16} /> },
-          { id: 'shelters', label: '🏢 सुरक्षित आश्रयस्थल र राहत मौज्दात', icon: <Tent size={16} /> },
-          { id: 'cameras', label: '📹 CCTV क्यामेरा लाइभ सर्भिलेन्स', icon: <Video size={16} /> },
-          { id: 'hotlines', label: '📞 २४/७ आपतकालीन नियन्त्रण कक्ष', icon: <PhoneCall size={16} /> },
-        ].map(t => (
-          <button
-            key={t.id}
-            onClick={() => setActivePublicTab(t.id as any)}
-            style={{
-              padding: '0.65rem 1.05rem',
-              borderRadius: '10px',
-              border: 'none',
-              fontWeight: activePublicTab === t.id ? 700 : 600,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              backgroundColor: activePublicTab === t.id ? '#0f172a' : 'transparent',
-              color: activePublicTab === t.id ? '#ffffff' : '#475569',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              boxShadow: activePublicTab === t.id ? '0 4px 8px rgba(15, 23, 42, 0.25)' : 'none',
-              transition: 'all 0.15s ease-in-out',
-            }}
-          >
-            {t.icon}
-            <span>{t.label}</span>
-          </button>
-        ))}
+          { id: 'river_twin', label: '१. नदी जलसतह तथा बाढी गेज ट्विन', icon: <Waves size={16} /> },
+          { id: 'landslide', label: '२. पहिरो जोखिम तथा इन्क्लिनोमिटर', icon: <Mountain size={16} /> },
+          { id: 'siren', label: '३. स्वचालित साइरन र नागरिक सुरक्षा', icon: <Radio size={16} /> },
+          { id: 'shelters', label: '४. सुरक्षित आश्रयस्थल र राहत मौज्दात', icon: <Tent size={16} /> },
+          { id: 'cameras', label: '५. CCTV क्यामेरा लाइभ सर्भिलेन्स', icon: <Video size={16} /> },
+          { id: 'hotlines', label: '६. २४/७ आपतकालीन नियन्त्रण कक्ष', icon: <PhoneCall size={16} /> },
+        ].map((t) => {
+          const active = activePublicTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActivePublicTab(t.id as any)}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ========================================================================= */}

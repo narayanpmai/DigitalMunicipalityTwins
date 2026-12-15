@@ -32,6 +32,7 @@ class EOfficeFile(Base):
             "classification": self.classification,
             "status": self.status,
             "created_by_branch": self.created_by_branch,
+            "current_branch": self.created_by_branch,
             "current_owner_id": self.current_owner_id,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
@@ -100,6 +101,7 @@ class FileMovement(Base):
             "file_subject": self.file.subject if self.file else "",
             "from_employee_id": self.from_employee_id,
             "to_employee_id": self.to_employee_id,
+            "current_branch": self.file.created_by_branch if self.file else None,
             "action_requested": self.action_requested,
             "remarks": self.remarks or "",
             "is_read": bool(self.is_read),
@@ -132,3 +134,18 @@ class DigitalSignature(Base):
             "signature_payload": self.signature_payload,
             "signed_at": self.signed_at.isoformat() if self.signed_at else None,
         }
+
+
+class EOfficeBranchRoute(Base):
+    """Tracks branch-level custody and movement routing for E-Office files."""
+    __tablename__ = 'eoffice_branch_routes'
+
+    tenant_id = Column(String, index=True, nullable=True)
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    file_id = Column(String, index=True, nullable=False)
+    movement_id = Column(String, index=True, nullable=True)
+    from_branch = Column(String, nullable=True)
+    to_branch = Column(String, nullable=False)
+    is_latest = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+    updated_at = Column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)

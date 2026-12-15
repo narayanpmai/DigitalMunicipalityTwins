@@ -40,6 +40,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useWardScope } from '../../utils/wardScope';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 
 interface ServiceItem {
   id: string;
@@ -190,6 +192,8 @@ export const CitizenServicesPage: React.FC = () => {
       app.applicantPhone?.includes(searchTerm);
     return matchesStatus && matchesWard && matchesSearch;
   });
+
+  const appsPagination = usePagination(filteredApplications);
 
   // KPI Metrics
   const totalApps = applications.length;
@@ -1544,7 +1548,7 @@ export const CitizenServicesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredApplications.map((app) => (
+                {appsPagination.paginatedItems.map((app) => (
                   <tr key={app.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: '#0284c7' }}>
                       {app.applicationNo}
@@ -1637,6 +1641,16 @@ export const CitizenServicesPage: React.FC = () => {
               </tbody>
             </table>
 </div>
+          <Pagination
+            currentPage={appsPagination.currentPage}
+            totalPages={appsPagination.totalPages}
+            totalItems={appsPagination.totalItems}
+            pageSize={appsPagination.pageSize}
+            startIndex={appsPagination.startIndex}
+            endIndex={appsPagination.endIndex}
+            onPageChange={appsPagination.setCurrentPage}
+            onPageSizeChange={appsPagination.setPageSize}
+          />
           </div>
         </div>
       )}

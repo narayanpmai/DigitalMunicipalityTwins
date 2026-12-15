@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from api.routers.auth import require_roles
 from api.routers.recruitment.helpers import (
     RECRUITMENT_ADMIN_ROLES,
+    require_recruitment_access,
     UPLOAD_DIR,
     get_or_create_recruitment_chalani,
     sync_expired_vacancies,
@@ -104,7 +105,7 @@ def get_recruitment_summary(
 
 @router.get("/export-excel")
 def export_recruitment_excel(
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):

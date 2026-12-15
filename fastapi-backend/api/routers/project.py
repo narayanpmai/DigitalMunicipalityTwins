@@ -2,7 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status, Body
 from sqlalchemy.orm import Session
 from typing import List, Optional, Any, Dict
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.tenant import get_tenant_context, TenantContext
+from core.budget_cascade import (
+    cascade_budget_virement,
+    get_works_sync_candidates,
+    sync_works_action_plans_to_projects,
+)
 from models.project import Project
 import uuid
 import re
@@ -421,6 +427,25 @@ def _to_camel_project(p: Any) -> Dict[str, Any]:
             "startDate": str(getattr(p, "start_date", "") or ""),
             "completionDate": str(getattr(p, "completion_date", "") or ""),
             "contractor": getattr(p, "contractor", None),
+            "contractorName": getattr(p, "contractor", None),
+            "contractorPan": getattr(p, "contractor_pan", None),
+            "startDateBs": getattr(p, "start_date_bs", None),
+            "workOrderNumber": getattr(p, "work_order_number", None),
+            "workOrderDateBs": getattr(p, "work_order_date_bs", None),
+            "contingencyRatePercent": float(getattr(p, "contingency_rate_percent", 3.0) or 3.0),
+            "contingencyAmount": float(getattr(p, "contingency_amount", 0) or 0),
+            "maintenanceFundPercent": float(getattr(p, "maintenance_fund_percent", 3.0) or 3.0),
+            "objective": getattr(p, "objective", None),
+            "chalaniNo": getattr(p, "chalani_no", None),
+            "committeeViceChair": getattr(p, "committee_vice_chair", None),
+            "committeeFormationDateBs": getattr(p, "committee_formation_date_bs", None),
+            "committeeFormationAttendees": getattr(p, "committee_formation_attendees", 0),
+            "monitoringCommitteeMembers": getattr(p, "monitoring_committee_members", None) or [],
+            "signatories": getattr(p, "signatories", None),
+            "agreementTerms": getattr(p, "agreement_terms", None),
+            "beneficiaryHouseholds": getattr(p, "beneficiary_households", 0),
+            "beneficiaryFemale": getattr(p, "beneficiary_female", 0),
+            "beneficiaryMale": getattr(p, "beneficiary_male", 0),
             "progressPercentage": float(getattr(p, "progress_percentage", 0) or 0),
             "physicalProgressPercent": float(getattr(p, "progress_percentage", 0) or 0),
             "physicalProgress": float(getattr(p, "progress_percentage", 0) or 0),
@@ -430,7 +455,10 @@ def _to_camel_project(p: Any) -> Dict[str, Any]:
             "location": getattr(p, "location", None),
             "isPublic": getattr(p, "is_public", True),
             "marfat": getattr(p, "marfat", "उपभोक्ता समिति"),
+            "executionMethod": getattr(p, "execution_method", None) or getattr(p, "marfat", "उपभोक्ता समिति"),
             "level": getattr(p, "level", "गाउँपालिकास्तरीय"),
+            "officeCost": float(getattr(p, "office_cost", 0) or getattr(p, "budget", 0) or 0),
+            "committeeCost": float(getattr(p, "committee_cost", 0) or 0),
             "agreementDateBs": getattr(p, "agreement_date_bs", None),
             "completionDateBs": getattr(p, "completion_date_bs", None),
             "committeeName": getattr(p, "committee_name", None),
@@ -446,6 +474,16 @@ def _to_camel_project(p: Any) -> Dict[str, Any]:
             "agreementStatus": getattr(p, "agreement_status", "सम्झौता हुन बाँकी"),
             "budgetSource": getattr(p, "budget_source", None),
             "budgetSubHead": getattr(p, "budget_sub_head", None),
+            "budgetId": getattr(p, "budget_id", None),
+            "procurementId": getattr(p, "procurement_id", None),
+            "procurementNo": getattr(p, "procurement_no", None),
+            "contractDetails": getattr(p, "contract_details", None),
+            "sourceActionPlanId": (
+                (getattr(p, "contract_details", None) or {}).get("sourceActionPlanId")
+                if isinstance(getattr(p, "contract_details", None), dict)
+                else None
+            ),
+            "remarks": getattr(p, "remarks", None),
             "responsibleEngineer": getattr(p, "responsible_engineer", None),
             "engineerPhone": getattr(p, "engineer_phone", None),
             "monitoringRecommendation": getattr(p, "monitoring_recommendation", "pending"),
@@ -484,17 +522,15 @@ def _to_camel_project(p: Any) -> Dict[str, Any]:
     return d
 
 def _get_projects_dataset(db: Session, ctx: TenantContext) -> List[Dict[str, Any]]:
+    """Returns strictly live database Project records scoped to TenantContext (zero demo/hardcoded fallback)."""
     try:
-        query = db.query(Project)
+        query = db.query(Project).filter(Project.deleted_at.is_(None))
         query = ctx.filter_query(query, Project)
-        results = query.all()
-        if results and len(results) > 0:
-            return [_to_camel_project(p) for p in results]
+        results = query.order_by(Project.created_at.desc()).all()
+        return [_to_camel_project(p) for p in results]
     except Exception:
-        pass
-    if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
-        return [_to_camel_project(p) for p in INITIAL_PROJECTS]
-    return []
+        db.rollback()
+        return []
 
 
 # ---------------------------------------------------------------------------
@@ -580,22 +616,64 @@ def get_projects(
     }
 
 
+@router.get("/procurement-works-candidates", dependencies=[Depends(require_staff_access)])
+def get_project_procurement_works_candidates(
+    fiscalYear: Optional[str] = Query(None),
+    fiscal_year: Optional[str] = Query(None),
+    includeScope: Optional[str] = Query(None),
+    include_scope: str = Query("all_works"),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Convenience mirror on `/api/v1/projects` returning construction Works candidates."""
+    return get_works_sync_candidates(
+        db=db,
+        ctx=ctx,
+        fiscal_year=fiscal_year or fiscalYear,
+        include_scope=includeScope or include_scope or "all_works",
+    )
+
+
+@router.post("/sync-from-procurement", dependencies=[Depends(require_staff_access)])
+def sync_projects_from_procurement_works(
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Convenience mirror on `/api/v1/projects` to sync Annual Procurement Plan Works into Projects."""
+    fy = payload.get("fiscalYear") or payload.get("fiscal_year")
+    plan_ids = payload.get("planIds") or payload.get("plan_ids")
+    sync_all = bool(payload.get("syncAll", payload.get("sync_all", False)))
+    include_scope = str(payload.get("includeScope") or payload.get("include_scope") or "all_works")
+    update_existing = bool(payload.get("updateExistingBudget", False))
+    if not plan_ids and not sync_all:
+        raise HTTPException(
+            status_code=400,
+            detail="कम्तीमा एक निर्माण कार्य योजना (planIds) छान्नुहोस् वा syncAll: true पठाउनुहोस्।",
+        )
+    return sync_works_action_plans_to_projects(
+        db=db,
+        ctx=ctx,
+        fiscal_year=str(fy).strip() if fy else None,
+        plan_ids=plan_ids,
+        sync_all=sync_all,
+        include_scope=include_scope,
+        update_existing_budget=update_existing,
+        commit=True,
+    )
+
+
 @router.get("/{id}")
 def get_project_by_id(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     """Get project details by UUID or projectCode"""
     try:
-        query = db.query(Project).filter((Project.id == id) | (Project.project_code == id))
+        query = db.query(Project).filter(Project.deleted_at.is_(None), (Project.id == id) | (Project.project_code == id))
         query = ctx.filter_query(query, Project)
         p = query.first()
         if p:
             return _to_camel_project(p)
     except Exception:
-        pass
-
-    if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
-        for p in INITIAL_PROJECTS:
-            if p["id"] == id or p.get("projectCode") == id or p.get("project_code") == id:
-                return _to_camel_project(p)
+        db.rollback()
 
     raise HTTPException(status_code=404, detail="Project not found (आयोजना फेला परेन)")
 
@@ -627,8 +705,9 @@ def create_project(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
             status=data.get("status", "planned"),
             budget=budget_val,
             funding_source=data.get("fundingSource") or data.get("funding_source") or data.get("budgetSource"),
-            fiscal_year=data.get("fiscalYear") or data.get("fiscal_year") or "२०८१/०८२",
-            contractor=data.get("contractor"),
+            fiscal_year=normalize_nepali_fy(data.get("fiscalYear") or data.get("fiscal_year")) or get_tenant_active_fiscal_year(db, ctx),
+            contractor=data.get("contractor") or data.get("contractorName"),
+            contractor_pan=data.get("contractorPan") or data.get("contractor_pan"),
             progress_percentage=float(data.get("progressPercentage") or data.get("physicalProgressPercent") or 0.0),
             beneficiary_count=int(data.get("beneficiaryCount") or 0),
             latitude=float(data.get("latitude")) if data.get("latitude") is not None else None,
@@ -636,9 +715,22 @@ def create_project(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
             location=data.get("location"),
             is_public=data.get("isPublic", True),
             marfat=data.get("marfat", "उपभोक्ता समिति"),
+            execution_method=data.get("executionMethod") or data.get("marfat", "उपभोक्ता समिति"),
             level=data.get("level", "गाउँपालिकास्तरीय"),
+            objective=data.get("objective"),
+            chalani_no=data.get("chalaniNo"),
+            start_date_bs=data.get("startDateBs") or data.get("start_date_bs"),
             agreement_date_bs=data.get("agreementDateBs") or data.get("agreement_date_bs"),
             completion_date_bs=data.get("completionDateBs") or data.get("completion_date_bs"),
+            office_cost=float(data.get("officeCost") or budget_val),
+            committee_cost=float(data.get("committeeCost") or 0.0),
+            contingency_rate_percent=float(data.get("contingencyRatePercent") or 3.0),
+            contingency_amount=float(data.get("contingencyAmount") or 0.0),
+            procurement_no=data.get("procurementNo") or data.get("procurement_no"),
+            procurement_id=data.get("procurementId") or data.get("procurement_id"),
+            contract_details=data.get("contractDetails"),
+            signatories=data.get("signatories"),
+            remarks=data.get("remarks"),
             committee_name=data.get("committeeName") or data.get("committee_name"),
             committee_chair=data.get("committeeChair") or data.get("committee_chair"),
             committee_secretary=data.get("committeeSecretary") or data.get("committee_secretary"),
@@ -708,7 +800,7 @@ def bulk_import_projects(
             status=item.get("status") or "planned",
             budget=budget_val,
             funding_source=item.get("fundingSource") or item.get("budgetSource") or "गाउँपालिका आन्तरिक स्रोत",
-            fiscal_year=item.get("fiscalYear") or item.get("fiscal_year") or "२०८१/०८२",
+            fiscal_year=normalize_nepali_fy(item.get("fiscalYear") or item.get("fiscal_year")) or get_tenant_active_fiscal_year(db, ctx),
             contractor=item.get("contractor") or item.get("committeeName") or "उपभोक्ता समिति",
             progress_percentage=float(item.get("progressPercentage") or item.get("physicalProgress") or 0),
             beneficiary_count=int(item.get("beneficiaryCount") or 0),
@@ -753,11 +845,52 @@ def update_project(
             if "physicalProgressPercent" in data: p.progress_percentage = float(data["physicalProgressPercent"])
             if "agreementDateBs" in data: p.agreement_date_bs = data["agreementDateBs"]
             if "completionDateBs" in data: p.completion_date_bs = data["completionDateBs"]
+            if "startDateBs" in data: p.start_date_bs = data["startDateBs"]
+            if "marfat" in data:
+                p.marfat = data["marfat"]
+                if "executionMethod" not in data:
+                    p.execution_method = data["marfat"]
+            if "executionMethod" in data: p.execution_method = data["executionMethod"]
+            if "contractor" in data: p.contractor = data["contractor"]
+            if "contractorName" in data: p.contractor = data["contractorName"]
+            if "contractorPan" in data: p.contractor_pan = data["contractorPan"]
+            if "procurementNo" in data: p.procurement_no = data["procurementNo"]
+            if "procurementId" in data: p.procurement_id = data["procurementId"]
+            if "contractDetails" in data and isinstance(data["contractDetails"], dict):
+                merged_cd = dict(p.contract_details) if isinstance(p.contract_details, dict) else {}
+                merged_cd.update(data["contractDetails"])
+                p.contract_details = merged_cd
+            if "location" in data: p.location = data["location"]
+            if "level" in data: p.level = data["level"]
+            if "objective" in data: p.objective = data["objective"]
+            if "chalaniNo" in data: p.chalani_no = data["chalaniNo"]
+            if "workOrderNumber" in data: p.work_order_number = data["workOrderNumber"]
+            if "workOrderDateBs" in data: p.work_order_date_bs = data["workOrderDateBs"]
+            if "budgetSource" in data: p.budget_source = data["budgetSource"]
+            if "fundingSource" in data: p.funding_source = data["fundingSource"]
+            if "budgetSubHead" in data: p.budget_sub_head = data["budgetSubHead"]
+            if "officeCost" in data: p.office_cost = float(data["officeCost"] or 0)
+            if "committeeCost" in data: p.committee_cost = float(data["committeeCost"] or 0)
+            if "laborContribution" in data: p.labor_contribution = float(data["laborContribution"] or 0)
+            if "contingencyRatePercent" in data: p.contingency_rate_percent = float(data["contingencyRatePercent"] or 0)
+            if "contingencyAmount" in data: p.contingency_amount = float(data["contingencyAmount"] or 0)
+            if "maintenanceFundPercent" in data: p.maintenance_fund_percent = float(data["maintenanceFundPercent"] or 0)
+            if "remarks" in data: p.remarks = data["remarks"]
             if "committeeName" in data: p.committee_name = data["committeeName"]
             if "committeeChair" in data: p.committee_chair = data["committeeChair"]
+            if "committeeViceChair" in data: p.committee_vice_chair = data["committeeViceChair"]
             if "committeeSecretary" in data: p.committee_secretary = data["committeeSecretary"]
             if "committeeTreasurer" in data: p.committee_treasurer = data["committeeTreasurer"]
             if "committeePhone" in data: p.committee_phone = data["committeePhone"]
+            if "committeeFormationDateBs" in data: p.committee_formation_date_bs = data["committeeFormationDateBs"]
+            if "committeeFormationAttendees" in data: p.committee_formation_attendees = int(data["committeeFormationAttendees"] or 0)
+            if "monitoringCommitteeMembers" in data: p.monitoring_committee_members = data["monitoringCommitteeMembers"]
+            if "signatories" in data: p.signatories = data["signatories"]
+            if "agreementTerms" in data: p.agreement_terms = data["agreementTerms"]
+            if "beneficiaryCount" in data: p.beneficiary_count = int(data["beneficiaryCount"] or 0)
+            if "beneficiaryHouseholds" in data: p.beneficiary_households = int(data["beneficiaryHouseholds"] or 0)
+            if "beneficiaryFemale" in data: p.beneficiary_female = int(data["beneficiaryFemale"] or 0)
+            if "beneficiaryMale" in data: p.beneficiary_male = int(data["beneficiaryMale"] or 0)
             if "palikaGrant" in data: p.palika_grant = float(data["palikaGrant"])
             if "communityContribution" in data: p.community_contribution = float(data["communityContribution"])
             if "totalAgreementAmount" in data: p.total_agreement_amount = float(data["totalAgreementAmount"])
@@ -938,19 +1071,15 @@ def send_project_sms(
 
 
 def _find_project_or_seed(id: str, db: Session, ctx: TenantContext):
-    """Return (db_project, seed_dict) for the requested project ID within tenant scope."""
+    """Return (db_project, None) for the requested project ID within tenant scope (strictly live DB)."""
     try:
-        query = db.query(Project).filter((Project.id == id) | (Project.project_code == id))
+        query = db.query(Project).filter(Project.deleted_at.is_(None), (Project.id == id) | (Project.project_code == id))
         query = ctx.filter_query(query, Project)
         p = query.first()
         if p:
             return p, None
     except Exception:
         db.rollback()
-    if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
-        for seed in INITIAL_PROJECTS:
-            if seed["id"] == id or seed.get("projectCode") == id or seed.get("project_code") == id:
-                return None, seed
     raise HTTPException(status_code=404, detail="Project not found")
 
 
@@ -1132,7 +1261,7 @@ def transfer_project_budget(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
-    """Record budget virement (रकमान्तर) or budget addition on a project."""
+    """Record budget virement (रकमान्तर) or budget addition on a project and cascade to ActionPlan & Budget."""
     amount = float(payload.get("amount") or 0)
     if amount <= 0:
         raise HTTPException(status_code=400, detail="रकम ० भन्दा बढी हुनुपर्छ।")
@@ -1145,26 +1274,46 @@ def transfer_project_budget(
         "remarks": payload.get("remarks", ""),
         "recordedAt": datetime.utcnow().isoformat(),
     }
-    p, seed = _find_project_or_seed(id, db, ctx)
+    p, _seed = _find_project_or_seed(id, db, ctx)
     if p:
         history = list(p.virement_details or []) if isinstance(p.virement_details, list) else ([] if not p.virement_details else [p.virement_details])
         history.append(record)
         p.virement_details = history
         curr_budget = float(p.budget or 0)
-        p.budget = curr_budget + amount if v_type == "add" else max(0.0, curr_budget - amount)
+        new_source_budget = curr_budget + amount if v_type == "add" else max(0.0, curr_budget - amount)
+
+        target_proj = None
+        new_target_budget = None
         if v_type == "transfer" and payload.get("targetProjectId"):
-            target = ctx.filter_query(db.query(Project), Project).filter(Project.id == payload["targetProjectId"]).first()
-            if target:
-                target.budget = float(target.budget or 0) + amount
+            target_proj = (
+                ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
+                .filter(Project.id == payload["targetProjectId"])
+                .first()
+            )
+            if target_proj:
+                t_hist = list(target_proj.virement_details or []) if isinstance(target_proj.virement_details, list) else ([] if not target_proj.virement_details else [target_proj.virement_details])
+                t_hist.append({
+                    **record,
+                    "direction": "incoming",
+                    "sourceProjectId": p.id,
+                })
+                target_proj.virement_details = t_hist
+                new_target_budget = float(target_proj.budget or 0) + amount
+
+        cascade_info = cascade_budget_virement(
+            db=db,
+            ctx=ctx,
+            source_project=p,
+            new_source_budget=new_source_budget,
+            target_project=target_proj,
+            new_target_budget=new_target_budget,
+        )
         db.commit()
         db.refresh(p)
-        return _to_camel_project(p)
-    history = list(seed.get("virementDetails") or []) if isinstance(seed.get("virementDetails"), list) else []
-    history.append(record)
-    seed["virementDetails"] = history
-    curr_budget = float(seed.get("budget") or 0)
-    seed["budget"] = curr_budget + amount if v_type == "add" else max(0.0, curr_budget - amount)
-    return _to_camel_project(seed)
+        res = _to_camel_project(p)
+        res["virementCascade"] = cascade_info
+        return res
+    raise HTTPException(status_code=404, detail="Project not found")
 
 
 @router.post("/{id}/photos", dependencies=[Depends(require_staff_access)])

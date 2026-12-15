@@ -2,6 +2,11 @@ import React, { useState, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { Project } from '../../../types/sectoral';
 import {
+  CentralLetterheadHeader,
+  CentralLetterheadFooter,
+  useLetterheadConfig,
+} from '../../../components/common/CentralLetterhead';
+import {
   X,
   FileSpreadsheet,
   Download,
@@ -36,6 +41,7 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
   projects,
   initialSelectedProjectId,
 }) => {
+  const lh = useLetterheadConfig();
   const [activeTab, setActiveTab] = useState<'sutra' | 'audit_dossier'>('sutra');
   const [selectedFy, setSelectedFy] = useState<string>('all');
   const [selectedWard, setSelectedWard] = useState<string>('all');
@@ -792,46 +798,15 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
                     fontFamily: "'Noto Sans Devanagari', sans-serif",
                   }}
                 >
-                  {/* Letterhead */}
-                  <div style={{ textAlign: 'center', borderBottom: '2px double #0f4c81', paddingBottom: '1rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
-                      <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emblem_of_Nepal.svg/120px-Emblem_of_Nepal.svg.png"
-                        alt="Nepal Emblem"
-                        style={{ height: '70px', width: 'auto' }}
-                        onError={(e: any) => {
-                          e.target.style.display = 'none';
-                        }}
-                      />
-                      <div>
-                        <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#dc2626' }}>
-                          पाँचपोखरी थाङपाल गाउँपालिका
-                        </div>
-                        <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f4c81', margin: '2px 0' }}>
-                          गाउँ कार्यपालिकाको कार्यालय
-                        </div>
-                        <div style={{ fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>
-                          थाङपालधाप, सिन्धुपाल्चोक, बागमती प्रदेश
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'inline-block',
-                        backgroundColor: '#f1f5f9',
-                        padding: '0.35rem 1.25rem',
-                        borderRadius: '999px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '0.95rem',
-                        fontWeight: 800,
-                        color: '#0f2942',
-                        marginTop: '0.5rem',
-                      }}
-                    >
-                      योजना सम्झौता, कार्यान्वयन तथा भुक्तानी अडिट ट्रेल प्रतिवेदन (Project Audit Dossier)
-                    </div>
-                  </div>
+                  {/* Dynamic Central Letterhead */}
+                  <CentralLetterheadHeader
+                    patraSankhya={toNepaliNum(activeDossierProject.fiscalYear || lh.activeFiscalYear)}
+                    chalaniNo={toNepaliNum(activeDossierProject.chalaniNo || '')}
+                    branchTitle="योजना, पूर्वाधार विकास तथा लेखा शाखा"
+                    branchPlacement="left"
+                    documentTitle="योजना सम्झौता, कार्यान्वयन तथा भुक्तानी अडिट ट्रेल प्रतिवेदन (Project Audit Dossier)"
+                    showNepalSambat={true}
+                  />
 
                   {/* Section A: Project Identification */}
                   <div>
@@ -849,7 +824,7 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
                         <tr>
                           <td style={{ padding: '0.35rem 0.5rem', fontWeight: 700, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>कार्यक्षेत्र / वडा नं.:</td>
                           <td style={{ padding: '0.35rem 0.5rem', border: '1px solid #e2e8f0' }}>
-                            {activeDossierProject.wardNumber ? `वडा नं. ${toNepaliNum(activeDossierProject.wardNumber)}, ${activeDossierProject.location || 'पाँचपोखरी थाङपाल'}` : 'गाउँपालिकास्तरीय'}
+                            {activeDossierProject.wardNumber ? `वडा नं. ${toNepaliNum(activeDossierProject.wardNumber)}, ${activeDossierProject.location || lh.palikaName}` : 'पालिकास्तरीय'}
                           </td>
                           <td style={{ padding: '0.35rem 0.5rem', fontWeight: 700, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>आर्थिक वर्ष:</td>
                           <td style={{ padding: '0.35rem 0.5rem', border: '1px solid #e2e8f0' }}>{activeDossierProject.fiscalYear || '२०८१/०८२'}</td>
@@ -1080,9 +1055,10 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
                     <div>
                       <div style={{ borderBottom: '1px solid #94a3b8', height: '40px', marginBottom: '0.35rem' }} />
                       <div style={{ fontWeight: 700, fontSize: '0.825rem' }}>प्रमुख प्रशासकीय अधिकृत</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{lh.palikaName}</div>
                     </div>
                   </div>
+                  <CentralLetterheadFooter />
                 </div>
               )}
             </div>

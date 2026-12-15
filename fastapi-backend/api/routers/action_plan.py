@@ -12,13 +12,22 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year
 from core.permissions import require_admin_access, require_staff_access
 from core.tenant import TenantContext, get_tenant_context
+from core.branch_ssot import get_default_branch, get_official_branches, resolve_official_branch
+from core.budget_cascade import (
+    get_action_plan_to_project_map,
+    get_works_sync_candidates,
+    run_budget_book_cascade,
+    sync_works_action_plans_to_projects,
+)
 from models.action_plan import (
     ActionPlanItem,
     BranchMonthlyProgressReport,
     QuarterlyExecutiveReport,
 )
+from models.branch import Branch
 from models.budget import Budget
 from models.fiscal_year import FiscalYear
 from models.municipality import MunicipalityProfile
@@ -68,6 +77,182 @@ DEFAULT_MUNICIPAL_BRANCHES: List[str] = [
 
 
 _NEP_TO_ENG = str.maketrans("०१२३४५६७८९", "0123456789")
+PPR_RULE_8_MANDATORY_THRESHOLD_NPR = 1_000_000.0
+PPR_NCB_THRESHOLD_NPR = 2_000_000.0
+PPR_SQ_THRESHOLD_NPR = 500_000.0
+
+_NON_PROCUREMENT_KEYWORDS = (
+    "तलब", "तलव", "पारिश्रमिक", "भत्ता", "छात्रवृत्ति", "छात्रबृत्ति", "पोशाक", "पोसाक",
+    "सामाजिक सुरक्षा", "आर्थिक सहायता", "पानी तथा बिजुली", "बिजुली महशुल", "महशुल", "महसुल",
+    "इन्धन", "भ्रमण खर्च", "बैठक भत्ता", "खाजा खर्च", "खानाखाजा", "खाना खाजा", "अतिथी सत्कार",
+    "घरभाडा", "भाडा खर्च", "छुट भुक्तानि", "छुट भुक्तानी", "प्रोत्साहन", "शव ढुवानी",
+    "कल्याण कोष", "करार सेवा शुल्क", "शिक्षण सहयोग अनुदान", "दिवा खाजा", "सञ्चालन अनुदान",
+    "व्यवस्थापन अनुदान", "ज्यालादारी", "सम्मान कार्यक्रम", "यातायात खर्च", "सञ्चार खर्च", "संचार खर्च",
+)
+_EXPLICIT_PROCUREMENT_KEYWORDS = (
+    "खरिद", "औषधि", "औषधी", "छपाई", "छपाइ", "प्रकाशन", "प्रकासन", "स्मार्ट बोर्ड", "smart board",
+    "सिसिटिभी", "cctv", "जडान", "मेसिन", "सामग्री", "सामाग्री", "सामाग्रि", "उपकरण", "विरुवा",
+    "बिरुवा", "विउविजन", "खोप", "निर्माण", "मर्मत", "प्याड", "सफ्टवेयर", "software", "सर्वेक्षण",
+    "परामर्श", "वृत्तचित्र", "बृत्तचित्र", "पुस्तक", "बुकलेट", "साइनेज", "फर्निचर", "पोल", "पाइप",
+)
+_EGP_SIGNAL_KEYWORDS = ("ebid", "e-bid", "e-gp", "egp", "बोलपत्र", "bolpatra")
+_WARD_IN_TITLE_RE = re.compile(r"वडा\s*(?:नं\.?|न\.?)?\s*([०-९0-9]+)")
+
+
+def _extract_location_hint(program_title: str, ward_number: int = 0) -> str:
+    if ward_number and ward_number > 0:
+        return f"वडा नं. {ward_number}"
+    m = _WARD_IN_TITLE_RE.search(program_title or "")
+    if m:
+        return f"वडा नं. {m.group(1)}"
+    return ""
+
+
+def _classify_procurement_row(
+    sub_head_no: Optional[str],
+    program_title: str,
+    annual_budget_npr: float,
+    is_egp: bool = False,
+    ward_number: int = 0,
+) -> Dict[str, Any]:
+    """
+    Dynamically classifies a budget line under Nepal Public Procurement Regulation 2064 Rule 8(1)
+    (> NPR 10 lakh mandatory APP) + e-GP directive (any amount mandatory if procured via e-GP).
+    """
+    code = str(sub_head_no or "").translate(_NEP_TO_ENG).strip()
+    title = str(program_title or "").strip()
+    low = title.lower()
+    amt = float(annual_budget_npr or 0.0)
+    has_non_proc = any(k in low for k in _NON_PROCUREMENT_KEYWORDS)
+    has_proc_kw = any(k in low for k in _EXPLICIT_PROCUREMENT_KEYWORDS)
+    has_egp_kw = any(k in low for k in _EGP_SIGNAL_KEYWORDS)
+    loc = _extract_location_hint(title, ward_number)
+
+    if code.startswith(("211", "212", "221", "222", "226", "227", "272", "281")):
+        egp_flag = bool(is_egp)
+        return {
+            "category": "non_procurement",
+            "inclusion": "included" if egp_flag else "excluded",
+            "isEgp": egp_flag,
+            "method": "sq" if egp_flag else "direct",
+            "location": loc,
+            "note": "e-GP खरिद (अनिवार्य समावेश)" if egp_flag else "तलब/भत्ता/भ्रमण/अनुदान/गैर-खरिद खर्च — खरिद योजना बाहिर",
+        }
+
+    if code.startswith("311"):
+        egp_flag = bool(is_egp) or has_egp_kw or amt > PPR_NCB_THRESHOLD_NPR
+        is_equip = code.startswith(("31122", "31123", "31134", "31135"))
+        if amt <= 0:
+            inclusion = "excluded"
+            note = "बजेट रकम शून्य — खरिद योजना बाहिर"
+        elif amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR or egp_flag:
+            inclusion = "included"
+            note = "नियम ८(१) (> रु. १० लाख) वा e-GP अनिवार्य खरिद"
+        else:
+            inclusion = "pending_review"
+            note = "रु. १० लाख मुनि — e-GP भए समावेश वा उपभोक्ता समिति/सोझै"
+        method = "ncb" if amt > PPR_NCB_THRESHOLD_NPR else ("sq" if (egp_flag or is_equip) and amt > PPR_SQ_THRESHOLD_NPR else ("users_committee" if amt > PPR_SQ_THRESHOLD_NPR else ("sq" if egp_flag else "direct")))
+        return {
+            "category": "works",
+            "inclusion": inclusion,
+            "isEgp": egp_flag,
+            "method": method,
+            "location": loc,
+            "note": note,
+        }
+
+    if code.startswith("223"):
+        if has_non_proc and not has_proc_kw and not is_egp:
+            return {
+                "category": "non_procurement",
+                "inclusion": "excluded",
+                "isEgp": False,
+                "method": "direct",
+                "location": loc,
+                "note": "भाडा/यातायात/बैठक खर्च — गैर-खरिद",
+            }
+        egp_flag = bool(is_egp) or has_egp_kw or amt > PPR_NCB_THRESHOLD_NPR
+        inclusion = "excluded" if amt <= 0 else ("included" if (amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR or egp_flag) else "pending_review")
+        method = "ncb" if amt > PPR_NCB_THRESHOLD_NPR else ("sq" if (amt > PPR_SQ_THRESHOLD_NPR or egp_flag) else "direct")
+        return {
+            "category": "goods",
+            "inclusion": inclusion,
+            "isEgp": egp_flag,
+            "method": method,
+            "location": loc,
+            "note": "मालसामान खरिद — नियम ८(१)/e-GP अनिवार्य" if inclusion == "included" else "मालसामान खरिद — स्पेसिफिकेसन तथा e-GP आवश्यकता यकिन",
+        }
+
+    if code.startswith("224"):
+        if has_non_proc and not has_proc_kw and not is_egp:
+            return {
+                "category": "non_procurement",
+                "inclusion": "excluded",
+                "isEgp": False,
+                "method": "direct",
+                "location": loc,
+                "note": "करार तलब/ज्यालादारी/अनुदान — गैर-खरिद",
+            }
+        egp_flag = bool(is_egp) or has_egp_kw or amt > PPR_NCB_THRESHOLD_NPR
+        inclusion = "excluded" if amt <= 0 else ("included" if (amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR or egp_flag) else "pending_review")
+        method = "consulting" if amt > PPR_SQ_THRESHOLD_NPR else ("sq" if egp_flag else "direct")
+        return {
+            "category": "services",
+            "inclusion": inclusion,
+            "isEgp": egp_flag,
+            "method": method,
+            "location": loc,
+            "note": "सेवा/परामर्श खरिद — नियम ८(१)/e-GP अनिवार्य" if inclusion == "included" else "सेवा खरिद — सेवाको प्रकृति यकिन गर्ने",
+        }
+
+    if code.startswith("225"):
+        if has_non_proc and not has_proc_kw and not is_egp:
+            return {
+                "category": "non_procurement",
+                "inclusion": "excluded",
+                "isEgp": False,
+                "method": "direct",
+                "location": loc,
+                "note": "तलब/अनुदान/छात्रवृत्ति/भत्ता — गैर-खरिद",
+            }
+        egp_flag = bool(is_egp) or has_egp_kw or (has_proc_kw and amt > PPR_NCB_THRESHOLD_NPR)
+        if amt <= 0:
+            inclusion = "excluded"
+            note = "बजेट रकम शून्य"
+        elif (has_proc_kw and amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR) or egp_flag:
+            inclusion = "included"
+            note = "२२५ भित्रको खरिद (> रु. १० लाख वा e-GP) — समावेश"
+        else:
+            inclusion = "pending_review"
+            note = "छनोट आवश्यक — वास्तविक खरिद हो/होइन शाखाले यकिन गर्ने"
+        method = "ncb" if amt > PPR_NCB_THRESHOLD_NPR else ("sq" if (amt > PPR_SQ_THRESHOLD_NPR or egp_flag) else "direct")
+        return {
+            "category": "program_review",
+            "inclusion": inclusion,
+            "isEgp": egp_flag,
+            "method": method,
+            "location": loc,
+            "note": note,
+        }
+
+    egp_flag = bool(is_egp) or has_egp_kw or amt > PPR_NCB_THRESHOLD_NPR
+    inclusion = "excluded" if (amt <= 0 or (has_non_proc and not egp_flag)) else ("included" if (amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR or egp_flag) else "pending_review")
+    return {
+        "category": "works" if amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR else "program_review",
+        "inclusion": inclusion,
+        "isEgp": egp_flag,
+        "method": "ncb" if amt > PPR_NCB_THRESHOLD_NPR else ("sq" if (amt > PPR_SQ_THRESHOLD_NPR or egp_flag) else "direct"),
+        "location": loc,
+        "note": "नियम ८(१) / e-GP वर्गीकरण",
+    }
+
+
+def _generate_package_code(tenant_id: str, fiscal_year: str, category: str, method: str, seq: int) -> str:
+    t_code = re.sub(r"[^A-Za-z0-9]", "", str(tenant_id or "MUN"))[:5].upper() or "MUN"
+    cat_code = {"works": "W", "goods": "G", "services": "S"}.get(category or "", "P")
+    meth_code = {"ncb": "NCB", "sq": "SQ", "direct": "DIR", "users_committee": "UC", "consulting": "CS"}.get(method or "", "NCB")
+    fy_eng = str(fiscal_year or "2083-84").translate(_NEP_TO_ENG).replace("/", "-")
+    return f"{t_code}/{cat_code}/{meth_code}/{fy_eng}/{seq:02d}"
 
 
 def _safe_float(val: Any) -> float:
@@ -87,12 +272,7 @@ def _safe_int(val: Any) -> int:
 
 
 def _active_fy(db: Session, ctx: TenantContext) -> str:
-    curr = (
-        ctx.filter_query(db.query(FiscalYear), FiscalYear)
-        .filter(FiscalYear.is_current.is_(True))
-        .first()
-    )
-    return curr.year_np if (curr and curr.year_np) else "२०८१/०८२"
+    return get_tenant_active_fiscal_year(db, ctx)
 
 
 def _month_to_quarter(month_nepali: str) -> str:
@@ -137,6 +317,39 @@ def _compute_freeze_risk(
     return False
 
 
+def _quarters_to_months(q1f: float, q2f: float, q3f: float, q4f: float) -> List[int]:
+    months: List[int] = []
+    if q1f > 0:
+        months.extend([1, 2, 3])
+    if q2f > 0:
+        months.extend([4, 5, 6])
+    if q3f > 0:
+        months.extend([7, 8, 9])
+    if q4f > 0:
+        months.extend([10, 11, 12])
+    return months
+
+
+def _distribute_by_months(total_val: float, clean_months: List[int]) -> Tuple[float, float, float, float]:
+    """Proportionally distributes an annual total into Q1..Q4 based on selected fiscal months (1..12)."""
+    if not clean_months or total_val <= 0:
+        return (0.0, 0.0, 0.0, 0.0)
+    counts = [
+        sum(1 for m in clean_months if 1 <= m <= 3),
+        sum(1 for m in clean_months if 4 <= m <= 6),
+        sum(1 for m in clean_months if 7 <= m <= 9),
+        sum(1 for m in clean_months if 10 <= m <= 12),
+    ]
+    total_m = sum(counts)
+    if total_m <= 0:
+        return (0.0, 0.0, 0.0, 0.0)
+    vals = [round(total_val * (c / total_m), 2) if c > 0 else 0.0 for c in counts]
+    last_active = max(i for i, c in enumerate(counts) if c > 0)
+    diff = round(total_val - sum(vals), 2)
+    vals[last_active] = round(vals[last_active] + diff, 2)
+    return (vals[0], vals[1], vals[2], vals[3])
+
+
 def _apply_action_plan_payload(item: ActionPlanItem, data: Dict[str, Any], default_fy: str) -> None:
     if "fiscalYear" in data:
         item.fiscal_year = str(data.get("fiscalYear") or default_fy)
@@ -150,11 +363,21 @@ def _apply_action_plan_payload(item: ActionPlanItem, data: Dict[str, Any], defau
     if "budgetId" in data:
         item.budget_id = data.get("budgetId")
     if "subHeadNo" in data:
-        item.sub_head_no = data.get("subHeadNo")
+        item.sub_head_no = str(data.get("subHeadNo") or "").strip() or None
+    if "activityCode" in data:
+        item.activity_code = str(data.get("activityCode") or "").strip() or None
+    if "isHeading" in data:
+        item.is_heading = bool(data.get("isHeading"))
     if "programTitle" in data:
         item.program_title = str(data.get("programTitle") or "").strip() or "वार्षिक कार्यक्रम"
     if "sector" in data:
         item.sector = str(data.get("sector") or "विविध")
+    if "subSector" in data:
+        item.sub_sector = str(data.get("subSector") or "").strip() or None
+    if "sourceOfFund" in data:
+        item.source_of_fund = str(data.get("sourceOfFund") or "").strip() or None
+    if "costCenter" in data:
+        item.cost_center = str(data.get("costCenter") or "").strip() or None
     if "wardNumber" in data:
         item.ward_number = _safe_int(data.get("wardNumber"))
 
@@ -164,16 +387,96 @@ def _apply_action_plan_payload(item: ActionPlanItem, data: Dict[str, Any], defau
         item.annual_physical_target = _safe_float(data.get("annualPhysicalTarget"))
     if "annualBudgetNpr" in data:
         item.annual_budget_npr = _safe_float(data.get("annualBudgetNpr"))
+    prev_months = sorted(int(m) for m in (item.schedule_months or []) if str(m).isdigit() and 1 <= int(m) <= 12)
+    schedule_months_changed = False
+    if "scheduleMonths" in data:
+        raw_m = data.get("scheduleMonths")
+        if isinstance(raw_m, list):
+            clean_m = sorted({int(m) for m in raw_m if str(m).isdigit() and 1 <= int(m) <= 12})
+            schedule_months_changed = clean_m != prev_months
+            item.schedule_months = clean_m
+            if clean_m and "quarterFocus" not in data:
+                first_m = clean_m[0]
+                item.quarter_focus = "Q1" if first_m <= 3 else ("Q2" if first_m <= 6 else ("Q3" if first_m <= 9 else "Q4"))
+        else:
+            schedule_months_changed = bool(prev_months)
+            item.schedule_months = []
+    if "responsiblePerson" in data:
+        item.responsible_person = str(data.get("responsiblePerson") or "").strip() or None
+    if "sortOrder" in data:
+        item.sort_order = _safe_int(data.get("sortOrder"))
 
     for qk in ("q1PhysicalTarget", "q2PhysicalTarget", "q3PhysicalTarget", "q4PhysicalTarget"):
         if qk in data:
             setattr(item, qk.replace("PhysicalTarget", "_physical_target"), _safe_float(data[qk]))
+
+    q_fin_updated = False
     for qk in ("q1FinancialTarget", "q2FinancialTarget", "q3FinancialTarget", "q4FinancialTarget"):
         if qk in data:
             setattr(item, qk.replace("FinancialTarget", "_financial_target"), _safe_float(data[qk]))
+            q_fin_updated = True
 
+    if q_fin_updated:
+        q1f = _safe_float(item.q1_financial_target)
+        q2f = _safe_float(item.q2_financial_target)
+        q3f = _safe_float(item.q3_financial_target)
+        q4f = _safe_float(item.q4_financial_target)
+        if "annualBudgetNpr" not in data or data.get("syncQuarterlyTotal"):
+            item.annual_budget_npr = round(q1f + q2f + q3f + q4f, 2)
+        if data.get("syncScheduleFromQuarters") and "scheduleMonths" not in data:
+            item.schedule_months = _quarters_to_months(q1f, q2f, q3f, q4f)
+        if "quarterFocus" not in data and (q1f + q2f + q3f + q4f) > 0:
+            q_pairs = [("Q1", q1f), ("Q2", q2f), ("Q3", q3f), ("Q4", q4f)]
+            item.quarter_focus = max(q_pairs, key=lambda x: x[1])[0]
+    elif "scheduleMonths" in data and (schedule_months_changed or data.get("syncQuartersFromSchedule")):
+        clean_m = item.schedule_months if isinstance(item.schedule_months, list) else []
+        annual_b = _safe_float(item.annual_budget_npr)
+        annual_p = _safe_float(item.annual_physical_target)
+        q1f, q2f, q3f, q4f = _distribute_by_months(annual_b, clean_m)
+        q1p, q2p, q3p, q4p = _distribute_by_months(annual_p, clean_m)
+        item.q1_financial_target, item.q2_financial_target, item.q3_financial_target, item.q4_financial_target = q1f, q2f, q3f, q4f
+        item.q1_physical_target, item.q2_physical_target, item.q3_physical_target, item.q4_physical_target = q1p, q2p, q3p, q4p
+        if "quarterFocus" not in data and clean_m:
+            q_pairs = [("Q1", q1f), ("Q2", q2f), ("Q3", q3f), ("Q4", q4f)]
+            if annual_b > 0:
+                item.quarter_focus = max(q_pairs, key=lambda x: x[1])[0]
+            else:
+                first_m = clean_m[0]
+                item.quarter_focus = "Q1" if first_m <= 3 else ("Q2" if first_m <= 6 else ("Q3" if first_m <= 9 else "Q4"))
+
+    if "procurementCategory" in data:
+        item.procurement_category = str(data.get("procurementCategory") or "").strip() or None
+    if "procurementInclusion" in data:
+        item.procurement_inclusion = str(data.get("procurementInclusion") or "").strip() or None
+    if "isEgp" in data:
+        item.is_egp = bool(data.get("isEgp"))
+        # PPR 2064 e-GP directive: any e-GP procurement must be included in APP regardless of amount
+        if item.is_egp and "procurementInclusion" not in data:
+            item.procurement_inclusion = "included"
+    if "packageNo" in data:
+        item.package_no = str(data.get("packageNo") or "").strip() or None
+    if "implementationLocation" in data:
+        item.implementation_location = str(data.get("implementationLocation") or "").strip() or None
+    if "procurementDecisionNote" in data:
+        item.procurement_decision_note = str(data.get("procurementDecisionNote") or "").strip() or None
     if "procurementMethod" in data:
         item.procurement_method = str(data.get("procurementMethod") or "users_committee")
+    if not item.procurement_category or not item.procurement_inclusion:
+        cls_auto = _classify_procurement_row(
+            item.sub_head_no,
+            item.program_title,
+            _safe_float(item.annual_budget_npr),
+            bool(item.is_egp),
+            int(item.ward_number or 0),
+        )
+        if not item.procurement_category:
+            item.procurement_category = cls_auto["category"]
+        if not item.procurement_inclusion:
+            item.procurement_inclusion = cls_auto["inclusion"]
+        if not item.implementation_location and cls_auto["location"]:
+            item.implementation_location = cls_auto["location"]
+        if not item.procurement_decision_note and cls_auto["note"]:
+            item.procurement_decision_note = cls_auto["note"]
     if "estimateTargetDateBs" in data:
         item.estimate_target_date_bs = data.get("estimateTargetDateBs")
     if "tenderPublishDateBs" in data:
@@ -202,6 +505,8 @@ def _apply_action_plan_payload(item: ActionPlanItem, data: Dict[str, Any], defau
 def list_action_plans(
     fiscalYear: Optional[str] = Query(None),
     branchName: Optional[str] = Query(None),
+    sourceOfFund: Optional[str] = Query(None),
+    subSector: Optional[str] = Query(None),
     quarterFocus: Optional[str] = Query(None),
     freezeRiskOnly: bool = False,
     search: Optional[str] = Query(None),
@@ -209,11 +514,17 @@ def list_action_plans(
     ctx: TenantContext = Depends(get_tenant_context),
     _user: Any = Depends(require_staff_access),
 ):
-    q = ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+    base_q = ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
     if fiscalYear and fiscalYear != "all":
-        q = q.filter(ActionPlanItem.fiscal_year == fiscalYear)
+        base_q = base_q.filter(ActionPlanItem.fiscal_year == fiscalYear)
+
+    q = base_q
     if branchName and branchName != "all":
         q = q.filter(ActionPlanItem.branch_name == branchName)
+    if sourceOfFund and sourceOfFund != "all":
+        q = q.filter(ActionPlanItem.source_of_fund == sourceOfFund)
+    if subSector and subSector != "all":
+        q = q.filter(ActionPlanItem.sub_sector == subSector)
     if quarterFocus and quarterFocus != "all":
         q = q.filter(ActionPlanItem.quarter_focus == quarterFocus.upper())
     if freezeRiskOnly:
@@ -224,22 +535,190 @@ def list_action_plans(
             (ActionPlanItem.program_title.ilike(like))
             | (ActionPlanItem.sub_head_no.ilike(like))
             | (ActionPlanItem.branch_name.ilike(like))
+            | (ActionPlanItem.sub_sector.ilike(like))
+            | (ActionPlanItem.source_of_fund.ilike(like))
+            | (ActionPlanItem.activity_code.ilike(like))
         )
 
-    rows = q.order_by(ActionPlanItem.created_at.desc()).all()
-    q1_q2_count = sum(1 for r in rows if not r.freeze_risk_flag and r.quarter_focus in ("Q1", "Q2"))
-    freeze_cnt = sum(1 for r in rows if r.freeze_risk_flag)
-    total_budget = sum(_safe_float(r.annual_budget_npr) for r in rows)
+    rows = q.order_by(ActionPlanItem.sort_order.asc(), ActionPlanItem.created_at.asc()).all()
+    non_heading_rows = [r for r in rows if not r.is_heading]
+    q1_q2_count = sum(1 for r in non_heading_rows if not r.freeze_risk_flag and r.quarter_focus in ("Q1", "Q2"))
+    freeze_cnt = sum(1 for r in non_heading_rows if r.freeze_risk_flag)
+    total_budget = sum(_safe_float(r.annual_budget_npr) for r in non_heading_rows)
+    q1_total = sum(_safe_float(r.q1_financial_target) for r in non_heading_rows)
+    q2_total = sum(_safe_float(r.q2_financial_target) for r in non_heading_rows)
+    q3_total = sum(_safe_float(r.q3_financial_target) for r in non_heading_rows)
+    q4_total = sum(_safe_float(r.q4_financial_target) for r in non_heading_rows)
+
+    # Aggregate source-wise quarterly summary
+    source_agg: Dict[str, Dict[str, Any]] = {}
+    for r in non_heading_rows:
+        src = (r.source_of_fund or "स्रोत नखुलेको").strip() or "स्रोत नखुलेको"
+        bucket = source_agg.setdefault(
+            src,
+            {
+                "sourceOfFund": src,
+                "planCount": 0,
+                "q1Total": 0.0,
+                "q2Total": 0.0,
+                "q3Total": 0.0,
+                "q4Total": 0.0,
+                "totalBudgetNpr": 0.0,
+            },
+        )
+        bucket["planCount"] += 1
+        bucket["q1Total"] += _safe_float(r.q1_financial_target)
+        bucket["q2Total"] += _safe_float(r.q2_financial_target)
+        bucket["q3Total"] += _safe_float(r.q3_financial_target)
+        bucket["q4Total"] += _safe_float(r.q4_financial_target)
+        bucket["totalBudgetNpr"] += _safe_float(r.annual_budget_npr)
+
+    source_summary = sorted(
+        [
+            {
+                **v,
+                "q1Total": round(v["q1Total"], 2),
+                "q2Total": round(v["q2Total"], 2),
+                "q3Total": round(v["q3Total"], 2),
+                "q4Total": round(v["q4Total"], 2),
+                "totalBudgetNpr": round(v["totalBudgetNpr"], 2),
+            }
+            for v in source_agg.values()
+        ],
+        key=lambda x: x["totalBudgetNpr"],
+        reverse=True,
+    )
+
+    # Distinct sources and sub-sectors across the current fiscal year for filter dropdowns
+    fy_rows_meta = base_q.with_entities(
+        ActionPlanItem.branch_name, ActionPlanItem.source_of_fund, ActionPlanItem.sub_sector
+    ).all()
+    sources_list = sorted({(s or "").strip() for _, s, _ in fy_rows_meta if (s or "").strip()})
+    sub_sectors_list = sorted({(ss or "").strip() for _, _, ss in fy_rows_meta if (ss or "").strip()})
+
+    # Build official branch list strictly from `/app/admin?tab=branches` (`branches` table) first
+    db_branches = get_official_branches(db, ctx, include_inactive=False)
+    branch_names: List[str] = []
+    seen_b = set()
+    for b in db_branches:
+        if b.name and b.name.strip() and b.name.strip() not in seen_b:
+            seen_b.add(b.name.strip())
+            branch_names.append(b.name.strip())
+    for bn, _, _ in fy_rows_meta:
+        if bn and bn.strip() and bn.strip() not in seen_b:
+            seen_b.add(bn.strip())
+            branch_names.append(bn.strip())
+    if not branch_names:
+        branch_names = list(DEFAULT_MUNICIPAL_BRANCHES)
+
+    # Compute PPR 2064 Rule 8(1) + e-GP procurement summary & detect multi-source split rows
+    proc_stats = {
+        "rule8ThresholdNpr": PPR_RULE_8_MANDATORY_THRESHOLD_NPR,
+        "totalRows": len(non_heading_rows),
+        "includedCount": 0,
+        "mandatoryOver10LakhCount": 0,
+        "mandatoryEgpUnder10LakhCount": 0,
+        "pendingReviewCount": 0,
+        "excludedCount": 0,
+        "worksCount": 0,
+        "goodsCount": 0,
+        "servicesCount": 0,
+        "programReviewCount": 0,
+        "nonProcurementCount": 0,
+        "includedBudgetNpr": 0.0,
+    }
+    title_groups: Dict[Tuple[str, str], List[ActionPlanItem]] = {}
+    for r in non_heading_rows:
+        amt_r = _safe_float(r.annual_budget_npr)
+        cat_r = (r.procurement_category or "").strip()
+        inc_r = (r.procurement_inclusion or "").strip()
+        egp_r = bool(r.is_egp)
+        if not cat_r or not inc_r:
+            auto_c = _classify_procurement_row(r.sub_head_no, r.program_title, amt_r, egp_r, int(r.ward_number or 0))
+            cat_r = cat_r or auto_c["category"]
+            inc_r = inc_r or auto_c["inclusion"]
+            egp_r = egp_r or auto_c["isEgp"]
+
+        if cat_r == "works":
+            proc_stats["worksCount"] += 1
+        elif cat_r == "goods":
+            proc_stats["goodsCount"] += 1
+        elif cat_r == "services":
+            proc_stats["servicesCount"] += 1
+        elif cat_r == "program_review":
+            proc_stats["programReviewCount"] += 1
+        else:
+            proc_stats["nonProcurementCount"] += 1
+
+        if inc_r == "included":
+            proc_stats["includedCount"] += 1
+            proc_stats["includedBudgetNpr"] += amt_r
+            if amt_r > PPR_RULE_8_MANDATORY_THRESHOLD_NPR:
+                proc_stats["mandatoryOver10LakhCount"] += 1
+            elif egp_r:
+                proc_stats["mandatoryEgpUnder10LakhCount"] += 1
+        elif inc_r == "pending_review":
+            proc_stats["pendingReviewCount"] += 1
+        else:
+            proc_stats["excludedCount"] += 1
+
+        if cat_r != "non_procurement" and amt_r > 0:
+            tk = ((r.program_title or "").strip().lower(), (r.sub_head_no or "").translate(_NEP_TO_ENG).strip())
+            title_groups.setdefault(tk, []).append(r)
+
+    multi_source_groups = []
+    for (_, sh), grp in title_groups.items():
+        if len(grp) > 1:
+            comb = round(sum(_safe_float(x.annual_budget_npr) for x in grp), 2)
+            pkgs = {x.package_no for x in grp if x.package_no}
+            multi_source_groups.append({
+                "programTitle": grp[0].program_title,
+                "subHeadNo": grp[0].sub_head_no or sh,
+                "rowCount": len(grp),
+                "combinedBudgetNpr": comb,
+                "planIds": [x.id for x in grp],
+                "sources": sorted({(x.source_of_fund or "").strip() for x in grp if (x.source_of_fund or "").strip()}),
+                "alreadyMerged": len(pkgs) == 1 and all(bool(x.package_no) for x in grp),
+                "packageNo": next(iter(pkgs), "") if len(pkgs) == 1 else "",
+            })
+    multi_source_groups.sort(key=lambda x: x["combinedBudgetNpr"], reverse=True)
+    proc_stats["includedBudgetNpr"] = round(proc_stats["includedBudgetNpr"], 2)
+    proc_stats["multiSourceDuplicateCount"] = len(multi_source_groups)
+
+    # Attach live `/app/projects` sync status to each action plan row via contract_details.sourceActionPlanId
+    ap_to_proj = get_action_plan_to_project_map(db, ctx)
+    serialized_items: List[Dict[str, Any]] = []
+    synced_to_projects_count = 0
+    for r in rows:
+        d = r.to_dict()
+        linked_proj = ap_to_proj.get(str(r.id))
+        d["alreadySyncedToProject"] = linked_proj is not None
+        d["linkedProjectId"] = linked_proj.id if linked_proj else None
+        d["linkedProjectCode"] = linked_proj.project_code if linked_proj else None
+        if linked_proj is not None and not r.is_heading:
+            synced_to_projects_count += 1
+        serialized_items.append(d)
 
     return {
-        "items": [r.to_dict() for r in rows],
-        "branches": DEFAULT_MUNICIPAL_BRANCHES,
+        "items": serialized_items,
+        "branches": branch_names,
+        "sources": sources_list,
+        "subSectors": sub_sectors_list,
+        "sourceSummary": source_summary,
+        "procurementSummary": proc_stats,
+        "multiSourceGroups": multi_source_groups,
         "summary": {
-            "totalPlans": len(rows),
+            "totalPlans": len(non_heading_rows),
             "totalBudgetNpr": round(total_budget, 2),
+            "q1TotalNpr": round(q1_total, 2),
+            "q2TotalNpr": round(q2_total, 2),
+            "q3TotalNpr": round(q3_total, 2),
+            "q4TotalNpr": round(q4_total, 2),
+            "distinctSourcesCount": len(source_summary),
             "q1Q2TimelyCount": q1_q2_count,
             "freezeRiskCount": freeze_cnt,
-            "pushedToProcurementCount": sum(1 for r in rows if r.pushed_procurement_id),
+            "pushedToProcurementCount": sum(1 for r in non_heading_rows if r.pushed_procurement_id),
+            "syncedToProjectsCount": synced_to_projects_count,
         },
     }
 
@@ -274,7 +753,11 @@ def create_action_plans_from_red_book(
     _user: Any = Depends(require_staff_access),
 ):
     fy = str(payload.get("fiscalYear") or _active_fy(db, ctx))
-    branch_name = str(payload.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0])
+    official_br = resolve_official_branch(
+        db, ctx, raw_name=payload.get("branchName"), branch_id=payload.get("branchId"), fallback_default=True
+    )
+    branch_name = official_br.name if official_br else str(payload.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0])
+    branch_id_resolved = official_br.id if official_br else payload.get("branchId")
     quarter_focus = str(payload.get("quarterFocus") or "Q2").upper()
     contract_bs = payload.get("contractTargetDateBs")
     proc_method = str(payload.get("procurementMethod") or "users_committee")
@@ -303,11 +786,14 @@ def create_action_plans_from_red_book(
             id=str(uuid.uuid4()),
             tenant_id=ctx.write_tenant_id,
             fiscal_year=fy,
+            branch_id=branch_id_resolved,
             branch_name=branch_name,
             budget_id=str(b.id),
             sub_head_no=b.sub_head_no,
             program_title=b.title,
             sector=b.sector or "विविध",
+            sub_sector=b.sector or "विविध",
+            source_of_fund=b.source_of_fund or "आन्तरीक स्रोत",
             ward_number=_safe_int(b.ward_number or 0),
             measurable_unit=unit,
             annual_physical_target=default_target,
@@ -347,6 +833,20 @@ def create_action_plan(
         raise HTTPException(status_code=400, detail="कार्यक्रमको नाम (programTitle) अनिवार्य छ।")
     item = ActionPlanItem(id=str(uuid.uuid4()), tenant_id=ctx.write_tenant_id)
     _apply_action_plan_payload(item, payload, _active_fy(db, ctx))
+    matched_br = resolve_official_branch(
+        db,
+        ctx,
+        raw_name=payload.get("branchName") or item.branch_name,
+        branch_id=payload.get("branchId") or item.branch_id,
+        sector=item.sector,
+        sub_sector=item.sub_sector,
+        title=item.program_title,
+        fallback_default=True,
+    )
+    if matched_br:
+        item.branch_id = matched_br.id
+        item.branch_name = matched_br.name
+    item.responsible_person = item.branch_name
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -362,6 +862,7 @@ def bulk_import_action_plans(
 ):
     rows = payload.get("rows") or []
     fy = str(payload.get("fiscalYear") or _active_fy(db, ctx))
+    official_pool = get_official_branches(db, ctx, include_inactive=False)
     inserted = 0
     for r in rows[:500]:
         if not isinstance(r, dict):
@@ -371,10 +872,241 @@ def bulk_import_action_plans(
             continue
         item = ActionPlanItem(id=str(uuid.uuid4()), tenant_id=ctx.write_tenant_id)
         _apply_action_plan_payload(item, r, fy)
+        matched_br = resolve_official_branch(
+            db,
+            ctx,
+            raw_name=r.get("branchName") or item.branch_name,
+            branch_id=r.get("branchId") or item.branch_id,
+            sector=item.sector,
+            sub_sector=item.sub_sector,
+            title=item.program_title,
+            branches=official_pool,
+            fallback_default=True,
+        )
+        if matched_br:
+            item.branch_id = matched_br.id
+            item.branch_name = matched_br.name
         db.add(item)
         inserted += 1
     db.commit()
     return {"success": True, "inserted": inserted}
+
+
+@router.post("/procurement/auto-classify")
+def auto_classify_procurement_plan(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """
+    Dynamically classifies all action plans for the current municipality & fiscal year
+    according to PPR 2064 Rule 8(1) (> 10 lakh mandatory) + e-GP directive (any amount mandatory).
+    """
+    fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
+    overwrite = bool(payload.get("overwriteExisting", False))
+    auto_merge_multi = bool(payload.get("autoMergeMultiSource", False))
+
+    q = ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+    if fy and fy != "all":
+        q = q.filter(ActionPlanItem.fiscal_year == fy)
+    rows = q.order_by(ActionPlanItem.sort_order.asc(), ActionPlanItem.created_at.asc()).all()
+
+    classified_count = 0
+    included_count = 0
+    excluded_count = 0
+    pending_count = 0
+
+    for r in rows:
+        if r.is_heading:
+            continue
+        if not overwrite and r.procurement_category and r.procurement_inclusion:
+            continue
+        cls = _classify_procurement_row(
+            r.sub_head_no,
+            r.program_title,
+            _safe_float(r.annual_budget_npr),
+            bool(r.is_egp),
+            int(r.ward_number or 0),
+        )
+        r.procurement_category = cls["category"]
+        r.procurement_inclusion = cls["inclusion"]
+        r.is_egp = cls["isEgp"]
+        r.procurement_method = cls["method"]
+        if cls["location"] and (overwrite or not r.implementation_location):
+            r.implementation_location = cls["location"]
+        if cls["note"] and (overwrite or not r.procurement_decision_note):
+            r.procurement_decision_note = cls["note"]
+        r.updated_at = datetime.utcnow()
+        classified_count += 1
+        if cls["inclusion"] == "included":
+            included_count += 1
+        elif cls["inclusion"] == "excluded":
+            excluded_count += 1
+        else:
+            pending_count += 1
+
+    merged_packages = 0
+    if auto_merge_multi:
+        groups: Dict[Tuple[str, str], List[ActionPlanItem]] = {}
+        for r in rows:
+            if r.is_heading or r.procurement_category == "non_procurement" or _safe_float(r.annual_budget_npr) <= 0:
+                continue
+            k = ((r.program_title or "").strip().lower(), (r.sub_head_no or "").translate(_NEP_TO_ENG).strip())
+            groups.setdefault(k, []).append(r)
+        seq = 1
+        for grp in groups.values():
+            if len(grp) < 2:
+                continue
+            if not overwrite and any(x.package_no for x in grp):
+                continue
+            comb_amt = sum(_safe_float(x.annual_budget_npr) for x in grp)
+            cat = grp[0].procurement_category or "works"
+            meth = "ncb" if comb_amt > PPR_NCB_THRESHOLD_NPR else ("sq" if comb_amt > PPR_SQ_THRESHOLD_NPR else grp[0].procurement_method)
+            pkg_code = _generate_package_code(ctx.write_tenant_id, fy, cat, meth, seq)
+            seq += 1
+            for x in grp:
+                x.package_no = pkg_code
+                x.procurement_method = meth
+                if comb_amt > PPR_RULE_8_MANDATORY_THRESHOLD_NPR:
+                    x.procurement_inclusion = "included"
+                if comb_amt > PPR_NCB_THRESHOLD_NPR:
+                    x.is_egp = True
+            merged_packages += 1
+
+    db.commit()
+    return {
+        "fiscalYear": fy,
+        "classifiedCount": classified_count,
+        "includedCount": included_count,
+        "pendingReviewCount": pending_count,
+        "excludedCount": excluded_count,
+        "mergedPackages": merged_packages,
+    }
+
+
+@router.post("/procurement/merge-package")
+def merge_or_unmerge_procurement_package(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """Groups multiple split budget lines into a single anti-splitting procurement package (or unmerges)."""
+    plan_ids = [str(x) for x in (payload.get("planIds") or []) if x]
+    if not plan_ids:
+        raise HTTPException(status_code=400, detail="कम्तीमा एक कार्यक्रम छान्नुहोस्।")
+
+    items = (
+        ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+        .filter(ActionPlanItem.id.in_(plan_ids))
+        .all()
+    )
+    if not items:
+        raise HTTPException(status_code=404, detail="छानिएका कार्यक्रमहरू फेला परेनन्।")
+
+    if payload.get("unmerge"):
+        for it in items:
+            it.package_no = None
+            it.updated_at = datetime.utcnow()
+        db.commit()
+        return {"success": True, "unmergedCount": len(items), "packageNo": ""}
+
+    fy = items[0].fiscal_year
+    combined_budget = round(sum(_safe_float(it.annual_budget_npr) for it in items), 2)
+    cat = items[0].procurement_category or "works"
+    req_method = str(payload.get("procurementMethod") or "").strip()
+    if not req_method:
+        req_method = "ncb" if combined_budget > PPR_NCB_THRESHOLD_NPR else ("sq" if combined_budget > PPR_SQ_THRESHOLD_NPR else "direct")
+    req_egp = payload.get("isEgp")
+    egp_flag = bool(req_egp) if req_egp is not None else (combined_budget > PPR_NCB_THRESHOLD_NPR or any(bool(it.is_egp) for it in items))
+
+    pkg_no = str(payload.get("packageNo") or "").strip()
+    if not pkg_no:
+        existing_pkgs = {
+            r[0]
+            for r in ctx.filter_query(db.query(ActionPlanItem.package_no), ActionPlanItem)
+            .filter(ActionPlanItem.fiscal_year == fy, ActionPlanItem.package_no.isnot(None))
+            .all()
+            if r[0]
+        }
+        pkg_no = _generate_package_code(ctx.write_tenant_id, fy, cat, req_method, len(existing_pkgs) + 1)
+
+    for it in items:
+        it.package_no = pkg_no
+        it.procurement_method = req_method
+        it.is_egp = egp_flag
+        if combined_budget > PPR_RULE_8_MANDATORY_THRESHOLD_NPR or egp_flag:
+            it.procurement_inclusion = "included"
+        it.procurement_decision_note = (
+            str(payload.get("decisionNote") or "").strip()
+            or f"एकीकृत प्याकेज ({len(items)} बजेट स्रोत • जम्मा रु. {combined_budget:,.2f})"
+        )
+        it.updated_at = datetime.utcnow()
+
+    db.commit()
+    return {
+        "success": True,
+        "packageNo": pkg_no,
+        "mergedCount": len(items),
+        "combinedBudgetNpr": combined_budget,
+        "procurementMethod": req_method,
+        "isEgp": egp_flag,
+    }
+
+
+@router.get("/procurement/works-candidates")
+def list_procurement_works_candidates(
+    fiscal_year: Optional[str] = Query(None),
+    fiscalYear: Optional[str] = Query(None),
+    include_scope: str = Query("all_works"),
+    includeScope: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """
+    Lists physical construction (`works`) candidates from Action Plans / Annual Procurement Plan
+    with live `/app/projects` sync status (`alreadySyncedToProject`, `linkedProjectId`, `linkedProjectCode`).
+    Supports `include_scope`: `all_works` (default, included + under-10-lakh UC works), `included_only`, or `pending_only`.
+    """
+    fy = fiscal_year or fiscalYear
+    scope = includeScope or include_scope or "all_works"
+    return get_works_sync_candidates(db=db, ctx=ctx, fiscal_year=fy, include_scope=scope)
+
+
+@router.post("/procurement/sync-to-projects")
+def sync_procurement_works_to_projects(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    """
+    Idempotently syncs selected `planIds` (or all `syncAll: true`) physical construction Works items
+    into `projects` (`/app/projects`), auto-mapping all fields and preventing duplicates via
+    `contract_details.sourceActionPlanId`.
+    """
+    fy = payload.get("fiscalYear") or payload.get("fiscal_year")
+    plan_ids = payload.get("planIds") or payload.get("plan_ids")
+    sync_all = bool(payload.get("syncAll", payload.get("sync_all", False)))
+    include_scope = str(payload.get("includeScope") or payload.get("include_scope") or "all_works")
+    update_existing = bool(payload.get("updateExistingBudget", False))
+    if not plan_ids and not sync_all:
+        raise HTTPException(
+            status_code=400,
+            detail="कम्तीमा एक निर्माण कार्य योजना (planIds) छान्नुहोस् वा syncAll: true पठाउनुहोस्।",
+        )
+    return sync_works_action_plans_to_projects(
+        db=db,
+        ctx=ctx,
+        fiscal_year=str(fy).strip() if fy else None,
+        plan_ids=plan_ids,
+        sync_all=sync_all,
+        include_scope=include_scope,
+        update_existing_budget=update_existing,
+        commit=True,
+    )
 
 
 @router.put("/{plan_id}")
@@ -393,7 +1125,51 @@ def update_action_plan(
     if not item:
         raise HTTPException(status_code=404, detail="कार्ययोजना फेला परेन")
     _apply_action_plan_payload(item, payload, _active_fy(db, ctx))
+    if "branchName" in payload or "branchId" in payload:
+        matched_br = resolve_official_branch(
+            db,
+            ctx,
+            raw_name=payload.get("branchName") or item.branch_name,
+            branch_id=payload.get("branchId") or item.branch_id,
+            fallback_default=False,
+        )
+        if matched_br:
+            item.branch_id = matched_br.id
+            item.branch_name = matched_br.name
+    item.responsible_person = item.branch_name
     item.updated_at = datetime.utcnow()
+
+    # Keep linked Red Book Budget & synced Project synchronized when budget/source/head changes
+    if any(k in payload for k in ("annualBudgetNpr", "q1FinancialTarget", "q2FinancialTarget", "q3FinancialTarget", "q4FinancialTarget", "sourceOfFund", "subHeadNo")):
+        if item.budget_id:
+            try:
+                linked_b = db.query(Budget).filter(Budget.id == uuid.UUID(str(item.budget_id))).first()
+                if linked_b:
+                    linked_b.allocated_amount = item.annual_budget_npr
+                    if item.source_of_fund:
+                        linked_b.source_of_fund = item.source_of_fund
+                    if item.sub_head_no:
+                        linked_b.sub_head_no = item.sub_head_no
+            except Exception:
+                pass
+        try:
+            ap_to_proj = get_action_plan_to_project_map(db, ctx)
+            linked_p = ap_to_proj.get(str(item.id))
+            if linked_p:
+                amt = _safe_float(item.annual_budget_npr)
+                linked_p.budget = amt
+                linked_p.office_cost = amt
+                linked_p.palika_grant = amt
+                if _safe_float(linked_p.community_contribution) <= 0:
+                    linked_p.total_agreement_amount = amt
+                if item.source_of_fund:
+                    linked_p.funding_source = item.source_of_fund
+                    linked_p.budget_source = item.source_of_fund
+                if item.sub_head_no:
+                    linked_p.budget_sub_head = item.sub_head_no
+        except Exception:
+            pass
+
     db.commit()
     db.refresh(item)
     return item.to_dict()
@@ -517,7 +1293,14 @@ def create_monthly_report(
     fy = str(payload.get("fiscalYear") or _active_fy(db, ctx))
     month_np = str(payload.get("monthNepali") or "साउन").strip()
     quarter = str(payload.get("quarter") or _month_to_quarter(month_np)).upper()
-    branch_name = str(payload.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0]).strip()
+    official_rep_br = resolve_official_branch(
+        db, ctx, raw_name=payload.get("branchName"), branch_id=payload.get("branchId"), fallback_default=True
+    )
+    branch_name = (
+        official_rep_br.name
+        if official_rep_br
+        else str(payload.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0]).strip()
+    )
     action_plan_id = payload.get("actionPlanId")
 
     if action_plan_id:
@@ -1286,173 +2069,20 @@ def commit_red_book_rows_to_db(
     quarter_split_mode: str = "balanced",
     sync_red_book: bool = True,
     default_contract_bs: str = "२०८३-०८-२५",
+    sync_works_to_projects: bool = True,
 ) -> Dict[str, Any]:
-    """Idempotently upserts Red Book Budget + ActionPlanItem rows into PostgreSQL."""
-    fy = _normalize_nepali_fy(fiscal_year) if _FY_BANNER_RE.search(fiscal_year or "") else str(fiscal_year).strip()
-    weights = (0.25, 0.25, 0.25, 0.25) if quarter_split_mode == "equal" else (0.15, 0.35, 0.35, 0.15)
-
-    def _scope_q(q, model):
-        if allowed_tenant_ids:
-            col = getattr(model, "tenant_id")
-            if tenant_id == "panchpokhari" or "panchpokhari" in [x.lower() for x in allowed_tenant_ids]:
-                return q.filter((col.in_(allowed_tenant_ids)) | (col.is_(None)))
-            return q.filter(col.in_(allowed_tenant_ids))
-        return q.filter(getattr(model, "tenant_id") == tenant_id)
-
-    existing_plans = _scope_q(db.query(ActionPlanItem), ActionPlanItem).filter(ActionPlanItem.fiscal_year == fy).all()
-    plan_by_key: Dict[Tuple[str, str, str], ActionPlanItem] = {
-        ((p.sub_head_no or "").strip(), (p.program_title or "").strip().lower(), (p.remarks or "").strip().lower()): p
-        for p in existing_plans
-    }
-
-    existing_budgets = _scope_q(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget).filter(Budget.fiscal_year == fy).all()
-    budget_by_key: Dict[Tuple[str, str, str, str], Budget] = {
-        ((b.sub_head_no or "").strip(), (b.title or "").strip().lower(), (b.source_of_fund or "").strip().lower(), (b.description or "").strip().lower()): b
-        for b in existing_budgets
-    }
-
-    created_count = 0
-    updated_count = 0
-    budgets_created = 0
-    budgets_updated = 0
-    freeze_risk_count = 0
-
-    for row in rows[:2000]:
-        title = str(row.get("programTitle") or "").strip()
-        if not title:
-            continue
-        serial_no = str(row.get("serialNo") or "").strip()
-        sub_head = str(row.get("subHeadNo") or "").strip()
-        sector = str(row.get("sector") or "पूर्वाधार विकास").strip()
-        sub_sector = str(row.get("subSector") or "").strip()
-        cost_center = str(row.get("costCenter") or "").strip()
-        source_fund = str(row.get("sourceOfFund") or "आन्तरीक स्रोत").strip()
-        branch_name = str(row.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0]).strip()
-        ward_num = _safe_int(row.get("wardNumber") or 0)
-        unit = str(row.get("measurableUnit") or "इकाई").strip()
-        phys_tgt = _safe_float(row.get("annualPhysicalTarget") or 1) or 1.0
-        amt = _safe_float(row.get("annualBudgetNpr") or 0)
-        proc_method = str(row.get("procurementMethod") or "users_committee").strip()
-        q_focus = str(row.get("quarterFocus") or "Q2").upper()
-        contract_bs = row.get("contractTargetDateBs") or (
-            "२०८३-१०-१५" if q_focus == "Q3" else ("२०८४-०१-१५" if q_focus == "Q4" else default_contract_bs)
-        )
-        remarks_key = " | ".join(p for p in (f"क्र.सं. {serial_no}" if serial_no else "", cost_center, source_fund) if p)
-        budget_desc = " | ".join(p for p in (f"क्र.सं. {serial_no}" if serial_no else "", f"उपक्षेत्र: {sub_sector}" if sub_sector else "", cost_center) if p)
-
-        # Use exact Excel Q1..Q4 financial targets when provided
-        ex_q1 = row.get("q1FinancialTarget")
-        ex_q2 = row.get("q2FinancialTarget")
-        ex_q3 = row.get("q3FinancialTarget")
-        ex_q4 = row.get("q4FinancialTarget")
-        has_ex_q = ex_q1 is not None and ex_q2 is not None and ex_q3 is not None and ex_q4 is not None
-        if has_ex_q and (_safe_float(ex_q1) + _safe_float(ex_q2) + _safe_float(ex_q3) + _safe_float(ex_q4)) > 0:
-            q1f, q2f, q3f, q4f = _safe_float(ex_q1), _safe_float(ex_q2), _safe_float(ex_q3), _safe_float(ex_q4)
-            denom = (q1f + q2f + q3f + q4f) or amt or 1.0
-            q1p, q2p, q3p, q4p = (round(phys_tgt * (q / denom), 2) for q in (q1f, q2f, q3f, q4f))
-        else:
-            q1p, q2p, q3p, q4p = (round(phys_tgt * w, 2) for w in weights)
-            q1f, q2f, q3f, q4f = (round(amt * w, 2) for w in weights)
-
-        freeze_flag = _compute_freeze_risk(contract_bs, q_focus, q4f, amt)
-        if freeze_flag:
-            freeze_risk_count += 1
-
-        linked_budget_id: Optional[str] = None
-        b_key = (sub_head, title.lower(), source_fund.lower(), budget_desc.lower())
-        if sync_red_book:
-            b_obj = budget_by_key.get(b_key)
-            is_capital = sub_head.translate(_NEP_TO_ENG).startswith("3") or "पुँजीगत" in source_fund or amt >= 500000
-            if b_obj is None:
-                b_obj = Budget(
-                    id=uuid.uuid4(),
-                    tenant_id=tenant_id,
-                    title=title,
-                    sub_head_no=sub_head or None,
-                    fiscal_year=fy,
-                    sector=sector,
-                    ward_number=ward_num or None,
-                    allocated_amount=amt,
-                    released_amount=0,
-                    spent_amount=0,
-                    source_of_fund=source_fund,
-                    description=budget_desc or None,
-                    expense_type="पुँजीगत खर्च" if is_capital else "चालु खर्च",
-                    type="capital" if is_capital else "recurrent",
-                    status="सक्रिय",
-                    approval_state="स्विकृत भएको",
-                )
-                db.add(b_obj)
-                budget_by_key[b_key] = b_obj
-                budgets_created += 1
-            else:
-                b_obj.sector = sector
-                b_obj.allocated_amount = amt
-                if ward_num:
-                    b_obj.ward_number = ward_num
-                budgets_updated += 1
-            linked_budget_id = str(b_obj.id)
-
-        ap_key = (sub_head, title.lower(), remarks_key.lower())
-        ap = plan_by_key.get(ap_key)
-        if ap is None:
-            ap = ActionPlanItem(
-                id=str(uuid.uuid4()),
-                tenant_id=tenant_id,
-                fiscal_year=fy,
-                branch_name=branch_name,
-                budget_id=linked_budget_id,
-                sub_head_no=sub_head or None,
-                program_title=title,
-                sector=sector,
-                ward_number=ward_num,
-                measurable_unit=unit,
-                annual_physical_target=phys_tgt,
-                annual_budget_npr=amt,
-                q1_physical_target=q1p,
-                q2_physical_target=q2p,
-                q3_physical_target=q3p,
-                q4_physical_target=q4p,
-                q1_financial_target=q1f,
-                q2_financial_target=q2f,
-                q3_financial_target=q3f,
-                q4_financial_target=q4f,
-                procurement_method=proc_method,
-                contract_target_date_bs=contract_bs,
-                quarter_focus=q_focus,
-                freeze_risk_flag=freeze_flag,
-                status="approved",
-                remarks=remarks_key or None,
-            )
-            db.add(ap)
-            plan_by_key[ap_key] = ap
-            created_count += 1
-        else:
-            ap.branch_name = branch_name
-            ap.sector = sector
-            ap.ward_number = ward_num
-            ap.measurable_unit = unit
-            ap.annual_physical_target = phys_tgt
-            ap.annual_budget_npr = amt
-            ap.q1_physical_target, ap.q2_physical_target, ap.q3_physical_target, ap.q4_physical_target = q1p, q2p, q3p, q4p
-            ap.q1_financial_target, ap.q2_financial_target, ap.q3_financial_target, ap.q4_financial_target = q1f, q2f, q3f, q4f
-            ap.procurement_method = proc_method
-            ap.contract_target_date_bs = contract_bs
-            ap.quarter_focus = q_focus
-            ap.freeze_risk_flag = freeze_flag
-            if linked_budget_id and not ap.budget_id:
-                ap.budget_id = linked_budget_id
-            updated_count += 1
-
-    db.commit()
-    return {
-        "fiscalYear": fy,
-        "createdCount": created_count,
-        "updatedCount": updated_count,
-        "budgetsCreated": budgets_created,
-        "budgetsUpdated": budgets_updated,
-        "freezeRiskCount": freeze_risk_count,
-    }
+    """Delegates to the unified Single Budget SSOT Cascade Pipeline (`core/budget_cascade.py`)."""
+    ctx = TenantContext(tenant_id=tenant_id, aliases=allowed_tenant_ids or [tenant_id])
+    return run_budget_book_cascade(
+        db=db,
+        ctx=ctx,
+        fiscal_year=fiscal_year,
+        rows=rows,
+        quarter_split_mode=quarter_split_mode,
+        sync_red_book=sync_red_book,
+        sync_works_to_projects=sync_works_to_projects,
+        default_contract_bs=default_contract_bs,
+    )
 
 
 @router.post("/parse-budget-excel")
@@ -1460,11 +2090,14 @@ async def parse_red_book_excel(
     file: UploadFile = File(...),
     amountUnit: str = Form("npr"),
     columnMapJson: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
     _user: Any = Depends(require_staff_access),
 ):
     """
     Parses .xls (BIFF or HTML table), .xlsx, or .csv Red Book/SuTRA budget exports,
-    detects 2-row merged headers, Q1..Q4 splits, cost centers & suggests branch mappings.
+    detects 2-row merged headers, Q1..Q4 splits, cost centers & suggests branch mappings
+    strictly against the tenant's official `/app/admin?tab=branches` directory.
     """
     raw = await file.read()
     if len(raw) > 6 * 1024 * 1024:
@@ -1483,7 +2116,25 @@ async def parse_red_book_excel(
             pass
 
     try:
-        return parse_red_book_spreadsheet_bytes(raw, fname, amount_unit=amountUnit, custom_column_map=custom_map)
+        parsed = parse_red_book_spreadsheet_bytes(raw, fname, amount_unit=amountUnit, custom_column_map=custom_map)
+        official_branches = get_official_branches(db, ctx, include_inactive=False)
+        if official_branches and parsed.get("parsedItems"):
+            for row in parsed["parsedItems"]:
+                br = resolve_official_branch(
+                    db,
+                    ctx,
+                    raw_name=row.get("branchName"),
+                    sector=row.get("sector"),
+                    sub_sector=row.get("subSector"),
+                    title=row.get("programTitle"),
+                    cost_center=row.get("costCenter"),
+                    branches=official_branches,
+                    fallback_default=True,
+                )
+                if br:
+                    row["branchName"] = br.name
+                    row["branchId"] = br.id
+        return parsed
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"फाइल पढ्न सकिएन: {exc}")
 
@@ -1499,18 +2150,19 @@ def import_parsed_red_book_action_plans(
     fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
     split_mode = str(payload.get("quarterSplitMode") or "balanced").lower()
     sync_red_book = bool(payload.get("syncRedBook", True))
+    sync_works_to_projects = bool(payload.get("syncWorksToProjects", True))
     default_contract_bs = payload.get("defaultContractDateBs") or "२०८३-०८-२५"
     rows = payload.get("rows") or []
     if not isinstance(rows, list) or not rows:
         raise HTTPException(status_code=400, detail="इम्पोर्ट गर्न कम्तीमा एक कार्यक्रम हरफ आवश्यक छ।")
 
-    return commit_red_book_rows_to_db(
+    return run_budget_book_cascade(
         db=db,
-        tenant_id=ctx.write_tenant_id,
-        allowed_tenant_ids=ctx.allowed_tenant_ids,
+        ctx=ctx,
         fiscal_year=fy,
         rows=rows,
         quarter_split_mode=split_mode,
         sync_red_book=sync_red_book,
+        sync_works_to_projects=sync_works_to_projects,
         default_contract_bs=default_contract_bs,
     )

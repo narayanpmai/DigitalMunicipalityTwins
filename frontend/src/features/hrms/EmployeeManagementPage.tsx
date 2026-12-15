@@ -28,10 +28,14 @@ import {
   BadgeCheck,
   RefreshCw,
   FileSpreadsheet,
+  Award,
 } from 'lucide-react';
 import { exportEmployeesData } from '../../utils/exportUtils';
 import { branchesApi, Branch } from '../../api/branches';
 import { ROLE_DEFINITIONS } from '../super-admin/SuperAdminPage';
+import { StaffPerformanceEvaluationPanel } from './components/StaffPerformanceEvaluationPanel';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 
 export interface EmployeeDocument {
   id: string;
@@ -132,23 +136,113 @@ const POPULAR_PALIKAS = [
   'बनेपा नगरपालिका',
 ];
 
-const COMMON_DESIGNATIONS = [
-  'प्रमुख प्रशासकीय अधिकृत',
-  'योजना शाखा प्रमुख',
-  'प्रशासन शाखा प्रमुख',
-  'लेखा अधिकृत / आ.प्र. प्रमुख',
-  'इन्जिनियर (सिभिल)',
-  'सव-इन्जिनियर',
-  'शिक्षा अधिकृत',
-  'स्वास्थ्य संयोजक',
-  'अहेव (HA / AHW)',
-  'स्टाफ नर्स / अनमी',
-  'कृषि विकास अधिकृत',
-  'पशु सेवा प्राविधिक',
-  'कम्प्युटर अपरेटर',
-  'सहायक कम्प्युटर अपरेटर',
-  'वडा सचिव',
-  'कार्यालय सहयोगी',
+const DESIGNATION_GROUPS: Array<{ group: string; items: string[] }> = [
+  {
+    group: 'कार्यकारी तथा प्रशासन सेवा (Administration)',
+    items: [
+      'प्रमुख प्रशासकीय अधिकृत',
+      'वरिष्ठ प्रशासकीय अधिकृत / उपसचिव',
+      'प्रशासन अधिकृत / शाखा अधिकृत',
+      'योजना अधिकृत',
+      'आन्तरिक लेखापरीक्षण अधिकृत',
+      'राजस्व अधिकृत',
+      'कानुन अधिकृत',
+      'नायब सुब्बा / प्रशासन सहायक',
+      'वडा सचिव',
+      'खरिदार / सहायक (चौथो तह)',
+    ],
+  },
+  {
+    group: 'आर्थिक प्रशासन / लेखा (Accounts & Finance)',
+    items: [
+      'लेखा अधिकृत / आ.प्र. प्रमुख',
+      'लेखापाल / सहायक लेखा अधिकृत (पाँचौँ तह)',
+      'सहायक लेखापाल (चौथो तह)',
+    ],
+  },
+  {
+    group: 'इन्जिनियरिङ सेवा (Engineering & Infrastructure)',
+    items: [
+      'वरिष्ठ इन्जिनियर',
+      'इन्जिनियर (सिभिल)',
+      'आर्किटेक्ट इन्जिनियर',
+      'सव-इन्जिनियर (पाँचौँ तह)',
+      'असिस्टेन्ट सव-इन्जिनियर / अमिन (चौथो तह)',
+      'खानेपानी तथा सरसफाइ प्राविधिक (वाश)',
+    ],
+  },
+  {
+    group: 'स्वास्थ्य सेवा (Health)',
+    items: [
+      'मेडिकल अधिकृत (MO)',
+      'जनस्वास्थ्य अधिकृत / स्वास्थ्य संयोजक',
+      'नर्सिङ अधिकृत',
+      'हेल्थ असिस्टेन्ट (HA / अहेव छैटौँ–पाँचौँ)',
+      'स्टाफ नर्स',
+      'अहेव (AHW)',
+      'अनमी (ANM)',
+      'ल्याब टेक्निसियन / ल्याब असिस्टेन्ट',
+      'फार्मेसी सहायक / कविराज / वैद्य',
+    ],
+  },
+  {
+    group: 'शिक्षा सेवा (Education)',
+    items: [
+      'शिक्षा अधिकृत',
+      'प्राविधिक सहायक (शिक्षा)',
+    ],
+  },
+  {
+    group: 'कृषि तथा पशुपन्छी विकास सेवा (Agriculture & Livestock)',
+    items: [
+      'कृषि विकास अधिकृत',
+      'पशु विकास / पशु चिकित्सक अधिकृत',
+      'कृषि प्राविधिक (JT / JTA)',
+      'पशु सेवा प्राविधिक (VJT / VJTA)',
+    ],
+  },
+  {
+    group: 'सूचना प्रविधि, सामाजिक विकास, वन तथा विविध',
+    items: [
+      'सूचना प्रविधि अधिकृत (IT Officer)',
+      'रोजगार संयोजक',
+      'महिला विकास निरीक्षक / सामाजिक विकास अधिकृत',
+      'वन / वातावरण अधिकृत / फरेस्टर',
+      'कम्प्युटर अपरेटर (पाँचौँ तह)',
+      'सहायक कम्प्युटर अपरेटर (चौथो तह)',
+      'उद्यम विकास सहजकर्ता',
+      'न्यायिक सहजकर्ता / मेलमिलाप संयोजक',
+      'सवारी चालक (हलुका / हेभी)',
+      'नगर प्रहरी / सुरक्षा गार्ड',
+      'कार्यालय सहयोगी',
+    ],
+  },
+];
+
+const ALL_STANDARD_DESIGNATIONS = DESIGNATION_GROUPS.flatMap((g) => g.items);
+
+const LOCAL_GOV_SERVICE_GROUPS: string[] = [
+  'नेपाल प्रशासन सेवा / सामान्य प्रशासन',
+  'नेपाल प्रशासन सेवा / लेखा',
+  'नेपाल प्रशासन सेवा / राजस्व',
+  'नेपाल प्रशासन सेवा / आन्तरिक लेखापरीक्षण',
+  'नेपाल न्याय सेवा / कानुन',
+  'नेपाल इन्जिनियरिङ सेवा / सिभिल (जनरल/बिल्डिङ एण्ड आर्किटेक्ट)',
+  'नेपाल इन्जिनियरिङ सेवा / सिभिल (हाइवे/सिँचाइ/स्यानिटरी)',
+  'नेपाल इन्जिनियरिङ सेवा / सर्भे (नापी)',
+  'नेपाल स्वास्थ्य सेवा / हेल्थ इन्स्पेक्सन',
+  'नेपाल स्वास्थ्य सेवा / नर्सिङ / पब्लिक हेल्थ नर्सिङ',
+  'नेपाल स्वास्थ्य सेवा / जनरल मेडिकल / आयुर्वेद',
+  'नेपाल स्वास्थ्य सेवा / मेडिकल ल्याब / फार्मेसी',
+  'नेपाल शिक्षा सेवा / शिक्षा प्रशासन',
+  'नेपाल कृषि सेवा / कृषि प्रसार / बागवानी / बाली संरक्षण',
+  'नेपाल कृषि सेवा / पशु स्वास्थ्य तथा पशु विकास (भेटेरिनरी)',
+  'नेपाल विविध सेवा / सूचना प्रविधि (IT) र कम्प्युटर',
+  'नेपाल विविध सेवा / महिला तथा सामाजिक विकास',
+  'नेपाल वन सेवा / जनरल फरेष्ट्री र वातावरण',
+  'स्थानीय सेवा / प्रशासन तथा योजना (स्थानीय तह)',
+  'स्थानीय सेवा / प्राविधिक (स्थानीय तह)',
+  'स्थानीय सेवा / श्रेणीविहीन तथा करार सेवा',
 ];
 
 const INITIAL_FORM_STATE = {
@@ -199,11 +293,15 @@ export const EmployeeManagementPage: React.FC = () => {
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [hrmsSection, setHrmsSection] = useState<'registry' | 'performance'>('registry');
+  const [evalTargetEmployeeId, setEvalTargetEmployeeId] = useState<string | null>(null);
 
   // Modal State
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingEmployeeId, setEditingEmployeeId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'personal' | 'service_tor' | 'appointment_transfer' | 'documents'>('personal');
+  const [customDesignationMode, setCustomDesignationMode] = useState(false);
+  const [customServiceGroupMode, setCustomServiceGroupMode] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSyncStaff = async () => {
@@ -335,6 +433,8 @@ export const EmployeeManagementPage: React.FC = () => {
       ...INITIAL_FORM_STATE,
       branchTor: adminTor,
     });
+    setCustomDesignationMode(false);
+    setCustomServiceGroupMode(false);
     setActiveTab('personal');
     setShowFormModal(true);
   };
@@ -385,6 +485,8 @@ export const EmployeeManagementPage: React.FC = () => {
       ramanaLetterName: emp.ramanaLetterName || '',
       documents: Array.isArray(emp.documents) ? emp.documents : [],
     });
+    setCustomDesignationMode(false);
+    setCustomServiceGroupMode(false);
     setActiveTab('personal');
     setShowFormModal(true);
   };
@@ -576,6 +678,12 @@ export const EmployeeManagementPage: React.FC = () => {
     return matchesSearch && matchesDept && matchesStatus;
   }).sort((a, b) => (a.displayOrder ?? 100) - (b.displayOrder ?? 100));
 
+  const employeePagination = usePagination(
+    filteredEmployees,
+    20,
+    `${searchTerm}-${departmentFilter}-${statusFilter}-${viewMode}`
+  );
+
   const priorityMutation = useMutation({
     mutationFn: ({ id, displayOrder }: { id: string; displayOrder: number }) =>
       apiClient.patch(`/employees/${id}/priority`, { displayOrder }),
@@ -757,6 +865,70 @@ export const EmployeeManagementPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Top Section Switcher: Employee Registry vs Staff Performance Evaluation */}
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.6rem',
+          marginBottom: '1.5rem',
+          background: '#F1F5F9',
+          padding: '0.4rem',
+          borderRadius: '12px',
+          border: '1px solid #E2E8F0',
+          width: 'fit-content',
+          flexWrap: 'wrap',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setHrmsSection('registry')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.6rem 1.15rem',
+            borderRadius: '9px',
+            border: 'none',
+            background: hrmsSection === 'registry' ? '#FFFFFF' : 'transparent',
+            color: hrmsSection === 'registry' ? '#0284C7' : '#475569',
+            fontWeight: 800,
+            fontSize: '0.88rem',
+            cursor: 'pointer',
+            boxShadow: hrmsSection === 'registry' ? '0 2px 6px rgba(15, 23, 42, 0.08)' : 'none',
+          }}
+        >
+          <Users size={17} /> कर्मचारी अभिलेख ({employees.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setHrmsSection('performance')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.6rem 1.15rem',
+            borderRadius: '9px',
+            border: 'none',
+            background: hrmsSection === 'performance' ? '#FFFFFF' : 'transparent',
+            color: hrmsSection === 'performance' ? '#0F4C81' : '#475569',
+            fontWeight: 800,
+            fontSize: '0.88rem',
+            cursor: 'pointer',
+            boxShadow: hrmsSection === 'performance' ? '0 2px 6px rgba(15, 23, 42, 0.08)' : 'none',
+          }}
+        >
+          <Award size={17} /> कार्यसम्पादन मूल्याङ्कन (७-दिने SLA • हाजिरी/पोशाक/आचरण • CAO)
+        </button>
+      </div>
+
+      {hrmsSection === 'performance' ? (
+        <StaffPerformanceEvaluationPanel
+          branches={allDepts}
+          preselectedEmployeeId={evalTargetEmployeeId}
+          onClearPreselectedEmployee={() => setEvalTargetEmployeeId(null)}
+        />
+      ) : (
+        <>
       {/* Stats Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
         <div style={{ background: '#fff', padding: '1.4rem', borderRadius: '14px', border: '1px solid #e2e8f0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden' }}>
@@ -886,7 +1058,7 @@ export const EmployeeManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredEmployees.map((emp) => {
+              {employeePagination.paginatedItems.map((emp) => {
                 const photoSrc = getPhotoSrc(emp.photoUrl);
                 const badge = getServiceStatusBadge(emp);
 
@@ -972,6 +1144,16 @@ export const EmployeeManagementPage: React.FC = () => {
                     </td>
                     <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
                       <button
+                        title="कार्यसम्पादन मूल्याङ्कन (कासमु)"
+                        onClick={() => {
+                          setEvalTargetEmployeeId(emp.id);
+                          setHrmsSection('performance');
+                        }}
+                        style={{ background: '#eff6ff', border: '1px solid #bfdbfe', cursor: 'pointer', color: '#1d4ed8', padding: '6px 9px', borderRadius: '6px', marginRight: '0.4rem', fontWeight: 700, fontSize: '0.78rem' }}
+                      >
+                        <Award size={13} style={{ display: 'inline', marginRight: '3px' }} /> कासमु
+                      </button>
+                      <button
                         title="सम्पादन गर्नुहोस्"
                         onClick={() => handleOpenEdit(emp)}
                         style={{ background: '#f0f9ff', border: '1px solid #bae6fd', cursor: 'pointer', color: '#0284c7', padding: '6px 10px', borderRadius: '6px', marginRight: '0.4rem', fontWeight: 600, fontSize: '0.8rem' }}
@@ -996,11 +1178,22 @@ export const EmployeeManagementPage: React.FC = () => {
               )}
             </tbody>
           </table>
+          <Pagination
+            currentPage={employeePagination.currentPage}
+            totalPages={employeePagination.totalPages}
+            totalItems={employeePagination.totalItems}
+            pageSize={employeePagination.pageSize}
+            startIndex={employeePagination.startIndex}
+            endIndex={employeePagination.endIndex}
+            onPageChange={employeePagination.setCurrentPage}
+            onPageSizeChange={employeePagination.setPageSize}
+          />
         </div>
       ) : (
         /* GRID CARDS VIEW */
+        <>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
-          {filteredEmployees.map((emp) => {
+          {employeePagination.paginatedItems.map((emp) => {
             const badge = getServiceStatusBadge(emp);
             const docCount = emp.documents?.length || 0;
             const photoSrc = getPhotoSrc(emp.photoUrl);
@@ -1153,26 +1346,49 @@ export const EmployeeManagementPage: React.FC = () => {
                 </div>
 
                 {/* Card Footer */}
-                <div style={{ background: '#f8fafc', padding: '0.85rem 1.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9' }}>
-                  <button
-                    onClick={() => handleOpenEdit(emp)}
-                    style={{
-                      background: '#fff',
-                      border: '1px solid #cbd5e1',
-                      padding: '0.45rem 1rem',
-                      borderRadius: '8px',
-                      color: '#0f172a',
-                      fontWeight: 700,
-                      fontSize: '0.82rem',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-                    }}
-                  >
-                    <Edit size={14} color="#0284c7" /> सम्पादन
-                  </button>
+                <div style={{ background: '#f8fafc', padding: '0.85rem 1.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button
+                      onClick={() => handleOpenEdit(emp)}
+                      style={{
+                        background: '#fff',
+                        border: '1px solid #cbd5e1',
+                        padding: '0.45rem 0.85rem',
+                        borderRadius: '8px',
+                        color: '#0f172a',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                      }}
+                    >
+                      <Edit size={14} color="#0284c7" /> सम्पादन
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEvalTargetEmployeeId(emp.id);
+                        setHrmsSection('performance');
+                      }}
+                      style={{
+                        background: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                        padding: '0.45rem 0.75rem',
+                        borderRadius: '8px',
+                        color: '#1d4ed8',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      <Award size={14} /> कासमु
+                    </button>
+                  </div>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button
                       onClick={() => setShowRoleModal({ open: true, employee: emp })}
@@ -1197,6 +1413,21 @@ export const EmployeeManagementPage: React.FC = () => {
             </div>
           )}
         </div>
+        <div style={{ marginTop: '1.25rem', borderRadius: '12px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+          <Pagination
+            currentPage={employeePagination.currentPage}
+            totalPages={employeePagination.totalPages}
+            totalItems={employeePagination.totalItems}
+            pageSize={employeePagination.pageSize}
+            startIndex={employeePagination.startIndex}
+            endIndex={employeePagination.endIndex}
+            onPageChange={employeePagination.setCurrentPage}
+            onPageSizeChange={employeePagination.setPageSize}
+          />
+        </div>
+        </>
+      )}
+        </>
       )}
 
       {/* REDESIGNED SLEEK MULTI-TAB EMPLOYEE MODAL */}
@@ -1605,16 +1836,18 @@ export const EmployeeManagementPage: React.FC = () => {
 
                   <div>
                     <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-                      पद (Designation) * <span style={{ fontWeight: 400, color: '#64748b' }}>(छान्नुहोस् वा लेख्नुहोस्)</span>
+                      पद (Designation) * <span style={{ fontWeight: 400, color: '#64748b' }}>(छान्नुहोस् वा अन्य लेख्नुहोस्)</span>
                     </label>
-                    <input
-                      list="designationList"
-                      required
-                      type="text"
-                      placeholder="उदाहरण: शाखा अधिकृत / इन्जिनियर / अहेव"
-                      value={formData.designation}
+                    <select
+                      required={!customDesignationMode}
+                      value={customDesignationMode ? '__custom__' : (formData.designation || '')}
                       onChange={(e) => {
                         const val = e.target.value;
+                        if (val === '__custom__') {
+                          setCustomDesignationMode(true);
+                          return;
+                        }
+                        setCustomDesignationMode(false);
                         const isCao = val.includes('प्रमुख प्रशासकीय') || val.includes('प्रमुख प्रशाासकिय');
                         setFormData({
                           ...formData,
@@ -1623,12 +1856,40 @@ export const EmployeeManagementPage: React.FC = () => {
                         });
                       }}
                       style={{ width: '100%', padding: '0.75rem 0.9rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
-                    />
-                    <datalist id="designationList">
-                      {COMMON_DESIGNATIONS.map(d => (
-                        <option key={d} value={d} />
+                    >
+                      <option value="">-- पद छान्नुहोस् --</option>
+                      {formData.designation && !ALL_STANDARD_DESIGNATIONS.includes(formData.designation) && (
+                        <option value={formData.designation}>{formData.designation} (हालको पद)</option>
+                      )}
+                      {DESIGNATION_GROUPS.map((grp) => (
+                        <optgroup key={grp.group} label={grp.group}>
+                          {grp.items.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
-                    </datalist>
+                      <option value="__custom__">✍️ अन्य पद (आफैँ लेख्नुहोस्)...</option>
+                    </select>
+                    {customDesignationMode && (
+                      <input
+                        required
+                        type="text"
+                        placeholder="आधिकारिक पद लेख्नुहोस् (उदाहरण: बजेट तथा कार्यक्रम अधिकृत)"
+                        value={formData.designation}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const isCao = val.includes('प्रमुख प्रशासकीय') || val.includes('प्रमुख प्रशाासकिय');
+                          setFormData({
+                            ...formData,
+                            designation: val,
+                            displayOrder: isCao && formData.displayOrder === 100 ? 1 : formData.displayOrder,
+                          });
+                        }}
+                        style={{ width: '100%', padding: '0.68rem 0.9rem', borderRadius: '8px', border: '1.5px solid #0284c7', fontSize: '0.92rem', backgroundColor: '#f0f9ff', boxSizing: 'border-box', marginTop: '0.45rem' }}
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -1665,13 +1926,39 @@ export const EmployeeManagementPage: React.FC = () => {
                     <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
                       सेवा / समूह (Service & Group)
                     </label>
-                    <input
-                      type="text"
-                      placeholder="उदाहरण: नेपाल प्रशासन सेवा / सामान्य प्रशासन"
-                      value={formData.serviceGroup}
-                      onChange={(e) => setFormData({ ...formData, serviceGroup: e.target.value })}
-                      style={{ width: '100%', padding: '0.75rem 0.9rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem', boxSizing: 'border-box' }}
-                    />
+                    <select
+                      value={customServiceGroupMode ? '__custom__' : (formData.serviceGroup || '')}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__custom__') {
+                          setCustomServiceGroupMode(true);
+                          return;
+                        }
+                        setCustomServiceGroupMode(false);
+                        setFormData({ ...formData, serviceGroup: val });
+                      }}
+                      style={{ width: '100%', padding: '0.75rem 0.9rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
+                    >
+                      <option value="">-- सेवा / समूह छान्नुहोस् --</option>
+                      {formData.serviceGroup && !LOCAL_GOV_SERVICE_GROUPS.includes(formData.serviceGroup) && (
+                        <option value={formData.serviceGroup}>{formData.serviceGroup} (हालको सेवा/समूह)</option>
+                      )}
+                      {LOCAL_GOV_SERVICE_GROUPS.map((sg) => (
+                        <option key={sg} value={sg}>
+                          {sg}
+                        </option>
+                      ))}
+                      <option value="__custom__">✍️ अन्य सेवा / समूह (आफैँ लेख्नुहोस्)...</option>
+                    </select>
+                    {customServiceGroupMode && (
+                      <input
+                        type="text"
+                        placeholder="उदाहरण: नेपाल प्रशासन सेवा / सामान्य प्रशासन"
+                        value={formData.serviceGroup}
+                        onChange={(e) => setFormData({ ...formData, serviceGroup: e.target.value })}
+                        style={{ width: '100%', padding: '0.68rem 0.9rem', borderRadius: '8px', border: '1.5px solid #0284c7', fontSize: '0.92rem', backgroundColor: '#f0f9ff', boxSizing: 'border-box', marginTop: '0.45rem' }}
+                      />
+                    )}
                   </div>
 
                   <div>

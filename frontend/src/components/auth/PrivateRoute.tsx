@@ -1,13 +1,18 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { usersApi, type Role } from '../../api/users';
 import { Shield, Loader2 } from 'lucide-react';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
   requiredRoles?: string[];
+  featureId?: string;
   redirectTo?: string;
 }
+
+const SUPER_BYPASS_ROLES = ['super_admin', 'admin', 'it_admin'];
 
 /**
  * PrivateRoute — Authentication Guard Component
@@ -20,13 +25,38 @@ interface PrivateRouteProps {
 export const PrivateRoute: React.FC<PrivateRouteProps> = ({
   children,
   requiredRoles = [],
+  featureId,
   redirectTo = '/login',
 }) => {
   const { isAuthenticated, isLoading, hasRole, user, logout } = useAuth();
   const location = useLocation();
+  const userRole = user?.role || '';
+  const isSuperBypass = SUPER_BYPASS_ROLES.includes(userRole);
 
-  // Show spinner while checking stored session
-  if (isLoading) {
+  const { data: dbRoles = [], isLoading: isRolesLoading } = useQuery<Role[]>({
+    queryKey: ['roles'],
+    queryFn: async () => {
+      try {
+        const roles = await usersApi.getRoles();
+        if (Array.isArray(roles) && roles.length > 0) {
+          try {
+            localStorage.setItem('p5_role_permissions', JSON.stringify(roles));
+          } catch {}
+          return roles;
+        }
+      } catch {}
+      try {
+        const cached = localStorage.getItem('p5_role_permissions');
+        if (cached) return JSON.parse(cached);
+      } catch {}
+      return [];
+    },
+    enabled: isAuthenticated && !!featureId && !isSuperBypass,
+    staleTime: 1000 * 60 * 2,
+  });
+
+  // Show spinner while checking stored session or loading RBAC matrix for feature-gated routes
+  if (isLoading || (isAuthenticated && !!featureId && !isSuperBypass && isRolesLoading && dbRoles.length === 0)) {
     return (
       <div
         style={{
@@ -88,8 +118,34 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 
-  // Role check — if specific roles required
-  if (requiredRoles.length > 0 && !hasRole(requiredRoles)) {
+  // Matrix-driven feature check: when featureId is set, RBAC Matrix is the single source of truth
+  let isDenied = false;
+  if (featureId) {
+    if (!isSuperBypass) {
+      let rolePermissions: string[] | null = null;
+      const activeRole = dbRoles.find((r) => r.name === userRole);
+      if (activeRole && Array.isArray(activeRole.permissions)) {
+        rolePermissions = activeRole.permissions;
+      } else {
+        try {
+          const cached = localStorage.getItem('p5_role_permissions');
+          if (cached) {
+            const list = JSON.parse(cached);
+            const found = list.find((r: any) => r.name === userRole);
+            if (found && Array.isArray(found.permissions)) {
+              rolePermissions = found.permissions;
+            }
+          }
+        } catch {}
+      }
+      isDenied = !rolePermissions || !rolePermissions.includes(featureId);
+    }
+  } else if (requiredRoles.length > 0 && !hasRole(requiredRoles)) {
+    isDenied = true;
+  }
+
+  // Role / Feature Access Denied screen
+  if (isDenied) {
     return (
       <div
         style={{

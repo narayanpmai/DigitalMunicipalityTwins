@@ -1,7 +1,13 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { badapatraApi } from '../../api/badapatra';
 import type { CitizenCharterService } from '../../types/badapatra';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
+import { useTenant } from '../../context/TenantContext';
+import { ANTHEM_LYRICS_LINES, useNationalAnthem0910 } from '../../hooks/useNationalAnthem0910';
 import {
   FileText,
   Search,
@@ -26,23 +32,22 @@ import {
   Volume2,
   VolumeX,
   Play,
+  Square,
+  Music,
+  BellRing,
+  Monitor,
   Loader2,
   Download,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Landmark,
+  ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
-const PANCHPOKHARI_WARDS = [
-  { id: 'all', name: 'सबै वडा (१-८)' },
-  { id: '1', name: 'वडा नं. १ (बाँसखर्क)' },
-  { id: '2', name: 'वडा नं. २ (बरुवा)' },
-  { id: '3', name: 'वडा नं. ३ (भोताङ)' },
-  { id: '4', name: 'वडा नं. ४ (थाङपालकोट)' },
-  { id: '5', name: 'वडा नं. ५ (गुन्सा)' },
-  { id: '6', name: 'वडा नं. ६ (थाङपालधाप)' },
-  { id: '7', name: 'वडा नं. ७ (तिपेनी)' },
-  { id: '8', name: 'वडा नं. ८ (लागर्चे)' },
-];
+const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+const toNepaliDigits = (value: string | number): string =>
+  String(value).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
 
 interface ServiceFormData {
   id?: string;
@@ -80,9 +85,24 @@ export interface BadapatraPageProps {
 }
 
 export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }) => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const totalWards = Math.max(1, Number(settings?.total_wards || 8));
+  const palikaPhone = settings?.phone || '०११-६९१००१';
+  const emblemUrl = settings?.emblem_url || '/emblem-of-nepal.png';
+
+  const wardOptions = useMemo(() => {
+    const opts = [{ id: 'all', name: `सबै वडा (१-${toNepaliDigits(totalWards)})` }];
+    for (let w = 1; w <= totalWards; w++) {
+      opts.push({ id: String(w), name: `वडा नं. ${toNepaliDigits(w)}` });
+    }
+    return opts;
+  }, [totalWards]);
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedScope, setSelectedScope] = useState<'all' | 'ward' | 'palika'>('all');
+  const [selectedScope, setSelectedScope] = useState<'all' | 'ward' | 'palika' | 'free'>('all');
   const [selectedWard, setSelectedWard] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [expandedServiceId, setExpandedServiceId] = useState<string | null>('145');
@@ -94,42 +114,43 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
   const [isSaving, setIsSaving] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  // Audio and TTS States
-  const [audioEnabled, setAudioEnabled] = useState(false);
+  // Audio, TTS & Shared 09:10 AM National Anthem Hook
   const [playingServiceId, setPlayingServiceId] = useState<string | null>(null);
+  const [ttsVoice, setTtsVoice] = useState<'female' | 'male'>('female');
+  const { withCurrentOption } = useOfficialBranches();
   const [isVoiceLoading, setIsVoiceLoading] = useState<string | null>(null);
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // National Anthem Scheduler
+  const stopServiceTts = () => {
+    if (currentAudioRef.current) {
+      currentAudioRef.current.pause();
+      currentAudioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setPlayingServiceId(null);
+    setIsVoiceLoading(null);
+  };
+
+  const {
+    audioEnabled,
+    audioUnlocked,
+    isAnthemPlaying,
+    anthemAutoplayBlocked,
+    anthemProgress,
+    nowClock,
+    nextAnthemLabel,
+    toggleAnthemSchedule,
+    playNationalAnthem,
+    stopNationalAnthem,
+  } = useNationalAnthem0910(stopServiceTts);
+
   useEffect(() => {
-    if (!audioEnabled) return;
-
-    let timeoutId: NodeJS.Timeout;
-    
-    const scheduleNationalAnthem = () => {
-      const now = new Date();
-      const anthemTime = new Date();
-      anthemTime.setHours(9, 0, 0, 0); // 9:00 AM
-
-      if (now.getTime() > anthemTime.getTime()) {
-        anthemTime.setDate(anthemTime.getDate() + 1);
-      }
-
-      const timeUntil9AM = anthemTime.getTime() - now.getTime();
-
-      timeoutId = setTimeout(() => {
-        const audio = new Audio('/national-anthem.mp3');
-        audio.play().catch(error => console.log("Autoplay blocked:", error));
-        
-        // Schedule for next day
-        scheduleNationalAnthem();
-      }, timeUntil9AM);
+    return () => {
+      stopServiceTts();
     };
-
-    scheduleNationalAnthem();
-
-    return () => clearTimeout(timeoutId);
-  }, [audioEnabled]);
+  }, []);
 
   const speakText = async (text: string, serviceId: string) => {
     // If clicking the currently playing service, stop it
@@ -137,6 +158,9 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       if (currentAudioRef.current) {
         currentAudioRef.current.pause();
         currentAudioRef.current = null;
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
       setPlayingServiceId(null);
       setIsVoiceLoading(null);
@@ -148,37 +172,43 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       currentAudioRef.current.pause();
       currentAudioRef.current = null;
     }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
 
     try {
       setIsVoiceLoading(serviceId);
-      
-      // Call our custom AI TTS endpoint (ElevenLabs cloned voice)
-      const audioBlob = await badapatraApi.generateSpeech(text);
-      
+      const audioBlob = await badapatraApi.generateSpeech(text, ttsVoice);
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
       currentAudioRef.current = audio;
-      
+
       audio.onended = () => {
         setPlayingServiceId(null);
-        URL.revokeObjectURL(audioUrl); // cleanup
+        URL.revokeObjectURL(audioUrl);
       };
-
       audio.onerror = () => {
         setPlayingServiceId(null);
-        alert("अडियो प्ले गर्न समस्या भयो।");
         URL.revokeObjectURL(audioUrl);
       };
 
       setIsVoiceLoading(null);
       setPlayingServiceId(serviceId);
       await audio.play();
-
-    } catch (error) {
-      console.error("TTS Error:", error);
+    } catch {
+      // Graceful browser SpeechSynthesis fallback when cloud TTS key is unavailable
       setIsVoiceLoading(null);
-      setPlayingServiceId(null);
-      alert("अडियो जेनेरेट गर्न सकिएन। API Key सेट नभएको हुन सक्छ।");
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ne-NP';
+        utter.rate = 0.95;
+        utter.onend = () => setPlayingServiceId(null);
+        utter.onerror = () => setPlayingServiceId(null);
+        setPlayingServiceId(serviceId);
+        window.speechSynthesis.speak(utter);
+      } else {
+        setPlayingServiceId(null);
+      }
     }
   };
 
@@ -207,6 +237,18 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
   const totalCount = services.length;
   const wardCount = useMemo(() => services.filter((s) => s.isWardLevel).length, [services]);
   const palikaCount = useMemo(() => services.filter((s) => !s.isWardLevel).length, [services]);
+  const freeCount = useMemo(
+    () =>
+      services.filter((s) => {
+        const feeText = (s.fee || '').toLowerCase();
+        return feeText.includes('निःशुल्क') || feeText.includes('निशुल्क') || feeText.includes('नलाग्ने');
+      }).length,
+    [services]
+  );
+  const sameDayCount = useMemo(
+    () => services.filter((s) => (s.timeRequired || '').includes('सोही दिन')).length,
+    [services]
+  );
 
   // Extract unique categories
   const categories = useMemo(() => {
@@ -232,12 +274,17 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         sDept.toLowerCase().includes(searchTerm.toLowerCase()) ||
         sDocs.some((doc) => doc.toLowerCase().includes(searchTerm.toLowerCase()));
 
+      const feeText = (service.fee || '').toLowerCase();
+      const isFree = feeText.includes('निःशुल्क') || feeText.includes('निशुल्क') || feeText.includes('नलाग्ने');
+
       const matchesScope =
         selectedScope === 'all'
           ? true
           : selectedScope === 'ward'
           ? !!service.isWardLevel
-          : !service.isWardLevel;
+          : selectedScope === 'palika'
+          ? !service.isWardLevel
+          : isFree;
 
       const matchesWard =
         selectedWard === 'all' ||
@@ -252,6 +299,12 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       return matchesSearch && matchesScope && matchesWard && matchesCategory;
     });
   }, [services, searchTerm, selectedScope, selectedWard, selectedCategory]);
+
+  const badapatraPagination = usePagination(
+    filteredServices,
+    20,
+    `${searchTerm}-${selectedScope}-${selectedWard}-${selectedCategory}`
+  );
 
   const showNotice = (msg: string) => {
     setActionNotice(msg);
@@ -518,7 +571,106 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '2rem' }}>
+    <div
+      style={{
+        width: '100%',
+        fontFamily: "'Noto Sans Devanagari', 'Mukta', 'Kalimati', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+        color: '#0F172A',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1.25rem',
+          padding: readOnly ? '0 0 1.25rem' : '0.25rem 0 2.5rem',
+        }}
+      >
+      <style>{`
+        .badapatra-tabs-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          padding: 14px 16px;
+          background: #F8FAFC;
+          border-bottom: 1px solid #E2E8F0;
+        }
+        @media (min-width: 1100px) {
+          .badapatra-tabs-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 600px) {
+          .badapatra-tabs-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+        .badapatra-tab-btn {
+          padding: 11px 14px;
+          border: 1px solid #E2E8F0;
+          border-left: 4px solid #CBD5E1;
+          border-radius: 10px;
+          background: #FFFFFF;
+          color: #0F172A;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          text-align: left;
+          transition: all 0.18s ease;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+          font-family: inherit;
+        }
+        .badapatra-tab-btn:hover {
+          background: #EFF6FF;
+          border-color: #BFDBFE;
+          border-left-color: #2460B9;
+        }
+        .badapatra-tab-btn.active {
+          background: linear-gradient(135deg, #2460B9 0%, #19478C 100%);
+          border-color: #19478C;
+          border-left: 4px solid #DC143C;
+          color: #FFFFFF;
+          box-shadow: 0 4px 12px rgba(36, 96, 185, 0.25);
+        }
+        .badapatra-service-title {
+          color: #0F172A !important;
+          font-family: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif !important;
+          font-size: 1.06rem;
+          font-weight: 800;
+          line-height: 1.45;
+          margin: 0;
+        }
+        .badapatra-kpi-card {
+          transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .badapatra-kpi-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+        }
+        .badapatra-service-card {
+          transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .badapatra-service-card:hover {
+          border-color: #93C5FD !important;
+          box-shadow: 0 8px 22px rgba(36, 96, 185, 0.09) !important;
+        }
+        @keyframes anthemPulse {
+          0%, 100% { transform: scaleY(0.45); }
+          50% { transform: scaleY(1); }
+        }
+        .anthem-bar {
+          display: inline-block;
+          width: 4px;
+          height: 18px;
+          border-radius: 3px;
+          background: #FDE047;
+          transform-origin: bottom;
+          animation: anthemPulse 0.85s ease-in-out infinite;
+        }
+      `}</style>
+
       {/* Action Notice Alert (Admin Only) */}
       {!readOnly && actionNotice && (
         <div
@@ -550,127 +702,185 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         </div>
       )}
 
-      {/* Header Banner */}
+      {/* Modern Nepal Gov Executive Hero Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%)',
-          color: '#ffffff',
-          borderRadius: '20px',
-          padding: '2rem',
-          boxShadow: '0 10px 25px -5px rgba(30, 58, 138, 0.3)',
+          background: 'linear-gradient(135deg, #091E42 0%, #163E7A 52%, #1D4ED8 100%)',
+          borderRadius: '18px',
+          borderBottom: '4px solid #DC143C',
+          padding: '22px 24px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '1.5rem',
+          gap: '16px',
+          color: '#FFFFFF',
+          boxShadow: '0 12px 30px rgba(15, 38, 89, 0.22)',
+          position: 'relative',
+          overflow: 'hidden',
         }}
       >
-        <div style={{ maxWidth: '650px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.5rem' }}>
-            <span
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                padding: '4px 12px',
-                borderRadius: '20px',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                letterSpacing: '0.5px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 440px', position: 'relative', zIndex: 1 }}>
+          <div
+            style={{
+              width: '58px',
+              height: '58px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.14)',
+              border: '1px solid rgba(255, 255, 255, 0.28)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              backdropFilter: 'blur(6px)',
+              boxShadow: '0 6px 16px rgba(0, 0, 0, 0.18)',
+            }}
+          >
+            <img
+              src={emblemUrl}
+              alt="नेपाल सरकार निशाना छाप"
+              style={{ width: '40px', height: '40px', objectFit: 'contain' }}
+              onError={(e: any) => {
+                e.currentTarget.style.display = 'none';
               }}
-            >
-              <FileText size={14} /> नागरिक सेवा निर्देशिका {readOnly && '• सार्वजनिक वडापत्र'}
-            </span>
+            />
           </div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 0.5rem 0', letterSpacing: '-0.5px' }}>
-            डिजिटल नागरिक वडापत्र (Citizen Charter)
-          </h1>
-          <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem', lineHeight: 1.5 }}>
-            पाँचपोखरी थाङपाल गाउँपालिका केन्द्र तथा १ देखि ८ वटै वडा कार्यालयहरूबाट नागरिकलाई प्रवाह गरिने सेवा, दस्तुर, समय तथा आवश्यक कागजातहरूको एकीकृत विवरण
-          </p>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  backgroundColor: 'rgba(220, 20, 60, 0.9)',
+                  color: '#FFFFFF',
+                  padding: '2px 10px',
+                  borderRadius: '999px',
+                  letterSpacing: '0.25px',
+                }}
+              >
+                नेपाल सरकार • स्थानीय तह सेवा प्रवाह निर्देशिका
+              </span>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                  border: '1px solid rgba(255, 255, 255, 0.28)',
+                  color: '#E0F2FE',
+                  padding: '2px 10px',
+                  borderRadius: '999px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <Clock size={12} />
+                {toNepaliDigits(
+                  `${String(nowClock.getHours()).padStart(2, '0')}:${String(nowClock.getMinutes()).padStart(2, '0')}:${String(nowClock.getSeconds()).padStart(2, '0')}`
+                )}
+              </span>
+            </div>
+            <h1 style={{ fontSize: '23px', fontWeight: 900, color: '#FFFFFF', margin: '2px 0 4px', lineHeight: 1.3 }}>
+              डिजिटल नागरिक वडापत्र (Citizen Charter)
+            </h1>
+            <p style={{ margin: 0, fontSize: '13px', color: '#DBEAFE', fontWeight: 500, lineHeight: 1.5 }}>
+              {palikaName} केन्द्र तथा १ देखि {toNepaliDigits(totalWards)} वटै वडा कार्यालयहरूबाट प्रवाह गरिने सेवा, दस्तुर, समय र आवश्यक कागजातको आधिकारिक विवरण
+            </p>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button
-              type="button"
-              onClick={() => setAudioEnabled(!audioEnabled)}
-              style={{
-                backgroundColor: audioEnabled ? '#10b981' : 'rgba(255, 255, 255, 0.15)',
-                color: '#ffffff',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                borderRadius: '12px',
-                padding: '0.85rem 1.25rem',
-                fontWeight: 700,
-                fontSize: '0.875rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backdropFilter: 'blur(8px)',
-                transition: 'all 0.2s ease',
-              }}
-              title="अडियो वाचन र राष्ट्रिय गान सक्षम गर्नुहोस्"
-            >
-              {audioEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-              <span>{audioEnabled ? 'अडियो अन छ' : 'अडियो सुरु गर्नुहोस्'}</span>
-            </button>
-            <div
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                backdropFilter: 'blur(8px)',
-                borderRadius: '14px',
-                padding: '0.85rem 1.25rem',
-                textAlign: 'center',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-              }}
-            >
-              <div style={{ fontSize: '0.75rem', opacity: 0.85, fontWeight: 600 }}>कुल सेवाहरू</div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900 }}>{totalCount}</div>
-            </div>
-            <div
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                backdropFilter: 'blur(8px)',
-                borderRadius: '14px',
-                padding: '0.85rem 1.25rem',
-                textAlign: 'center',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-              }}
-            >
-              <div style={{ fontSize: '0.75rem', opacity: 0.85, fontWeight: 600 }}>वडा तहका सेवा</div>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900 }}>{wardCount}</div>
-            </div>
-          </div>
+        <div className="no-print" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>
+          <button
+            type="button"
+            onClick={() => navigate('/badapatra-tv')}
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.45)',
+              color: '#FDE047',
+              border: '1px solid rgba(253, 224, 71, 0.55)',
+              borderRadius: '9px',
+              padding: '9px 13px',
+              fontWeight: 800,
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+            title="वडापत्रलाई मात्र Fullscreen Presentation / LED TV मोडमा खोल्नुहोस्"
+          >
+            <Monitor size={15} />
+            <span>प्रस्तुति मोड (TV)</span>
+          </button>
 
-          {/* Excel Export Button (.xlsx) */}
+          <button
+            type="button"
+            onClick={() => playNationalAnthem(false)}
+            style={{
+              background: isAnthemPlaying
+                ? 'linear-gradient(135deg, #DC2626 0%, #991B1B 100%)'
+                : 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+              color: '#FFFFFF',
+              border: '1px solid rgba(255,255,255,0.35)',
+              borderRadius: '9px',
+              padding: '9px 14px',
+              fontWeight: 800,
+              fontSize: '13px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
+            }}
+            title="नेपाली राष्ट्रिय गान (सयौं थुँगा फूलका हामी...) बजाउनुहोस् / रोक्नुहोस्"
+          >
+            {isAnthemPlaying ? <Square size={14} fill="#FFFFFF" /> : <Music size={15} />}
+            <span>{isAnthemPlaying ? 'राष्ट्रिय गान रोक्नुहोस्' : 'राष्ट्रिय गान बजाउनुहोस्'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleAnthemSchedule}
+            style={{
+              backgroundColor: audioEnabled ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255, 255, 255, 0.14)',
+              color: '#FFFFFF',
+              border: audioEnabled ? '1px solid rgba(110, 231, 183, 0.65)' : '1px solid rgba(255, 255, 255, 0.3)',
+              borderRadius: '9px',
+              padding: '9px 13px',
+              fontWeight: 700,
+              fontSize: '12.5px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+            title="दैनिक बिहान ०९:१० बजे स्वतः राष्ट्रिय गान बजाउने तालिका अन/अफ गर्नुहोस्"
+          >
+            {audioEnabled ? <Volume2 size={15} color="#A7F3D0" /> : <VolumeX size={15} color="#CBD5E1" />}
+            <span>{audioEnabled ? '०९:१० अटो-प्ले: सक्रिय' : '०९:१० अटो-प्ले: बन्द'}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExportToExcel}
             disabled={isExporting}
             style={{
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '12px',
-              padding: '0.85rem 1.25rem',
-              fontWeight: 800,
-              fontSize: '0.9rem',
+              backgroundColor: 'rgba(255, 255, 255, 0.14)',
+              color: '#FFFFFF',
+              border: '1px solid rgba(255, 255, 255, 0.3)',
+              borderRadius: '9px',
+              padding: '9px 13px',
+              fontWeight: 700,
+              fontSize: '13px',
               cursor: isExporting ? 'not-allowed' : 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
-              transition: 'transform 0.15s ease',
+              gap: '6px',
               opacity: isExporting ? 0.7 : 1,
             }}
-            onMouseOver={(e) => !isExporting && (e.currentTarget.style.transform = 'translateY(-2px)')}
-            onMouseOut={(e) => !isExporting && (e.currentTarget.style.transform = 'translateY(0)')}
             title="डिजिटल नागरिक वडापत्रलाई Excel (.xlsx) मा Export गर्नुहोस्"
           >
-            <Download size={18} />
-            <span>{isExporting ? 'Export हुँदैछ...' : 'एक्सेल Export (.xlsx)'}</span>
+            <Download size={15} />
+            <span>{isExporting ? 'Export हुँदैछ...' : 'एक्सेल'}</span>
           </button>
 
           {!readOnly ? (
@@ -678,24 +888,21 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               type="button"
               onClick={handleOpenCreate}
               style={{
-                backgroundColor: '#ffffff',
-                color: '#1e40af',
+                backgroundColor: '#FFFFFF',
+                color: '#0F2942',
                 border: 'none',
-                borderRadius: '12px',
-                padding: '0.85rem 1.25rem',
+                borderRadius: '9px',
+                padding: '9px 15px',
                 fontWeight: 800,
-                fontSize: '0.9rem',
+                fontSize: '13px',
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                transition: 'transform 0.15s ease',
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)',
               }}
-              onMouseOver={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-              onMouseOut={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
             >
-              <Plus size={18} />
+              <Plus size={16} />
               <span>नयाँ सेवा थप्नुहोस्</span>
             </button>
           ) : (
@@ -703,206 +910,557 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               type="button"
               onClick={() => window.print()}
               style={{
-                backgroundColor: '#ffffff',
-                color: '#1e40af',
+                backgroundColor: '#FFFFFF',
+                color: '#0F2942',
                 border: 'none',
-                borderRadius: '12px',
-                padding: '0.85rem 1.25rem',
-                fontWeight: 700,
-                fontSize: '0.875rem',
+                borderRadius: '9px',
+                padding: '9px 15px',
+                fontWeight: 800,
+                fontSize: '13px',
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                transition: 'transform 0.15s ease',
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.16)',
               }}
-              onMouseOver={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-              onMouseOut={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
               title="वडापत्र प्रिन्ट वा PDF सेभ गर्नुहोस्"
             >
-              <Printer size={16} />
-              <span>प्रिन्ट / सुरक्षित गर्नुहोस्</span>
+              <Printer size={15} />
+              <span>प्रिन्ट / PDF</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-        <div className="dt-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', borderRadius: '12px', backgroundColor: '#eff6ff', color: '#2563eb' }}>
-            <FileText size={26} />
-          </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>कुल नागरिक सेवाहरू</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>{totalCount}</div>
-          </div>
-        </div>
-
-        <div className="dt-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', borderRadius: '12px', backgroundColor: '#ecfdf5', color: '#059669' }}>
-            <Building size={26} />
-          </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>८ वटा वडा कार्यालय</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>{wardCount} सेवाहरू</div>
-          </div>
-        </div>
-
-        <div className="dt-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', borderRadius: '12px', backgroundColor: '#fef3c7', color: '#d97706' }}>
-            <Coins size={26} />
-          </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>निःशुल्क सेवाहरू</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>
-              {summary?.freeServicesCount || 42}
+      {/* 09:10 AM Daily National Anthem Schedule Strip & Now-Playing Banner */}
+      {(isAnthemPlaying || anthemAutoplayBlocked) ? (
+        <div
+          className="no-print"
+          style={{
+            background: 'linear-gradient(135deg, #7F1D1D 0%, #B91C1C 45%, #1E3A8A 100%)',
+            color: '#FFFFFF',
+            borderRadius: '14px',
+            padding: '16px 20px',
+            boxShadow: '0 10px 25px rgba(185, 28, 28, 0.25)',
+            border: '1px solid rgba(254, 202, 202, 0.35)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '22px', padding: '4px 8px', background: 'rgba(255,255,255,0.14)', borderRadius: '8px' }}>
+                <span className="anthem-bar" style={{ animationDelay: '0s' }} />
+                <span className="anthem-bar" style={{ animationDelay: '0.2s' }} />
+                <span className="anthem-bar" style={{ animationDelay: '0.4s' }} />
+                <span className="anthem-bar" style={{ animationDelay: '0.1s' }} />
+              </div>
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#FDE047', letterSpacing: '0.3px' }}>
+                  {anthemAutoplayBlocked
+                    ? '⏰ बिहान ०९:१० बज्यो — ब्राउजर अडियो नीतिका कारण एकपटक क्लिक गरी बजाउनुहोस्'
+                    : '🇳🇵 नेपाली राष्ट्रिय गान बज्दैछ (०९:१० बजे दैनिक प्रसारण)'}
+                </div>
+                <div style={{ fontSize: '16px', fontWeight: 900, marginTop: '1px' }}>
+                  “सयौं थुँगा फूलका हामी, एउटै माला नेपाली...”
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => (isAnthemPlaying ? stopNationalAnthem() : playNationalAnthem(false))}
+              style={{
+                backgroundColor: '#FFFFFF',
+                color: '#991B1B',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '8px 14px',
+                fontWeight: 800,
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              {isAnthemPlaying ? <Square size={14} fill="#991B1B" /> : <Play size={14} fill="#991B1B" />}
+              <span>{isAnthemPlaying ? 'बन्द गर्नुहोस्' : 'अहिले बजाउनुहोस्'}</span>
+            </button>
+          </div>
+
+          {isAnthemPlaying && (
+            <>
+              <div style={{ width: '100%', height: '6px', borderRadius: '999px', backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${anthemProgress}%`,
+                    height: '100%',
+                    background: 'linear-gradient(90deg, #FDE047, #FBBF24)',
+                    transition: 'width 0.4s linear',
+                  }}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '4px 16px', fontSize: '12.5px', color: '#FEF3C7', fontWeight: 600 }}>
+                {ANTHEM_LYRICS_LINES.map((line, i) => (
+                  <div key={i}>{line}</div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <div
+          className="no-print"
+          style={{
+            background: 'linear-gradient(90deg, #EFF6FF 0%, #FFFFFF 55%, #FEF2F2 100%)',
+            borderRadius: '12px',
+            border: '1px solid #BFDBFE',
+            padding: '10px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+            fontSize: '12.5px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                width: '28px',
+                height: '28px',
+                borderRadius: '8px',
+                backgroundColor: '#DBEAFE',
+                color: '#1D4ED8',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <BellRing size={15} />
+            </span>
+            <strong style={{ color: '#0F172A' }}>बिहान ०९:१० बजे राष्ट्रिय गान तालिका:</strong>
+            <span style={{ color: '#1E40AF', fontWeight: 700 }}>{nextAnthemLabel}</span>
+            {audioEnabled && !audioUnlocked && (
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  backgroundColor: '#FEF3C7',
+                  color: '#92400E',
+                  border: '1px solid #FDE68A',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  fontWeight: 700,
+                }}
+              >
+                अटो-प्लेका लागि स्क्रिनमा १ पटक क्लिक गर्नुहोस्
+              </span>
+            )}
+            {audioEnabled && audioUnlocked && (
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  backgroundColor: '#ECFDF5',
+                  color: '#065F46',
+                  border: '1px solid #A7F3D0',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  fontWeight: 700,
+                }}
+              >
+                अडियो तयार छ ✓
+              </span>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                borderRadius: '7px',
+                padding: '3px 8px',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#1E293B',
+              }}
+              title="वडापत्र वाचन गर्ने नेपाली स्वर छान्नुहोस्"
+            >
+              <Volume2 size={13} color="#2460B9" />
+              <span>वाचन स्वर:</span>
+              <select
+                value={ttsVoice}
+                onChange={(e) => setTtsVoice(e.target.value as 'female' | 'male')}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  fontWeight: 700,
+                  fontSize: '12px',
+                  color: '#19478C',
+                  outline: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                <option value="female">नेपाली समाचार वाचिका (महिला स्पष्ट)</option>
+                <option value="male">नेपाली उद्घोषक (पुरुष स्पष्ट)</option>
+              </select>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => playNationalAnthem(false)}
+              style={{
+                backgroundColor: '#FFFFFF',
+                color: '#B91C1C',
+                border: '1px solid #FECACA',
+                borderRadius: '7px',
+                padding: '5px 11px',
+                fontWeight: 700,
+                fontSize: '12px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <Play size={12} fill="#B91C1C" />
+              <span>परीक्षण / अहिले सुन्नुहोस्</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 4 Official Nepal Gov KPI Metric Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+        <div
+          className="badapatra-kpi-card"
+          style={{
+            background: 'linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%)',
+            borderRadius: '14px',
+            padding: '16px 18px',
+            border: '1px solid #BFDBFE',
+            borderLeft: '5px solid #2460B9',
+            boxShadow: '0 4px 12px rgba(36, 96, 185, 0.06)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>कुल नागरिक सेवाहरू</div>
+            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+              {toNepaliDigits(totalCount)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवा</span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#19478C', fontWeight: 700 }}>पालिका तथा वडा एकीकृत सूची</div>
+          </div>
+          <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: '#2460B9', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(36, 96, 185, 0.25)' }}>
+            <FileText size={22} />
           </div>
         </div>
 
-        <div className="dt-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', borderRadius: '12px', backgroundColor: '#f5f3ff', color: '#7c3aed' }}>
-            <Clock size={26} />
-          </div>
+        <div
+          className="badapatra-kpi-card"
+          style={{
+            background: 'linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%)',
+            borderRadius: '14px',
+            padding: '16px 18px',
+            border: '1px solid #A7F3D0',
+            borderLeft: '5px solid #047857',
+            boxShadow: '0 4px 12px rgba(4, 120, 87, 0.06)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
           <div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>सोही दिन सेवा प्रवाह</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>८८% भन्दा बढी</div>
+            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>{toNepaliDigits(totalWards)} वटा वडा कार्यालय</div>
+            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+              {toNepaliDigits(wardCount)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवाहरू</span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>वडा तहमा प्रत्यक्ष सिफारिस</div>
+          </div>
+          <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: '#047857', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(4, 120, 87, 0.25)' }}>
+            <Building size={22} />
+          </div>
+        </div>
+
+        <div
+          className="badapatra-kpi-card"
+          style={{
+            background: 'linear-gradient(135deg, #FFFFFF 0%, #FFFBEB 100%)',
+            borderRadius: '14px',
+            padding: '16px 18px',
+            border: '1px solid #FDE68A',
+            borderLeft: '5px solid #D97706',
+            boxShadow: '0 4px 12px rgba(217, 119, 6, 0.06)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>निःशुल्क नागरिक सेवा</div>
+            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+              {toNepaliDigits(freeCount || summary?.freeServicesCount || 0)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवा</span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#B45309', fontWeight: 700 }}>कुनै शुल्क नलाग्ने सेवा</div>
+          </div>
+          <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: '#D97706', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(217, 119, 6, 0.25)' }}>
+            <Coins size={22} />
+          </div>
+        </div>
+
+        <div
+          className="badapatra-kpi-card"
+          style={{
+            background: 'linear-gradient(135deg, #FFFFFF 0%, #FEF2F2 100%)',
+            borderRadius: '14px',
+            padding: '16px 18px',
+            border: '1px solid #FECACA',
+            borderLeft: '5px solid #DC143C',
+            boxShadow: '0 4px 12px rgba(220, 20, 60, 0.06)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>सोही दिन सेवा प्रवाह</div>
+            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+              {toNepaliDigits(sameDayCount || totalCount)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवा</span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#B91C1C', fontWeight: 700 }}>द्रुत नागरिक सेवा ग्यारेन्टी</div>
+          </div>
+          <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: '#DC143C', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(220, 20, 60, 0.25)' }}>
+            <Clock size={22} />
           </div>
         </div>
       </div>
 
-      {/* Filter Bar */}
+      {/* Two-Line Tab Navigation & Filter Bar (Nepal Gov DoIT Standard) */}
       <div
-        className="dt-card"
+        className="no-print"
         style={{
-          padding: '1.25rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          alignItems: 'center',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.03)',
+          background: '#FFFFFF',
+          borderRadius: '12px',
+          border: '1px solid #E2E8F0',
+          overflow: 'hidden',
+          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.03)',
         }}
       >
-        {/* Search */}
-        <div style={{ flex: '1 1 260px', position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-          <input
-            type="text"
-            className="dt-input"
-            style={{ paddingLeft: '38px', height: '42px', fontSize: '0.9rem' }}
-            placeholder="सेवाको नाम, आवश्यक कागजात वा शाखा खोज्नुहोस्..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        {/* Row 1: Two-Line Official Category Tabs */}
+        <div className="badapatra-tabs-grid">
+          {[
+            {
+              key: 'all' as const,
+              title: 'सबै नागरिक सेवा',
+              subtitle: 'पालिका र वडा एकीकृत सूची',
+              count: totalCount,
+              icon: <FileText size={16} />,
+            },
+            {
+              key: 'ward' as const,
+              title: 'वडा कार्यालय सेवा',
+              subtitle: `वडा नं. १ देखि ${toNepaliDigits(totalWards)} सम्म`,
+              count: wardCount,
+              icon: <Building size={16} />,
+            },
+            {
+              key: 'palika' as const,
+              title: 'गाउँकार्यपालिका केन्द्र',
+              subtitle: 'पालिका विषयगत शाखा सेवा',
+              count: palikaCount,
+              icon: <Landmark size={16} />,
+            },
+            {
+              key: 'free' as const,
+              title: 'निःशुल्क सेवा सूची',
+              subtitle: 'दस्तुर नलाग्ने सार्वजनिक सेवा',
+              count: freeCount,
+              icon: <Sparkles size={16} />,
+            },
+          ].map((tab) => {
+            const isActive = selectedScope === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setSelectedScope(tab.key)}
+                className={`badapatra-tab-btn ${isActive ? 'active' : ''}`}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      background: isActive ? 'rgba(255,255,255,0.2)' : '#EFF6FF',
+                      color: isActive ? '#FFFFFF' : '#2460B9',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      marginTop: '1px',
+                    }}
+                  >
+                    {tab.icon}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: isActive ? '#FFFFFF' : '#0F172A', lineHeight: 1.3 }}>
+                      {tab.title}
+                    </div>
+                    <div style={{ fontSize: '11.5px', fontWeight: 500, color: isActive ? 'rgba(255,255,255,0.86)' : '#475569', lineHeight: 1.35, marginTop: '2px' }}>
+                      {tab.subtitle}
+                    </div>
+                  </div>
+                </div>
+                <span
+                  style={{
+                    background: isActive ? 'rgba(255,255,255,0.22)' : '#EFF6FF',
+                    color: isActive ? '#FFFFFF' : '#19478C',
+                    border: isActive ? '1px solid rgba(255,255,255,0.35)' : '1px solid #BFDBFE',
+                    padding: '2px 9px',
+                    borderRadius: '999px',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    flexShrink: 0,
+                  }}
+                >
+                  {toNepaliDigits(tab.count)}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Scope Toggle */}
-        <div style={{ display: 'flex', borderRadius: '10px', border: '1px solid #cbd5e1', overflow: 'hidden', backgroundColor: '#f8fafc' }}>
-          <button
-            type="button"
-            onClick={() => setSelectedScope('all')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              border: 'none',
-              cursor: 'pointer',
-              backgroundColor: selectedScope === 'all' ? '#2563eb' : 'transparent',
-              color: selectedScope === 'all' ? '#ffffff' : '#475569',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            सबै सेवा ({totalCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedScope('ward')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              border: 'none',
-              cursor: 'pointer',
-              backgroundColor: selectedScope === 'ward' ? '#2563eb' : 'transparent',
-              color: selectedScope === 'ward' ? '#ffffff' : '#475569',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            वडा कार्यालय ({wardCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedScope('palika')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              border: 'none',
-              cursor: 'pointer',
-              backgroundColor: selectedScope === 'palika' ? '#2563eb' : 'transparent',
-              color: selectedScope === 'palika' ? '#ffffff' : '#475569',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            पालिका केन्द्र ({palikaCount})
-          </button>
-        </div>
+        {/* Row 2: Search, Ward & Category Filters */}
+        <div
+          style={{
+            padding: '12px 16px',
+            backgroundColor: '#FFFFFF',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '10px',
+            alignItems: 'center',
+          }}
+        >
+          {/* Search */}
+          <div style={{ flex: '1 1 280px', position: 'relative' }}>
+            <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+            <input
+              type="text"
+              className="dt-input"
+              style={{
+                paddingLeft: '36px',
+                height: '40px',
+                fontSize: '13.5px',
+                borderColor: '#CBD5E1',
+                color: '#0F172A',
+                fontFamily: 'inherit',
+              }}
+              placeholder="सेवाको नाम, आवश्यक कागजात, अधिकारी वा शाखा खोज्नुहोस्..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
 
-        {/* Ward Selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {/* Ward Selector */}
           <select
             className="dt-select"
             value={selectedWard}
             onChange={(e) => setSelectedWard(e.target.value)}
             style={{
-              height: '42px',
-              minWidth: '170px',
-              fontSize: '0.85rem',
+              height: '40px',
+              minWidth: '185px',
+              fontSize: '13px',
               fontWeight: 600,
-              borderColor: selectedWard !== 'all' ? '#2563eb' : '#cbd5e1',
-              backgroundColor: selectedWard !== 'all' ? '#eff6ff' : '#ffffff',
+              color: '#0F172A',
+              borderColor: selectedWard !== 'all' ? '#2460B9' : '#CBD5E1',
+              backgroundColor: selectedWard !== 'all' ? '#EFF6FF' : '#FFFFFF',
+              fontFamily: 'inherit',
             }}
           >
-            {PANCHPOKHARI_WARDS.map((w) => (
+            {wardOptions.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
               </option>
             ))}
           </select>
-        </div>
 
-        {/* Category Select */}
-        {categories.length > 0 && (
-          <select
-            className="dt-select"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            style={{ height: '42px', minWidth: '160px', fontSize: '0.85rem', fontWeight: 600 }}
-          >
-            <option value="all">सबै वर्ग / शाखा</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        )}
+          {/* Category Select */}
+          {categories.length > 0 && (
+            <select
+              className="dt-select"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              style={{
+                height: '40px',
+                minWidth: '175px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#0F172A',
+                borderColor: selectedCategory !== 'all' ? '#2460B9' : '#CBD5E1',
+                backgroundColor: selectedCategory !== 'all' ? '#EFF6FF' : '#FFFFFF',
+                fontFamily: 'inherit',
+              }}
+            >
+              <option value="all">सबै वर्ग / शाखा</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {(searchTerm || selectedScope !== 'all' || selectedWard !== 'all' || selectedCategory !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setSelectedScope('all');
+                setSelectedWard('all');
+                setSelectedCategory('all');
+              }}
+              style={{
+                height: '40px',
+                padding: '0 12px',
+                borderRadius: '8px',
+                border: '1px solid #FECACA',
+                background: '#FEF2F2',
+                color: '#991B1B',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              फिल्टर रिसेट
+            </button>
+          )}
+
+          <div style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600, marginLeft: 'auto' }}>
+            फेला परेका: <strong style={{ color: '#19478C' }}>{toNepaliDigits(filteredServices.length)}</strong> सेवा
+          </div>
+        </div>
       </div>
 
       {/* Services List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {isLoading ? (
-          <div className="dt-card" style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>
-            बडापत्र विवरण लोड हुँदैछ...
+          <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', textAlign: 'center', padding: '3.5rem', color: '#475569', fontWeight: 600 }}>
+            डिजिटल नागरिक वडापत्र विवरण लोड हुँदैछ...
           </div>
         ) : filteredServices.length === 0 ? (
-          <div className="dt-card" style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>
-            <p style={{ fontSize: '1.1rem', fontWeight: 700, color: '#334155', marginBottom: '0.5rem' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', textAlign: 'center', padding: '3.5rem', color: '#475569' }}>
+            <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0F172A', marginBottom: '0.4rem' }}>
               खोजिएको शब्द वा छनोट अनुसार कुनै सेवा फेला परेन।
             </p>
-            <p style={{ fontSize: '0.85rem', color: '#94a3b8', margin: 0 }}>
+            <p style={{ fontSize: '0.85rem', color: '#64748B', margin: 0 }}>
               कृपया खोज शब्द परिवर्तन गर्नुहोस् वा फिल्टर रिसेट गर्नुहोस्।
             </p>
             <button
@@ -915,78 +1473,127 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               }}
               style={{
                 marginTop: '1rem',
-                padding: '6px 16px',
+                padding: '7px 16px',
                 borderRadius: '8px',
-                backgroundColor: '#2563eb',
-                color: 'white',
+                backgroundColor: '#2460B9',
+                color: '#FFFFFF',
                 border: 'none',
                 cursor: 'pointer',
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
               फिल्टर रिसेट गर्नुहोस्
             </button>
           </div>
         ) : (
-          filteredServices.map((service: CitizenCharterService) => {
+          badapatraPagination.paginatedItems.map((service: CitizenCharterService, idx: number) => {
             const isExpanded = expandedServiceId === service.id;
             const docList = Array.isArray(service.requiredDocuments) ? service.requiredDocuments : [];
+            const serialNo = badapatraPagination.startIndex + idx + 1;
 
             return (
               <div
                 key={service.id}
-                className="dt-card"
+                className="badapatra-service-card"
                 style={{
-                  padding: '1.25rem',
-                  border: isExpanded ? '2px solid #2563eb' : '1px solid #e2e8f0',
-                  boxShadow: isExpanded ? '0 8px 24px rgba(37,99,235,0.08)' : '0 2px 8px rgba(0,0,0,0.02)',
-                  transition: 'all 0.2s ease',
-                  backgroundColor: '#ffffff',
+                  padding: '1.15rem 1.25rem',
+                  borderRadius: '14px',
+                  border: isExpanded ? '1.5px solid #2460B9' : '1px solid #E2E8F0',
+                  borderLeft: `5px solid ${service.isWardLevel ? '#047857' : '#2460B9'}`,
+                  boxShadow: isExpanded ? '0 10px 24px rgba(36, 96, 185, 0.1)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
+                  backgroundColor: '#FFFFFF',
                 }}
               >
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
+                    alignItems: 'flex-start',
                     cursor: 'pointer',
                     userSelect: 'none',
                     gap: '1rem',
                   }}
                   onClick={() => setExpandedServiceId(isExpanded ? null : service.id)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.9rem', flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        width: '42px',
-                        height: '42px',
+                        width: '44px',
+                        height: '44px',
                         borderRadius: '10px',
-                        backgroundColor: service.isWardLevel ? '#ecfdf5' : '#eff6ff',
-                        color: service.isWardLevel ? '#059669' : '#2563eb',
+                        backgroundColor: service.isWardLevel ? '#ECFDF5' : '#EFF6FF',
+                        color: service.isWardLevel ? '#047857' : '#2460B9',
+                        border: `1px solid ${service.isWardLevel ? '#A7F3D0' : '#BFDBFE'}`,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
+                        marginTop: '2px',
                       }}
                     >
-                      <FileText size={22} />
+                      <FileText size={20} />
                     </div>
 
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                        <span
+                          style={{
+                            background: '#F1F5F9',
+                            color: '#19478C',
+                            border: '1px solid #CBD5E1',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          सेवा #{toNepaliDigits(serialNo)}
+                        </span>
+                        <h3 className="badapatra-service-title">
                           {service.name}
                         </h3>
-                        <span className={`dt-badge ${service.isWardLevel ? 'dt-badge-success' : 'dt-badge-info'}`}>
+                        <span
+                          style={{
+                            background: service.isWardLevel ? '#ECFDF5' : '#EFF6FF',
+                            color: service.isWardLevel ? '#065F46' : '#19478C',
+                            border: `1px solid ${service.isWardLevel ? '#A7F3D0' : '#BFDBFE'}`,
+                            padding: '2px 10px',
+                            borderRadius: '999px',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                          }}
+                        >
                           {service.isWardLevel ? 'वडा तह' : 'पालिका तह'}
                         </span>
                         {service.wardNo && service.wardNo !== 'all' && (
-                          <span className="dt-badge dt-badge-primary">
-                            वडा नं. {service.wardNo}
+                          <span
+                            style={{
+                              background: '#EFF6FF',
+                              color: '#2460B9',
+                              border: '1px solid #BFDBFE',
+                              padding: '2px 10px',
+                              borderRadius: '999px',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            वडा नं. {toNepaliDigits(service.wardNo)}
                           </span>
                         )}
                         {service.category && (
-                          <span className="dt-badge dt-badge-warning">{service.category}</span>
+                          <span
+                            style={{
+                              background: '#FFFBEB',
+                              color: '#92400E',
+                              border: '1px solid #FDE68A',
+                              padding: '2px 10px',
+                              borderRadius: '999px',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {service.category}
+                          </span>
                         )}
                       </div>
 
@@ -994,61 +1601,62 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '1.5rem',
-                          marginTop: '0.4rem',
-                          fontSize: '0.82rem',
-                          color: '#64748b',
+                          gap: '1.25rem',
+                          marginTop: '0.55rem',
+                          fontSize: '13px',
+                          color: '#475569',
                           flexWrap: 'wrap',
                         }}
                       >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Clock size={14} color="#d97706" />
-                          लाग्ने समय: <strong style={{ color: '#0f172a' }}>{service.timeRequired}</strong>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <Clock size={14} color="#D97706" />
+                          लाग्ने समय: <strong style={{ color: '#0F172A' }}>{service.timeRequired}</strong>
                         </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Coins size={14} color="#059669" />
-                          दस्तुर: <strong style={{ color: '#0f172a' }}>{service.fee}</strong>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <Coins size={14} color="#047857" />
+                          दस्तुर: <strong style={{ color: '#0F172A' }}>{service.fee}</strong>
                         </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Building size={14} color="#2563eb" />
-                          {service.department}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <Building size={14} color="#2460B9" />
+                          प्रदायक निकाय: <strong style={{ color: '#19478C' }}>{service.department}</strong>
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Actions: Edit, Delete (Admin Only), Expand */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  {/* Actions: Audio, Edit, Delete, Expand */}
+                  <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
                     <button
                       type="button"
-                      title="सुन्नुहोस्"
+                      title={playingServiceId === service.id ? 'रोक्नुहोस्' : 'नेपाली आवाजमा सुन्नुहोस्'}
                       onClick={(e) => {
                         e.stopPropagation();
-                        const text = `${service.name} सेवा। लाग्ने समय: ${service.timeRequired}। दस्तुर: ${service.fee}। आवश्यक कागजातहरू: ${docList.join(', ')}`;
+                        const docsText = docList.length > 0 ? `आवश्यक कागजातहरू: ${docList.join('। ')}।` : '';
+                        const text = `नमस्कार। ${palikaName}को डिजिटल नागरिक वडापत्रमा स्वागत छ। सेवाको नाम: ${service.name}। प्रदायक निकाय: ${service.department}। लाग्ने समय: ${service.timeRequired}। दस्तुर: ${service.fee}। जिम्मेवार अधिकारी: ${service.responsibleOfficial}। ${docsText}`;
                         speakText(text, service.id);
                       }}
                       style={{
-                        border: '1px solid #e2e8f0',
-                        background: playingServiceId === service.id ? '#eff6ff' : '#ffffff',
-                        padding: '7px 9px',
+                        border: playingServiceId === service.id ? '1px solid #2460B9' : '1px solid #CBD5E1',
+                        background: playingServiceId === service.id ? '#EFF6FF' : '#FFFFFF',
+                        padding: '7px 10px',
                         borderRadius: '8px',
                         cursor: 'pointer',
-                        color: playingServiceId === service.id ? '#2563eb' : '#64748b',
-                        display: 'flex',
+                        color: playingServiceId === service.id ? '#19478C' : '#475569',
+                        display: 'inline-flex',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease',
+                        gap: '5px',
+                        fontSize: '12px',
+                        fontWeight: 700,
                       }}
-                      onMouseOver={(e) => (e.currentTarget.style.background = '#eff6ff')}
-                      onMouseOut={(e) => (e.currentTarget.style.background = playingServiceId === service.id ? '#eff6ff' : '#ffffff')}
                     >
                       {isVoiceLoading === service.id ? (
                         <Loader2 size={15} className="animate-spin" />
                       ) : playingServiceId === service.id ? (
-                        <Play size={15} />
+                        <Square size={13} fill="#19478C" />
                       ) : (
                         <Volume2 size={15} />
                       )}
+                      <span>{isVoiceLoading === service.id ? 'तयार...' : playingServiceId === service.id ? 'रोक्नुहोस्' : 'सुन्नुहोस्'}</span>
                     </button>
 
                     {!readOnly && (
@@ -1058,19 +1666,16 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                           title="सम्पादन गर्नुहोस्"
                           onClick={(e) => handleOpenEdit(service, e)}
                           style={{
-                            border: '1px solid #e2e8f0',
-                            background: '#ffffff',
+                            border: '1px solid #BFDBFE',
+                            background: '#EFF6FF',
                             padding: '7px 9px',
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            color: '#2563eb',
+                            color: '#19478C',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            transition: 'background 0.15s ease',
                           }}
-                          onMouseOver={(e) => (e.currentTarget.style.background = '#eff6ff')}
-                          onMouseOut={(e) => (e.currentTarget.style.background = '#ffffff')}
                         >
                           <Pencil size={15} />
                         </button>
@@ -1080,19 +1685,16 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                           title="मेटाउनुहोस्"
                           onClick={(e) => handleDelete(service, e)}
                           style={{
-                            border: '1px solid #fee2e2',
-                            background: '#ffffff',
+                            border: '1px solid #FECACA',
+                            background: '#FEF2F2',
                             padding: '7px 9px',
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            color: '#dc2626',
+                            color: '#B91C1C',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            transition: 'background 0.15s ease',
                           }}
-                          onMouseOver={(e) => (e.currentTarget.style.background = '#fef2f2')}
-                          onMouseOut={(e) => (e.currentTarget.style.background = '#ffffff')}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -1101,19 +1703,20 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
 
                     <button
                       type="button"
+                      title={isExpanded ? 'संक्षिप्त गर्नुहोस्' : 'विस्तृत हेर्नुहोस्'}
                       style={{
-                        border: 'none',
-                        background: '#f8fafc',
-                        padding: '8px',
+                        border: '1px solid #CBD5E1',
+                        background: isExpanded ? '#EFF6FF' : '#F8FAFC',
+                        padding: '7px 9px',
                         borderRadius: '8px',
                         cursor: 'pointer',
-                        color: '#475569',
+                        color: isExpanded ? '#2460B9' : '#475569',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                      {isExpanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
                     </button>
                   </div>
                 </div>
@@ -1122,52 +1725,64 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 {isExpanded && (
                   <div
                     style={{
-                      marginTop: '1.25rem',
-                      paddingTop: '1.25rem',
-                      borderTop: '1px solid #f1f5f9',
+                      marginTop: '1.1rem',
+                      paddingTop: '1.1rem',
+                      borderTop: '1px solid #E2E8F0',
                       display: 'grid',
                       gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                      gap: '1.5rem',
+                      gap: '1.25rem',
                     }}
                   >
                     <div>
                       <h4
                         style={{
-                          fontSize: '0.9rem',
-                          fontWeight: 700,
-                          color: '#0f172a',
-                          marginBottom: '0.6rem',
+                          fontSize: '14px',
+                          fontWeight: 800,
+                          color: '#19478C',
+                          margin: '0 0 0.6rem 0',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '6px',
                         }}
                       >
-                        <CheckSquare size={16} color="#2563eb" />
+                        <CheckSquare size={16} color="#2460B9" />
                         <span>आवश्यक कागजात तथा प्रमाणहरू:</span>
                       </h4>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                        {docList.map((doc, idx) => (
+                        {docList.map((doc, dIdx) => (
                           <li
-                            key={idx}
+                            key={dIdx}
                             style={{
-                              fontSize: '0.85rem',
-                              padding: '0.35rem 0',
+                              fontSize: '13.5px',
+                              padding: '0.32rem 0',
                               display: 'flex',
                               alignItems: 'flex-start',
                               gap: '0.5rem',
-                              color: '#334155',
-                              lineHeight: 1.45,
+                              color: '#1E293B',
+                              lineHeight: 1.5,
                             }}
                           >
-                            <span style={{ color: '#2563eb', fontWeight: 900 }}>•</span>
+                            <span style={{ color: '#2460B9', fontWeight: 900 }}>•</span>
                             <span>{doc}</span>
                           </li>
                         ))}
                       </ul>
 
                       {service.procedure && (
-                        <div style={{ marginTop: '0.75rem', padding: '8px 12px', backgroundColor: '#eff6ff', borderRadius: '8px', fontSize: '0.8rem', color: '#1e40af' }}>
-                          <strong>प्रक्रिया:</strong> {service.procedure}
+                        <div
+                          style={{
+                            marginTop: '0.85rem',
+                            padding: '10px 14px',
+                            backgroundColor: '#EFF6FF',
+                            border: '1px solid #BFDBFE',
+                            borderLeft: '3px solid #2460B9',
+                            borderRadius: '8px',
+                            fontSize: '13px',
+                            color: '#19478C',
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          <strong>सेवा प्रक्रिया:</strong> {service.procedure}
                         </div>
                       )}
                     </div>
@@ -1177,54 +1792,55 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.75rem',
-                        backgroundColor: '#f8fafc',
-                        padding: '1.25rem',
-                        borderRadius: '12px',
-                        border: '1px solid #e2e8f0',
+                        backgroundColor: '#F8FAFC',
+                        padding: '1.15rem 1.25rem',
+                        borderRadius: '10px',
+                        border: '1px solid #CBD5E1',
+                        borderTop: '3px solid #2460B9',
                         height: 'fit-content',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#334155' }}>
-                        <UserCheck size={16} color="#2563eb" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', color: '#334155' }}>
+                        <UserCheck size={16} color="#2460B9" />
                         <span>
-                          जिम्मेवार अधिकारी: <strong style={{ color: '#0f172a' }}>{service.responsibleOfficial}</strong>
+                          जिम्मेवार अधिकारी: <strong style={{ color: '#0F172A' }}>{service.responsibleOfficial}</strong>
                         </span>
                       </div>
 
                       {service.grievanceOfficial && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#334155' }}>
-                          <HelpCircle size={16} color="#d97706" />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', color: '#334155' }}>
+                          <ShieldAlert size={16} color="#DC143C" />
                           <span>
-                            गुनासो सुन्ने अधिकारी: <strong style={{ color: '#0f172a' }}>{service.grievanceOfficial}</strong>
+                            गुनासो सुन्ने अधिकारी: <strong style={{ color: '#0F172A' }}>{service.grievanceOfficial}</strong>
                           </span>
                         </div>
                       )}
 
                       {service.roomNo && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#334155' }}>
-                          <MapPin size={16} color="#64748b" />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', color: '#334155' }}>
+                          <MapPin size={16} color="#047857" />
                           <span>
-                            सेवा प्रवाह कक्ष: <strong style={{ color: '#0f172a' }}>{service.roomNo}</strong>
+                            सेवा प्रवाह कक्ष: <strong style={{ color: '#0F172A' }}>{service.roomNo}</strong>
                           </span>
                         </div>
                       )}
 
-                      <div style={{ marginTop: '4px', paddingTop: '8px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.75rem', color: '#64748b' }}>गुनासो तथा सोधपुछ:</span>
+                      <div style={{ marginTop: '4px', paddingTop: '8px', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>गुनासो तथा सोधपुछ:</span>
                         <a
-                          href="tel:011-691001"
+                          href={`tel:${palikaPhone}`}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '4px',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            color: '#2563eb',
+                            gap: '5px',
+                            fontSize: '13px',
+                            fontWeight: 800,
+                            color: '#19478C',
                             textDecoration: 'none',
                           }}
                         >
-                          <PhoneCall size={12} />
-                          <span>०११-६९१००१</span>
+                          <PhoneCall size={13} />
+                          <span>{toNepaliDigits(palikaPhone)}</span>
                         </a>
                       </div>
                     </div>
@@ -1234,6 +1850,16 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             );
           })
         )}
+        <Pagination
+          currentPage={badapatraPagination.currentPage}
+          totalPages={badapatraPagination.totalPages}
+          totalItems={badapatraPagination.totalItems}
+          pageSize={badapatraPagination.pageSize}
+          startIndex={badapatraPagination.startIndex}
+          endIndex={badapatraPagination.endIndex}
+          onPageChange={badapatraPagination.setCurrentPage}
+          onPageSizeChange={badapatraPagination.setPageSize}
+        />
       </div>
 
       {/* Add / Edit Service Modal (Admin Only) */}
@@ -1349,7 +1975,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                     value={formData.wardNo}
                     onChange={(e) => setFormData({ ...formData, wardNo: e.target.value === 'all' ? 'all' : Number(e.target.value) })}
                   >
-                    {PANCHPOKHARI_WARDS.map((w) => (
+                    {wardOptions.map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name}
                       </option>
@@ -1376,16 +2002,20 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                    सेवा प्रदायक निकाय
+                    सेवा प्रदायक आधिकारिक शाखा / निकाय
                   </label>
-                  <input
-                    type="text"
-                    className="dt-input"
+                  <select
+                    className="dt-select"
                     style={{ width: '100%', height: '40px' }}
-                    placeholder="जस्तै: वडा कार्यालय, गाउँकार्यपालिका"
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  />
+                  >
+                    <option value="वडा कार्यालय">वडा कार्यालय (सबै वडा)</option>
+                    <option value="गाउँपालिका केन्द्र">गाउँपालिका केन्द्र</option>
+                    {withCurrentOption(formData.department).map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -1524,6 +2154,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

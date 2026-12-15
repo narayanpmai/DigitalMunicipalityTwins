@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { api } from '../api/client';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { api, getTenantId } from '../api/client';
 
 export interface FiscalYear {
   id: string;
-  name: string; // e.g. "२०८१/०८२"
+  name: string; // e.g. "२०८३/०८४"
   code?: string;
   startDateBs?: string;
   endDateBs?: string;
@@ -22,59 +22,86 @@ interface FiscalYearContextType {
   currentFiscalYear: FiscalYear | null;
 }
 
+const NEP_TO_ENG: Record<string, string> = {
+  '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+  '५': '5', '६': '6', '७': '7', '८': '8', '९': '9',
+};
+const ENG_TO_NEP: Record<string, string> = {
+  '0': '०', '1': '१', '2': '२', '3': '३', '4': '४',
+  '5': '५', '6': '६', '7': '७', '8': '८', '9': '९',
+};
+
+export function normalizeNepaliFy(raw?: string | null): string {
+  const txt = String(raw || '').trim();
+  if (!txt) return '';
+  const m = txt.match(/([०-९0-9]{4})\s*[-/]\s*([०-९0-9]{2,3})/);
+  if (!m) return txt;
+  const y1 = m[1].replace(/[०-९]/g, (d) => NEP_TO_ENG[d] || d);
+  let y2 = m[2].replace(/[०-९]/g, (d) => NEP_TO_ENG[d] || d);
+  if (y2.length === 2) y2 = `0${y2}`;
+  return `${y1}/${y2}`.replace(/[0-9]/g, (d) => ENG_TO_NEP[d] || d);
+}
+
 const DEFAULT_FISCAL_YEARS: FiscalYear[] = [
-  { id: 'fy-84-85', name: '२०८४/०८५', code: '2084/085', isCurrent: false },
-  { id: 'fy-83-84', name: '२०८३/०८४', code: '2083/084', isCurrent: false },
-  { id: 'fy-82-83', name: '२०८२/०८३', code: '2082/083', isCurrent: false },
-  { id: 'fy-81-82', name: '२०८१/०८२', code: '2081/082', isCurrent: true },
-  { id: 'fy-80-81', name: '२०८०/०८१', code: '2080/081', isCurrent: false },
-  { id: 'fy-79-80', name: '२०७९/०८०', code: '2079/080', isCurrent: false },
-  { id: 'fy-78-79', name: '२०७८/०७९', code: '2078/079', isCurrent: false },
-  { id: 'fy-77-78', name: '२०७७/०७८', code: '2077/078', isCurrent: false },
-  { id: 'fy-76-77', name: '२०७६/०७७', code: '2076/077', isCurrent: false },
-  { id: 'fy-75-76', name: '२०७५/०७६', code: '2075/076', isCurrent: false },
-  { id: 'fy-74-75', name: '२०७४/०७५', code: '2074/075', isCurrent: false },
+  { id: 'fy-84-85', name: '२०८४/०८५', code: '2084/085', startDateBs: '२०८४-०४-०१', endDateBs: '२०८५-०३-३१', isCurrent: false },
+  { id: 'fy-83-84', name: '२०८३/०८४', code: '2083/084', startDateBs: '२०८३-०४-०१', endDateBs: '२०८४-०३-३२', isCurrent: true },
+  { id: 'fy-82-83', name: '२०८२/०८३', code: '2082/083', startDateBs: '२०८२-०४-०१', endDateBs: '२०८३-०३-३१', isCurrent: false },
+  { id: 'fy-81-82', name: '२०८१/०८२', code: '2081/082', startDateBs: '२०८१-०४-०१', endDateBs: '२०८२-०३-३१', isCurrent: false },
+  { id: 'fy-80-81', name: '२०८०/०८१', code: '2080/081', startDateBs: '२०८०-०४-०१', endDateBs: '२०८१-०३-३१', isCurrent: false },
+  { id: 'fy-79-80', name: '२०७९/०८०', code: '2079/080', startDateBs: '२०७९-०४-०१', endDateBs: '२०८०-०३-३१', isCurrent: false },
+  { id: 'fy-78-79', name: '२०७८/०७९', code: '2078/079', startDateBs: '२०७८-०४-०१', endDateBs: '२०७९-०३-३१', isCurrent: false },
 ];
 
-function getInitialFiscalYears(): { list: FiscalYear[]; activeName: string } {
-  const savedActive = localStorage.getItem('p5_active_fiscal_year') || '';
-  const savedListRaw = localStorage.getItem('p5_fiscal_years');
+const getFyActiveStorageKey = (tenantKey: string) => `p5_active_fiscal_year_${tenantKey}`;
+const getFyListStorageKey = (tenantKey: string) => `p5_fiscal_years_${tenantKey}`;
+
+function getInitialFiscalYears(tenantKey?: string): { list: FiscalYear[]; activeName: string } {
+  const tk = (tenantKey || getTenantId() || 'panchpokhari').toLowerCase();
+  const savedActive = normalizeNepaliFy(
+    typeof localStorage !== 'undefined' ? localStorage.getItem(getFyActiveStorageKey(tk)) : ''
+  );
+  const savedListRaw = typeof localStorage !== 'undefined' ? localStorage.getItem(getFyListStorageKey(tk)) : null;
   let list: FiscalYear[] = [...DEFAULT_FISCAL_YEARS];
 
   if (savedListRaw) {
     try {
       const parsed = JSON.parse(savedListRaw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        list = parsed.map((item: any) => ({
-          id: item.id || `fy-${item.name || item.yearNp}`,
-          name: item.name || item.yearNp || '२०८१/०८२',
-          code: item.code || item.yearEn || item.name,
-          startDateBs: item.startBs || item.startDateBs,
-          endDateBs: item.endBs || item.endDateBs,
-          startDateAd: item.startAd || item.startDateAd,
-          endDateAd: item.endAd || item.endDateAd,
-          isCurrent: Boolean(item.isActive || item.isCurrent),
-        }));
+        const seen = new Set<string>();
+        const mapped: FiscalYear[] = [];
+        for (const item of parsed) {
+          const name = normalizeNepaliFy(item.name || item.yearNp);
+          if (!name || seen.has(name)) continue;
+          seen.add(name);
+          mapped.push({
+            id: item.id || `fy-${name}`,
+            name,
+            code: item.code || item.yearEn || name,
+            startDateBs: item.startBs || item.startDateBs,
+            endDateBs: item.endBs || item.endDateBs,
+            startDateAd: item.startAd || item.startDateAd,
+            endDateAd: item.endAd || item.endDateAd,
+            isCurrent: Boolean(item.isActive || item.isCurrent),
+          });
+        }
+        if (mapped.length > 0) list = mapped;
       }
     } catch (e) {
-      console.warn('Could not parse p5_fiscal_years from localStorage', e);
+      console.warn('Could not parse tenant fiscal years from localStorage', e);
     }
   }
 
-  // Determine active fiscal year
   let activeName = savedActive;
   if (!activeName) {
     const foundActive = list.find((x) => x.isCurrent);
-    activeName = foundActive ? foundActive.name : '२०८१/०८२';
+    activeName = foundActive ? foundActive.name : '२०८३/०८४';
   }
 
-  // Ensure isCurrent matches activeName precisely
   list = list.map((fy) => ({
     ...fy,
     isCurrent: fy.name === activeName,
   }));
 
-  // If activeName is not in the list, prepend it
   if (activeName && !list.some((fy) => fy.name === activeName)) {
     list.unshift({
       id: `fy-${activeName}`,
@@ -99,19 +126,89 @@ const FiscalYearContext = createContext<FiscalYearContextType>({
 });
 
 export const FiscalYearProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [tenantKey, setTenantKey] = useState<string>(() => (getTenantId() || 'panchpokhari').toLowerCase());
   const [fiscalYears, setFiscalYearsState] = useState<FiscalYear[]>(() => getInitialFiscalYears().list);
   const [activeFiscalYear, setActiveFiscalYearState] = useState<string>(() => getInitialFiscalYears().activeName);
   const [isLoading, setIsLoading] = useState(false);
+  const activeFyRef = useRef(activeFiscalYear);
+  activeFyRef.current = activeFiscalYear;
 
-  // Set active fiscal year and synchronize everywhere
-  const setActiveFiscalYear = (fyName: string) => {
-    const trimmed = (fyName || '').trim();
+  const persistTenantCache = useCallback((tk: string, list: FiscalYear[], activeName: string) => {
+    try {
+      localStorage.setItem(getFyActiveStorageKey(tk), activeName);
+      localStorage.setItem(
+        getFyListStorageKey(tk),
+        JSON.stringify(
+          list.map((f) => ({
+            id: f.id,
+            name: f.name,
+            code: f.code,
+            startBs: f.startDateBs,
+            endBs: f.endDateBs,
+            startAd: f.startDateAd,
+            endAd: f.endDateAd,
+            isActive: f.name === activeName,
+          }))
+        )
+      );
+    } catch {}
+  }, []);
+
+  // Fetch authoritative Fiscal Years + Active FY from backend for the active tenant
+  const fetchFromBackend = useCallback(async (tk: string) => {
+    setIsLoading(true);
+    try {
+      const res = await api.get<any[]>('/fiscal-years');
+      const list = Array.isArray(res) ? res : ((res as any)?.data || []);
+      if (list.length > 0) {
+        const seen = new Set<string>();
+        const mapped: FiscalYear[] = [];
+        for (const item of list) {
+          const name = normalizeNepaliFy(item.yearNp || item.name || item.code);
+          if (!name || seen.has(name)) continue;
+          seen.add(name);
+          mapped.push({
+            id: String(item.id || item.code || name),
+            name,
+            code: item.code || item.yearEn || name,
+            startDateBs: item.startDateBs || item.startBs,
+            endDateBs: item.endDateBs || item.endBs,
+            startDateAd: item.startDateAd || item.startAd,
+            endDateAd: item.endDateAd || item.endAd,
+            isCurrent: Boolean(item.isCurrent),
+          });
+        }
+
+        // Backend DB isCurrent is authoritative over any stale localStorage default
+        const backendCurrent = mapped.find((m) => m.isCurrent)?.name || mapped[0]?.name || '२०८३/०८४';
+        const normalized = mapped.map((fy) => ({
+          ...fy,
+          isCurrent: fy.name === backendCurrent,
+        }));
+
+        setFiscalYearsState(normalized);
+        setActiveFiscalYearState(backendCurrent);
+        persistTenantCache(tk, normalized, backendCurrent);
+
+        if (backendCurrent !== activeFyRef.current) {
+          window.dispatchEvent(new CustomEvent('fiscalYearChanged', { detail: { fiscalYear: backendCurrent } }));
+        }
+      }
+    } catch (err) {
+      console.warn('Could not fetch fiscal years from backend, using tenant cache/defaults', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [persistTenantCache]);
+
+  // Set active fiscal year and synchronize everywhere (Navbar, Admin, Letterhead, Backend)
+  const setActiveFiscalYear = useCallback((fyName: string) => {
+    const trimmed = normalizeNepaliFy(fyName);
     if (!trimmed) return;
 
+    const tk = (getTenantId() || 'panchpokhari').toLowerCase();
     setActiveFiscalYearState(trimmed);
-    localStorage.setItem('p5_active_fiscal_year', trimmed);
 
-    // Update isCurrent in fiscalYears state
     setFiscalYearsState((prev) => {
       let exists = false;
       const updated = prev.map((item) => {
@@ -126,88 +223,75 @@ export const FiscalYearProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           isCurrent: true,
         });
       }
+      persistTenantCache(tk, updated, trimmed);
       return updated;
     });
 
-    // Update p5_fiscal_years in localStorage
-    try {
-      const savedListRaw = localStorage.getItem('p5_fiscal_years');
-      if (savedListRaw) {
-        const parsed = JSON.parse(savedListRaw);
-        if (Array.isArray(parsed)) {
-          let found = false;
-          const updatedLocal = parsed.map((item: any) => {
-            const isMatch = item.name === trimmed;
-            if (isMatch) found = true;
-            return { ...item, isActive: isMatch };
-          });
-          if (!found) {
-            updatedLocal.unshift({ name: trimmed, isActive: true });
-          }
-          localStorage.setItem('p5_fiscal_years', JSON.stringify(updatedLocal));
-        }
-      }
-    } catch (e) {}
-
-    // Dispatch global events
     window.dispatchEvent(new CustomEvent('fiscalYearChanged', { detail: { fiscalYear: trimmed } }));
 
-    // Notify backend in background
-    api.post('/fiscal-years/activate', { year: trimmed }).catch(() => {});
-  };
+    // Persist in PostgreSQL SystemSetting & FiscalYear when authenticated
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('p5_token') : null;
+    if (token) {
+      api.post('/fiscal-years/activate', { year: trimmed }).catch(() => {});
+    }
+  }, [persistTenantCache]);
 
-  // Directly set fiscal years list
-  const setFiscalYears = (newFys: FiscalYear[]) => {
-    const active = activeFiscalYear;
+  const setFiscalYears = useCallback((newFys: FiscalYear[]) => {
+    const active = activeFyRef.current;
     const normalized = newFys.map((fy) => ({
       ...fy,
-      isCurrent: fy.name === active,
+      name: normalizeNepaliFy(fy.name),
+      isCurrent: normalizeNepaliFy(fy.name) === active,
     }));
-    // If active is not in the new list, add it
     if (active && !normalized.some((fy) => fy.name === active)) {
-      normalized.unshift({
-        id: `fy-${active}`,
-        name: active,
-        isCurrent: true,
-      });
+      normalized.unshift({ id: `fy-${active}`, name: active, isCurrent: true });
     }
     setFiscalYearsState(normalized);
-  };
+  }, []);
 
-  // Synchronize from items array (e.g. from FiscalYearManagement or SuperAdmin)
-  const syncFiscalYears = (items: any[], activeName?: string) => {
-    const targetActive = (activeName || activeFiscalYear || '२०८१/०८२').trim();
-    const mapped: FiscalYear[] = items.map((item: any) => ({
-      id: item.id || `fy-${item.name || item.yearNp}`,
-      name: item.name || item.yearNp,
-      code: item.code || item.yearEn || item.name,
-      startDateBs: item.startBs || item.startDateBs,
-      endDateBs: item.endBs || item.endDateBs,
-      startDateAd: item.startAd || item.startDateAd,
-      endDateAd: item.endAd || item.endDateAd,
-      isCurrent: (item.name || item.yearNp) === targetActive,
-    }));
+  // Synchronize in-memory from Admin Console / SuperAdmin without triggering infinite event loops
+  const syncFiscalYears = useCallback((items: any[], activeName?: string) => {
+    const tk = (getTenantId() || 'panchpokhari').toLowerCase();
+    const targetActive = normalizeNepaliFy(activeName || activeFyRef.current || '२०८३/०८४');
+    const seen = new Set<string>();
+    const mapped: FiscalYear[] = [];
+
+    for (const item of items) {
+      const name = normalizeNepaliFy(item.name || item.yearNp);
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      mapped.push({
+        id: item.id || `fy-${name}`,
+        name,
+        code: item.code || item.yearEn || name,
+        startDateBs: item.startBs || item.startDateBs,
+        endDateBs: item.endBs || item.endDateBs,
+        startDateAd: item.startAd || item.startDateAd,
+        endDateAd: item.endAd || item.endDateAd,
+        isCurrent: name === targetActive,
+      });
+    }
 
     if (targetActive && !mapped.some((f) => f.name === targetActive)) {
-      mapped.unshift({
-        id: `fy-${targetActive}`,
-        name: targetActive,
-        isCurrent: true,
-      });
+      mapped.unshift({ id: `fy-${targetActive}`, name: targetActive, isCurrent: true });
     }
 
     setFiscalYearsState(mapped);
-    if (activeName && activeName !== activeFiscalYear) {
-      setActiveFiscalYear(activeName);
-    }
-  };
+    setActiveFiscalYearState(targetActive);
+    persistTenantCache(tk, mapped, targetActive);
+  }, [persistTenantCache]);
 
-  // Event listeners for reactive synchronization
+  // Initial load + reload on tenant change
+  useEffect(() => {
+    fetchFromBackend(tenantKey);
+  }, [tenantKey, fetchFromBackend]);
+
+  // Event listeners for cross-component, tenant-switch, and multi-tab sync
   useEffect(() => {
     const handleFiscalYearChanged = (e: Event) => {
       const custom = e as CustomEvent;
-      const fy = custom.detail?.fiscalYear;
-      if (fy && fy !== activeFiscalYear) {
+      const fy = normalizeNepaliFy(custom.detail?.fiscalYear);
+      if (fy && fy !== activeFyRef.current) {
         setActiveFiscalYearState(fy);
         setFiscalYearsState((prev) => {
           let found = false;
@@ -227,39 +311,41 @@ export const FiscalYearProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const handleFiscalYearsListUpdated = (e: Event) => {
       const custom = e as CustomEvent;
       const fys = custom.detail?.fiscalYears;
-      const act = custom.detail?.activeFiscalYear;
+      const act = normalizeNepaliFy(custom.detail?.activeFiscalYear);
       if (Array.isArray(fys) && fys.length > 0) {
-        const targetActive = act || activeFiscalYear;
-        const normalized = fys.map((f: any) => ({
-          ...f,
-          isCurrent: f.name === targetActive,
-        }));
-        setFiscalYearsState(normalized);
-      }
-      if (act && act !== activeFiscalYear) {
+        syncFiscalYears(fys, act || activeFyRef.current);
+      } else if (act && act !== activeFyRef.current) {
         setActiveFiscalYearState(act);
       }
     };
 
+    const handleTenantChange = (e: Event) => {
+      const custom = e as CustomEvent;
+      const nextTk = String(custom.detail?.tenantId || getTenantId() || 'panchpokhari').toLowerCase();
+      setTenantKey(nextTk);
+      const cached = getInitialFiscalYears(nextTk);
+      setFiscalYearsState(cached.list);
+      setActiveFiscalYearState(cached.activeName);
+    };
+
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'p5_active_fiscal_year' && e.newValue) {
-        setActiveFiscalYearState(e.newValue);
-        setFiscalYearsState((prev) =>
-          prev.map((item) => ({ ...item, isCurrent: item.name === e.newValue }))
-        );
-      } else if (e.key === 'p5_fiscal_years' && e.newValue) {
+      const tk = (getTenantId() || 'panchpokhari').toLowerCase();
+      if (e.key === 'tenant_id' || e.key === 'p5_user' || e.key === 'p5_token') {
+        const nextTk = (getTenantId() || 'panchpokhari').toLowerCase();
+        setTenantKey(nextTk);
+        fetchFromBackend(nextTk);
+        return;
+      }
+      if (e.key === getFyActiveStorageKey(tk) && e.newValue) {
+        const norm = normalizeNepaliFy(e.newValue);
+        setActiveFiscalYearState(norm);
+        setFiscalYearsState((prev) => prev.map((item) => ({ ...item, isCurrent: item.name === norm })));
+      } else if (e.key === getFyListStorageKey(tk) && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) {
-            const active = localStorage.getItem('p5_active_fiscal_year') || activeFiscalYear;
-            const mapped = parsed.map((item: any) => ({
-              id: item.id || `fy-${item.name}`,
-              name: item.name,
-              isCurrent: item.name === active || Boolean(item.isActive),
-              startDateBs: item.startBs,
-              endDateBs: item.endBs,
-            }));
-            setFiscalYearsState(mapped);
+            const active = normalizeNepaliFy(localStorage.getItem(getFyActiveStorageKey(tk)) || activeFyRef.current);
+            syncFiscalYears(parsed, active);
           }
         } catch {}
       }
@@ -267,85 +353,16 @@ export const FiscalYearProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     window.addEventListener('fiscalYearChanged', handleFiscalYearChanged);
     window.addEventListener('fiscalYearsListUpdated', handleFiscalYearsListUpdated);
+    window.addEventListener('tenantChanged', handleTenantChange);
     window.addEventListener('storage', handleStorageChange);
 
     return () => {
       window.removeEventListener('fiscalYearChanged', handleFiscalYearChanged);
       window.removeEventListener('fiscalYearsListUpdated', handleFiscalYearsListUpdated);
+      window.removeEventListener('tenantChanged', handleTenantChange);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [activeFiscalYear]);
-
-  // Initial fetch from backend /fiscal-years
-  useEffect(() => {
-    let isMounted = true;
-    const fetchFiscalYears = async () => {
-      try {
-        const res = await api.get<any[]>('/fiscal-years');
-        const list = Array.isArray(res) ? res : ((res as any)?.data || []);
-        if (isMounted && list.length > 0) {
-          const savedActive = localStorage.getItem('p5_active_fiscal_year');
-          const currentActive = savedActive || activeFiscalYear;
-
-          const mapped: FiscalYear[] = list.map((item: any) => ({
-            id: String(item.id || item.code || item.yearNp),
-            name: item.yearNp || item.name || item.code || '२०८१/०८२',
-            code: item.code || item.yearEn || item.name,
-            startDateBs: item.startDateBs,
-            endDateBs: item.endDateBs,
-            isCurrent: currentActive ? (item.yearNp === currentActive) : Boolean(item.isCurrent),
-          }));
-
-          // Merge with any custom ones in localStorage
-          const localListRaw = localStorage.getItem('p5_fiscal_years');
-          let combined = [...mapped];
-          if (localListRaw) {
-            try {
-              const localList = JSON.parse(localListRaw);
-              if (Array.isArray(localList)) {
-                for (const loc of localList) {
-                  if (!combined.some((c) => c.name === loc.name)) {
-                    combined.push({
-                      id: loc.id || `fy-${loc.name}`,
-                      name: loc.name,
-                      isCurrent: loc.name === currentActive || Boolean(loc.isActive),
-                      startDateBs: loc.startBs,
-                      endDateBs: loc.endBs,
-                    });
-                  }
-                }
-              }
-            } catch {}
-          }
-
-          // Ensure active year is in the list
-          if (currentActive && !combined.some((c) => c.name === currentActive)) {
-            combined.unshift({
-              id: `fy-${currentActive}`,
-              name: currentActive,
-              isCurrent: true,
-            });
-          }
-
-          setFiscalYearsState(combined);
-
-          if (!savedActive) {
-            const current = combined.find((fy) => fy.isCurrent);
-            if (current) {
-              setActiveFiscalYearState(current.name);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Could not fetch fiscal years from backend, fallback to statutory defaults', err);
-      }
-    };
-
-    fetchFiscalYears();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  }, [fetchFromBackend, syncFiscalYears]);
 
   const currentFiscalYear = fiscalYears.find((fy) => fy.isCurrent) || fiscalYears[0] || null;
 
@@ -367,4 +384,3 @@ export const FiscalYearProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 };
 
 export const useFiscalYear = () => useContext(FiscalYearContext);
-

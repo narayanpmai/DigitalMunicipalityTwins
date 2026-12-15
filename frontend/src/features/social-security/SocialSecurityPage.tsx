@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   HeartHandshake,
   Search,
@@ -221,6 +223,8 @@ export const SocialSecurityPage: React.FC = () => {
 
     return matchSearch && matchCategory && matchWard && matchStatus;
   });
+
+  const ssPagination = usePagination(filteredBeneficiaries);
 
   // Calculate live numbers
   const totalBeneficiaries = summary?.totalBeneficiaries ?? beneficiaries.length;
@@ -484,164 +488,70 @@ export const SocialSecurityPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tab Navigation Navigation */}
+      {/* Tab Navigation (Official Nepal Gov 5-Column Balanced Dock) */}
       <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          borderBottom: '2px solid #e2e8f0',
-          marginBottom: '1.5rem',
-          overflowX: 'auto',
-          paddingBottom: '0.25rem',
-        }}
+        className="gov-tab-dock gov-tab-dock--5"
+        role="tablist"
+        aria-label="सामाजिक सुरक्षा भत्ता व्यवस्थापन खण्डहरू"
+        style={{ marginBottom: '1.5rem' }}
       >
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'beneficiaries'}
           onClick={() => setActiveTab('beneficiaries')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            background: activeTab === 'beneficiaries' ? '#1e3a8a' : 'transparent',
-            color: activeTab === 'beneficiaries' ? '#fff' : '#64748b',
-            border: 'none',
-            borderRadius: '10px 10px 0 0',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
+          className={`gov-tab-btn${activeTab === 'beneficiaries' ? ' active' : ''}`}
         >
-          <Users size={18} />
-          लाभग्राही अभिलेख तथा ई-परिचयपत्र
-          <span
-            style={{
-              fontSize: '0.75rem',
-              background: activeTab === 'beneficiaries' ? '#3b82f6' : '#e2e8f0',
-              color: activeTab === 'beneficiaries' ? '#fff' : '#475569',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '12px',
-            }}
-          >
-            {beneficiaries.length}
-          </span>
+          <Users size={16} />
+          <span>१. लाभग्राही तथा ई-परिचयपत्र</span>
+          <span className="gov-tab-badge">{beneficiaries.length}</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'payroll'}
           onClick={() => setActiveTab('payroll')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            background: activeTab === 'payroll' ? '#1e3a8a' : 'transparent',
-            color: activeTab === 'payroll' ? '#fff' : '#64748b',
-            border: 'none',
-            borderRadius: '10px 10px 0 0',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
+          className={`gov-tab-btn${activeTab === 'payroll' ? ' active' : ''}`}
         >
-          <Wallet size={18} />
-          त्रैमासिक DBT पेरोल तथा बैंक सिट
-          <span
-            style={{
-              fontSize: '0.75rem',
-              background: activeTab === 'payroll' ? '#3b82f6' : '#e2e8f0',
-              color: activeTab === 'payroll' ? '#fff' : '#475569',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '12px',
-            }}
-          >
-            ४ किस्ता
-          </span>
+          <Wallet size={16} />
+          <span>२. त्रैमासिक DBT पेरोल</span>
+          <span className="gov-tab-badge">४ किस्ता</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'life_verification'}
           onClick={() => setActiveTab('life_verification')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            background: activeTab === 'life_verification' ? '#1e3a8a' : 'transparent',
-            color: activeTab === 'life_verification' ? '#fff' : '#64748b',
-            border: 'none',
-            borderRadius: '10px 10px 0 0',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
+          className={`gov-tab-btn${activeTab === 'life_verification' ? ' active' : ''}`}
         >
-          <UserCheck size={18} />
-          वार्षिक जीवन प्रमाणीकरण (Life Verification)
-          <span
-            style={{
-              fontSize: '0.75rem',
-              background: activeTab === 'life_verification' ? '#3b82f6' : '#e2e8f0',
-              color: activeTab === 'life_verification' ? '#fff' : '#475569',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '12px',
-            }}
-          >
-            {lifeVerifications.length}
-          </span>
+          <UserCheck size={16} />
+          <span>३. वार्षिक जीवन प्रमाणीकरण</span>
+          <span className="gov-tab-badge">{lifeVerifications.length}</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'vital_linkage'}
           onClick={() => setActiveTab('vital_linkage')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            background: activeTab === 'vital_linkage' ? '#1e3a8a' : 'transparent',
-            color: activeTab === 'vital_linkage' ? '#fff' : '#64748b',
-            border: 'none',
-            borderRadius: '10px 10px 0 0',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
+          className={`gov-tab-btn${activeTab === 'vital_linkage' ? ' active' : ''}`}
         >
-          <Activity size={18} />
-          व्यक्तिगत घटना दर्ता अन्तरआबद्धता (CRVS Linkage)
-          <span
-            style={{
-              fontSize: '0.75rem',
-              background: activeTab === 'vital_linkage' ? '#3b82f6' : '#e2e8f0',
-              color: activeTab === 'vital_linkage' ? '#fff' : '#475569',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '12px',
-            }}
-          >
-            {vitalEvents.length}
-          </span>
+          <Activity size={16} />
+          <span>४. घटना दर्ता अन्तरआबद्धता</span>
+          <span className="gov-tab-badge">{vitalEvents.length}</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'analytics'}
           onClick={() => setActiveTab('analytics')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            background: activeTab === 'analytics' ? '#1e3a8a' : 'transparent',
-            color: activeTab === 'analytics' ? '#fff' : '#64748b',
-            border: 'none',
-            borderRadius: '10px 10px 0 0',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
+          className={`gov-tab-btn${activeTab === 'analytics' ? ' active' : ''}`}
         >
-          <FileText size={18} />
-          वडागत तथा वर्गगत बजेट विश्लेषण
+          <FileText size={16} />
+          <span>५. वडागत बजेट विश्लेषण</span>
         </button>
       </div>
 
@@ -799,7 +709,7 @@ export const SocialSecurityPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredBeneficiaries.map((b) => (
+                    ssPagination.paginatedItems.map((b) => (
                       <tr
                         key={b.id}
                         style={{
@@ -977,6 +887,16 @@ export const SocialSecurityPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={ssPagination.currentPage}
+              totalPages={ssPagination.totalPages}
+              totalItems={ssPagination.totalItems}
+              pageSize={ssPagination.pageSize}
+              startIndex={ssPagination.startIndex}
+              endIndex={ssPagination.endIndex}
+              onPageChange={ssPagination.setCurrentPage}
+              onPageSizeChange={ssPagination.setPageSize}
+            />
           </div>
         </div>
       )}

@@ -369,32 +369,21 @@ export const MarketInspectionPage: React.FC<MarketInspectionPageProps> = ({ isPu
         </div>
       </div>
 
-      {/* ── TABS NAVIGATION ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px' }}>
+      {/* ── TABS NAVIGATION (Official Nepal Gov 4-Column Dock) ── */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="बजार अनुगमन खण्डहरू">
         {[
-          { key: 'inspections', label: 'बजार अनुगमन प्रतिवेदन सूची', icon: <Store size={16} /> },
-          { key: 'checklist', label: 'डिजिटल अनुगमन चेकलिस्ट मापदण्ड', icon: <FileText size={16} /> },
-          { key: 'actions', label: 'जफत/नष्ट तथा जरिवाना अभिलेख', icon: <Scale size={16} /> },
-          { key: 'haatbazaar', label: 'स्थानीय हाटबजार तथा संकलन केन्द्र', icon: <Layers size={16} /> },
+          { key: 'inspections', label: '१. बजार अनुगमन प्रतिवेदन सूची', icon: <Store size={16} /> },
+          { key: 'checklist', label: '२. डिजिटल अनुगमन चेकलिस्ट', icon: <FileText size={16} /> },
+          { key: 'actions', label: '३. जफत/नष्ट तथा जरिवाना', icon: <Scale size={16} /> },
+          { key: 'haatbazaar', label: '४. स्थानीय हाटबजार केन्द्र', icon: <Layers size={16} /> },
         ].map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.key}
             onClick={() => setActiveTab(t.key as any)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 18px',
-              borderRadius: '10px 10px 0 0',
-              border: 'none',
-              backgroundColor: activeTab === t.key ? '#ffffff' : 'transparent',
-              color: activeTab === t.key ? '#b45309' : '#64748b',
-              fontWeight: 800,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === t.key ? '3px solid #b45309' : '3px solid transparent',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.key ? ' active' : ''}`}
           >
             {t.icon}
             <span>{t.label}</span>

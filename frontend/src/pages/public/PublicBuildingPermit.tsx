@@ -617,68 +617,37 @@ export const PublicBuildingPermit: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Main Navigation Bar (6 Tabs) ────────────────────────── */}
+      {/* ── Main Navigation Bar (5 Tabs — Official Nepal Gov Unified Dock) ── */}
       <div style={{ width: '100%', maxWidth: '100%', margin: '-2rem 0 0 0', padding: '0 0.5rem', position: 'relative', zIndex: 10 }}>
-        <div
-          style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            boxShadow: '0 12px 30px -8px rgba(0,0,0,0.12)',
-            border: '1px solid #e2e8f0',
-            padding: '0.6rem',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-            gap: '0.5rem',
-          }}
-        >
+        <div className="gov-tab-dock gov-tab-dock--5" role="tablist" aria-label="घर-नक्सा पास पोर्टल खण्डहरू">
           {([
-            { id: 'track', label: '🔍 नक्सा पास ट्र्याकिङ', desc: 'दर्ता स्थिति हेर्नुहोस्' },
-            { id: 'apply', label: '📝 अनलाइन दरखास्त', desc: 'नयाँ नक्सा पेश गर्नुहोस्', badge: 'नयाँ' },
-            { id: 'notices', label: '📢 १५ दिने सूचना बोर्ड', desc: 'साँध-सिमाना दाबी-विरोध' },
-            { id: 'calculator', label: '🧮 दस्तुर क्यालकुलेटर', desc: 'नक्सा पास शुल्क हिसाब' },
-            { id: 'verify', label: '🛡️ प्रमाणपत्र प्रमाणीकरण', desc: 'QR तथा BCC रुजु' },
-          ] as { id: string; label: string; desc: string; badge?: string }[]).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleTabChange(tab.id as any)}
-              style={{
-                padding: '0.85rem 1rem',
-                borderRadius: '12px',
-                border: 'none',
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)' : 'transparent',
-                color: activeTab === tab.id ? '#ffffff' : '#334155',
-                cursor: 'pointer',
-                textAlign: 'center',
-                transition: 'all 0.15s ease',
-                boxShadow: activeTab === tab.id ? '0 4px 14px rgba(49, 46, 129, 0.25)' : 'none',
-                position: 'relative',
-              }}
-            >
-              {tab.badge && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '6px',
-                    right: '8px',
-                    background: activeTab === tab.id ? '#10b981' : '#eff6ff',
-                    color: activeTab === tab.id ? '#ffffff' : '#2563eb',
-                    border: `1px solid ${activeTab === tab.id ? '#059669' : '#bfdbfe'}`,
-                    fontSize: '0.62rem',
-                    fontWeight: 800,
-                    padding: '1px 6px',
-                    borderRadius: '8px',
-                  }}
-                >
-                  {tab.badge}
-                </span>
-              )}
-              <div style={{ fontSize: '0.92rem', fontWeight: 800 }}>{tab.label}</div>
-              <div style={{ fontSize: '0.72rem', opacity: activeTab === tab.id ? 0.9 : 0.65, marginTop: '2px' }}>
-                {tab.desc}
-              </div>
-            </button>
-          ))}
+            { id: 'track', label: '१. नक्सा पास ट्र्याकिङ', desc: 'दर्ता स्थिति हेर्नुहोस्' },
+            { id: 'apply', label: '२. अनलाइन दरखास्त', desc: 'नयाँ नक्सा पेश गर्नुहोस्', badge: 'नयाँ' },
+            { id: 'notices', label: '३. १५ दिने सूचना बोर्ड', desc: 'साँध-सिमाना दाबी-विरोध' },
+            { id: 'calculator', label: '४. दस्तुर क्यालकुलेटर', desc: 'नक्सा पास शुल्क हिसाब' },
+            { id: 'verify', label: '५. प्रमाणपत्र प्रमाणीकरण', desc: 'QR तथा BCC रुजु' },
+          ] as { id: string; label: string; desc: string; badge?: string }[]).map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleTabChange(tab.id as any)}
+                className={`gov-tab-btn${isActive ? ' active' : ''}`}
+                style={{ flexDirection: 'column', gap: '0.15rem', padding: '0.75rem 0.85rem', position: 'relative' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.86rem', fontWeight: 800 }}>
+                  <span>{tab.label}</span>
+                  {tab.badge && <span className="gov-tab-badge gov-tab-badge--live">{tab.badge}</span>}
+                </div>
+                <div style={{ fontSize: '0.71rem', opacity: isActive ? 0.92 : 0.72, fontWeight: 600 }}>
+                  {tab.desc}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* ── TAB: ई-नक्सा एडमिन ड्यासबोर्ड (Protected Engineer/Admin Console) ── */}
@@ -2164,7 +2133,7 @@ export const PublicBuildingPermit: React.FC = () => {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <Calendar size={16} color="#a5b4fc" />
-                    <span>कार्यालय समय: आइतबार - बिहीबार (१०:०० - ५:००), शुक्रबार (१०:०० - ३:००)</span>
+                    <span>कार्यालय समय: कार्तीक १६ देखी फाल्गुन १५ सम्म (०९–४), फाल्गुन १६ देखी कार्तीक १५ सम्म (०९–५)</span>
                   </div>
                 </div>
               </div>

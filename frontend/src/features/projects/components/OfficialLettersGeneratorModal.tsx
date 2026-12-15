@@ -20,7 +20,7 @@ import { branchesApi } from '../../../api/branches';
 import { dartaChalaniApi } from '../../../api/darta-chalani';
 import { NepaliDatePicker } from '../../../components/common/NepaliDatePicker';
 import { adToBs } from '../../../utils/nepaliCalendar';
-import { CentralDocumentSheet } from '../../../components/common/CentralLetterhead';
+import { CentralDocumentSheet, useLetterheadConfig } from '../../../components/common/CentralLetterhead';
 
 type LetterType =
   | 'committee_reg'
@@ -57,6 +57,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
   project,
   initialLetter = 'work_order',
 }) => {
+  const lh = useLetterheadConfig();
   let tenantSettings: any = null;
   try {
     const tenantCtx = useTenant();
@@ -474,7 +475,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 <div className="text-left font-sans">
                   <p className="font-bold">श्री अध्यक्षज्यू,</p>
                   <p className="font-semibold text-teal-900">{project.committeeName || `${project.name} उपभोक्ता समिति`}</p>
-                  <p className="text-xs text-slate-600">पाँचपोखरी थाङपाल गाउँपालिका, वडा नं. {toNepaliNum(project.wardNumber)}</p>
+                  <p className="text-xs text-slate-600">{lh.palikaName}, वडा नं. {toNepaliNum(project.wardNumber)}</p>
                 </div>
 
                 <div className="text-center my-4 font-bold text-base underline underline-offset-4">
@@ -482,7 +483,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 </div>
 
                 <p className="text-justify indent-8">
-                  प्रस्तुत विषयमा यस पाँचपोखरी थाङपाल गाउँपालिकाको आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत वार्षिक बजेट तथा नीति कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> अन्तर्गत सञ्चालन हुने <strong>“{project.name}”</strong> आयोजनाको उपभोक्ता समितिसँग मिति <strong>{toNepaliNum(project.agreementDateBs || 'मिति उपलब्ध छैन')}</strong> गते योजना सम्झौता सम्पन्न भइसकेकोले तपसिलका सर्तहरूको अधीनमा रही निर्धारित समयसीमाभित्र गुणस्तरीय रूपमा योजना कार्यान्वयन गर्न यो <strong>कार्यादेश (Work Order)</strong> प्रदान गरिएको छ।
+                  प्रस्तुत विषयमा यस <strong>{lh.palikaName}</strong> को आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत वार्षिक बजेट तथा नीति कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> अन्तर्गत सञ्चालन हुने <strong>“{project.name}”</strong> आयोजनाको {project.committeeName || project.contractorName || 'उपभोक्ता समिति'} सँग मिति <strong>{toNepaliNum(project.agreementDateBs || 'मिति उपलब्ध छैन')}</strong> गते योजना सम्झौता सम्पन्न भइसकेकोले तपसिलका सर्तहरूको अधीनमा रही निर्धारित समयसीमाभित्र गुणस्तरीय रूपमा योजना कार्यान्वयन गर्न यो <strong>कार्यादेश (Work Order)</strong> प्रदान गरिएको छ।
                 </p>
 
                 <div className="bg-slate-50 p-4 border border-slate-300 rounded font-sans text-xs space-y-2">
@@ -538,7 +539,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 </div>
 
                 <p className="text-justify indent-8">
-                  प्रस्तुत विषयमा यस पाँचपोखरी थाङपाल गाउँपालिकाको आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत वार्षिक नीति तथा कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> मा सञ्चालन हुने <strong>“{project.name}”</strong> (आयोजना कोड: <strong>{project.projectCode}</strong>{project.budgetSubHead ? `, बजेट उप-शीर्षक नं.: ${toNepaliNum(project.budgetSubHead)}` : ''}{project.budgetSource ? `, बजेट स्रोत: ${project.budgetSource}` : ''}) कार्यान्वयनका लागि गठन भएको <strong>{project.committeeName || `${project.name} उपभोक्ता समिति`}</strong> का तपसिलमा उल्लेखित पदाधिकारीहरूको संयुक्त दस्तखतबाट सञ्चालन हुने गरी उक्त बैंकमा <strong>उपभोक्ता समिति चल्ती खाता (Current Account)</strong> खोलिदिनुहुन सिफारिस साथ अनुरोध गरिन्छ।
+                  प्रस्तुत विषयमा यस <strong>{lh.palikaName}</strong> को आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत वार्षिक नीति तथा कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> मा सञ्चालन हुने <strong>“{project.name}”</strong> (आयोजना कोड: <strong>{project.projectCode}</strong>{project.budgetSubHead ? `, बजेट उप-शीर्षक नं.: ${toNepaliNum(project.budgetSubHead)}` : ''}{project.budgetSource ? `, बजेट स्रोत: ${project.budgetSource}` : ''}) कार्यान्वयनका लागि गठन भएको <strong>{project.committeeName || `${project.name} उपभोक्ता समिति`}</strong> का तपसिलमा उल्लेखित पदाधिकारीहरूको संयुक्त दस्तखतबाट सञ्चालन हुने गरी उक्त बैंकमा <strong>उपभोक्ता समिति चल्ती खाता (Current Account)</strong> खोलिदिनुहुन सिफारिस साथ अनुरोध गरिन्छ।
                 </p>
 
                 <div className="bg-slate-50 p-4 border border-slate-300 rounded font-sans text-xs space-y-3">
@@ -594,7 +595,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 </div>
 
                 <p className="text-justify indent-8 mt-4">
-                  पाँचपोखरी थाङपाल गाउँपालिका वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> स्थित भेलाबाट स्थानीय उपभोक्ताहरूको उपस्थितिमा मिति <strong>{toNepaliNum(project.agreementDateBs || 'मिति उपलब्ध छैन')}</strong> गते सर्वसम्मत रूपमा गठन भएको तपसिल बमोजिमको उपभोक्ता समितिलाई <strong>“{project.name}”</strong> आयोजना कार्यान्वयन प्रयोजनार्थ यो <strong>गठन तथा दर्ता प्रमाणपत्र</strong> प्रदान गरिएको छ।
+                  <strong>{lh.palikaName}</strong> वडा नं. <strong>{toNepaliNum(project.wardNumber)}</strong> स्थित भेलाबाट स्थानीय उपभोक्ताहरूको उपस्थितिमा मिति <strong>{toNepaliNum(project.agreementDateBs || 'मिति उपलब्ध छैन')}</strong> गते सर्वसम्मत रूपमा गठन भएको तपसिल बमोजिमको उपभोक्ता समितिलाई <strong>“{project.name}”</strong> आयोजना कार्यान्वयन प्रयोजनार्थ यो <strong>गठन तथा दर्ता प्रमाणपत्र</strong> प्रदान गरिएको छ।
                 </p>
 
                 <div className="border border-slate-300 rounded overflow-hidden font-sans text-xs mt-3">
@@ -643,7 +644,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 </div>
 
                 <p className="text-justify indent-8">
-                  पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय (प्रथम पक्ष) र <strong>{project.committeeName || `${project.name} उपभोक्ता समिति`}</strong> (दोस्रो पक्ष) बीच आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत बजेट शीर्षक अन्तर्गत <strong>“{project.name}”</strong> आयोजना कार्यान्वयन गर्न तपसिलका सर्तहरूमा आपसी सहमति जनाई यो सम्झौता पत्रमा हस्ताक्षर गरिएको छ।
+                  <strong>{lh.palikaName}, {lh.officeTitle}</strong> (प्रथम पक्ष) र <strong>{project.contractorName || project.committeeName || `${project.name} उपभोक्ता समिति`}</strong> (दोस्रो पक्ष) बीच आर्थिक वर्ष <strong>{toNepaliNum(project.fiscalYear || '')}</strong> को स्वीकृत बजेट शीर्षक अन्तर्गत <strong>“{project.name}”</strong> आयोजना कार्यान्वयन गर्न तपसिलका सर्तहरूमा आपसी सहमति जनाई यो सम्झौता पत्रमा हस्ताक्षर गरिएको छ।
                 </p>
 
                 <div className="bg-slate-50 p-3 border border-slate-300 rounded font-sans text-xs space-y-1">
@@ -687,7 +688,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 </div>
 
                 <p className="text-justify indent-8">
-                  पाँचपोखरी थाङपाल गाउँपालिका अन्तर्गत सञ्चालित <strong>“{project.name}”</strong> आयोजनाको सम्झौता अनुसारको सम्पूर्ण कार्य प्राविधिक स्पेसिफिकेसन अनुसार १००% सम्पन्न भई, नापी किताब (MB) प्रमाणित भएको, सार्वजनिक परीक्षण सम्पन्न भएको र आवश्यक बिल भर्पाई अडिट ट्रेल परीक्षण भएकोले अन्तिम किस्ता भुक्तानी तथा <strong>योजना फरफारक (Clearance)</strong> का लागि यो सिफारिस पेश गरिएको छ।
+                  <strong>{lh.palikaName}</strong> अन्तर्गत सञ्चालित <strong>“{project.name}”</strong> आयोजनाको सम्झौता अनुसारको सम्पूर्ण कार्य प्राविधिक स्पेसिफिकेसन अनुसार १००% सम्पन्न भई, नापी किताब (MB) प्रमाणित भएको, सार्वजनिक परीक्षण सम्पन्न भएको र आवश्यक बिल भर्पाई अडिट ट्रेल परीक्षण भएकोले अन्तिम किस्ता भुक्तानी तथा <strong>योजना फरफारक (Clearance)</strong> का लागि यो सिफारिस पेश गरिएको छ।
                 </p>
 
                 <div className="bg-emerald-50 p-4 border border-emerald-300 rounded font-sans text-xs space-y-1 text-emerald-950">
@@ -739,7 +740,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 <div className="bg-white p-1 rounded border border-slate-300 shadow-sm">
                   <img
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=64x64&data=${encodeURIComponent(
-                      `https://panchpokharimun.gov.np/verify?code=${verificationCode || project.projectCode}&type=chalani&fy=${project.fiscalYear || '2081/082'}&no=${chalaniNo || ''}`
+                      `${window.location.origin}/verify?code=${verificationCode || project.projectCode}&type=chalani&fy=${project.fiscalYear || lh.activeFiscalYear}&no=${chalaniNo || ''}`
                     )}`}
                     alt="Digital Verification QR"
                     className="w-14 h-14"
@@ -759,14 +760,14 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
                 </div>
               </div>
               <div className="text-right text-[10px] text-slate-400 font-medium">
-                <p>पाँचपोखरी थाङपाल गाउँपालिका</p>
+                <p>{lh.palikaName}</p>
                 <p>योजना तथा पूर्वाधार विकास शाखा</p>
               </div>
             </div>
 
             {/* Footer stamp & seal */}
             <div className="mt-3 text-center text-[10px] text-slate-400 font-sans border-t pt-2 flex justify-between">
-              <span>पाँचपोखरी थाङपाल गाउँपालिका - डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
+              <span>{lh.palikaName} — डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
               <span>कम्प्युटर सिर्जित आधिकारिक पत्र</span>
             </div>
           </CentralDocumentSheet>

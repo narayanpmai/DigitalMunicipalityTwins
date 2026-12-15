@@ -390,48 +390,30 @@ export const AgriMarketAdminPage: React.FC = () => {
       {/* Date Navigator & Tabs Ribbon */}
       <div className="agri-glass-card" style={{ padding: '0.95rem 1.35rem', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          {/* Tabs */}
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {/* Tabs (Official Nepal Gov 2-Column Dock) */}
+          <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="कृषि बजार व्यवस्थापन खण्डहरू" style={{ flex: '1 1 380px' }}>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'prices'}
               onClick={() => setActiveTab('prices')}
-              className="gov-btn"
-              style={{
-                padding: '0.55rem 1.15rem',
-                fontSize: '0.88rem',
-                fontWeight: 700,
-                borderRadius: '8px',
-                backgroundColor: activeTab === 'prices' ? 'var(--gov-primary, #0f4c81)' : 'transparent',
-                color: activeTab === 'prices' ? '#ffffff' : 'var(--gov-text-secondary, #475569)',
-                border: '1px solid',
-                borderColor: activeTab === 'prices' ? 'var(--gov-primary, #0f4c81)' : 'var(--gov-border, #e2e8f0)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-              }}
+              className={`gov-tab-btn${activeTab === 'prices' ? ' active' : ''}`}
             >
-              <TrendingUp size={16} /> दैनिक मूल्य सूची ({prices.length})
+              <TrendingUp size={16} />
+              <span>१. दैनिक मूल्य सूची</span>
+              <span className="gov-tab-badge">{prices.length}</span>
             </button>
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'items'}
               onClick={() => setActiveTab('items')}
-              className="gov-btn"
-              style={{
-                padding: '0.55rem 1.15rem',
-                fontSize: '0.88rem',
-                fontWeight: 700,
-                borderRadius: '8px',
-                backgroundColor: activeTab === 'items' ? 'var(--gov-primary, #0f4c81)' : 'transparent',
-                color: activeTab === 'items' ? '#ffffff' : 'var(--gov-text-secondary, #475569)',
-                border: '1px solid',
-                borderColor: activeTab === 'items' ? 'var(--gov-primary, #0f4c81)' : 'var(--gov-border, #e2e8f0)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-              }}
+              className={`gov-tab-btn${activeTab === 'items' ? ' active' : ''}`}
             >
-              <Store size={16} /> कृषि वस्तु व्यवस्थापन ({items.length})
+              <Store size={16} />
+              <span>२. कृषि वस्तु व्यवस्थापन</span>
+              <span className="gov-tab-badge">{items.length}</span>
             </button>
           </div>
 

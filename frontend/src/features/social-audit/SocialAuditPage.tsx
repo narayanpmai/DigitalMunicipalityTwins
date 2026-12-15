@@ -372,32 +372,21 @@ export const SocialAuditPage: React.FC<SocialAuditPageProps> = ({ isPublic: prop
         </div>
       </div>
 
-      {/* ── TABS NAVIGATION ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px' }}>
+      {/* ── TABS NAVIGATION (Official Nepal Gov 4-Column Dock) ── */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="सामाजिक परीक्षण खण्डहरू">
         {[
-          { key: 'audit', label: 'आयोजनागत सामाजिक परीक्षण (Social Audit)', icon: <FileText size={16} /> },
-          { key: 'hearings', label: 'सार्वजनिक सुनुवाइ तथा प्रतिबद्धता', icon: <Users size={16} /> },
-          { key: 'rti', label: 'सूचनाको हक (RTI) तथा नागरिक बडापत्र', icon: <ShieldCheck size={16} /> },
-          { key: 'monitoring', label: 'अनुगमन तथा सुपरिवेक्षण समिति निर्णय', icon: <Gavel size={16} /> },
+          { key: 'audit', label: '१. आयोजनागत सामाजिक परीक्षण', icon: <FileText size={16} /> },
+          { key: 'hearings', label: '२. सार्वजनिक सुनुवाइ प्रतिबद्धता', icon: <Users size={16} /> },
+          { key: 'rti', label: '३. सूचनाको हक (RTI) र बडापत्र', icon: <ShieldCheck size={16} /> },
+          { key: 'monitoring', label: '४. अनुगमन समिति निर्णय', icon: <Gavel size={16} /> },
         ].map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.key}
             onClick={() => setActiveTab(t.key as any)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 18px',
-              borderRadius: '10px 10px 0 0',
-              border: 'none',
-              backgroundColor: activeTab === t.key ? '#ffffff' : 'transparent',
-              color: activeTab === t.key ? '#1e3a8a' : '#64748b',
-              fontWeight: 800,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === t.key ? '3px solid #1e3a8a' : '3px solid transparent',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.key ? ' active' : ''}`}
           >
             {t.icon}
             <span>{t.label}</span>

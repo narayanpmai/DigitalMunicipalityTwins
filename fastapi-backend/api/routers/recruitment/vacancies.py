@@ -11,6 +11,7 @@ from api.routers.auth import require_roles
 from api.routers.recruitment.helpers import (
     _ENG_TO_NEP_TRANS,
     RECRUITMENT_ADMIN_ROLES,
+    require_recruitment_access,
     calculate_application_fee,
     find_vacancy_by_id_or_no,
     is_vacancy_deadline_expired,
@@ -57,7 +58,7 @@ def list_vacancies(
 def create_vacancy(
     data: VacancyAnnouncementCreate,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -126,7 +127,7 @@ def update_vacancy(
     vacancy_id: str,
     data: VacancyAnnouncementUpdate,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -208,7 +209,7 @@ def update_vacancy(
 def delete_vacancy(
     vacancy_id: str,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):

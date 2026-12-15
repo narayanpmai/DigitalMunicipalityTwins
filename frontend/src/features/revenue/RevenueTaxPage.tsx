@@ -28,6 +28,8 @@ import { revenueApi, RevenueRecord, RevenueStats } from '../../api/revenue';
 import { TaxCalculatorCard } from './components/TaxCalculatorCard';
 import { RevenuePaymentModal } from './components/RevenuePaymentModal';
 import { MalepaReceiptModal } from './components/MalepaReceiptModal';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import { toNepaliDigits } from './utils/nepaliCurrencyWords';
 
 const REVENUE_TYPES = [
@@ -234,6 +236,13 @@ export const RevenueTaxPage: React.FC = () => {
       return matchSearch && matchType && matchWard && matchMethod;
     });
   }, [records, searchTerm, selectedType, selectedWard, selectedMethod]);
+
+  const revenuePagination = usePagination(
+    filteredList,
+    20,
+    `${searchTerm}-${selectedType}-${selectedWard}-${selectedMethod}`
+  );
+  const esrvPagination = usePagination(filteredEsrvPayments);
 
   // Summary Metrics
   const totalRevenue = stats?.totalRevenue ?? records.reduce((acc, r) => acc + Number(r.amount || r.totalAmount || 0), 0);
@@ -586,104 +595,56 @@ export const RevenueTaxPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Sub-Navigation Tabs ── */}
+      {/* ── Sub-Navigation Tabs (Official Nepal Gov 4-Column Dock) ── */}
       <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          borderBottom: '2px solid #e2e8f0',
-          marginBottom: '1.5rem',
-        }}
+        className="gov-tab-dock gov-tab-dock--4"
+        role="tablist"
+        aria-label="कर तथा राजस्व व्यवस्थापन खण्डहरू"
+        style={{ marginBottom: '1.5rem' }}
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'records'}
           onClick={() => setActiveTab('records')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'records' ? '3px solid #0f766e' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'records' ? '#0f766e' : '#64748b',
-            fontWeight: activeTab === 'records' ? 800 : 600,
-            fontSize: '0.95rem',
-            cursor: 'pointer',
-            marginBottom: '-2px',
-          }}
+          className={`gov-tab-btn${activeTab === 'records' ? ' active' : ''}`}
         >
-          <Layers size={18} />
-          <span>कर रसिद अभिलेख (Receipts & Records)</span>
+          <Layers size={16} />
+          <span>१. कर रसिद अभिलेख (Receipts)</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'calculator'}
           onClick={() => setActiveTab('calculator')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'calculator' ? '3px solid #0f766e' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'calculator' ? '#0f766e' : '#64748b',
-            fontWeight: activeTab === 'calculator' ? 800 : 600,
-            fontSize: '0.95rem',
-            cursor: 'pointer',
-            marginBottom: '-2px',
-          }}
+          className={`gov-tab-btn${activeTab === 'calculator' ? ' active' : ''}`}
         >
-          <Calculator size={18} />
-          <span>वैज्ञानिक कर क्याल्कुलेटर (Tax Calculator)</span>
+          <Calculator size={16} />
+          <span>२. वैज्ञानिक कर क्याल्कुलेटर</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'analytics'}
           onClick={() => setActiveTab('analytics')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'analytics' ? '3px solid #0f766e' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'analytics' ? '#0f766e' : '#64748b',
-            fontWeight: activeTab === 'analytics' ? 800 : 600,
-            fontSize: '0.95rem',
-            cursor: 'pointer',
-            marginBottom: '-2px',
-          }}
+          className={`gov-tab-btn${activeTab === 'analytics' ? ' active' : ''}`}
         >
-          <BarChart3 size={18} />
-          <span>राजस्व विश्लेषण तथा गेटवे हिसाब (Analytics)</span>
+          <BarChart3 size={16} />
+          <span>३. राजस्व विश्लेषण र गेटवे</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'online_payments'}
           onClick={() => setActiveTab('online_payments')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'online_payments' ? '3px solid #0f766e' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'online_payments' ? '#0f766e' : '#64748b',
-            fontWeight: activeTab === 'online_payments' ? 800 : 600,
-            fontSize: '0.95rem',
-            cursor: 'pointer',
-            marginBottom: '-2px',
-          }}
+          className={`gov-tab-btn${activeTab === 'online_payments' ? ' active' : ''}`}
         >
-          <CreditCard size={18} />
-          <span>नागरिक ई-सेवा भुक्तानी (e-Services Gateway)</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '10px', fontWeight: 800 }}>
-            {esrvPayments.length} कारोबार
-          </span>
+          <CreditCard size={16} />
+          <span>४. नागरिक ई-सेवा भुक्तानी</span>
+          <span className="gov-tab-badge">{esrvPayments.length} कारोबार</span>
         </button>
       </div>
 
@@ -936,7 +897,7 @@ export const RevenueTaxPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredList.map((r) => {
+                    revenuePagination.paginatedItems.map((r) => {
                       const rNo = r.receiptNo || r.receiptNumber || '';
                       const net = Number(r.amount || r.totalAmount || 0);
 
@@ -1049,6 +1010,16 @@ export const RevenueTaxPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={revenuePagination.currentPage}
+              totalPages={revenuePagination.totalPages}
+              totalItems={revenuePagination.totalItems}
+              pageSize={revenuePagination.pageSize}
+              startIndex={revenuePagination.startIndex}
+              endIndex={revenuePagination.endIndex}
+              onPageChange={revenuePagination.setCurrentPage}
+              onPageSizeChange={revenuePagination.setPageSize}
+            />
           </div>
         </>
       )}
@@ -1241,7 +1212,7 @@ export const RevenueTaxPage: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredEsrvPayments.map((p: any) => {
+                    esrvPagination.paginatedItems.map((p: any) => {
                       const method = (p.payment_method || '').toLowerCase();
                       const isEsewa = method.includes('esewa');
                       const isKhalti = method.includes('khalti');
@@ -1346,6 +1317,16 @@ export const RevenueTaxPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={esrvPagination.currentPage}
+              totalPages={esrvPagination.totalPages}
+              totalItems={esrvPagination.totalItems}
+              pageSize={esrvPagination.pageSize}
+              startIndex={esrvPagination.startIndex}
+              endIndex={esrvPagination.endIndex}
+              onPageChange={esrvPagination.setCurrentPage}
+              onPageSizeChange={esrvPagination.setPageSize}
+            />
           </div>
         </>
       )}

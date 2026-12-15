@@ -64,9 +64,9 @@ export const GovPublicFooter: React.FC = () => {
                 <span>{settings.email}</span>
               </div>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Clock size={14} style={{ flexShrink: 0, color: '#fbbf24' }} />
-              <span>कार्यालय समय: आइत–बिही (१०–५), शुक्र (१०–३)</span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
+              <Clock size={14} style={{ flexShrink: 0, marginTop: '2px', color: '#fbbf24' }} />
+              <span>कार्यालय समय: कार्तीक १६ देखी फाल्गुन १५ सम्म (०९–४), फाल्गुन १६ देखी कार्तीक १५ सम्म (०९–५)</span>
             </div>
           </div>
         </div>
@@ -185,6 +185,9 @@ export const GovPublicFooter: React.FC = () => {
       <div style={{ backgroundColor: '#19478C', padding: '0.75rem 1.25rem', borderTop: '1px solid rgba(255,255,255,0.16)' }}>
         <div className="gov-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.76rem', color: '#DBEAFE' }}>
           <span>© सर्वाधिकार सुरक्षित {palikaName} • {officeTitle}</span>
+          <span style={{ fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.2px' }}>
+            Created By Narayan Chhetri
+          </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
             <ShieldAlert size={13} color="#fbbf24" />
             Municipal Digital Twins v2.0 • Nepal Government Local Level Standard

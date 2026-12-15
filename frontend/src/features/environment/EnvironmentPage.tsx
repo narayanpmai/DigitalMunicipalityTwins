@@ -396,32 +396,21 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
         </div>
       </div>
 
-      {/* ── TABS NAVIGATION ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px' }}>
+      {/* ── TABS NAVIGATION (Official Nepal Gov 4-Column Dock) ── */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="वातावरण तथा खानी खण्डहरू">
         {[
-          { key: 'mining', label: 'नदीजन्य पदार्थ (ढुङ्गा/बालुवा) ठेक्का अनुगमन', icon: <Mountain size={16} /> },
-          { key: 'iee', label: 'प्रारम्भिक वातावरणीय परीक्षण (IEE/EIA)', icon: <FileText size={16} /> },
-          { key: 'forests', label: 'सामुदायिक तथा कबुलियती वन', icon: <Trees size={16} /> },
-          { key: 'watershed', label: 'जलाधार संरक्षण तथा वृक्षारोपण', icon: <Droplet size={16} /> },
+          { key: 'mining', label: '१. नदीजन्य पदार्थ ठेक्का अनुगमन', icon: <Mountain size={16} /> },
+          { key: 'iee', label: '२. वातावरणीय परीक्षण (IEE/EIA)', icon: <FileText size={16} /> },
+          { key: 'forests', label: '३. सामुदायिक तथा कबुलियती वन', icon: <Trees size={16} /> },
+          { key: 'watershed', label: '४. जलाधार संरक्षण वृक्षारोपण', icon: <Droplet size={16} /> },
         ].map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.key}
             onClick={() => setActiveTab(t.key as any)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 18px',
-              borderRadius: '10px 10px 0 0',
-              border: 'none',
-              backgroundColor: activeTab === t.key ? '#ffffff' : 'transparent',
-              color: activeTab === t.key ? '#15803d' : '#64748b',
-              fontWeight: 800,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === t.key ? '3px solid #15803d' : '3px solid transparent',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.key ? ' active' : ''}`}
           >
             {t.icon}
             <span>{t.label}</span>

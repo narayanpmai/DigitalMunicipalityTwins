@@ -53,7 +53,7 @@ export const BudgetTrackerPage: React.FC = () => {
   const navigate = useNavigate();
 
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
-  const defaultFy = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
+  const defaultFy = activeFiscalYear || currentFiscalYear?.name || '२०८३/०८४';
   const isAdmin = location.pathname.startsWith('/app');
 
   const [selectedFY, setSelectedFY] = useState<string>(defaultFy);
@@ -191,29 +191,27 @@ export const BudgetTrackerPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '6px', background: '#E2E8F0', padding: '4px', borderRadius: '10px', marginBottom: '16px', width: 'fit-content' }}>
+      {/* Tabs (Official Nepal Gov 3-Column Dock) */}
+      <div
+        className="gov-tab-dock gov-tab-dock--3"
+        role="tablist"
+        aria-label="बजेट तथा खर्च खण्डहरू"
+        style={{ marginBottom: '16px' }}
+      >
         {[
-          { id: 'expenditure', label: 'क्षेत्रगत खर्च (LGOA/SuTRA)' },
-          { id: 'detailed_table', label: 'विस्तृत बजेट शीर्षक तालिका' },
-          { id: 'income', label: 'बजेट स्रोत तथा राजस्व शीर्षक' },
+          { id: 'expenditure', label: '१. क्षेत्रगत खर्च (LGOA/SuTRA)' },
+          { id: 'detailed_table', label: '२. विस्तृत बजेट शीर्षक तालिका' },
+          { id: 'income', label: '३. बजेट स्रोत तथा राजस्व शीर्षक' },
         ].map((tab) => (
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            style={{
-              padding: '8px 16px',
-              fontSize: '0.86rem',
-              fontWeight: 700,
-              borderRadius: '7px',
-              border: 'none',
-              cursor: 'pointer',
-              background: activeTab === tab.id ? '#FFFFFF' : 'transparent',
-              color: activeTab === tab.id ? '#0F4C81' : '#475569',
-            }}
+            className={`gov-tab-btn${activeTab === tab.id ? ' active' : ''}`}
           >
-            {tab.label}
+            <span>{tab.label}</span>
           </button>
         ))}
       </div>

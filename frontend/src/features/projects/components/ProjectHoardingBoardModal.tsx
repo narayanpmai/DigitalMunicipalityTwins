@@ -19,7 +19,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import type { Project } from '../../../types/sectoral';
-import { useTenant } from '../../../context/TenantContext';
+import { useLetterheadConfig } from '../../../components/common/CentralLetterhead';
 import { municipalityApi } from '../../../api/municipality';
 import { representativesApi } from '../../../api/representatives';
 
@@ -39,17 +39,13 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
   onClose,
   project,
 }) => {
-  let tenantSettings: any = null;
-  try {
-    const tenantCtx = useTenant();
-    tenantSettings = tenantCtx?.settings;
-  } catch {}
+  const lh = useLetterheadConfig();
 
   const [orientation, setOrientation] = useState<'landscape' | 'portrait'>('landscape');
   const [boardTheme, setBoardTheme] = useState<'blue' | 'green' | 'bw'>('blue');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [tollFreeNumber, setTollFreeNumber] = useState<string>(tenantSettings?.phone || '-');
-  const [customContactEmail, setCustomContactEmail] = useState<string>(tenantSettings?.email || '-');
+  const [tollFreeNumber, setTollFreeNumber] = useState<string>(lh.phone || '-');
+  const [customContactEmail, setCustomContactEmail] = useState<string>(lh.email || '-');
 
   const { data: palikaProfile } = useQuery({
     queryKey: ['municipality-profile'],
@@ -68,8 +64,8 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
   // Generate QR Code
   useEffect(() => {
     if (!isOpen || !project) return;
-    const projectUrl = `https://digitaltwin.smartptrm.com/public-report.html?code=${project.projectCode}`;
-    const qrPayload = `पाँचपोखरी थाङपाल गाउँपालिका\nआयोजना: ${project.name}\nकोड: ${project.projectCode}\nस्वीकृत लागत: रु. ${project.officeCost || project.budget || 0}\nसम्झौता मिति: ${project.agreementDateBs || '-'}\nवेब लिङ्क: ${projectUrl}`;
+    const projectUrl = `${window.location.origin}/public-report.html?code=${project.projectCode}`;
+    const qrPayload = `${lh.palikaName}\nआयोजना: ${project.name}\nकोड: ${project.projectCode}\nस्वीकृत लागत: रु. ${project.officeCost || project.budget || 0}\nसम्झौता मिति: ${project.agreementDateBs || '-'}\nवेब लिङ्क: ${projectUrl}`;
 
     QRCode.toDataURL(qrPayload, {
       width: 220,
@@ -481,25 +477,28 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
               {/* Nepal Emblem */}
               <div style={{ width: '75px', display: 'flex', justifyContent: 'center' }}>
                 <img
-                  src={tenantSettings?.emblem_url || "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png"}
+                  src={lh.emblemUrl}
                   alt="Nepal Emblem"
                   style={{ width: '65px', height: '65px', objectFit: 'contain' }}
+                  onError={(e: any) => {
+                    e.currentTarget.src = '/emblem-of-nepal.png';
+                  }}
                 />
               </div>
 
-              {/* Title Prose */}
+              {/* Title Prose (100% Dynamic from Central Letterhead) */}
               <div style={{ flex: 1, padding: '0 1rem' }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fef08a', letterSpacing: '0.5px' }}>
-                  स्थानीय सरकार सञ्चालन ऐन, २०७४ तथा सुशासन (व्यवस्थापन तथा सञ्चालन) ऐन, २०६४ बमोजिम
+                  {lh.localGovType} • स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम
                 </div>
                 <h1 style={{ fontSize: '1.65rem', fontWeight: 900, margin: '2px 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  {tenantSettings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका'}
+                  {lh.palikaName}
                 </h1>
                 <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, opacity: 0.95 }}>
-                  {tenantSettings?.office_title || 'गाउँ कार्यपालिकाको कार्यालय'}
+                  {lh.officeTitle}
                 </h2>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, opacity: 0.85, marginTop: '2px' }}>
-                  {tenantSettings?.headquarters || 'थाङपालधाप, सिन्धुपाल्चोक'}, {tenantSettings?.province || 'बागमती प्रदेश'}, नेपाल
+                  {lh.location}{lh.provinceCountry ? `, ${lh.provinceCountry}` : ''}
                 </div>
                 <div
                   style={{
@@ -522,7 +521,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
               {/* Municipality Logo & FY */}
               <div style={{ width: '75px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <img
-                  src={tenantSettings?.logo_url || '/panchpokhari-logo.png'}
+                  src={lh.logoUrl}
                   alt="Palika Logo"
                   style={{
                     width: '65px',
@@ -533,7 +532,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                     padding: '2px',
                   }}
                   onError={(e: any) => {
-                    e.target.src = '/panchpokhari-logo.png';
+                    e.currentTarget.src = lh.emblemUrl || '/emblem-of-nepal.png';
                   }}
                 />
                 <span style={{ fontSize: '0.7rem', color: '#fef08a', fontWeight: 700, marginTop: '4px' }}>
@@ -672,7 +671,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                     <div><strong>कार्य सुरु भएको मिति:</strong> वि.सं. {toNepaliNum(project.startDateBs || 'उपलब्ध छैन')}</div>
                     <div><strong>कार्य सम्पन्न गर्नुपर्ने मिति:</strong> <span style={{ color: '#b91c1c', fontWeight: 800 }}>वि.सं. {toNepaliNum(project.completionDateBs || 'उपलब्ध छैन')}</span></div>
                     <div><strong>कार्यान्वयन विधि / मार्फत:</strong> {project.marfat || 'उपभोक्ता समिति'}</div>
-                    <div><strong>आयोजना स्थल:</strong> {project.location || `वडा नं. ${toNepaliNum(project.wardNumber)}`}, पाँचपोखरी थाङपाल</div>
+                    <div><strong>आयोजना स्थल:</strong> {project.location || `वडा नं. ${toNepaliNum(project.wardNumber)}`}, {lh.palikaName}</div>
                     {project.objective && (
                       <div><strong>लक्ष्य / परिणाम:</strong> {project.objective}</div>
                     )}
@@ -794,7 +793,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                   paddingTop: '0.5rem',
                 }}
               >
-                <span>पाँचपोखरी थाङपाल गाउँपालिका - डिजिटल योजना व्यवस्थापन प्रणाली</span>
+                <span>{lh.palikaName} — डिजिटल योजना व्यवस्थापन प्रणाली</span>
                 <span>प्रमाणीकरण कोड: <strong>{project.projectCode}</strong> | सूचना पाटी स्थलगत प्रमाणीकरण मिति: {project.agreementDateBs || '-'}</span>
               </div>
             </div>

@@ -6,6 +6,7 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.tenant import TenantContext, get_tenant_context
 from core.permissions import rate_limit_public, require_staff_access
 from models.procurement import Procurement
@@ -151,7 +152,7 @@ def get_procurement_stats(
 
 @router.post("", dependencies=[Depends(require_staff_access)])
 @router.post("/", dependencies=[Depends(require_staff_access)])
-def create_procurement(payload: Dict[str, Any], db: Session = Depends(get_db)):
+def create_procurement(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     tid = uuid.uuid4()
     p_no = payload.get("procurementNo") or payload.get("tenderNumber")
     if not p_no:
@@ -176,7 +177,7 @@ def create_procurement(payload: Dict[str, Any], db: Session = Depends(get_db)):
         description=payload.get("description") or payload.get("proposalDetails") or "",
         method=normalize_method(payload.get("procurementMethod") or payload.get("method")),
         status=normalize_status(payload.get("status")),
-        fiscal_year=payload.get("fiscalYear", "२०८१/०८२"),
+        fiscal_year=normalize_nepali_fy(payload.get("fiscalYear")) or get_tenant_active_fiscal_year(db, ctx),
         sector=payload.get("sector", "सडक तथा यातायात पूर्वाधार"),
         ward_no=str(payload.get("wardNo", "समग्र पालिका")),
         estimated_amount=est,

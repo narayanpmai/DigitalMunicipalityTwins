@@ -1,10 +1,14 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { X, Printer, FileText, CheckCircle2 } from 'lucide-react';
+import { X, Printer, FileText } from 'lucide-react';
 import type { Project } from '../../../types/sectoral';
 import { municipalityApi } from '../../../api/municipality';
 import { branchesApi } from '../../../api/branches';
-import { useTenant } from '../../../context/TenantContext';
+import {
+  CentralDocumentSheet,
+  printElement,
+  useLetterheadConfig,
+} from '../../../components/common/CentralLetterhead';
 
 export interface ProjectAgreementPrintModalProps {
   isOpen: boolean;
@@ -33,11 +37,7 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
   onClose,
   project,
 }) => {
-  let tenantSettings: any = null;
-  try {
-    const tenantCtx = useTenant();
-    tenantSettings = tenantCtx?.settings;
-  } catch {}
+  const lh = useLetterheadConfig();
 
   const { data: palikaProfile } = useQuery({
     queryKey: ['municipality-profile'],
@@ -55,24 +55,32 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
 
   if (!isOpen || !project) return null;
 
+  const isContractor = ['ठेक्का', 'बोलपत्र', 'ncb', 'दरभाउपत्र', 'sq', 'contract'].some((k) =>
+    String(project.marfat || '').toLowerCase().includes(k)
+  );
+  const secondPartyName = isContractor
+    ? (project.contractorName || (project as any).contractor || project.committeeName || `${project.name} निर्माण व्यवसायी`)
+    : (project.committeeName || `${project.name} उपभोक्ता समिति`);
+
   const chiefOfficerName =
     project.signatories?.approverName ||
     palikaProfile?.leadership?.chiefOfficer?.name ||
-    'लक्ष्मण कुईकेल (प्रमुख प्रशासकीय अधिकृत)';
+    'प्रमुख प्रशासकीय अधिकृत';
   const chiefOfficerDesig =
     project.signatories?.approverDesignation || 'प्रमुख प्रशासकीय अधिकृत';
 
   const infraBranch = branches.find((b) => b.code === 'INF' || String(b.name || '').includes('पूर्वाधार'));
+  const branchDisplay = infraBranch?.name || 'योजना, पूर्वाधार विकास तथा अनुगमन शाखा';
   const engineerName =
     project.signatories?.technicalRecommenderName ||
     project.responsibleEngineer ||
     infraBranch?.headEmployeeName ||
-    'योजना तथा पूर्वाधार विकास शाखा';
+    branchDisplay;
   const engineerDesig =
     project.signatories?.technicalRecommenderDesignation || 'सब-इन्जिनियर / प्राविधिक';
 
   const handlePrint = () => {
-    window.print();
+    printElement('printable-project-agreement-deed', 'A4');
   };
 
   const totalOffice = Number(project.officeCost !== undefined ? project.officeCost : project.allocatedBudget || project.budget || 0);
@@ -170,93 +178,46 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
           </div>
         </div>
 
-        {/* Printable Document Sheet (A4 format) */}
+        {/* Printable Document Sheet (Dynamic Central Letterhead A4 Format) */}
         <div
-          className="printable-sheet"
           style={{
-            padding: '2.5rem 3.25rem',
             overflowY: 'auto',
-            fontSize: '0.9rem',
-            lineHeight: 1.65,
-            color: '#0f172a',
-            backgroundColor: '#ffffff',
-            fontFamily: 'Noto Sans Devanagari, Outfit, sans-serif',
+            padding: '1.25rem',
+            backgroundColor: '#f1f5f9',
+            display: 'flex',
+            justifyContent: 'center',
           }}
         >
-          {/* Municipal Letterhead */}
-          <div style={{ textAlign: 'center', borderBottom: '2px double #0f172a', paddingBottom: '0.85rem', marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-              <div style={{ width: '65px', textAlign: 'left' }}>
-                <img
-                  src={tenantSettings?.emblem_url || "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/240px-Emblem_of_Nepal.svg.png"}
-                  alt="नेपाल सरकार निशान छाप"
-                  style={{ width: '60px', height: '60px', objectFit: 'contain' }}
-                />
-              </div>
-
-              <div style={{ flex: 1, padding: '0 1rem' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#dc2626' }}>
-                  स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम
-                </div>
-                <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#991b1b', margin: '0.15rem 0' }}>
-                  {tenantSettings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका'}
-                </div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#1e293b' }}>
-                  {tenantSettings?.office_title || 'गाउँ कार्यपालिकाको कार्यालय'}
-                </div>
-                <div style={{ fontSize: '0.825rem', fontWeight: 600, color: '#475569' }}>
-                  {tenantSettings?.headquarters || 'थाङपालधाप, सिन्धुपाल्चोक'}, {tenantSettings?.province || 'बागमती प्रदेश'}, नेपाल
-                </div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0369a1', marginTop: '0.2rem' }}>
-                  योजना, पूर्वाधार विकास तथा अनुगमन शाखा
-                </div>
-              </div>
-
-              <div style={{ width: '65px', textAlign: 'right' }}>
-                <img
-                  src={tenantSettings?.logo_url || '/panchpokhari-logo.png'}
-                  alt="Palika Logo"
-                  style={{ width: '55px', height: '55px', objectFit: 'contain' }}
-                  onError={(e: any) => {
-                    e.target.style.display = 'none';
-                  }}
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'inline-block',
-                marginTop: '0.5rem',
-                padding: '0.35rem 2rem',
-                borderRadius: '4px',
-                backgroundColor: '#f1f5f9',
-                border: '1.5px solid #0f172a',
-                fontSize: '1.15rem',
-                fontWeight: 800,
-                color: '#0f172a',
-                letterSpacing: '0.5px',
-              }}
-            >
-              योजना सम्झौता पत्र (Formal Agreement Deed)
-            </div>
-          </div>
-
+          <CentralDocumentSheet
+            id="printable-project-agreement-deed"
+            patraSankhya={toNepaliNum(project.fiscalYear || lh.activeFiscalYear)}
+            chalaniNo={toNepaliNum(project.chalaniNo || '')}
+            dateBs={toNepaliNum(project.agreementDateBs || project.startDateBs || lh.dateBs)}
+            dateLabel="सम्झौता मिति"
+            branchTitle={branchDisplay}
+            branchPlacement="left"
+            documentTitle="योजना सम्झौता पत्र (Formal Agreement Deed)"
+            showHeader={true}
+            showFooter={true}
+            showWatermark={true}
+            showNepalSambat={true}
+            style={{ maxWidth: '850px', width: '100%', fontSize: '0.88rem', lineHeight: 1.6 }}
+          >
           {/* Reference Line */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', fontSize: '0.85rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', fontSize: '0.83rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div>
-              <span><strong>आ.व.:</strong> {toNepaliNum(project.fiscalYear || '२०८१/०८२')}</span>
+              <span><strong>आ.व.:</strong> {toNepaliNum(project.fiscalYear || lh.activeFiscalYear)}</span>
               <span style={{ marginLeft: '1rem' }}><strong>बजेट उप-शीर्षक नं.:</strong> {toNepaliNum(project.budgetSubHead || '—')}</span>
-              {project.chalaniNo && <span style={{ marginLeft: '1rem' }}><strong>च.नं./निर्णय:</strong> {toNepaliNum(project.chalaniNo)}</span>}
+              {project.procurementNo && <span style={{ marginLeft: '1rem' }}><strong>प्याकेज / ठेक्का नं.:</strong> {project.procurementNo}</span>}
             </div>
             <div>
-              <span><strong>सम्झौता मिति:</strong> वि.सं. {toNepaliNum(project.agreementDateBs || project.startDateBs || 'मिति उपलब्ध छैन')}</span>
+              <span><strong>आयोजना कोड:</strong> {project.projectCode}</span>
             </div>
           </div>
 
           {/* Preamble */}
           <p style={{ textIndent: '2rem', textAlign: 'justify', marginBottom: '1rem' }}>
-            यस पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय (प्रथम पक्ष) र <strong>{project.committeeName || `${project.name} उपभोक्ता समिति`}</strong> (दोस्रो पक्ष) बीच स्वीकृत वार्षिक कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber || 'सबै')}</strong> मा देहाय बमोजिमको विकास निर्माण कार्य स्थानीय सरकार सञ्चालन ऐन, २०७४ तथा उपभोक्ता समिति गठन, परिचालन र व्यवस्थापन कार्यविधि अनुसार सम्पन्न गर्न तपसिलका सर्तहरूमा मञ्जुर भई यो सम्झौता पत्रमा हस्ताक्षर गरिएको छ।
+            यस <strong>{lh.palikaName}, {lh.officeTitle}</strong> (प्रथम पक्ष) र <strong>{secondPartyName}</strong>{isContractor && project.contractorPan ? ` (PAN/VAT: ${toNepaliNum(project.contractorPan)})` : ''} (दोस्रो पक्ष) बीच स्वीकृत वार्षिक कार्यक्रम अनुसार वडा नं. <strong>{toNepaliNum(project.wardNumber || 'सबै')}</strong> मा देहाय बमोजिमको विकास निर्माण कार्य स्थानीय सरकार सञ्चालन ऐन, २०७४ तथा {isContractor ? 'सार्वजनिक खरिद ऐन, २०६३ र नियमावली, २०६४' : 'उपभोक्ता समिति गठन, परिचालन र व्यवस्थापन कार्यविधि'} अनुसार सम्पन्न गर्न तपसिलका सर्तहरूमा मञ्जुर भई यो सम्झौता पत्रमा हस्ताक्षर गरिएको छ।
           </p>
 
           {/* Section 1: Project Core Details Table */}
@@ -283,7 +244,7 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
                 <tr>
                   <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1', fontWeight: 600, backgroundColor: '#f8fafc' }}>स्तर र आयोजना स्थल</td>
                   <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1' }}>
-                    {project.level || 'नगर स्तरिय'} (वडा नं. {toNepaliNum(project.wardNumber || 'सबै')}) — <strong>{project.location || 'पाँचपोखरी थाङपाल गाउँपालिका'}</strong>
+                    {project.level || 'पालिकास्तरीय'} (वडा नं. {toNepaliNum(project.wardNumber || 'सबै')}) — <strong>{project.location || lh.palikaName}</strong>
                   </td>
                 </tr>
                 <tr>
@@ -326,7 +287,7 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
                   <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1' }}>प्राविधिक शाखाबाट स्वीकृत</td>
                 </tr>
                 <tr>
-                  <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1' }}>२. गाउँपालिका कार्यालय लागत (अनुदान रकम) रु.</td>
+                  <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1' }}>२. पालिका कार्यालय लागत (अनुदान रकम) रु.</td>
                   <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 700, color: '#0369a1' }}>रु. {formatNpr(totalOffice)}</td>
                   <td style={{ padding: '6px 10px', border: '1px solid #cbd5e1' }}>नगद निकासा हुने रकम</td>
                 </tr>
@@ -440,12 +401,18 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
 
           {/* Signatures Block */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', paddingTop: '1.5rem', borderTop: '1px dashed #64748b', textAlign: 'center', fontSize: '0.85rem' }}>
-            {/* Committee Side */}
+            {/* Second Party Side */}
             <div>
               <div style={{ height: '45px', borderBottom: '1px solid #000', marginBottom: '6px' }}></div>
-              <div style={{ fontWeight: 700 }}>उपभोक्ता समितिको तर्फबाट</div>
-              <div style={{ fontSize: '0.8rem', color: '#334155' }}>अध्यक्ष: {project.committeeChair || '...........................'}</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>सचिव: {project.committeeSecretary || '...........................'}</div>
+              <div style={{ fontWeight: 700 }}>{isContractor ? 'निर्माण व्यवसायीको तर्फबाट' : 'उपभोक्ता समितिको तर्फबाट'}</div>
+              <div style={{ fontSize: '0.8rem', color: '#334155' }}>
+                {isContractor ? `फर्म: ${secondPartyName}` : `अध्यक्ष: ${project.committeeChair || '...........................'}`}
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                {isContractor
+                  ? `प्रतिनिधि: ${(project.contractDetails as any)?.contractorRep || '...........................'}`
+                  : `सचिव: ${project.committeeSecretary || '...........................'}`}
+              </div>
             </div>
 
             {/* Technical Officer */}
@@ -466,10 +433,11 @@ export const ProjectAgreementPrintModal: React.FC<ProjectAgreementPrintModalProp
           </div>
 
           {/* Official Seal and Footnote */}
-          <div style={{ marginTop: '2.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.725rem', color: '#94a3b8' }}>
-            <span>पाँचपोखरी थाङपाल गाउँपालिका — डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
+          <div style={{ marginTop: '1.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.725rem', color: '#64748b' }}>
+            <span>{lh.palikaName} — डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
             <span>कम्प्युटर सिर्जित आधिकारिक सम्झौता पत्र | प्रमाणीकरण कोड: {project.projectCode}</span>
           </div>
+          </CentralDocumentSheet>
         </div>
       </div>
     </div>

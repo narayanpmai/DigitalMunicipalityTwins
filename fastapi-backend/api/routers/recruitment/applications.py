@@ -16,6 +16,7 @@ from api.routers.auth import require_roles
 from api.routers.recruitment.helpers import (
     _NEP_DIGIT_TRANS,
     RECRUITMENT_ADMIN_ROLES,
+    require_recruitment_access,
     calculate_application_fee,
     find_application_by_id_or_no,
     get_or_create_recruitment_chalani,
@@ -25,8 +26,14 @@ from api.routers.recruitment.helpers import (
 )
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
+from core.branch_ssot import resolve_official_branch
 from models.employee import Employee
-from models.recruitment import JobApplication, VacancyAnnouncement
+from models.recruitment import (
+    JobApplication,
+    RecruitmentApplicationSelection,
+    RecruitmentSelectionDecision,
+    VacancyAnnouncement,
+)
 from models.user import User
 from schemas.recruitment import (
     ApplicationVerificationUpdate,
@@ -35,9 +42,53 @@ from schemas.recruitment import (
     JobApplicationSchema,
     JobApplicationUpdate,
     OnboardToHrmsRequest,
+    RemoveFromHrmsRequest,
+    ServiceContractUpdateRequest,
+    VacancySelectionDecisionRequest,
 )
 
 router = APIRouter()
+
+_SELECTION_ATTRS = (
+    "written_score",
+    "practical_score",
+    "interview_score",
+    "total_score",
+    "merit_rank",
+    "selection_status",
+    "alternate_rank",
+    "selection_decision_no",
+    "selection_decision_date_bs",
+    "selection_remarks",
+    "contract_no",
+    "contract_start_date_bs",
+    "contract_end_date_bs",
+    "contract_salary_npr",
+    "contract_department",
+    "contract_signed_date_bs",
+    "contract_terms_json",
+)
+
+
+def _attach_selection_fields(db: Session, apps: List[JobApplication]) -> List[JobApplication]:
+    """Batch-hydrates selection/merit/alternate/contract attributes onto JobApplication instances."""
+    if not apps:
+        return apps
+    app_ids = [str(a.id) for a in apps]
+    sel_rows = (
+        db.query(RecruitmentApplicationSelection)
+        .filter(RecruitmentApplicationSelection.application_id.in_(app_ids))
+        .all()
+    )
+    by_app = {str(s.application_id): s for s in sel_rows}
+    for a in apps:
+        sel = by_app.get(str(a.id))
+        for attr in _SELECTION_ATTRS:
+            val = getattr(sel, attr, None) if sel is not None else None
+            if val is not None and attr in ("written_score", "practical_score", "interview_score", "total_score", "contract_salary_npr"):
+                val = float(val)
+            setattr(a, attr, val)
+    return apps
 
 
 @router.post("/apply-draft", response_model=JobApplicationSchema)
@@ -177,7 +228,7 @@ def list_applications(
     status: Optional[str] = None,
     payment_status: Optional[str] = None,
     search: Optional[str] = None,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -205,7 +256,8 @@ def list_applications(
                 JobApplication.receipt_no.ilike(s),
             )
         )
-    return query.order_by(desc(JobApplication.created_at)).all()
+    apps = query.order_by(desc(JobApplication.created_at)).all()
+    return _attach_selection_fields(db, apps)
 
 
 @router.put("/applications/{application_id}/verify", response_model=JobApplicationSchema)
@@ -213,7 +265,7 @@ def verify_job_application(
     application_id: str,
     data: ApplicationVerificationUpdate,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -294,7 +346,7 @@ def confirm_application_payment(
     application_id: str,
     request: Request,
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     db: Session = Depends(get_db),
 ):
     """Verify payment in one click from applications table or review modal."""
@@ -428,7 +480,7 @@ def update_job_application(
     application_id: str,
     data: JobApplicationUpdate,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -462,7 +514,7 @@ def update_job_application(
 def delete_job_application(
     application_id: str,
     request: Request,
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -495,7 +547,7 @@ def onboard_candidate_to_hrms(
     data: OnboardToHrmsRequest,
     request: Request,
     ctx: TenantContext = Depends(get_tenant_context),
-    current_user: User = Depends(require_roles(*RECRUITMENT_ADMIN_ROLES)),
+    current_user: User = Depends(require_recruitment_access),
     db: Session = Depends(get_db),
 ):
     """Onboard selected candidate from recruitment application into HRMS (employees table)."""
@@ -543,12 +595,14 @@ def onboard_candidate_to_hrms(
     ]
 
     emp_tenant = app.tenant_id or (ctx.tenant_subdomain if ctx.tenant_subdomain != "all" else "panchpokhari")
+    official_br = resolve_official_branch(db, ctx, raw_name=data.department, fallback_default=True)
+    resolved_department = official_br.name if official_br else (data.department or "प्रशासन शाखा")
 
     new_emp = Employee(
         id=str(uuid.uuid4()),
         employee_id=emp_id,
         full_name=app.full_name_np,
-        department=data.department or "प्रशासन शाखा",
+        department=resolved_department,
         designation=data.designation or app.post_title,
         employment_type=data.employment_type or "करार सेवा (Contract)",
         level_grade=data.level_grade or "सहायक पाँचौं (Assistant 5th)",
@@ -603,4 +657,683 @@ def onboard_candidate_to_hrms(
             "levelGrade": new_emp.level_grade,
             "joinDateBs": new_emp.join_date_bs,
         },
+    }
+
+
+def _do_remove_from_hrms(
+    db: Session,
+    ctx: TenantContext,
+    current_user: User,
+    request: Request,
+    application_id: str,
+    delete_employee_record: bool = True,
+    reason: str = "",
+):
+    app = find_application_by_id_or_no(db, application_id, ctx)
+    if not app:
+        raise HTTPException(status_code=404, detail="दरखास्त आवेदन फेला परेन।")
+
+    prev_emp_id = app.onboarded_employee_id
+    if not prev_emp_id:
+        raise HTTPException(status_code=400, detail="यो उम्मेदवार HRMS मा दर्ता भएको छैन।")
+
+    emp_deleted = False
+    emp_deactivated = False
+    emp_row = ctx.filter_query(db.query(Employee).filter(Employee.employee_id == prev_emp_id), Employee).first()
+    if emp_row:
+        if delete_employee_record:
+            db.delete(emp_row)
+            emp_deleted = True
+        else:
+            emp_row.status = "Inactive"
+            emp_row.service_status = "सेवा समाप्त / रद्द (Removed)"
+            emp_deactivated = True
+
+    app.onboarded_employee_id = None
+    app.onboarded_at = None
+
+    # Restore appropriate application status based on selection state
+    sel = (
+        db.query(RecruitmentApplicationSelection)
+        .filter(RecruitmentApplicationSelection.application_id == str(app.id))
+        .first()
+    )
+    if sel and sel.selection_status == "MAIN":
+        app.status = "मुख्य छनोट (Selected)"
+    elif sel and sel.selection_status == "ALTERNATE":
+        app.status = f"वैकल्पिक नं. {sel.alternate_rank or 1} (Alternate)"
+    else:
+        app.status = "स्वीकृत (Approved)"
+
+    db.commit()
+    db.refresh(app)
+
+    emp_tenant = app.tenant_id or (ctx.tenant_subdomain if ctx.tenant_subdomain != "all" else "panchpokhari")
+    action_note = "HRMS कर्मचारी अभिलेखसमेत हटाइयो" if emp_deleted else ("HRMS कर्मचारी निष्क्रिय गरियो" if emp_deactivated else "HRMS लिङ्क मात्र हटाइयो")
+    record_audit(
+        db=db,
+        entity_type="HRMS_ONBOARDING",
+        entity_id=app.application_no,
+        action="REMOVE_FROM_HRMS",
+        performed_by=f"ADMIN:{current_user.email}",
+        details=f"उम्मेदवार {app.full_name_np} ({prev_emp_id}) लाई HRMS पदस्थापनबाट हटाइयो ({action_note})। कारण: {reason or 'उल्लेख नगरिएको'}",
+        ip_address=request.client.host if request.client else None,
+        tenant_id=emp_tenant,
+    )
+
+    return {
+        "success": True,
+        "message": f"उम्मेदवार {app.full_name_np} ({prev_emp_id}) को HRMS पदस्थापन सफलतापूर्वक हटाइयो ({action_note})।",
+        "removedEmployeeId": prev_emp_id,
+        "employeeDeleted": emp_deleted,
+        "employeeDeactivated": emp_deactivated,
+    }
+
+
+@router.delete("/applications/{application_id}/onboard-to-hrms")
+def delete_onboard_from_hrms(
+    application_id: str,
+    deleteEmployeeRecord: bool = True,
+    reason: str = "",
+    request: Request = None,
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_recruitment_access),
+    db: Session = Depends(get_db),
+):
+    return _do_remove_from_hrms(db, ctx, current_user, request, application_id, deleteEmployeeRecord, reason)
+
+
+@router.post("/applications/{application_id}/remove-from-hrms")
+def post_remove_from_hrms(
+    application_id: str,
+    data: RemoveFromHrmsRequest,
+    request: Request,
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: User = Depends(require_recruitment_access),
+    db: Session = Depends(get_db),
+):
+    return _do_remove_from_hrms(
+        db, ctx, current_user, request, application_id, data.delete_employee_record, data.reason or ""
+    )
+
+
+@router.get("/vacancies/{vacancy_id}/selection-decision")
+def get_vacancy_selection_decision(
+    vacancy_id: str,
+    current_user: User = Depends(require_recruitment_access),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Returns per-vacancy Recruitment Committee decision metadata & merit-ordered applications."""
+    vac = (
+        ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
+        .filter(or_(VacancyAnnouncement.id == vacancy_id, VacancyAnnouncement.vacancy_no == vacancy_id))
+        .first()
+    )
+    if not vac:
+        raise HTTPException(status_code=404, detail="विज्ञापन फेला परेन।")
+
+    decision = (
+        ctx.filter_query(db.query(RecruitmentSelectionDecision), RecruitmentSelectionDecision)
+        .filter(RecruitmentSelectionDecision.vacancy_id == str(vac.id))
+        .first()
+    )
+
+    committee_members: List[dict] = []
+    if decision and decision.committee_members_json:
+        try:
+            parsed = json.loads(decision.committee_members_json)
+            if isinstance(parsed, list):
+                committee_members = parsed
+        except Exception:
+            committee_members = []
+
+    apps = (
+        ctx.filter_query(db.query(JobApplication), JobApplication)
+        .filter(or_(JobApplication.vacancy_id == str(vac.id), JobApplication.vacancy_no == vac.vacancy_no))
+        .all()
+    )
+    _attach_selection_fields(db, apps)
+    apps.sort(
+        key=lambda a: (
+            0 if getattr(a, "selection_status", None) == "MAIN" else (1 if getattr(a, "selection_status", None) == "ALTERNATE" else 2),
+            getattr(a, "merit_rank", None) or 9999,
+            -(getattr(a, "total_score", None) or 0.0),
+            a.application_no or "",
+        )
+    )
+
+    return {
+        "vacancy": {
+            "id": str(vac.id),
+            "vacancyNo": vac.vacancy_no,
+            "title": vac.title,
+            "level": vac.level,
+            "serviceGroup": vac.service_group,
+            "openingsCount": vac.openings_count or 1,
+            "employmentType": vac.employment_type,
+            "publishDateBs": vac.publish_date_bs,
+            "examDateBs": vac.exam_date_bs,
+        },
+        "decision": {
+            "id": str(decision.id) if decision else None,
+            "decisionNo": decision.decision_no if decision else "",
+            "decisionDateBs": decision.decision_date_bs if decision else "",
+            "joiningDeadlineDays": decision.joining_deadline_days if decision else 7,
+            "committeeMembers": committee_members,
+            "noticeRemarks": decision.notice_remarks if decision else "",
+            "publishedStatus": decision.published_status if decision else "DRAFT",
+        },
+        "candidates": [JobApplicationSchema.model_validate(a).model_dump(by_alias=True) for a in apps],
+    }
+
+
+@router.post("/vacancies/{vacancy_id}/selection-decision")
+def save_vacancy_selection_decision(
+    vacancy_id: str,
+    data: VacancySelectionDecisionRequest,
+    request: Request,
+    current_user: User = Depends(require_recruitment_access),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Saves Merit List scores, Main/Alternate selection statuses, and Committee Decision metadata."""
+    vac = (
+        ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
+        .filter(or_(VacancyAnnouncement.id == vacancy_id, VacancyAnnouncement.vacancy_no == vacancy_id))
+        .first()
+    )
+    if not vac:
+        raise HTTPException(status_code=404, detail="विज्ञापन फेला परेन।")
+
+    eff_tenant = vac.tenant_id or ctx.write_tenant_id
+
+    decision = (
+        ctx.filter_query(db.query(RecruitmentSelectionDecision), RecruitmentSelectionDecision)
+        .filter(RecruitmentSelectionDecision.vacancy_id == str(vac.id))
+        .first()
+    )
+    if not decision:
+        decision = RecruitmentSelectionDecision(
+            id=str(uuid.uuid4()),
+            tenant_id=eff_tenant,
+            vacancy_id=str(vac.id),
+            vacancy_no=vac.vacancy_no,
+        )
+        db.add(decision)
+
+    decision.decision_no = (data.decision_no or "").strip() or decision.decision_no
+    decision.decision_date_bs = (data.decision_date_bs or "").strip() or decision.decision_date_bs
+    decision.joining_deadline_days = data.joining_deadline_days or 7
+    if data.committee_members is not None:
+        decision.committee_members_json = json.dumps(data.committee_members, ensure_ascii=False)
+    decision.notice_remarks = data.notice_remarks
+    decision.published_status = data.published_status or "PUBLISHED"
+
+    # Sort candidates by total_score descending to auto-compute merit_rank if omitted
+    scored_rows = []
+    for c in data.candidates:
+        w = float(c.written_score) if c.written_score is not None else None
+        p = float(c.practical_score) if c.practical_score is not None else None
+        iv = float(c.interview_score) if c.interview_score is not None else None
+        if c.total_score is not None:
+            tot = float(c.total_score)
+        elif any(x is not None for x in (w, p, iv)):
+            tot = round((w or 0.0) + (p or 0.0) + (iv or 0.0), 2)
+        else:
+            tot = None
+        scored_rows.append((c, w, p, iv, tot))
+
+    ranked = sorted(
+        [(idx, tot) for idx, (_, _, _, _, tot) in enumerate(scored_rows) if tot is not None],
+        key=lambda x: -x[1],
+    )
+    auto_rank_map = {idx: rank for rank, (idx, _) in enumerate(ranked, start=1)}
+
+    updated_count = 0
+    main_count = 0
+    alt_count = 0
+    for idx, (c, w, p, iv, tot) in enumerate(scored_rows):
+        app = find_application_by_id_or_no(db, c.application_id, ctx)
+        if not app:
+            continue
+        sel = (
+            db.query(RecruitmentApplicationSelection)
+            .filter(RecruitmentApplicationSelection.application_id == str(app.id))
+            .first()
+        )
+        if not sel:
+            sel = RecruitmentApplicationSelection(
+                id=str(uuid.uuid4()),
+                tenant_id=eff_tenant,
+                application_id=str(app.id),
+                vacancy_id=str(vac.id),
+            )
+            db.add(sel)
+
+        sel.written_score = w
+        sel.practical_score = p
+        sel.interview_score = iv
+        sel.total_score = tot
+        sel.merit_rank = c.merit_rank if c.merit_rank is not None else auto_rank_map.get(idx)
+        sel.selection_status = (c.selection_status or "").strip().upper() or None
+        sel.alternate_rank = c.alternate_rank if sel.selection_status == "ALTERNATE" else None
+        sel.selection_decision_no = decision.decision_no
+        sel.selection_decision_date_bs = decision.decision_date_bs
+        sel.selection_remarks = c.selection_remarks
+
+        # Update human-readable status unless already onboarded to HRMS
+        if not app.onboarded_employee_id:
+            if sel.selection_status == "MAIN":
+                app.status = "मुख्य छनोट (Selected)"
+            elif sel.selection_status == "ALTERNATE":
+                app.status = f"वैकल्पिक नं. {sel.alternate_rank or 1} (Alternate)"
+            elif sel.selection_status == "ABSENT":
+                app.status = "अनुपस्थित (Absent)"
+            elif sel.selection_status == "NOT_SELECTED":
+                app.status = "स्वीकृत (Approved)"
+
+        if sel.selection_status == "MAIN":
+            main_count += 1
+        elif sel.selection_status == "ALTERNATE":
+            alt_count += 1
+        updated_count += 1
+
+    db.commit()
+
+    record_audit(
+        db=db,
+        entity_type="SELECTION_DECISION",
+        entity_id=vac.vacancy_no or str(vac.id),
+        action="SAVE_SELECTION_DECISION",
+        performed_by=f"ADMIN:{current_user.email}",
+        details=f"विज्ञापन {vac.vacancy_no} ({vac.title}) को छनौट निर्णय सुरक्षित: मुख्य={main_count}, वैकल्पिक={alt_count}, निर्णय नं={decision.decision_no or '-'}",
+        ip_address=request.client.host if request.client else None,
+        tenant_id=eff_tenant,
+    )
+
+    return {
+        "success": True,
+        "message": f"छनौट निर्णय सफलतापूर्वक सुरक्षित भयो (मुख्य: {main_count} जना, वैकल्पिक: {alt_count} जना)।",
+        "updatedCount": updated_count,
+        "mainCount": main_count,
+        "alternateCount": alt_count,
+    }
+
+
+@router.post("/applications/{application_id}/promote-alternate")
+def promote_alternate_candidate(
+    application_id: str,
+    payload: dict,
+    request: Request,
+    current_user: User = Depends(require_recruitment_access),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Promotes an ALTERNATE candidate to MAIN selection when primary candidate doesn't join/cancels."""
+    app = find_application_by_id_or_no(db, application_id, ctx)
+    if not app:
+        raise HTTPException(status_code=404, detail="दरखास्त आवेदन फेला परेन।")
+
+    eff_tenant = app.tenant_id or ctx.write_tenant_id
+    sel = (
+        db.query(RecruitmentApplicationSelection)
+        .filter(RecruitmentApplicationSelection.application_id == str(app.id))
+        .first()
+    )
+    if not sel:
+        sel = RecruitmentApplicationSelection(
+            id=str(uuid.uuid4()),
+            tenant_id=eff_tenant,
+            application_id=str(app.id),
+            vacancy_id=str(app.vacancy_id),
+        )
+        db.add(sel)
+
+    prev_alt_rank = sel.alternate_rank or 1
+    reason = str((payload or {}).get("reason") or "मुख्य उम्मेदवार तोकिएको म्यादभित्र सम्पर्कमा नआएकोले वैकल्पिक सूचीबाट सिफारिस").strip()
+    sel.selection_status = "MAIN"
+    sel.alternate_rank = None
+    sel.selection_remarks = f"वैकल्पिक नं. {prev_alt_rank} बाट मुख्यमा पदोन्नति: {reason}"
+    if not app.onboarded_employee_id:
+        app.status = "मुख्य छनोट (Selected)"
+
+    db.commit()
+
+    record_audit(
+        db=db,
+        entity_type="SELECTION_DECISION",
+        entity_id=app.application_no,
+        action="PROMOTE_ALTERNATE_TO_MAIN",
+        performed_by=f"ADMIN:{current_user.email}",
+        details=f"उम्मेदवार {app.full_name_np} लाई वैकल्पिक नं. {prev_alt_rank} बाट मुख्य छनोटमा सिफारिस गरियो। कारण: {reason}",
+        ip_address=request.client.host if request.client else None,
+        tenant_id=eff_tenant,
+    )
+
+    return {
+        "success": True,
+        "message": f"उम्मेदवार {app.full_name_np} लाई वैकल्पिक सूचीबाट मुख्य छनोटमा सफलतापूर्वक सिफारिस गरियो।",
+    }
+
+
+@router.put("/applications/{application_id}/service-contract")
+def save_service_contract(
+    application_id: str,
+    data: ServiceContractUpdateRequest,
+    request: Request,
+    current_user: User = Depends(require_recruitment_access),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Saves/updates Service Contract Agreement (सेवा करार सम्झौता) details for a selected candidate."""
+    app = find_application_by_id_or_no(db, application_id, ctx)
+    if not app:
+        raise HTTPException(status_code=404, detail="दरखास्त आवेदन फेला परेन।")
+
+    eff_tenant = app.tenant_id or ctx.write_tenant_id
+    sel = (
+        db.query(RecruitmentApplicationSelection)
+        .filter(RecruitmentApplicationSelection.application_id == str(app.id))
+        .first()
+    )
+    if not sel:
+        sel = RecruitmentApplicationSelection(
+            id=str(uuid.uuid4()),
+            tenant_id=eff_tenant,
+            application_id=str(app.id),
+            vacancy_id=str(app.vacancy_id),
+        )
+        db.add(sel)
+
+    official_br = resolve_official_branch(db, ctx, raw_name=data.contract_department, fallback_default=True)
+    resolved_dept = official_br.name if official_br else (data.contract_department or "प्रशासन शाखा")
+
+    sel.contract_no = (data.contract_no or "").strip() or sel.contract_no or f"SC-{app.application_no}"
+    sel.contract_start_date_bs = (data.contract_start_date_bs or "").strip() or sel.contract_start_date_bs
+    sel.contract_end_date_bs = (data.contract_end_date_bs or "").strip() or sel.contract_end_date_bs
+    sel.contract_salary_npr = data.contract_salary_npr if data.contract_salary_npr is not None else sel.contract_salary_npr
+    sel.contract_department = resolved_dept
+    sel.contract_signed_date_bs = (data.contract_signed_date_bs or "").strip() or sel.contract_signed_date_bs
+    if data.contract_terms is not None:
+        sel.contract_terms_json = json.dumps(data.contract_terms, ensure_ascii=False)
+
+    if not sel.selection_status:
+        sel.selection_status = "MAIN"
+
+    db.commit()
+
+    record_audit(
+        db=db,
+        entity_type="SERVICE_CONTRACT",
+        entity_id=app.application_no,
+        action="SAVE_SERVICE_CONTRACT",
+        performed_by=f"ADMIN:{current_user.email}",
+        details=f"उम्मेदवार {app.full_name_np} को सेवा करार सम्झौता ({sel.contract_no}) सुरक्षित: अवधि {sel.contract_start_date_bs}–{sel.contract_end_date_bs}, शाखा: {resolved_dept}",
+        ip_address=request.client.host if request.client else None,
+        tenant_id=eff_tenant,
+    )
+
+    return {
+        "success": True,
+        "message": f"उम्मेदवार {app.full_name_np} को सेवा करार सम्झौता सफलतापूर्वक सुरक्षित भयो।",
+        "contractNo": sel.contract_no,
+        "contractDepartment": resolved_dept,
+    }
+
+
+@router.get("/public/results")
+def list_public_selection_results(
+    vacancy_id: Optional[str] = None,
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """
+    Public read-only endpoint for `/recruitment` showing ONLY published Final Selection Decisions
+    (Main & Alternate lists) for the active municipality. Strips private PII (phone, email,
+    citizenship no., unsuccessful candidates, and internal contract salary).
+    """
+    dec_q = (
+        ctx.filter_query(db.query(RecruitmentSelectionDecision), RecruitmentSelectionDecision)
+        .filter(RecruitmentSelectionDecision.published_status == "PUBLISHED")
+    )
+    if vacancy_id and vacancy_id != "all":
+        dec_q = dec_q.filter(
+            or_(
+                RecruitmentSelectionDecision.vacancy_id == vacancy_id,
+                RecruitmentSelectionDecision.vacancy_no == vacancy_id,
+            )
+        )
+    decisions = dec_q.order_by(desc(RecruitmentSelectionDecision.updated_at)).all()
+
+    results = []
+    for dec in decisions:
+        vac = (
+            ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
+            .filter(VacancyAnnouncement.id == dec.vacancy_id)
+            .first()
+        )
+        if not vac:
+            continue
+
+        sel_rows = (
+            db.query(RecruitmentApplicationSelection)
+            .filter(
+                RecruitmentApplicationSelection.vacancy_id == str(vac.id),
+                RecruitmentApplicationSelection.selection_status.in_(["MAIN", "ALTERNATE"]),
+            )
+            .all()
+        )
+        if not sel_rows:
+            continue
+
+        app_ids = [str(s.application_id) for s in sel_rows]
+        app_map = {
+            str(a.id): a
+            for a in db.query(JobApplication).filter(JobApplication.id.in_(app_ids)).all()
+        }
+
+        main_list = []
+        alt_list = []
+        for s in sel_rows:
+            a = app_map.get(str(s.application_id))
+            if not a:
+                continue
+            item = {
+                "rollNo": a.admit_card_roll_no or a.application_no or "-",
+                "fullNameNp": a.full_name_np,
+                "permanentAddress": a.permanent_address or "-",
+                "inclusiveCategories": a.inclusive_categories or "खुला",
+                "meritRank": s.merit_rank,
+                "alternateRank": s.alternate_rank,
+                "remarks": s.selection_remarks or "",
+            }
+            if s.selection_status == "MAIN":
+                main_list.append(item)
+            elif s.selection_status == "ALTERNATE":
+                alt_list.append(item)
+
+        main_list.sort(key=lambda x: (x["meritRank"] or 9999, x["rollNo"]))
+        alt_list.sort(key=lambda x: (x["alternateRank"] or 9999, x["meritRank"] or 9999, x["rollNo"]))
+
+        committee_members: List[dict] = []
+        if dec.committee_members_json:
+            try:
+                parsed = json.loads(dec.committee_members_json)
+                if isinstance(parsed, list):
+                    committee_members = parsed
+            except Exception:
+                committee_members = []
+
+        results.append(
+            {
+                "vacancy": {
+                    "id": str(vac.id),
+                    "vacancyNo": vac.vacancy_no,
+                    "title": vac.title,
+                    "level": vac.level,
+                    "serviceGroup": vac.service_group,
+                    "openingsCount": vac.openings_count or 1,
+                    "employmentType": vac.employment_type,
+                },
+                "decision": {
+                    "decisionNo": dec.decision_no or "",
+                    "decisionDateBs": dec.decision_date_bs or "",
+                    "joiningDeadlineDays": dec.joining_deadline_days or 7,
+                    "committeeMembers": committee_members,
+                    "noticeRemarks": dec.notice_remarks or "",
+                    "publishedStatus": dec.published_status,
+                },
+                "mainCandidates": main_list,
+                "alternateCandidates": alt_list,
+            }
+        )
+
+    return results
+
+
+@router.post("/vacancies/{vacancy_id}/publish-to-notice-portal")
+def publish_selection_result_to_notice_portal(
+    vacancy_id: str,
+    request: Request,
+    current_user: User = Depends(require_recruitment_access),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """
+    One-Door Publishing: Publishes/updates the vacancy's Final Selection Decision
+    (Main & Alternate lists) directly into the unified Public Notices & News CMS
+    (`public_notices_news`) with Breaking Ticker & Pin enabled.
+    """
+    from models.public_notice import PublicNoticeNews
+    from core.branch_ssot import get_default_branch
+
+    vac = (
+        ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement)
+        .filter(or_(VacancyAnnouncement.id == vacancy_id, VacancyAnnouncement.vacancy_no == vacancy_id))
+        .first()
+    )
+    if not vac:
+        raise HTTPException(status_code=404, detail="विज्ञापन फेला परेन।")
+
+    dec = (
+        ctx.filter_query(db.query(RecruitmentSelectionDecision), RecruitmentSelectionDecision)
+        .filter(RecruitmentSelectionDecision.vacancy_id == str(vac.id))
+        .first()
+    )
+    if not dec:
+        raise HTTPException(status_code=400, detail="पहिले छनौट निर्णय सुरक्षित गर्नुहोस्।")
+
+    sel_rows = (
+        db.query(RecruitmentApplicationSelection)
+        .filter(
+            RecruitmentApplicationSelection.vacancy_id == str(vac.id),
+            RecruitmentApplicationSelection.selection_status.in_(["MAIN", "ALTERNATE"]),
+        )
+        .all()
+    )
+    if not sel_rows:
+        raise HTTPException(status_code=400, detail="प्रकाशित गर्न कम्तीमा एक मुख्य वा वैकल्पिक उम्मेदवार छनोट हुनुपर्दछ।")
+
+    app_map = {
+        str(a.id): a
+        for a in db.query(JobApplication)
+        .filter(JobApplication.id.in_([str(s.application_id) for s in sel_rows]))
+        .all()
+    }
+    mains = sorted(
+        [s for s in sel_rows if s.selection_status == "MAIN" and str(s.application_id) in app_map],
+        key=lambda s: s.merit_rank or 9999,
+    )
+    alts = sorted(
+        [s for s in sel_rows if s.selection_status == "ALTERNATE" and str(s.application_id) in app_map],
+        key=lambda s: s.alternate_rank or 9999,
+    )
+
+    main_lines = [
+        f"{i}. {app_map[str(s.application_id)].full_name_np} — रोल नं.: {app_map[str(s.application_id)].admit_card_roll_no or app_map[str(s.application_id)].application_no} ({app_map[str(s.application_id)].inclusive_categories or 'खुला'})"
+        for i, s in enumerate(mains, start=1)
+    ]
+    alt_lines = [
+        f"वैकल्पिक {s.alternate_rank or i}: {app_map[str(s.application_id)].full_name_np} — रोल नं.: {app_map[str(s.application_id)].admit_card_roll_no or app_map[str(s.application_id)].application_no} ({app_map[str(s.application_id)].inclusive_categories or 'खुला'})"
+        for i, s in enumerate(alts, start=1)
+    ]
+
+    ref_no = (dec.decision_no or f"RES-{vac.vacancy_no}").strip()
+    title = f"अन्तिम नतिजा प्रकाशन तथा छनौट निर्णय — {vac.title} (विज्ञापन नं. {vac.vacancy_no})"
+    summary = f"विज्ञापन नं. {vac.vacancy_no} ({vac.title}, {vac.level or '-'}) को मुख्य छनोट ({len(mains)} जना) र वैकल्पिक सूची ({len(alts)} जना) सहितको अन्तिम नतिजा प्रकाशित। करार म्याद: {dec.joining_deadline_days or 7} दिन।"
+    body_sections = [
+        f"कर्मचारी पदपूर्ति समितिको मिति {dec.decision_date_bs or '-'} को निर्णय (निर्णय नं. {ref_no}) अनुसार देहायबमोजिमको अन्तिम नतिजा प्रकाशित गरिएको छ:",
+        "१. मुख्य छनोटमा सिफारिस भएका उम्मेदवारहरू:\n" + ("\n".join(main_lines) if main_lines else "कुनै सूचीकृत छैन"),
+    ]
+    if alt_lines:
+        body_sections.append("२. वैकल्पिक (प्रतीक्षा) सूचीमा रहेका उम्मेदवारहरू:\n" + "\n".join(alt_lines))
+    if dec.notice_remarks:
+        body_sections.append(f"पुनश्च / निर्देशन (म्याद: {dec.joining_deadline_days or 7} दिन):\n{dec.notice_remarks}")
+    body_text = "\n\n".join(body_sections)
+
+    eff_tenant = vac.tenant_id or ctx.write_tenant_id
+    default_br = get_default_branch(db, ctx)
+    br_name = default_br.name if default_br else "प्रशासन शाखा"
+
+    # Also ensure selection decision is marked PUBLISHED
+    dec.published_status = "PUBLISHED"
+
+    existing = (
+        ctx.filter_query(db.query(PublicNoticeNews), PublicNoticeNews)
+        .filter(PublicNoticeNews.reference_no == ref_no)
+        .first()
+    )
+    if existing:
+        existing.title = title
+        existing.summary = summary
+        existing.body_content = body_text
+        existing.category = "recruitment"
+        existing.branch_name = br_name
+        existing.published_date_bs = dec.decision_date_bs or existing.published_date_bs
+        existing.is_breaking_ticker = True
+        existing.is_pinned = True
+        existing.publish_status = "published"
+        existing.published_by = f"पदपूर्ति समिति ({current_user.email})"
+        notice_obj = existing
+        created = False
+    else:
+        notice_obj = PublicNoticeNews(
+            id=str(uuid.uuid4()),
+            tenant_id=eff_tenant,
+            category="recruitment",
+            reference_no=ref_no,
+            title=title,
+            summary=summary,
+            body_content=body_text,
+            ward_no=0,
+            branch_name=br_name,
+            published_date_bs=dec.decision_date_bs or "",
+            is_breaking_ticker=True,
+            is_pinned=True,
+            publish_status="published",
+            published_by=f"पदपूर्ति समिति ({current_user.email})",
+        )
+        db.add(notice_obj)
+        created = True
+
+    db.commit()
+    db.refresh(notice_obj)
+
+    record_audit(
+        db=db,
+        entity_type="SELECTION_DECISION",
+        entity_id=vac.vacancy_no or str(vac.id),
+        action="PUBLISH_TO_NOTICE_PORTAL",
+        performed_by=f"ADMIN:{current_user.email}",
+        details=f"अन्तिम नतिजा ({vac.title}) एकीकृत सूचना पोर्टल (/notices) मा प्रकाशित गरियो (Notice ID: {notice_obj.id})।",
+        ip_address=request.client.host if request.client else None,
+        tenant_id=eff_tenant,
+    )
+
+    return {
+        "success": True,
+        "created": created,
+        "noticeId": notice_obj.id,
+        "message": "अन्तिम नतिजा तथा वैकल्पिक छनौट निर्णय सफलतापूर्वक एकीकृत सूचना पोर्टल (/notices र ताजा सूचना Ticker) मा प्रकाशित भयो!",
     }

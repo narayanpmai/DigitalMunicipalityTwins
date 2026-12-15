@@ -28,8 +28,12 @@ import {
   UserCheck,
   Mail,
 } from 'lucide-react';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import QRCode from 'qrcode';
 import { api } from '../../api/client';
+import { publicNoticesApi } from '../../api/publicNotices';
 import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { useWardScope } from '../../utils/wardScope';
@@ -230,9 +234,11 @@ export const CircularCorrespondencePage: React.FC = () => {
   const [formCustomUnits, setFormCustomUnits] = useState<string[]>([]);
   const [formCustomUsers, setFormCustomUsers] = useState<string[]>([]);
   const [recipientSearch, setRecipientSearch] = useState('');
-  const [formBranch, setFormBranch] = useState('सामान्य प्रशासन शाखा');
+  const { defaultBranchName, withCurrentOption } = useOfficialBranches();
+  const [formBranch, setFormBranch] = useState('');
   const [formIssuedBs, setFormIssuedBs] = useState('२०८३/०८/१६');
   const [formReplyRequired, setFormReplyRequired] = useState(false);
+  const [formPublishToPortal, setFormPublishToPortal] = useState(false);
   const [formDeadlineBs, setFormDeadlineBs] = useState('');
   const [formAttachment, setFormAttachment] = useState('');
   const [isUploadingFile, setIsUploadingFile] = useState(false);
@@ -251,8 +257,14 @@ export const CircularCorrespondencePage: React.FC = () => {
   // Upward Letter Modal
   const [showUpwardModal, setShowUpwardModal] = useState(false);
   const [upUnitId, setUpUnitId] = useState('');
-  const [upBranch, setUpBranch] = useState('प्रमुख प्रशासकीय अधिकृत / प्रशासन शाखा');
+  const [upBranch, setUpBranch] = useState('');
   const [upCategory, setUpCategory] = useState('मासिक प्रतिवेदन');
+
+  useEffect(() => {
+    if (!defaultBranchName) return;
+    setFormBranch((prev) => prev || defaultBranchName);
+    setUpBranch((prev) => prev || defaultBranchName);
+  }, [defaultBranchName]);
   const [upSubject, setUpSubject] = useState('');
   const [upBody, setUpBody] = useState('');
   const [upAttachment, setUpAttachment] = useState('');
@@ -342,15 +354,31 @@ export const CircularCorrespondencePage: React.FC = () => {
   });
 
   const createCircularMut = useMutation({
-    mutationFn: (payload: any) => api.post('/circulars', payload),
+    mutationFn: async (payload: any) => {
+      const created: any = await api.post('/circulars', payload);
+      const cid = created?.id || created?.data?.id;
+      if (formPublishToPortal && cid) {
+        try {
+          await publicNoticesApi.publishFromCircular(cid);
+        } catch {
+          // Circular succeeded even if portal mirror fails
+        }
+      }
+      return created;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['circulars'] });
       queryClient.invalidateQueries({ queryKey: ['circular-my-inbox'] });
       queryClient.invalidateQueries({ queryKey: ['admin-navbar-alerts'] });
+      queryClient.invalidateQueries({ queryKey: ['public-notices-public'] });
+      queryClient.invalidateQueries({ queryKey: ['public-notices-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['home-public-notices'] });
+      queryClient.invalidateQueries({ queryKey: ['home-public-ticker'] });
       setShowComposeModal(false);
       setFormSubject('');
       setFormBody('');
       setFormAttachment('');
+      setFormPublishToPortal(false);
       setFormCustomUnits([]);
       setFormCustomUsers([]);
       setRecipientSearch('');
@@ -481,6 +509,9 @@ export const CircularCorrespondencePage: React.FC = () => {
       `${r.fullName} ${r.email} ${r.designation} ${r.department}`.toLowerCase().includes(q)
     );
   }, [recipients, recipientSearch]);
+
+  const circularPagination = usePagination(filteredCirculars, 20, `${activeTab}-${searchQuery}`);
+  const inboxPagination = usePagination(filteredMyInboxItems, 20, `${typeFilter}-${searchQuery}`);
 
   const handleOpenCircular = (circ: CircularItem | MyInboxItem) => {
     setPreviewCircular(circ);
@@ -764,7 +795,7 @@ export const CircularCorrespondencePage: React.FC = () => {
               </div>
             </div>
           ) : (
-            filteredMyInboxItems.map((c) => {
+            inboxPagination.paginatedItems.map((c) => {
               const rec = c.receipt;
               const isUnread = rec.deliveryStatus === 'sent';
               const statusMeta = DELIVERY_STATUS_META[rec.deliveryStatus] || DELIVERY_STATUS_META.sent;
@@ -919,6 +950,16 @@ export const CircularCorrespondencePage: React.FC = () => {
               );
             })
           )}
+          <Pagination
+            currentPage={inboxPagination.currentPage}
+            totalPages={inboxPagination.totalPages}
+            totalItems={inboxPagination.totalItems}
+            pageSize={inboxPagination.pageSize}
+            startIndex={inboxPagination.startIndex}
+            endIndex={inboxPagination.endIndex}
+            onPageChange={inboxPagination.setCurrentPage}
+            onPageSizeChange={inboxPagination.setPageSize}
+          />
         </div>
       )}
 
@@ -936,7 +977,7 @@ export const CircularCorrespondencePage: React.FC = () => {
               </div>
             </div>
           ) : (
-            filteredCirculars.map((c) => {
+            circularPagination.paginatedItems.map((c) => {
               const receipt = c.myReceipt;
               const isUnread = activeTab === 'inbox' && (!receipt || receipt.deliveryStatus === 'sent');
               const pct = c.stats?.totalTargeted > 0 ? Math.round((c.stats.readCount / c.stats.totalTargeted) * 100) : 0;
@@ -1079,6 +1120,16 @@ export const CircularCorrespondencePage: React.FC = () => {
               );
             })
           )}
+          <Pagination
+            currentPage={circularPagination.currentPage}
+            totalPages={circularPagination.totalPages}
+            totalItems={circularPagination.totalItems}
+            pageSize={circularPagination.pageSize}
+            startIndex={circularPagination.startIndex}
+            endIndex={circularPagination.endIndex}
+            onPageChange={circularPagination.setCurrentPage}
+            onPageSizeChange={circularPagination.setPageSize}
+          />
         </div>
       )}
 
@@ -1199,8 +1250,12 @@ export const CircularCorrespondencePage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>जारी गर्ने शाखा</label>
-                <input value={formBranch} onChange={(e) => setFormBranch(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #cbd5e1', marginTop: '4px' }} />
+                <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>जारी गर्ने आधिकारिक शाखा</label>
+                <select value={formBranch} onChange={(e) => setFormBranch(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #cbd5e1', marginTop: '4px', backgroundColor: '#ffffff' }}>
+                  {withCurrentOption(formBranch).map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>जारी मिति (वि.सं.)</label>
@@ -1335,6 +1390,14 @@ export const CircularCorrespondencePage: React.FC = () => {
                     if (f) handleFileUpload(f, setFormAttachment);
                   }}
                 />
+              </label>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', color: '#B91C1C' }}>
+                <input
+                  type="checkbox"
+                  checked={formPublishToPortal}
+                  onChange={(e) => setFormPublishToPortal(e.target.checked)}
+                />
+                एकीकृत सार्वजनिक सूचना पोर्टल (/notices) र Scrolling Ticker मा पनि प्रकाशित गर्नुहोस्
               </label>
             </div>
 
@@ -1562,7 +1625,14 @@ export const CircularCorrespondencePage: React.FC = () => {
                 </select>
               </div>
             </div>
-            <input value={upBranch} onChange={(e) => setUpBranch(e.target.value)} placeholder="प्राप्त गर्ने पालिका शाखा / प्रमुख प्रशासकीय अधिकृत" style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '0.6rem' }} />
+            <div style={{ marginBottom: '0.6rem' }}>
+              <label style={{ fontSize: '0.76rem', fontWeight: 700, display: 'block', marginBottom: '3px' }}>प्राप्त गर्ने आधिकारिक पालिका शाखा</label>
+              <select value={upBranch} onChange={(e) => setUpBranch(e.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
+                {withCurrentOption(upBranch).map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            </div>
             <input value={upSubject} onChange={(e) => setUpSubject(e.target.value)} placeholder="पत्रको विषय *" style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '0.6rem' }} />
             <textarea rows={4} value={upBody} onChange={(e) => setUpBody(e.target.value)} placeholder="पत्रको विवरण..." style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #cbd5e1', marginBottom: '0.6rem' }} />
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700, color: '#0284c7', cursor: 'pointer' }}>

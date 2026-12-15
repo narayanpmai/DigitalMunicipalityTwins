@@ -305,31 +305,28 @@ export const Disability: React.FC = () => {
         ))}
       </div>
 
-      {/* ── 4. NAVIGATION TABS ───────────────────────────────────────── */}
-      <div style={{ display: 'flex', borderBottom: '2px solid #e2e8f0', gap: '0.5rem', marginBottom: '2rem', overflowX: 'auto' }}>
+      {/* ── 4. NAVIGATION TABS (Official Nepal Gov 4-Column Dock) ────── */}
+      <div
+        className="gov-tab-dock gov-tab-dock--4"
+        role="tablist"
+        aria-label="अपाङ्गता परिचयपत्र खण्डहरू"
+        style={{ marginBottom: '2rem' }}
+      >
         {[
-          { id: 'categories', label: '४-वर्गीय परिचयपत्र निर्देशिका (Card Categories)' },
-          { id: 'verify', label: 'डिजिटल परिचयपत्र प्रमाणिकरण (Search & Verify ID)' },
-          { id: 'request', label: 'सहायक उपकरण अनलाइन माग (Assistive Aid Request)' },
-          { id: 'directory', label: 'वडागत विवरण र सम्पर्क (Ward Directory)' },
+          { id: 'categories', label: '१. ४-वर्गीय परिचयपत्र निर्देशिका' },
+          { id: 'verify', label: '२. डिजिटल परिचयपत्र प्रमाणिकरण' },
+          { id: 'request', label: '३. सहायक उपकरण अनलाइन माग' },
+          { id: 'directory', label: '४. वडागत विवरण र सम्पर्क' },
         ].map((t) => (
           <button
             key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.id}
             onClick={() => setActiveTab(t.id as any)}
-            style={{
-              padding: '0.85rem 1.25rem',
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              fontWeight: activeTab === t.id ? 700 : 500,
-              fontSize: '0.95rem',
-              color: activeTab === t.id ? '#7c3aed' : '#64748b',
-              borderBottom: activeTab === t.id ? '3px solid #7c3aed' : '3px solid transparent',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.id ? ' active' : ''}`}
           >
-            {t.label}
+            <span>{t.label}</span>
           </button>
         ))}
       </div>

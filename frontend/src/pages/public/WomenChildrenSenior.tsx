@@ -217,31 +217,28 @@ export const WomenChildrenSenior: React.FC = () => {
         ))}
       </div>
 
-      {/* ── 4. TABS NAVIGATION ───────────────────────────────────────── */}
-      <div style={{ display: 'flex', borderBottom: '2px solid #e2e8f0', gap: '0.5rem', marginBottom: '2rem', overflowX: 'auto' }}>
+      {/* ── 4. TABS NAVIGATION (Official Nepal Gov 4-Column Dock) ────── */}
+      <div
+        className="gov-tab-dock gov-tab-dock--4"
+        role="tablist"
+        aria-label="ज्येष्ठ नागरिक, महिला तथा बालबालिका खण्डहरू"
+        style={{ marginBottom: '2rem' }}
+      >
         {[
-          { id: 'seniors', label: '👴 ज्येष्ठ नागरिक डिजिटल परिचयपत्र (Senior Citizen ID)' },
-          { id: 'schedule', label: '📅 त्रैमासिक भत्ता भुक्तानी क्यालेन्डर (Allowance Schedule)' },
-          { id: 'camps', label: '🩺 घरदैलो स्वास्थ्य शिविर तथा न्यानो कपडा (Care Programs)' },
-          { id: 'children_women', label: '👩👶 महिला तथा बाल कल्याण कार्यक्रम (Inclusion)' },
+          { id: 'seniors', label: '१. ज्येष्ठ नागरिक डिजिटल परिचयपत्र' },
+          { id: 'schedule', label: '२. त्रैमासिक भत्ता भुक्तानी क्यालेन्डर' },
+          { id: 'camps', label: '३. घरदैलो स्वास्थ्य शिविर तथा सेवा' },
+          { id: 'children_women', label: '४. महिला तथा बाल कल्याण कार्यक्रम' },
         ].map((t) => (
           <button
             key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.id}
             onClick={() => setActiveTab(t.id as any)}
-            style={{
-              padding: '0.85rem 1.25rem',
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              fontWeight: activeTab === t.id ? 700 : 500,
-              fontSize: '0.95rem',
-              color: activeTab === t.id ? '#be123c' : '#64748b',
-              borderBottom: activeTab === t.id ? '3px solid #be123c' : '3px solid transparent',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.id ? ' active' : ''}`}
           >
-            {t.label}
+            <span>{t.label}</span>
           </button>
         ))}
       </div>

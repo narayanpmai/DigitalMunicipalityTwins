@@ -471,9 +471,15 @@
   margin-bottom: 2.25rem;
 }
 
-@media (min-width: 840px) {
+@media (min-width: 768px) {
   .rec-tabs-grid.rec-tabs-public {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1180px) {
+  .rec-tabs-grid.rec-tabs-public {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 

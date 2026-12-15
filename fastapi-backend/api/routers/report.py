@@ -337,8 +337,8 @@ def get_dashboard_kpis(
         _safe_int(profile.total_health_posts if profile else 0) if not (ward and ward > 0) else 0
     )
 
-    # Projects
-    proj_q = ctx.filter_query(db.query(Project), Project)
+    # Projects (strictly live non-deleted DB records)
+    proj_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
     if ward and ward > 0:
         proj_q = proj_q.filter(Project.ward_number == ward)
     projects = proj_q.all()
@@ -349,8 +349,8 @@ def get_dashboard_kpis(
     total_beneficiaries = sum(_safe_int(p.beneficiary_count) for p in projects)
     total_beneficiary_hhs = sum(_safe_int(p.beneficiary_households) for p in projects)
 
-    # Budget & FiscalYear
-    budget_q = ctx.filter_query(db.query(Budget), Budget)
+    # Budget & FiscalYear (strictly live non-deleted DB records)
+    budget_q = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
     if ward and ward > 0:
         budget_q = budget_q.filter(Budget.ward_number == ward)
     budgets = budget_q.all()
@@ -367,8 +367,21 @@ def get_dashboard_kpis(
             total_spent = _safe_float(fy_curr.expenditure_so_far_npr)
 
     budget_util = round((total_spent / total_alloc) * 100.0, 2) if total_alloc > 0 else 0.0
-    cap_alloc = sum(_safe_float(b.allocated_amount) for b in budgets if "cap" in str(b.expense_type or "").lower() or "पूँजी" in str(b.expense_type or ""))
-    rec_alloc = sum(_safe_float(b.allocated_amount) for b in budgets if "rec" in str(b.expense_type or "").lower() or "चालु" in str(b.expense_type or ""))
+    cap_alloc = sum(
+        _safe_float(b.allocated_amount)
+        for b in budgets
+        if "cap" in str(b.expense_type or "").lower()
+        or "पुँजी" in str(b.expense_type or "")
+        or "पूँजी" in str(b.expense_type or "")
+        or str(b.type or "").lower() == "capital"
+    )
+    rec_alloc = sum(
+        _safe_float(b.allocated_amount)
+        for b in budgets
+        if "rec" in str(b.expense_type or "").lower()
+        or "चालु" in str(b.expense_type or "")
+        or str(b.type or "").lower() == "recurrent"
+    )
     cap_pct = round((cap_alloc / total_alloc) * 100.0, 1) if total_alloc > 0 else 0.0
     rec_pct = round((rec_alloc / total_alloc) * 100.0, 1) if total_alloc > 0 else 0.0
 

@@ -896,7 +896,7 @@ export const GovPublicHeader: React.FC = () => {
             </NavLink>
 
             <NavLink
-              to="/procurement"
+              to="/notices"
               style={({ isActive }) => ({
                 color: '#ffffff',
                 textDecoration: 'none',
@@ -906,7 +906,7 @@ export const GovPublicHeader: React.FC = () => {
                 backgroundColor: isActive ? GOV.crimson : 'transparent',
               })}
             >
-              सूचना र बोलपत्र
+              सूचना तथा समाचार
             </NavLink>
 
             <NavLink
@@ -1041,7 +1041,8 @@ export const GovPublicHeader: React.FC = () => {
               { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस' },
               { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
               { to: '/projects', label: 'योजना तथा बजेट' },
-              { to: '/procurement', label: 'सूचना र बोलपत्र' },
+              { to: '/notices', label: 'सूचना तथा समाचार' },
+              { to: '/procurement', label: 'ई-बोलपत्र तथा खरिद' },
               { to: '/gis-map', label: 'GIS नक्सा ट्विन' },
               { to: '/revenue', label: 'राजस्व र कर (e-Tax)' },
               { to: '/complaints', label: 'गुनासो र सम्पर्क' },

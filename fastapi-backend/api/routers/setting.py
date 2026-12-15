@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.fiscal_year import normalize_nepali_fy, set_tenant_active_fiscal_year
 from core.permissions import is_central_admin, require_tenant_roles
 from core.tenant import (
     DEFAULT_PUBLIC_TENANT,
@@ -245,6 +246,8 @@ def update_bulk_settings(
 
     for k, v in updates.items():
         val_str = str(v) if v is not None else None
+        if k == "active_fiscal_year" and val_str:
+            val_str = normalize_nepali_fy(val_str)
         record = (
             db.query(SystemSetting)
             .filter(SystemSetting.key == k, SystemSetting.tenant_id == effective_tenant)
@@ -261,6 +264,9 @@ def update_bulk_settings(
         else:
             record.value = val_str
         updated_keys.append(k)
+
+    if "active_fiscal_year" in updates and updates.get("active_fiscal_year"):
+        set_tenant_active_fiscal_year(db, ctx, str(updates["active_fiscal_year"]), commit=False)
 
     db.commit()
     if "tenant_aliases" in updated_keys:
@@ -297,6 +303,10 @@ def create_or_update_setting(
         record.value = data.value
         if data.description is not None:
             record.description = data.description
+
+    if data.key == "active_fiscal_year" and data.value:
+        set_tenant_active_fiscal_year(db, ctx, str(data.value), commit=False)
+        record.value = normalize_nepali_fy(str(data.value))
 
     db.commit()
     db.refresh(record)

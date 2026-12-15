@@ -330,32 +330,21 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
         </div>
       </div>
 
-      {/* ── TABS NAVIGATION ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px' }}>
+      {/* ── TABS NAVIGATION (Official Nepal Gov 4-Column Dock) ── */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="बालमैत्री तथा खेलकुद खण्डहरू">
         {[
-          { key: 'cflg', label: 'CFLG ५ स्तम्भ तथा ५१ सूचक', icon: <Baby size={16} /> },
-          { key: 'wards', label: 'वडागत बालमैत्री प्रगति स्थिति', icon: <Layers size={16} /> },
-          { key: 'sports', label: 'खेलकुद पूर्वाधार (खेलमैदान/हल)', icon: <Trophy size={16} /> },
-          { key: 'clubs', label: 'खेलकुद क्लब तथा खेलाडी प्रतिभा', icon: <Medal size={16} /> },
+          { key: 'cflg', label: '१. CFLG ५ स्तम्भ तथा ५१ सूचक', icon: <Baby size={16} /> },
+          { key: 'wards', label: '२. वडागत बालमैत्री प्रगति', icon: <Layers size={16} /> },
+          { key: 'sports', label: '३. खेलकुद पूर्वाधार (मैदान/हल)', icon: <Trophy size={16} /> },
+          { key: 'clubs', label: '४. खेलकुद क्लब तथा खेलाडी', icon: <Medal size={16} /> },
         ].map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.key}
             onClick={() => setActiveTab(t.key as any)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 18px',
-              borderRadius: '10px 10px 0 0',
-              border: 'none',
-              backgroundColor: activeTab === t.key ? '#ffffff' : 'transparent',
-              color: activeTab === t.key ? '#7c3aed' : '#64748b',
-              fontWeight: 800,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === t.key ? '3px solid #7c3aed' : '3px solid transparent',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.key ? ' active' : ''}`}
           >
             {t.icon}
             <span>{t.label}</span>

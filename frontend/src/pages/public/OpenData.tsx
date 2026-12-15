@@ -347,124 +347,57 @@ export const OpenData: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── 4-TAB INTEGRATED NAVIGATION ─── */}
+      {/* ─── 4-TAB INTEGRATED NAVIGATION (Official Nepal Gov 4-Column Dock) ─── */}
       <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          backgroundColor: '#f1f5f9',
-          padding: '0.4rem',
-          borderRadius: '12px',
-          marginBottom: '1.75rem',
-          flexWrap: 'wrap',
-        }}
+        className="gov-tab-dock gov-tab-dock--4"
+        role="tablist"
+        aria-label="खुला तथ्याङ्क खण्डहरू"
+        style={{ marginBottom: '1.75rem' }}
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'datasets'}
           onClick={() => setActiveTab('datasets')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'datasets' ? '#0284c7' : 'transparent',
-            color: activeTab === 'datasets' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'datasets' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'datasets' ? ' active' : ''}`}
         >
-          <Database size={18} />
-          <span>१. खुला डेटासेट सूची (Datasets & APIs)</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'datasets' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'datasets' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {activeDatasets.length}
-          </span>
+          <Database size={16} />
+          <span>१. खुला डेटासेट सूची</span>
+          <span className="gov-tab-badge">{activeDatasets.length}</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'reports'}
           onClick={() => setActiveTab('reports')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'reports' ? '#0284c7' : 'transparent',
-            color: activeTab === 'reports' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'reports' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'reports' ? ' active' : ''}`}
         >
-          <FileText size={18} />
-          <span>२. वार्षिक प्रगति तथा सार्वजनिक प्रतिवेदन</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'reports' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'reports' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {activeReports.length}
-          </span>
+          <FileText size={16} />
+          <span>२. वार्षिक प्रगति प्रतिवेदन</span>
+          <span className="gov-tab-badge">{activeReports.length}</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'sdg'}
           onClick={() => setActiveTab('sdg')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'sdg' ? '#0284c7' : 'transparent',
-            color: activeTab === 'sdg' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'sdg' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'sdg' ? ' active' : ''}`}
         >
-          <Target size={18} />
-          <span>३. दिगो विकास लक्ष्य (SDG 2030)</span>
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'sdg' ? 'rgba(255,255,255,0.25)' : '#e2e8f0', color: activeTab === 'sdg' ? '#ffffff' : '#475569', padding: '1px 6px', borderRadius: '10px' }}>
-            {toNepaliDigits(activeSdgGoals.length)} लक्ष्य
-          </span>
+          <Target size={16} />
+          <span>३. दिगो विकास लक्ष्य (SDG)</span>
+          <span className="gov-tab-badge">{toNepaliDigits(activeSdgGoals.length)} लक्ष्य</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'practices'}
           onClick={() => setActiveTab('practices')}
-          style={{
-            flex: '1 1 200px',
-            padding: '0.75rem 1.25rem',
-            borderRadius: '9px',
-            border: 'none',
-            backgroundColor: activeTab === 'practices' ? '#0284c7' : 'transparent',
-            color: activeTab === 'practices' ? '#ffffff' : '#334155',
-            fontWeight: 800,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: activeTab === 'practices' ? '0 2px 8px rgba(2,132,199,0.3)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'practices' ? ' active' : ''}`}
         >
-          <Award size={18} />
+          <Award size={16} />
           <span>४. उत्कृष्ट स्थानीय अभ्यासहरू</span>
         </button>
       </div>

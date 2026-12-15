@@ -7,7 +7,7 @@ from core.security import (
     create_access_token, create_refresh_token,
     decode_refresh_token, login_rate_limiter
 )
-from models.user import User, UserRole
+from models.user import User, Role, UserRole
 from models.tenant import Tenant
 from schemas.user import (
     LoginRequest, PublicRegisterRequest, RefreshTokenRequest,
@@ -170,6 +170,28 @@ def require_roles(*roles: UserRole):
                 detail=f"This action requires one of: {[r.value for r in roles]}"
             )
         return current_user
+    return checker
+
+
+def require_roles_or_feature(feature_id: str, *roles: UserRole):
+    """Allow access if user has one of `roles` OR if their Role row in DB includes `feature_id`."""
+    allowed_roles = {r.value if hasattr(r, "value") else str(r) for r in roles}
+
+    def checker(
+        current_user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ):
+        role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role or "")
+        if role_val in allowed_roles:
+            return current_user
+        role_row = db.query(Role).filter(Role.name == role_val).first()
+        if role_row and isinstance(role_row.permissions, list) and feature_id in role_row.permissions:
+            return current_user
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"यो कार्यका लागि '{feature_id}' सुविधा वा अधिकृत भूमिका आवश्यक छ।",
+        )
+
     return checker
 
 
@@ -407,6 +429,7 @@ def logout(current_user: User = Depends(get_current_user), db: Session = Depends
 @router.get("/profile")
 def get_profile(current_user: User = Depends(get_current_user)):
     """हालको प्रमाणित प्रयोगकर्ताको प्रोफाइल प्राप्त गर्नुहोस्"""
+    prefs = current_user.preferences if isinstance(current_user.preferences, dict) else {}
     return {
         "id": current_user.id,
         "email": current_user.email,
@@ -416,6 +439,49 @@ def get_profile(current_user: User = Depends(get_current_user)):
         "wardNumber": current_user.ward_number,
         "tenantId": current_user.tenant_id,
         "profilePhoto": current_user.profile_photo,
+        "pinnedPaths": prefs.get("pinnedPaths") if isinstance(prefs.get("pinnedPaths"), list) else None,
+    }
+
+
+@router.get("/preferences/pins")
+def get_user_pinned_menus(current_user: User = Depends(get_current_user)):
+    """प्रयोगकर्ताको व्यक्तिगत पिन गरिएको साइडबार मेनु सूची (अधिकतम १०) प्राप्त गर्नुहोस्"""
+    prefs = current_user.preferences if isinstance(current_user.preferences, dict) else {}
+    saved = prefs.get("pinnedPaths")
+    return {
+        "pinnedPaths": [str(p) for p in saved[:10]] if isinstance(saved, list) else None,
+        "maxPins": 10,
+    }
+
+
+@router.put("/preferences/pins")
+def update_user_pinned_menus(
+    body: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """प्रयोगकर्ताको व्यक्तिगत पिन गरिएको साइडबार मेनु (अधिकतम १०) सुरक्षित गर्नुहोस्"""
+    raw_paths = body.get("pinnedPaths")
+    if not isinstance(raw_paths, list):
+        raise HTTPException(status_code=400, detail="pinnedPaths सूची (list) हुनुपर्छ।")
+    cleaned: list[str] = []
+    for item in raw_paths:
+        path = str(item or "").strip()
+        if path and path.startswith("/") and path not in cleaned:
+            cleaned.append(path)
+        if len(cleaned) >= 10:
+            break
+
+    prefs = dict(current_user.preferences) if isinstance(current_user.preferences, dict) else {}
+    prefs["pinnedPaths"] = cleaned
+    current_user.preferences = prefs
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "success": True,
+        "pinnedPaths": cleaned,
+        "maxPins": 10,
     }
 
 

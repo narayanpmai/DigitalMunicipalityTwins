@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, ArrowRightLeft, PlusCircle, Coins, AlertCircle } from 'lucide-react';
 import type { Project } from '../../../types/sectoral';
 import { sectoralApi } from '../../../api/sectoral';
+import { useTenant } from '../../../context/TenantContext';
 
 export interface BudgetVirementModalProps {
   isOpen: boolean;
@@ -16,6 +17,8 @@ export const BudgetVirementModal: React.FC<BudgetVirementModalProps> = ({
   onSuccess,
   projects,
 }) => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const [actionType, setActionType] = useState<'transfer' | 'add'>('transfer');
   const [sourceProjectId, setSourceProjectId] = useState<string>('');
   const [targetProjectId, setTargetProjectId] = useState<string>('');
@@ -130,7 +133,7 @@ export const BudgetVirementModal: React.FC<BudgetVirementModalProps> = ({
                 बजेट थप-घट तथा रकमान्तर प्रणाली
               </h3>
               <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0 }}>
-                पाँचपोखरी थाङपाल — स्वीकृत बजेट रकमान्तर तथा थप विनियोजन
+                {palikaName} — स्वीकृत बजेट रकमान्तर तथा थप विनियोजन (बजेट र कार्ययोजनामा स्वतः सिङ्क)
               </p>
             </div>
           </div>

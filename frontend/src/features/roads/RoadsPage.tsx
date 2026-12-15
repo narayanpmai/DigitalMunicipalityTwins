@@ -22,6 +22,8 @@ import {
 import { useLocation } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 
 interface RoadSegment {
   id: string;
@@ -320,6 +322,8 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
     });
   }, [roads, searchQuery, selectedSurface]);
 
+  const roadPagination = usePagination(filteredRoads, 20, `${searchQuery}-${selectedSurface}`);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', padding: '1rem' }}>
       {/* ── HEADER BANNER ── */}
@@ -456,32 +460,21 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
         </div>
       </div>
 
-      {/* ── TABS NAVIGATION ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px' }}>
+      {/* ── TABS NAVIGATION (Official Nepal Gov 4-Column Dock) ── */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="सडक तथा यातायात खण्डहरू">
         {[
-          { key: 'inventory', label: 'सडक सञ्जाल इन्भेन्टरी (MTMP)', icon: <Layers size={16} /> },
-          { key: 'bridges', label: 'पुल तथा कल्भर्ट अभिलेख', icon: <Compass size={16} /> },
-          { key: 'transit', label: 'सार्वजनिक यातायात तथा भाडादर', icon: <Bus size={16} /> },
-          { key: 'maintenance', label: 'सडक मर्मत कोष तथा प्राथमिकता', icon: <Wrench size={16} /> },
+          { key: 'inventory', label: '१. सडक सञ्जाल इन्भेन्टरी (MTMP)', icon: <Layers size={16} /> },
+          { key: 'bridges', label: '२. पुल तथा कल्भर्ट अभिलेख', icon: <Compass size={16} /> },
+          { key: 'transit', label: '३. सार्वजनिक यातायात भाडादर', icon: <Bus size={16} /> },
+          { key: 'maintenance', label: '४. सडक मर्मत कोष प्राथमिकता', icon: <Wrench size={16} /> },
         ].map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.key}
             onClick={() => setActiveTab(t.key as any)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '10px 18px',
-              borderRadius: '10px 10px 0 0',
-              border: 'none',
-              backgroundColor: activeTab === t.key ? '#ffffff' : 'transparent',
-              color: activeTab === t.key ? '#0f766e' : '#64748b',
-              fontWeight: 800,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === t.key ? '3px solid #0f766e' : '3px solid transparent',
-              transition: 'all 0.15s ease',
-            }}
+            className={`gov-tab-btn${activeTab === t.key ? ' active' : ''}`}
           >
             {t.icon}
             <span>{t.label}</span>
@@ -538,7 +531,7 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
                 </tr>
               </thead>
               <tbody>
-                {filteredRoads.map((r) => (
+                {roadPagination.paginatedItems.map((r) => (
                   <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: '12px', fontWeight: 700, color: '#0f766e' }}>{r.roadCode}</td>
                     <td style={{ padding: '12px', fontWeight: 700, color: '#0f172a' }}>{r.roadName}</td>
@@ -595,6 +588,16 @@ export const RoadsPage: React.FC<RoadsPageProps> = ({ isPublic: propIsPublic }) 
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={roadPagination.currentPage}
+            totalPages={roadPagination.totalPages}
+            totalItems={roadPagination.totalItems}
+            pageSize={roadPagination.pageSize}
+            startIndex={roadPagination.startIndex}
+            endIndex={roadPagination.endIndex}
+            onPageChange={roadPagination.setCurrentPage}
+            onPageSizeChange={roadPagination.setPageSize}
+          />
         </div>
       )}
 

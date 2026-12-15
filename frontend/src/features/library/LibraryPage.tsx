@@ -6,6 +6,8 @@ import { useTenant } from '../../context/TenantContext';
 import type { LibraryBook, BorrowRecord } from '../../types/library';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { adToBs } from '../../utils/nepaliCalendar';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   BookOpen,
   Headphones,
@@ -421,6 +423,12 @@ export const LibraryPage: React.FC = () => {
       return matchesSearch && matchesMedia && matchesCategory;
     });
   }, [safeBooks, searchTerm, mediaFilter, categoryFilter]);
+
+  const bookPagination = usePagination(
+    filteredBooks,
+    20,
+    `${searchTerm}-${mediaFilter}-${categoryFilter}`
+  );
 
   // Statistics calculation
   const totalBooksCount = safeBooks.length;
@@ -860,7 +868,7 @@ export const LibraryPage: React.FC = () => {
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
-              {filteredBooks.map((b) => {
+              {bookPagination.paginatedItems.map((b) => {
                 const isPhysical = b.mediaType === 'physical';
                 const isAudio = b.mediaType === 'audiobook';
                 const isVideo = b.mediaType === 'videobook';
@@ -1108,6 +1116,16 @@ export const LibraryPage: React.FC = () => {
               })}
             </div>
           )}
+          <Pagination
+            currentPage={bookPagination.currentPage}
+            totalPages={bookPagination.totalPages}
+            totalItems={bookPagination.totalItems}
+            pageSize={bookPagination.pageSize}
+            startIndex={bookPagination.startIndex}
+            endIndex={bookPagination.endIndex}
+            onPageChange={bookPagination.setCurrentPage}
+            onPageSizeChange={bookPagination.setPageSize}
+          />
         </>
       )}
 

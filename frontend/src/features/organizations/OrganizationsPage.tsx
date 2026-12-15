@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { organizationsApi } from '../../api/organizations';
 import type { Organization, OrgType, OrgStatus, CommitteeMember, OrgRenewal, OrgAgreement, OrgProgram, OrgAudit } from '../../types/organization';
 import orgsFallbackData from '../../organizations-data.json';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   Building,
   CheckCircle2,
@@ -153,6 +155,12 @@ export const OrganizationsPage: React.FC = () => {
       return matchesType && matchesStatus && matchesWard && matchesSearch;
     });
   }, [safeOrganizations, selectedType, selectedStatus, selectedWard, searchTerm]);
+
+  const orgPagination = usePagination(
+    filteredOrganizations,
+    20,
+    `${selectedType}-${selectedStatus}-${selectedWard}-${searchTerm}`
+  );
 
   // Aggregate Lists for sub-tabs
   const allRenewals = useMemo(() => {
@@ -755,7 +763,7 @@ export const OrganizationsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredOrganizations.map((org) => {
+                orgPagination.paginatedItems.map((org) => {
                   const typeInfo = getTypeLabel(org.type);
                   const latestRenewal = org.renewals && org.renewals[0] ? org.renewals[0].fiscalYear : 'अनविज्ञ';
 
@@ -820,6 +828,16 @@ export const OrganizationsPage: React.FC = () => {
             </tbody>
           </table>
 </div>
+        <Pagination
+          currentPage={orgPagination.currentPage}
+          totalPages={orgPagination.totalPages}
+          totalItems={orgPagination.totalItems}
+          pageSize={orgPagination.pageSize}
+          startIndex={orgPagination.startIndex}
+          endIndex={orgPagination.endIndex}
+          onPageChange={orgPagination.setCurrentPage}
+          onPageSizeChange={orgPagination.setPageSize}
+        />
         </div>
       )}
 

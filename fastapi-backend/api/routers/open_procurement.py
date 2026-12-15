@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.fiscal_year import get_tenant_active_fiscal_year
 from core.permissions import require_admin_access, require_staff_access
 from core.security import SlidingWindowRateLimiter
 from core.tenant import TenantContext, get_tenant_context
@@ -81,12 +82,7 @@ async def save_strict_portal_document(file: UploadFile) -> Dict[str, Any]:
 
 
 def _active_fy(db: Session, ctx: TenantContext) -> str:
-    curr = (
-        ctx.filter_query(db.query(FiscalYear), FiscalYear)
-        .filter(FiscalYear.is_current.is_(True))
-        .first()
-    )
-    return curr.year_np if (curr and curr.year_np) else "२०८३/०८४"
+    return get_tenant_active_fiscal_year(db, ctx)
 
 
 def _municipality_header(db: Session, ctx: TenantContext) -> Dict[str, str]:

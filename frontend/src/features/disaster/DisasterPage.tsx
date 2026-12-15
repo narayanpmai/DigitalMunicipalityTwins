@@ -7,6 +7,8 @@ import { disasterApi } from '../../api/disaster';
 import type { DisasterEvent, EmergencyContact, Shelter, ReliefInventoryItem, DisasterFundDistribution, VulnerableSettlement } from '../../api/disaster';
 import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 import {
   PhoneCall,
   AlertTriangle,
@@ -539,6 +541,8 @@ export const DisasterPage: React.FC = () => {
     return matchWard && matchQuery;
   });
 
+  const eventPagination = usePagination(filteredEvents, 20, `${filterWard}-${searchQuery}`);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {/* Header */}
@@ -573,232 +577,130 @@ export const DisasterPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Navigation Tabs (8 Municipal Disaster Subsystems) */}
-      <div className="dt-card" style={{ padding: '0.75rem 1rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => setActiveTab('events')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'events' ? '#dc2626' : '#f1f5f9',
-              color: activeTab === 'events' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <AlertTriangle size={15} />
-            <span>१. विपद् घटना तथा पूर्वसूचना</span>
-          </button>
+      {/* Navigation Tabs (10 Municipal Disaster Subsystems — Official Nepal Gov 5×2 Grid) */}
+      <div className="gov-tab-dock gov-tab-dock--5" role="tablist" aria-label="विपद् व्यवस्थापन उप-प्रणालीहरू">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'events'}
+          onClick={() => setActiveTab('events')}
+          className={`gov-tab-btn${activeTab === 'events' ? ' active' : ''}`}
+        >
+          <AlertTriangle size={15} />
+          <span>१. विपद् घटना तथा पूर्वसूचना</span>
+        </button>
 
-          <button
-            onClick={() => setActiveTab('relief_inventory')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'relief_inventory' ? '#d97706' : '#f1f5f9',
-              color: activeTab === 'relief_inventory' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <Boxes size={15} />
-            <span>२. राहत सामग्री जिन्सी भण्डार</span>
-            <span style={{ backgroundColor: activeTab === 'relief_inventory' ? 'rgba(255,255,255,0.3)' : '#e2e8f0', color: activeTab === 'relief_inventory' ? '#fff' : '#475569', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-              {reliefItems.length}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'relief_inventory'}
+          onClick={() => setActiveTab('relief_inventory')}
+          className={`gov-tab-btn${activeTab === 'relief_inventory' ? ' active' : ''}`}
+        >
+          <Boxes size={15} />
+          <span>२. राहत सामग्री जिन्सी भण्डार</span>
+          <span className="gov-tab-badge">{reliefItems.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'relief_funds'}
+          onClick={() => setActiveTab('relief_funds')}
+          className={`gov-tab-btn${activeTab === 'relief_funds' ? ' active' : ''}`}
+        >
+          <Coins size={15} />
+          <span>३. पालिका विपद् कोष राहत वितरण</span>
+          <span className="gov-tab-badge">
+            रु. {(reliefFunds.reduce((a, b) => a + b.amountNPR, 0) / 1000).toFixed(0)}K
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'vulnerable_settlements'}
+          onClick={() => setActiveTab('vulnerable_settlements')}
+          className={`gov-tab-btn${activeTab === 'vulnerable_settlements' ? ' active' : ''}`}
+        >
+          <ShieldCheck size={15} />
+          <span>४. जोखिमयुक्त बस्ती स्थानान्तरण</span>
+          <span className="gov-tab-badge">{vulnerableSettlements.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'environmental_risks'}
+          onClick={() => setActiveTab('environmental_risks')}
+          className={`gov-tab-btn${activeTab === 'environmental_risks' ? ' active' : ''}`}
+        >
+          <AlertTriangle size={15} />
+          <span>५. पहिरो / बाढी जोखिम क्षेत्र</span>
+          <span className="gov-tab-badge">{environmentalRisks.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'shelters'}
+          onClick={() => setActiveTab('shelters')}
+          className={`gov-tab-btn${activeTab === 'shelters' ? ' active' : ''}`}
+        >
+          <Building size={15} />
+          <span>६. सुरक्षित आश्रयस्थल</span>
+          <span className="gov-tab-badge">{shelters.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'hydromet'}
+          onClick={() => setActiveTab('hydromet')}
+          className={`gov-tab-btn${activeTab === 'hydromet' ? ' active' : ''}`}
+        >
+          <Waves size={15} />
+          <span>७. वर्षा तथा जलसतह (IoT)</span>
+          {activeSensorAlerts.length > 0 && (
+            <span className="gov-tab-badge gov-tab-badge--alert">
+              {activeSensorAlerts.length} अलर्ट
             </span>
-          </button>
+          )}
+        </button>
 
-          <button
-            onClick={() => setActiveTab('relief_funds')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'relief_funds' ? '#059669' : '#f1f5f9',
-              color: activeTab === 'relief_funds' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <Coins size={15} />
-            <span>३. पालिका विपद् कोष राहत वितरण</span>
-            <span style={{ backgroundColor: activeTab === 'relief_funds' ? 'rgba(255,255,255,0.3)' : '#e2e8f0', color: activeTab === 'relief_funds' ? '#fff' : '#475569', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-              रु. {(reliefFunds.reduce((a, b) => a + b.amountNPR, 0) / 1000).toFixed(0)}K
-            </span>
-          </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'cameras'}
+          onClick={() => setActiveTab('cameras')}
+          className={`gov-tab-btn${activeTab === 'cameras' ? ' active' : ''}`}
+        >
+          <Video size={15} />
+          <span>८. CCTV क्यामेरा</span>
+          <span className="gov-tab-badge gov-tab-badge--live">{cameras.length} Live</span>
+        </button>
 
-          <button
-            onClick={() => setActiveTab('vulnerable_settlements')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'vulnerable_settlements' ? '#4f46e5' : '#f1f5f9',
-              color: activeTab === 'vulnerable_settlements' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <ShieldCheck size={15} />
-            <span>४. जोखिमयुक्त बस्ती तथा स्थानान्तरण</span>
-            <span style={{ backgroundColor: activeTab === 'vulnerable_settlements' ? 'rgba(255,255,255,0.3)' : '#e2e8f0', color: activeTab === 'vulnerable_settlements' ? '#fff' : '#475569', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-              {vulnerableSettlements.length}
-            </span>
-          </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'broadcast'}
+          onClick={() => setActiveTab('broadcast')}
+          className={`gov-tab-btn${activeTab === 'broadcast' ? ' active' : ''}`}
+        >
+          <MessageSquare size={15} />
+          <span>९. आपतकालीन SMS/WhatsApp</span>
+        </button>
 
-          <button
-            onClick={() => setActiveTab('environmental_risks')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'environmental_risks' ? '#dc2626' : '#f1f5f9',
-              color: activeTab === 'environmental_risks' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <AlertTriangle size={15} />
-            <span>५. वातावरणीय तथा पहिरो/बाढी जोखिम क्षेत्र</span>
-            <span style={{ backgroundColor: activeTab === 'environmental_risks' ? 'rgba(255,255,255,0.3)' : '#e2e8f0', color: activeTab === 'environmental_risks' ? '#fff' : '#475569', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-              {environmentalRisks.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('shelters')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'shelters' ? 'var(--primary)' : '#f1f5f9',
-              color: activeTab === 'shelters' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <Building size={15} />
-            <span>५. सुरक्षित आश्रयस्थल</span>
-            <span style={{ backgroundColor: activeTab === 'shelters' ? 'rgba(255,255,255,0.3)' : '#e2e8f0', color: activeTab === 'shelters' ? '#fff' : '#475569', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-              {shelters.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('hydromet')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'hydromet' ? '#0284c7' : '#f1f5f9',
-              color: activeTab === 'hydromet' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <Waves size={15} />
-            <span>६. वर्षा तथा जलसतह (IoT)</span>
-            {activeSensorAlerts.length > 0 && (
-              <span style={{ backgroundColor: '#ef4444', color: '#fff', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-                {activeSensorAlerts.length} अलर्ट
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('cameras')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'cameras' ? '#7c3aed' : '#f1f5f9',
-              color: activeTab === 'cameras' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <Video size={15} />
-            <span>७. CCTV क्यामेरा</span>
-            <span style={{ backgroundColor: '#10b981', color: '#fff', fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '10px', fontWeight: 700 }}>
-              {cameras.length} Live
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('broadcast')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'broadcast' ? '#e11d48' : '#f1f5f9',
-              color: activeTab === 'broadcast' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <MessageSquare size={15} />
-            <span>८. आपतकालीन SMS/WhatsApp प्रसारण</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('recovery_projects')}
-            style={{
-              padding: '0.5rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'recovery_projects' ? '#b45309' : '#f1f5f9',
-              color: activeTab === 'recovery_projects' ? '#ffffff' : 'var(--text-muted)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-            }}
-          >
-            <HardHat size={15} />
-            <span>९. विपद् पुनःलाभ तथा पुनर्निर्माण</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'recovery_projects'}
+          onClick={() => setActiveTab('recovery_projects')}
+          className={`gov-tab-btn${activeTab === 'recovery_projects' ? ' active' : ''}`}
+        >
+          <HardHat size={15} />
+          <span>१०. विपद् पुनःलाभ तथा पुनर्निर्माण</span>
+        </button>
       </div>
 
       {/* Tab 1: Events & Hotlines */}
@@ -919,7 +821,7 @@ export const DisasterPage: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      filteredEvents.map((e: DisasterEvent) => (
+                      eventPagination.paginatedItems.map((e: DisasterEvent) => (
                         <tr key={e.id}>
                           <td style={{ fontWeight: 600 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -1027,6 +929,16 @@ export const DisasterPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                currentPage={eventPagination.currentPage}
+                totalPages={eventPagination.totalPages}
+                totalItems={eventPagination.totalItems}
+                pageSize={eventPagination.pageSize}
+                startIndex={eventPagination.startIndex}
+                endIndex={eventPagination.endIndex}
+                onPageChange={eventPagination.setCurrentPage}
+                onPageSizeChange={eventPagination.setPageSize}
+              />
             </div>
           </div>
         </div>

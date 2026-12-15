@@ -43,6 +43,13 @@ import {
   Star,
 } from 'lucide-react';
 import { reportsApi, type ThematicRecordItem } from '../../api/reports';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
+import {
+  CentralLetterheadHeader,
+  CentralLetterheadFooter,
+  printElement,
+} from '../../components/common/CentralLetterhead';
 import {
   THEMATIC_MODULE_SCHEMAS,
   TEN_YEAR_FISCAL_YEARS,
@@ -210,6 +217,12 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       }),
     enabled: activeTab === 'best_practices',
   });
+
+  const recordsPagination = usePagination(
+    recordsData?.items || [],
+    20,
+    `${selectedModuleKey}-${selectedWard}-${selectedFiscalYear}-${selectedPeriodFilter}-${searchTerm}-${selectedCondition}`
+  );
 
   const { data: generatedReport, isLoading: isReportLoading } = useQuery({
     queryKey: ['generated-report', tenantId, reportType, reportFiscalYear, selectedWard],
@@ -555,18 +568,9 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* BALANCED TWO-ROW EXECUTIVE TAB DOCK (3 + 3 GRID)                       */}
+      {/* BALANCED TWO-ROW EXECUTIVE TAB DOCK (Official Nepal Gov 3×2 GRID)      */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      <div
-        className="no-print"
-        style={{
-          ...cardSurface,
-          padding: '0.75rem',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: '0.55rem',
-        }}
-      >
+      <div className="no-print gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="प्रगति प्रतिवेदन खण्डहरू">
         {tabItems.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -574,40 +578,15 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                padding: '0.68rem 0.85rem',
-                borderRadius: '10px',
-                border: active ? '1.5px solid #0F4C81' : '1px solid #E2E8F0',
-                backgroundColor: active ? '#0F4C81' : '#F8FAFC',
-                color: active ? '#FFFFFF' : '#1E293B',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
             >
               <Icon size={16} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {tab.label}
-              </span>
+              <span>{tab.label}</span>
               {tab.badge !== undefined && (
-                <span
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                    padding: '0.08rem 0.45rem',
-                    borderRadius: '999px',
-                    backgroundColor: active ? 'rgba(255,255,255,0.22)' : '#E2E8F0',
-                    color: active ? '#FFFFFF' : '#334155',
-                  }}
-                >
-                  {tab.badge}
-                </span>
+                <span className="gov-tab-badge">{tab.badge}</span>
               )}
             </button>
           );
@@ -916,7 +895,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                     </tr>
                   </thead>
                   <tbody>
-                    {recordsData.items.map((rec) => {
+                    {recordsPagination.paginatedItems.map((rec) => {
                       const isBp =
                         rec.periodType === 'best_practice' ||
                         String(rec.thematicData?.isBestPractice || '').toLowerCase() === 'yes';
@@ -1022,6 +1001,16 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                     })}
                   </tbody>
                 </table>
+                <Pagination
+                  currentPage={recordsPagination.currentPage}
+                  totalPages={recordsPagination.totalPages}
+                  totalItems={recordsPagination.totalItems}
+                  pageSize={recordsPagination.pageSize}
+                  startIndex={recordsPagination.startIndex}
+                  endIndex={recordsPagination.endIndex}
+                  onPageChange={recordsPagination.setCurrentPage}
+                  onPageSizeChange={recordsPagination.setPageSize}
+                />
               </div>
             )}
           </div>
@@ -1369,7 +1358,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               </button>
               <button
                 type="button"
-                onClick={handlePrint}
+                onClick={() => printElement('printable-progress-report-booklet', 'A4')}
                 style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
               >
                 <Printer size={15} /> प्रिन्ट / PDF
@@ -1377,31 +1366,22 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             </div>
           </div>
 
-          {/* Printable Official Document */}
-          <div style={{ ...cardSurface, padding: '2rem', borderTop: '6px solid #0F4C81' }}>
+          {/* Printable Official Document — Dynamic Central Letterhead */}
+          <div id="printable-progress-report-booklet" style={{ ...cardSurface, padding: '2rem', borderTop: '6px solid #0F4C81' }}>
             {isReportLoading ? (
               <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>प्रतिवेदन तयार हुँदैछ...</div>
             ) : !generatedReport ? null : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                {/* Official Dynamic Letterhead */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2.5px solid #0F4C81', paddingBottom: '1rem', gap: '1rem' }}>
-                  <img
-                    src={palikaLogoUrl || 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png'}
-                    alt={palikaName}
-                    style={{ width: '74px', height: '74px', objectFit: 'contain' }}
-                  />
-                  <div style={{ textAlign: 'center', flex: 1 }}>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#B91C1C' }}>स्थानीय सरकार • {palikaProvince}</div>
-                    <h2 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0F4C81', margin: '0.15rem 0' }}>{palikaName}</h2>
-                    <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>{palikaAddress}</div>
-                    <div style={{ marginTop: '0.45rem', display: 'inline-block', backgroundColor: '#EFF6FF', color: '#0F4C81', border: '1px solid #BFDBFE', padding: '0.25rem 0.9rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.9rem' }}>
-                      {generatedReport.metadata.title}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', fontSize: '0.76rem', color: '#475569', minWidth: '140px' }}>
-                    <div><strong>आ.व.:</strong> {generatedReport.metadata.fiscalYear}</div>
-                    <div><strong>वडा क्षेत्र:</strong> {selectedWard > 0 ? `वडा नं. ${selectedWard}` : 'समग्र पालिका'}</div>
-                    <div><strong>मिति (वि.सं.):</strong> {getNepalTodayBs()}</div>
+                <CentralLetterheadHeader
+                  branchTitle="योजना, अनुगमन तथा प्रगति प्रतिवेदन शाखा"
+                  patraSankhya={generatedReport.metadata.fiscalYear}
+                  chalaniNo={selectedWard > 0 ? `वडा नं. ${selectedWard}` : 'समग्र पालिका'}
+                  dateBs={getNepalTodayBs()}
+                  showNepalSambat={true}
+                />
+                <div style={{ textAlign: 'center', marginTop: '-0.5rem' }}>
+                  <div style={{ display: 'inline-block', backgroundColor: '#EFF6FF', color: '#0F4C81', border: '1px solid #BFDBFE', padding: '0.3rem 1.1rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.95rem' }}>
+                    {generatedReport.metadata.title}
                   </div>
                 </div>
 
@@ -1476,6 +1456,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                     <div style={{ fontSize: '0.72rem', color: '#64748B' }}>स्वीकृत गर्ने</div>
                   </div>
                 </div>
+                <CentralLetterheadFooter />
               </div>
             )}
           </div>

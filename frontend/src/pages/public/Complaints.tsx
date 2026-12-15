@@ -214,93 +214,44 @@ export const Complaints: React.FC = () => {
         </p>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs (Official Nepal Gov 3-Column Dock) */}
       <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          backgroundColor: '#f1f5f9',
-          padding: '0.5rem',
-          borderRadius: '12px',
-          marginBottom: '2rem',
-          maxWidth: '100%',
-          overflowX: 'auto',
-          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
-        }}
+        className="gov-tab-dock gov-tab-dock--3"
+        role="tablist"
+        aria-label="गुनासो तथा सूचना अधिकार खण्डहरू"
+        style={{ marginBottom: '2rem' }}
       >
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'register'}
           onClick={() => setActiveTab('register')}
-          style={{
-            flex: 1,
-            padding: '0.85rem 1.5rem',
-            border: 'none',
-            background: activeTab === 'register' ? '#ffffff' : 'transparent',
-            cursor: 'pointer',
-            fontSize: '0.95rem',
-            fontWeight: 700,
-            color: activeTab === 'register' ? '#0f4c81' : '#64748b',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-            boxShadow: activeTab === 'register' ? '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)' : 'none',
-            whiteSpace: 'nowrap'
-          }}
+          className={`gov-tab-btn${activeTab === 'register' ? ' active' : ''}`}
         >
-          <Send size={18} color={activeTab === 'register' ? '#0f4c81' : '#94a3b8'} />
-          <span>गुनासो दर्ता (गुनासो सुन्ने अधिकारी)</span>
+          <Send size={17} />
+          <span>१. गुनासो दर्ता (गुनासो सुन्ने अधिकारी)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'rti'}
           onClick={() => setActiveTab('rti')}
-          style={{
-            flex: 1,
-            padding: '0.85rem 1.5rem',
-            border: 'none',
-            background: activeTab === 'rti' ? '#ffffff' : 'transparent',
-            cursor: 'pointer',
-            fontSize: '0.95rem',
-            fontWeight: 700,
-            color: activeTab === 'rti' ? '#0f4c81' : '#64748b',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-            boxShadow: activeTab === 'rti' ? '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)' : 'none',
-            whiteSpace: 'nowrap'
-          }}
+          className={`gov-tab-btn${activeTab === 'rti' ? ' active' : ''}`}
         >
-          <FileText size={18} color={activeTab === 'rti' ? '#0f4c81' : '#94a3b8'} />
-          <span>सूचना मागको निवेदन (सूचना अधिकारी)</span>
+          <FileText size={17} />
+          <span>२. सूचना मागको निवेदन (सूचना अधिकारी)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'track'}
           onClick={() => setActiveTab('track')}
-          style={{
-            flex: 1,
-            padding: '0.85rem 1.5rem',
-            border: 'none',
-            background: activeTab === 'track' ? '#ffffff' : 'transparent',
-            cursor: 'pointer',
-            fontSize: '0.95rem',
-            fontWeight: 700,
-            color: activeTab === 'track' ? '#0f4c81' : '#64748b',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-            boxShadow: activeTab === 'track' ? '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)' : 'none',
-            whiteSpace: 'nowrap'
-          }}
+          className={`gov-tab-btn${activeTab === 'track' ? ' active' : ''}`}
         >
-          <Search size={18} color={activeTab === 'track' ? '#0f4c81' : '#94a3b8'} />
-          <span>स्थिति ट्र्याक गर्नुहोस् (Track Status)</span>
+          <Search size={17} />
+          <span>३. स्थिति ट्र्याक गर्नुहोस् (Track Status)</span>
         </button>
       </div>
 

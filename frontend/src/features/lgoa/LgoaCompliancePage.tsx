@@ -201,32 +201,25 @@ export const LgoaCompliancePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' }}>
+      {/* Tabs (Official Nepal Gov 4-Column Dock) */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="LGOA कम्प्लायन्स खण्डहरू">
         {[
-          { id: 'schedule8', label: 'अनुसूची-८ (एकल अधिकार)' },
-          { id: 'schedule9', label: 'अनुसूची-९ (साझा अधिकार व समन्वय)' },
-          { id: 'planning7', label: 'दफा २४: ७-चरण योजना तर्जुमा' },
-          { id: 'checklist', label: 'वैधानिक कम्प्लायन्स चेकलिस्ट' },
+          { id: 'schedule8', label: '१. अनुसूची-८ (एकल अधिकार)' },
+          { id: 'schedule9', label: '२. अनुसूची-९ (साझा अधिकार)' },
+          { id: 'planning7', label: '३. दफा २४: ७-चरण योजना तर्जुमा' },
+          { id: 'checklist', label: '४. वैधानिक कम्प्लायन्स चेकलिस्ट' },
         ].map((t) => {
           const active = activeTab === t.id;
           return (
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(t.id as any)}
-              style={{
-                padding: '0.72rem 0.9rem',
-                borderRadius: '10px',
-                border: active ? '1.5px solid #003893' : '1px solid #cbd5e1',
-                backgroundColor: active ? '#003893' : '#ffffff',
-                color: active ? '#ffffff' : '#1e293b',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-              }}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
             >
-              {t.label}
+              <span>{t.label}</span>
             </button>
           );
         })}

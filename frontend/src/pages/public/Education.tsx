@@ -280,44 +280,28 @@ export const Education: React.FC = () => {
           </div>
         </div>
 
-        {/* ── NAVIGATION TABS BAR ─────────────────────────────────────── */}
-        <div style={{
-          display: 'flex',
-          gap: '0.4rem',
-          margin: '2rem 0 1.5rem',
-          background: '#ffffff',
-          padding: '0.5rem',
-          borderRadius: '14px',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.03)',
-          flexWrap: 'wrap'
-        }}>
+        {/* ── NAVIGATION TABS BAR (Official Nepal Gov 3×2 Balanced Grid) ── */}
+        <div
+          className="gov-tab-dock gov-tab-dock--3"
+          role="tablist"
+          aria-label="शिक्षा पोर्टल खण्डहरू"
+          style={{ margin: '2rem 0 1.5rem' }}
+        >
           {[
-            { id: 'directory', label: '🏫 विद्यालय प्रोफाइल तथा EMIS सूची', icon: <SchoolIcon size={16} /> },
-            { id: 'exam_results', label: '📊 BLE तथा SEE परीक्षा नतिजा बोर्ड', icon: <Trophy size={16} /> },
-            { id: 'nutrition', label: '🍲 दिवा खाजा पोषण क्यालेन्डर', icon: <Utensils size={16} /> },
-            { id: 'scholarships', label: '🎓 छात्रवृत्ति तथा विद्यार्थी प्रोत्साहन', icon: <GraduationCap size={16} /> },
-            { id: 'ward_summary', label: '📈 वडागत शैक्षिक वितरण तथा अवस्था', icon: <BarChart3 size={16} /> },
-            { id: 'charter', label: '📜 शैक्षिक नागरिक बडापत्र', icon: <Award size={16} /> },
+            { id: 'directory', label: '१. विद्यालय प्रोफाइल तथा EMIS सूची', icon: <SchoolIcon size={16} /> },
+            { id: 'exam_results', label: '२. BLE तथा SEE परीक्षा नतिजा बोर्ड', icon: <Trophy size={16} /> },
+            { id: 'nutrition', label: '३. दिवा खाजा पोषण क्यालेन्डर', icon: <Utensils size={16} /> },
+            { id: 'scholarships', label: '४. छात्रवृत्ति तथा विद्यार्थी प्रोत्साहन', icon: <GraduationCap size={16} /> },
+            { id: 'ward_summary', label: '५. वडागत शैक्षिक वितरण तथा अवस्था', icon: <BarChart3 size={16} /> },
+            { id: 'charter', label: '६. शैक्षिक नागरिक बडापत्र', icon: <Award size={16} /> },
           ].map(tab => (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                padding: '0.65rem 1.05rem',
-                borderRadius: '10px',
-                border: 'none',
-                fontWeight: activeTab === tab.id ? 700 : 600,
-                fontSize: '0.88rem',
-                cursor: 'pointer',
-                backgroundColor: activeTab === tab.id ? '#0284c7' : 'transparent',
-                color: activeTab === tab.id ? '#ffffff' : '#475569',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                boxShadow: activeTab === tab.id ? '0 4px 8px rgba(2, 132, 199, 0.25)' : 'none',
-                transition: 'all 0.15s ease-in-out',
-              }}
+              className={`gov-tab-btn${activeTab === tab.id ? ' active' : ''}`}
             >
               {tab.icon}
               <span>{tab.label}</span>

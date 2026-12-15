@@ -233,17 +233,24 @@ export const AnnualReport: React.FC = () => {
             <KpiCard icon={<TrendingUp size={20} />} label="राजस्व वृद्धि" value={`${displayKpis.revenueGrowthPercent ?? 18}%`} color="#0284c7" sub="अघिल्लो वर्ष भन्दा" />
           </div>
 
-          {/* Tabs */}
-          <div style={{ display: 'flex', gap: 4, marginBottom: '1.5rem', background: '#f1f5f9', padding: 4, borderRadius: 14, width: 'fit-content' }}>
+          {/* Tabs (Official Nepal Gov Balanced Dock) */}
+          <div
+            className="gov-tab-dock gov-tab-dock--4"
+            role="tablist"
+            aria-label="वार्षिक प्रतिवेदन खण्डहरू"
+            style={{ marginBottom: '1.5rem' }}
+          >
             {tabs.map(t => (
-              <button key={t.key} onClick={() => setActiveTab(t.key)} style={{
-                display: 'flex', alignItems: 'center', gap: 6, padding: '0.55rem 1.1rem',
-                borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600,
-                background: activeTab === t.key ? '#0284c7' : 'transparent',
-                color: activeTab === t.key ? '#fff' : '#64748b',
-                transition: 'all .2s',
-              }}>
-                {t.icon}{t.label}
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t.key}
+                onClick={() => setActiveTab(t.key)}
+                className={`gov-tab-btn${activeTab === t.key ? ' active' : ''}`}
+              >
+                {t.icon}
+                <span>{t.label}</span>
               </button>
             ))}
           </div>

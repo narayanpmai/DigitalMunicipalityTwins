@@ -191,9 +191,10 @@ export const SuperAdminPage: React.FC = () => {
 
   // ── Fiscal Years Management State ─────────────────────────────
   const [fiscalYearsList, setFiscalYearsList] = useState<FiscalYear[]>([
-    { name: '२०८०/०८१', startBs: '२०८०-०४-०१', startAd: '2023-07-17', endBs: '२०८१-०३-३१', endAd: '2024-07-15', isActive: false },
-    { name: '२०८१/०८२', startBs: '२०८१-०४-०१', startAd: '2024-07-16', endBs: '२०८२-०३-३१', endAd: '2025-07-15', isActive: true },
+    { name: '२०८३/०८४', startBs: '२०८३-०४-०१', startAd: '2026-07-17', endBs: '२०८४-०३-३२', endAd: '2027-07-16', isActive: true },
     { name: '२०८२/०८३', startBs: '२०८२-०४-०१', startAd: '2025-07-16', endBs: '२०८३-०३-३१', endAd: '2026-07-15', isActive: false },
+    { name: '२०८१/०८२', startBs: '२०८१-०४-०१', startAd: '2024-07-16', endBs: '२०८२-०३-३१', endAd: '2025-07-15', isActive: false },
+    { name: '२०८०/०८१', startBs: '२०८०-०४-०१', startAd: '2023-07-17', endBs: '२०८१-०३-३१', endAd: '2024-07-15', isActive: false },
   ]);
 
   // Form states for fiscal year
@@ -387,19 +388,19 @@ export const SuperAdminPage: React.FC = () => {
 
     const token = localStorage.getItem('p5_token');
     const activeFy = updatedList.find((x) => x.isActive);
-    const activeName = activeFy ? activeFy.name : '२०८१/०८२';
-    localStorage.setItem('p5_active_fiscal_year', activeName);
+    const activeName = activeFy ? activeFy.name : '२०८३/०८४';
 
     try {
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       await axios.post(
         '/api/v1/settings/bulk',
         {
           fiscal_years_list: JSON.stringify(updatedList),
           active_fiscal_year: activeName,
         },
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        { headers }
       );
-      axios.post('/api/v1/fiscal-years/activate', { year: activeName }).catch(() => {});
+      axios.post('/api/v1/fiscal-years/sync', { fiscalYears: updatedList, activeYear: activeName }, { headers }).catch(() => {});
     } catch (err) {
       // Non-blocking warning
     }

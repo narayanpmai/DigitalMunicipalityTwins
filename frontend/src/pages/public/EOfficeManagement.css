@@ -1,12 +1,67 @@
-/* EOfficeManagement.css */
+/* EOfficeManagement.css — Nepal Government DoIT Official Standard */
 
 .eoffice-container {
     padding: 0.5rem 0;
     width: 100%;
     min-height: auto;
-    font-family: 'Outfit', 'Noto Sans Devanagari', 'Inter', sans-serif;
-    animation: fadeIn 0.8s ease-in-out;
+    font-family: 'Noto Sans Devanagari', 'Mukta', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #0F172A;
+    animation: fadeIn 0.4s ease-in-out;
     box-sizing: border-box;
+}
+
+.eoffice-tabs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 16px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+@media (max-width: 960px) {
+    .eoffice-tabs-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .eoffice-tabs-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.eoffice-tab-btn {
+    padding: 0.72rem 1rem;
+    font-size: 0.87rem;
+    font-weight: 700;
+    border: 1px solid #E2E8F0;
+    border-left: 3px solid transparent;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #1E293B;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    transition: all 0.18s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.eoffice-tab-btn:hover {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: #19478C;
+}
+
+.eoffice-tab-btn.active {
+    background: linear-gradient(135deg, #2460B9 0%, #19478C 100%);
+    color: #FFFFFF;
+    font-weight: 800;
+    border-color: #19478C;
+    border-left: 4px solid #DC143C;
+    box-shadow: 0 4px 12px rgba(36, 96, 185, 0.25);
 }
 
 @keyframes fadeIn {

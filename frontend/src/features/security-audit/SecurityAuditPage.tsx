@@ -310,114 +310,66 @@ export const SecurityAuditPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── Navigation Tabs ─── */}
+      {/* ─── Navigation Tabs (Official Nepal Gov 5-Column Dock) ─── */}
       <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          borderBottom: '1px solid rgba(148, 163, 184, 0.2)',
-          marginBottom: '1.5rem',
-          overflowX: 'auto',
-        }}
+        className="gov-tab-dock gov-tab-dock--5"
+        role="tablist"
+        aria-label="सुरक्षा तथा अडिट लग खण्डहरू"
+        style={{ marginBottom: '1.5rem' }}
       >
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'audits'}
           onClick={() => setActiveTab('audits')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'audits' ? '3px solid #38bdf8' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'audits' ? '#38bdf8' : '#94a3b8',
-            fontWeight: activeTab === 'audits' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'audits' ? ' active' : ''}`}
         >
-          <Activity size={17} />
-          १. सम्पूर्ण अडिट लग (System Audit Trail)
+          <Activity size={16} />
+          <span>१. सम्पूर्ण अडिट लग</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'security'}
           onClick={() => setActiveTab('security')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'security' ? '3px solid #38bdf8' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'security' ? '#38bdf8' : '#94a3b8',
-            fontWeight: activeTab === 'security' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'security' ? ' active' : ''}`}
         >
-          <ShieldAlert size={17} />
-          २. साइबर सुरक्षा तथा पहुँच (Security & Access Logs)
+          <ShieldAlert size={16} />
+          <span>२. साइबर सुरक्षा तथा पहुँच</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'ai'}
           onClick={() => setActiveTab('ai')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'ai' ? '3px solid #ec4899' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'ai' ? '#ec4899' : '#94a3b8',
-            fontWeight: activeTab === 'ai' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'ai' ? ' active' : ''}`}
         >
-          <Bot size={17} />
-          ३. एआई सहायक अन्तरक्रिया (AI Prompt Logs)
+          <Bot size={16} />
+          <span>३. एआई सहायक अन्तरक्रिया</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'rbac'}
           onClick={() => setActiveTab('rbac')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'rbac' ? '3px solid #38bdf8' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'rbac' ? '#38bdf8' : '#94a3b8',
-            fontWeight: activeTab === 'rbac' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'rbac' ? ' active' : ''}`}
         >
-          <Key size={17} />
-          ४. भूमिका तथा अधिकार (RBAC Roles & Matrix)
+          <Key size={16} />
+          <span>४. भूमिका तथा अधिकार (RBAC)</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'kb'}
           onClick={() => setActiveTab('kb')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'kb' ? '3px solid #a855f7' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'kb' ? '#a855f7' : '#94a3b8',
-            fontWeight: activeTab === 'kb' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn${activeTab === 'kb' ? ' active' : ''}`}
         >
-          <BookOpen size={17} />
-          ५. एआई ज्ञान भण्डार (RAG Knowledge Base)
+          <BookOpen size={16} />
+          <span>५. एआई ज्ञान भण्डार (RAG)</span>
         </button>
       </div>
 
