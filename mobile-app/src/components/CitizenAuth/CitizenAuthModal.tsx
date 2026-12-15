@@ -126,26 +126,27 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
     setErrorMsg(null);
     setIsLoading(true);
     try {
-      // Create FormData as FastAPI expects OAuth2PasswordRequestForm
-      const formData = new URLSearchParams();
-      formData.append('username', employeeEmail);
-      formData.append('password', employeePassword);
-      
-      const response = await apiClient.post('/auth/login', formData, {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      const response = await apiClient.post('/auth/login', {
+        email: employeeEmail.trim(),
+        password: employeePassword,
       });
-      
-      const { access_token, user } = response.data;
-      if (access_token && user) {
+
+      const token = response.data?.accessToken || response.data?.access_token;
+      const user = response.data?.user;
+      if (token && user) {
+        try {
+          localStorage.setItem('auth_token', token);
+        } catch {}
         // Map backend User schema to mobile CitizenUser (for auth context compatibility)
         const employeeUser: CitizenUser = {
           ...DEMO_CITIZEN_USER,
-          id: user.id || 9999,
-          fullName: user.full_name,
-          fullNameEn: user.username,
-          phone: user.phone || 'Employee',
+          id: String(user.id || 9999),
+          fullName: user.fullName || user.full_name || user.email,
+          fullNameEn: user.fullName || user.username || user.email,
+          phone: user.phone || '—',
+          email: user.email,
           citizenshipNo: user.email,
-          userType: user.role === 'admin' ? 'official' : 'citizen' // Mock property adaptation
+          userType: user.role && !String(user.role).startsWith('public_') ? 'official' : 'citizen',
         };
         onLoginSuccess(employeeUser);
         onClose();

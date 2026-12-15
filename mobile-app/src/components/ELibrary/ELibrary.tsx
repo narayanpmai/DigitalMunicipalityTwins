@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
   Search,
@@ -18,9 +18,45 @@ import {
 } from 'lucide-react';
 import { LibraryCategory, LibraryItem } from '../../types';
 import { INITIAL_MOCK_LIBRARY_ITEMS } from '../../data/mockLibraryData';
+import apiClient from '../../services/api';
 
 export const ELibrary: React.FC = () => {
   const [items, setItems] = useState<LibraryItem[]>(INITIAL_MOCK_LIBRARY_ITEMS);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/library/books')
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res.data) ? res.data : res.data?.books || res.data?.data || [];
+        if (rows.length > 0) {
+          const mapped: LibraryItem[] = rows.map((b: any, idx: number) => ({
+            id: String(b.id || `lib-${idx}`),
+            title: b.title || b.name || 'दस्तावेज',
+            category: (b.category as LibraryCategory) || 'curriculum_books',
+            categoryLabel: b.category || 'ई-पुस्तकालय',
+            publishedYear: String(b.publicationYear || b.publication_year || '२०८३'),
+            department: b.publisher || b.author || 'पालिका पुस्तकालय',
+            fileSizeMb: Number(b.fileSizeMb || 2.5),
+            pagesCount: Number(b.pages || 24),
+            summary: b.description || b.subject || b.author || 'डिजिटल पुस्तकालय सामग्री',
+            pdfDownloadUrl: b.fileUrl || b.pdfUrl || b.file_url,
+            coverColor: '#1d4ed8',
+            icon: '📚',
+            isBookmarked: false,
+            isCachedOffline: false,
+          }));
+          setItems(mapped);
+        }
+      })
+      .catch(() => {
+        // Keep offline fallback when unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState<LibraryCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeBook, setActiveBook] = useState<LibraryItem | null>(null);

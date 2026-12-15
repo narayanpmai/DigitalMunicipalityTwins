@@ -12,6 +12,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
+import { getCachedTenantSettings } from '../../services/tenant';
+
 interface PrivacyPolicyModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -19,6 +21,12 @@ interface PrivacyPolicyModalProps {
 
 export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
+  const settings = getCachedTenantSettings();
+  const palikaName = settings.palika_name || 'स्थानीय तह';
+  const officeTitle = settings.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const address = settings.address || [settings.headquarters, settings.district, settings.province].filter(Boolean).join(', ') || palikaName;
+  const phone = settings.phone || '—';
+  const email = settings.email || '—';
 
   return (
     <div
@@ -183,10 +191,10 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
             ४. सम्पर्क तथा गुनासो अधिकारी
           </h4>
           <div style={{ backgroundColor: '#F1F5F9', padding: '8px 10px', borderRadius: '10px', fontSize: '0.72rem' }}>
-            <div>कार्यालय: <strong>पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय</strong></div>
-            <div>ठेगाना: <strong>मानेखर्क, सिन्धुपाल्चोक, बागमती प्रदेश</strong></div>
-            <div>फोन / हटलाइन: <strong>०११-५०५००१ / ९८५१२३४५६७</strong></div>
-            <div>ईमेल: <strong>info@panchpokharithangpalmun.gov.np</strong></div>
+            <div>कार्यालय: <strong>{palikaName} — {officeTitle}</strong></div>
+            <div>ठेगाना: <strong>{address}</strong></div>
+            <div>फोन / हटलाइन: <strong>{phone}</strong></div>
+            <div>ईमेल: <strong>{email}</strong></div>
           </div>
         </div>
 

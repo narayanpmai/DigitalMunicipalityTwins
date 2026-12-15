@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Search,
   ArrowRight,
@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { BadapatraService } from '../../types';
 import { MOCK_SERVICES } from '../../data/mockData';
+import apiClient from '../../services/api';
+import { getCachedTenantSettings } from '../../services/tenant';
 
 interface CitizenCharterHubProps {
   onSelectService: (service: BadapatraService) => void;
@@ -29,6 +31,42 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedCategory, setSelectedCategory] = useState<string>('सबै');
+  const [services, setServices] = useState<BadapatraService[]>(MOCK_SERVICES);
+  const palikaName = getCachedTenantSettings().palika_name || 'पालिका';
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/badapatra/services')
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res.data) ? res.data : res.data?.services || res.data?.data || [];
+        if (rows.length > 0) {
+          const mapped: BadapatraService[] = rows.map((s: any, idx: number) => ({
+            id: Number(s.id) || idx + 1,
+            type: s.isWardLevel ? 'ward' : 'palika',
+            category: s.category || s.department || 'अन्य सेवा',
+            title: s.name || s.title || 'सेवा',
+            price: s.fee || 'निःशुल्क',
+            serviceTime: s.timeRequired || s.time_required || 'सोही दिन',
+            provider: s.department || (s.isWardLevel ? 'वडा कार्यालय' : 'पालिका कार्यालय'),
+            official: s.responsibleOfficial || s.responsible_official || 'सम्बन्धित अधिकारी',
+            room: s.roomNo || s.room_no || s.department || '—',
+            document: Array.isArray(s.requiredDocuments)
+              ? s.requiredDocuments.join(', ')
+              : String(s.requiredDocuments || 'निवेदन तथा नागरिकता प्रतिलिपि'),
+            remarks: s.procedure || s.remarks || '',
+          }));
+          setServices(mapped);
+        }
+      })
+      .catch(() => {
+        // Keep offline fallback when unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // 6 Main Categories matching E-Sifarish 2-column aesthetic
   const CHARTER_CATEGORIES = [
@@ -194,8 +232,8 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
     },
   ];
 
-  // Filter services
-  const filteredServices = MOCK_SERVICES.filter((srv) => {
+  // Filter services (from live /badapatra/services with offline fallback)
+  const filteredServices = services.filter((srv) => {
     const matchCat = selectedCategory === 'सबै' || srv.category === selectedCategory;
     const q = charterSearch.toLowerCase();
     const matchQ =
@@ -254,7 +292,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
             </div>
 
             <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.45, margin: 0, maxWidth: '280px' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका र वडाबाट प्रवाह हुने सम्पूर्ण सेवा, आवश्यक कागजात र दस्तुरको पारदर्शी विवरण।
+              {palikaName} र वडाबाट प्रवाह हुने सम्पूर्ण सेवा, आवश्यक कागजात र दस्तुरको पारदर्शी विवरण।
             </p>
           </div>
 

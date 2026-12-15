@@ -290,7 +290,7 @@ export interface FertilizerDistribution {
   id: string;
   centerName: string;
   wardNo: number;
-  fertilizerType: 'युरिया' | 'डीएपी' | 'पोटास' | 'जैविक मल';
+  fertilizerType: 'युरिया' | 'डीएपी' | 'पोटास' | 'जैविक मल' | 'जैविक मल (अर्गानिक कम्पोस्ट)';
   stockBags: number;
   pricePerBagRs: number;
   status: 'मौज्दात उपलब्ध' | 'न्यून मौज्दात' | 'सकिएको';
@@ -365,6 +365,7 @@ export interface CitizenUser {
   householdNo: string;
   familyMembersCount: number;
   taxStatus: 'चुक्ता भएको' | 'बक्यौता बाँकी';
+  userType?: 'citizen' | 'official';
 }
 
 export interface CitizenApplicationRecord {

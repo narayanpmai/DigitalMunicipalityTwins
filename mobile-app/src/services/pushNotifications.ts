@@ -28,7 +28,7 @@ export const initializePushNotifications = async () => {
       console.log('Push registration success, token: ' + token.value);
       // Send this token to the FastAPI backend to store against the logged-in Citizen/Employee
       try {
-        const { default: apiClient } = await import('../utils/apiClient');
+        const { default: apiClient } = await import('./api');
         await apiClient.post('/notifications/register-token', { token: token.value });
       } catch (err) {
         console.error('Failed to send push token to backend', err);

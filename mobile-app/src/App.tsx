@@ -62,6 +62,8 @@ import { WardAnalytics } from './components/Demographics/WardAnalytics';
 import { WeatherDashboard } from './components/Weather/WeatherDashboard';
 import { EventCalendarDashboard } from './components/EventCalendar/EventCalendarDashboard';
 import { initializePushNotifications } from './services/pushNotifications';
+import apiClient from './services/api';
+import { fetchLiveTenantSettings } from './services/tenant';
 
 export const App: React.FC = () => {
   // Active Tab - Defaulting to Panchpokhari Thangpal Rural Municipality (Municipal Digital Twins) Home Dashboard
@@ -88,8 +90,9 @@ export const App: React.FC = () => {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   useEffect(() => {
-    // Initialize push notifications on app launch
+    // Initialize push notifications and hydrate live tenant settings on app launch
     initializePushNotifications();
+    fetchLiveTenantSettings(apiClient);
   }, []);
 
   const handleLoginSuccess = (user: CitizenUser) => {
@@ -545,14 +548,14 @@ export const App: React.FC = () => {
         {/* TAB 5B: TOURISM & HERITAGE DIGITAL TWIN (पर्यटन तथा सम्पदा डिजिटल ट्विन) */}
         {/* ========================================================================= */}
         {activeTab === 'tourism-twin' && (
-          <TourismHeritageTwin onBack={() => setActiveTab('home')} />
+          <TourismHeritageTwin onBackToHome={() => setActiveTab('home')} />
         )}
 
         {/* ========================================================================= */}
         {/* TAB 5C: CULTURAL MUSEUM (सांस्कृतिक सङ्ग्रहालय) */}
         {/* ========================================================================= */}
         {activeTab === 'cultural-museum' && (
-          <CulturalMuseum onBack={() => setActiveTab('home')} />
+          <CulturalMuseum onBackToHome={() => setActiveTab('home')} />
         )}
 
         {/* ========================================================================= */}
