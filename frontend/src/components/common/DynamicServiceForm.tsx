@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createApiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
+import { useTenantWards } from '../../hooks/useTenantWards';
 import {
   Sprout,
   HeartPulse,
@@ -58,7 +60,7 @@ const SERVICE_CATALOG: ServiceItem[] = [
     id: 'HEALTH_PATIENT',
     category: 'health',
     title: 'अस्पताल ओपीडी टिकट तथा परामर्श दर्ता',
-    desc: 'पाँचपोखरी आधारभूत अस्पताल तथा स्वास्थ्य चौकीहरूमा बहिरंग (OPD) परामर्श, डाक्टर जाँच तथा टिकट बुकिङ।',
+    desc: 'पालिका आधारभूत अस्पताल तथा स्वास्थ्य चौकीहरूमा बहिरंग (OPD) परामर्श, डाक्टर जाँच तथा टिकट बुकिङ।',
     icon: HeartPulse,
     turnaround: 'तत्काल सेवा',
     fee: 'बीमा भए निःशुल्क / रु. २०',
@@ -135,6 +137,12 @@ const SERVICE_CATALOG: ServiceItem[] = [
 
 export const DynamicServiceForm: React.FC = () => {
   const { user } = useAuth();
+  const { settings } = useTenant();
+  const { wardNumbers } = useTenantWards();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const province = settings?.province || 'नेपाल';
+  const district = settings?.district || '';
   const navigate = useNavigate();
 
   // Wizard Navigation
@@ -552,7 +560,7 @@ export const DynamicServiceForm: React.FC = () => {
                   value={formData.wardNumber || 3}
                   onChange={handleInputChange}
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                  {wardNumbers.map(w => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>
@@ -564,7 +572,7 @@ export const DynamicServiceForm: React.FC = () => {
                   type="text"
                   name="toleVillage"
                   className="form-control"
-                  placeholder="उदा: भोताङ, गाम्चेत"
+                  placeholder="उदा: गाउँ / टोलको नाम"
                   value={formData.toleVillage || ''}
                   onChange={handleInputChange}
                 />
@@ -1064,13 +1072,13 @@ export const DynamicServiceForm: React.FC = () => {
               {/* Municipal Header */}
               <div className="receipt-header">
                 <div style={{ fontSize: '0.85rem', color: '#dc2626', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  नेपाल सरकार | बागमती प्रदेश
+                  नेपाल सरकार | {province}
                 </div>
                 <h2 style={{ margin: '4px 0', fontSize: '1.45rem', fontWeight: 900, color: '#1e3a8a' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिका
+                  {palikaName}
                 </h2>
                 <div style={{ fontSize: '0.9rem', color: '#475569', fontWeight: 600 }}>
-                  गाउँ कार्यपालिकाको कार्यालय, सिन्धुपाल्चोक
+                  {officeTitle}{district ? `, ${district}` : ''}
                 </div>
                 <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
                   एकीकृत सेवा प्रवाह प्रणाली — अनलाइन आवेदन पावती (Digital Receipt)
@@ -1102,7 +1110,7 @@ export const DynamicServiceForm: React.FC = () => {
                   </tr>
                   <tr>
                     <td className="label">वडा तथा स्थान:</td>
-                    <td className="value">वडा नं. {receiptData.applicant.wardNumber}, {receiptData.applicant.toleVillage || 'पाँचपोखरी थाङपाल'}</td>
+                    <td className="value">वडा नं. {receiptData.applicant.wardNumber}, {receiptData.applicant.toleVillage || palikaName}</td>
                   </tr>
                   <tr>
                     <td className="label">दर्ता मिति (Submission Date):</td>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import * as echarts from 'echarts';
 import { useQuery } from '@tanstack/react-query';
 import { createApiClient } from '../../../api/client';
@@ -577,7 +578,7 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
               }}
             >
               <option value="all">सबै वडा (समग्र गाउँपालिका)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+              {getTenantWardNumbers().map((w) => (
                 <option key={w} value={String(w)}>
                   वडा नं. {w} {assignedWard === w ? '(मेरो वडा)' : ''}
                 </option>

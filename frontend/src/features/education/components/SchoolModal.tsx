@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, School as SchoolIcon, Save, MapPin } from 'lucide-react';
 import type { School } from '../../../types/education';
 
@@ -236,7 +237,7 @@ export const SchoolModal: React.FC<SchoolModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                 style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1' }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>

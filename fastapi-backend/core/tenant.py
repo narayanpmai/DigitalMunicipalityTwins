@@ -272,3 +272,147 @@ def get_current_tenant(
             detail="Default tenant record is missing in the database",
         )
     return t
+
+
+def get_tenant_ward_numbers(db: Session, ctx: Optional[TenantContext]) -> List[int]:
+    """Returns sorted list of ward numbers for the tenant from DB (Ward / MunicipalityProfile / SystemSetting)."""
+    try:
+        from models.ward import Ward
+
+        q = db.query(Ward.ward_number)
+        if ctx and not ctx.is_all:
+            q = ctx.filter_query(q, Ward)
+        rows = [int(r[0]) for r in q.distinct().all() if r[0] is not None and int(r[0]) > 0]
+        if rows:
+            return sorted(set(rows))
+    except Exception:
+        pass
+
+    try:
+        from models.municipality import MunicipalityProfile
+
+        pq = db.query(MunicipalityProfile)
+        if ctx and not ctx.is_all:
+            pq = ctx.filter_query(pq, MunicipalityProfile)
+        prof = pq.first()
+        if prof and getattr(prof, "ward_count", None):
+            wc = int(prof.ward_count)
+            if wc > 0:
+                return list(range(1, wc + 1))
+    except Exception:
+        pass
+
+    try:
+        from models.setting import SystemSetting
+
+        if ctx and ctx.allowed_tenant_ids:
+            row = (
+                db.query(SystemSetting)
+                .filter(
+                    SystemSetting.key == "total_wards",
+                    SystemSetting.tenant_id.in_(ctx.allowed_tenant_ids),
+                )
+                .first()
+            )
+            if row and row.value and str(row.value).strip().isdigit():
+                wc = int(str(row.value).strip())
+                if wc > 0:
+                    return list(range(1, wc + 1))
+    except Exception:
+        pass
+
+    return list(range(1, 9))
+
+
+def get_tenant_identity(db: Session, ctx: Optional[TenantContext]) -> Dict[str, Any]:
+    """Returns canonical tenant identity & contact fields dynamically from DB (Tenant + MunicipalityProfile + SystemSetting)."""
+    settings_map: Dict[str, str] = {}
+    try:
+        from models.setting import SystemSetting
+
+        tids = list(ctx.allowed_tenant_ids) if (ctx and ctx.allowed_tenant_ids) else []
+        if tids:
+            rows = (
+                db.query(SystemSetting)
+                .filter(SystemSetting.tenant_id.in_(tids))
+                .all()
+            )
+            for r in rows:
+                if r.key and r.value is not None and str(r.value).strip():
+                    settings_map[r.key] = str(r.value).strip()
+    except Exception:
+        pass
+
+    prof = None
+    try:
+        from models.municipality import MunicipalityProfile
+
+        pq = db.query(MunicipalityProfile)
+        if ctx and not ctx.is_all:
+            pq = ctx.filter_query(pq, MunicipalityProfile)
+        prof = pq.first()
+    except Exception:
+        pass
+
+    tenant = ctx.tenant if ctx else None
+    subdomain = (
+        (tenant.subdomain if tenant and tenant.subdomain else None)
+        or (ctx.tenant_subdomain if ctx and ctx.tenant_subdomain not in ("all", "*", "default", "") else None)
+        or DEFAULT_PUBLIC_TENANT
+    ).lower()
+
+    name_np = (
+        settings_map.get("palika_name")
+        or (getattr(prof, "name_np", None) if prof else None)
+        or (tenant.name_np if tenant and tenant.name_np else None)
+        or "स्थानीय तह"
+    )
+    name_en = (
+        settings_map.get("palika_name_en")
+        or (getattr(prof, "name_en", None) if prof else None)
+        or (tenant.name_en if tenant and tenant.name_en else None)
+        or subdomain.title()
+    )
+    district = (
+        settings_map.get("district")
+        or (getattr(prof, "district", None) if prof else None)
+        or ""
+    )
+    province = (
+        settings_map.get("province")
+        or (getattr(prof, "province", None) if prof else None)
+        or ""
+    )
+    phone = (
+        settings_map.get("phone")
+        or (getattr(prof, "phone", None) if prof else None)
+        or ""
+    )
+    email = (
+        settings_map.get("email")
+        or settings_map.get("admin_email")
+        or (getattr(prof, "email", None) if prof else None)
+        or ""
+    )
+    website = (
+        settings_map.get("website")
+        or (getattr(prof, "website", None) if prof else None)
+        or os.getenv("PUBLIC_BASE_URL", "").strip()
+    )
+    wards = get_tenant_ward_numbers(db, ctx)
+    short_code = "".join(ch for ch in subdomain.upper() if ch.isalnum())[:6] or "PALIKA"
+
+    return {
+        "subdomain": subdomain,
+        "short_code": short_code,
+        "name_np": name_np,
+        "name_en": name_en,
+        "district": district,
+        "province": province,
+        "phone": phone,
+        "email": email,
+        "website": website.rstrip("/") if website else "",
+        "total_wards": len(wards),
+        "wards": wards,
+        "settings": settings_map,
+    }

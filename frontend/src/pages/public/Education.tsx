@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
 import type { School, EducationOverviewStats } from '../../types/education';
@@ -111,7 +112,7 @@ export const Education: React.FC = () => {
     if (stats?.wardBreakdown && stats.wardBreakdown.length > 0) {
       return stats.wardBreakdown;
     }
-    const wards = [1, 2, 3, 4, 5, 6, 7, 8];
+    const wards = getTenantWardNumbers();
     return wards.map((w) => {
       const wardSchools = schools.filter((s) => Number(s.wardNumber) === w);
       const students = wardSchools.reduce((acc, curr) => acc + (Number(curr.totalStudents) || 0), 0);
@@ -361,7 +362,7 @@ export const Education: React.FC = () => {
                 >
                   सबै वडाहरू
                 </button>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <button
                     key={w}
                     className={`edu-pill-filter ${selectedWard === String(w) ? 'active' : ''}`}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useNavigate } from 'react-router-dom';
 import {
   MessageSquare,
@@ -416,7 +417,7 @@ export const Complaints: React.FC = () => {
                         outline: 'none',
                       }}
                     >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                      {getTenantWardNumbers().map((w) => (
                         <option key={w} value={w}>
                           वडा नं. {w}
                         </option>

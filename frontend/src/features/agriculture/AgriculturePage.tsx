@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
 import {
@@ -467,7 +468,7 @@ export const AgriculturePage: React.FC = () => {
                   }}
                 >
                   <option value={0}>सबै वडाहरू (All Wards)</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>
@@ -735,7 +736,7 @@ export const AgriculturePage: React.FC = () => {
             </div>
 
             <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem', fontSize: '0.75rem', color: '#94a3b8' }}>
-              Microservice: <code>http://localhost:8000/api/v1/analytics/crop-yield-forecast</code>
+              Microservice: <code>/api/v1/analytics/crop-yield-forecast</code>
             </div>
           </div>
         </div>

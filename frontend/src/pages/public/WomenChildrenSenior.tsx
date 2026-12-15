@@ -2,6 +2,15 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, isPanchpokhariTenant } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
+
+const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+const toNp = (v: string | number) => String(v).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
+const formatNprShort = (amount: number): string => {
+  if (!amount) return 'रु. ०';
+  if (amount >= 1e7) return `रु. ${toNp((amount / 1e7).toFixed(2))} करोड`;
+  if (amount >= 1e5) return `रु. ${toNp((amount / 1e5).toFixed(2))} लाख`;
+  return `रु. ${toNp(Math.round(amount).toLocaleString('en-IN'))}`;
+};
 import {
   Users,
   Heart,
@@ -64,6 +73,22 @@ export const WomenChildrenSenior: React.FC = () => {
     },
     staleTime: 60000,
   });
+
+  const { data: ssStats } = useQuery<any>({
+    queryKey: ['public-wcs-ss-stats'],
+    queryFn: () => api.get('/social-security/stats').catch(() => ({})),
+    staleTime: 60000,
+  });
+
+  const byCat: Record<string, number> = ssStats?.byCategory || {};
+  const countBy = (keys: string[]) =>
+    Object.entries(byCat)
+      .filter(([k]) => keys.some((kw) => k.toLowerCase().includes(kw)))
+      .reduce((acc, [, v]) => acc + Number(v || 0), 0);
+  const seniorCount = countBy(['जेष्ठ', 'ज्येष्ठ', 'वृद्ध', 'senior']);
+  const singleWomenCount = countBy(['एकल', 'विधवा', 'single', 'widow']);
+  const childCount = countBy(['बाल', 'child']);
+  const quarterlyBudget = Number(ssStats?.totalQuarterlyPayout || 0);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -189,13 +214,13 @@ export const WomenChildrenSenior: React.FC = () => {
         </div>
       </div>
 
-      {/* ── 3. KPI STATS CARDS ───────────────────────────────────────── */}
+      {/* ── 3. KPI STATS CARDS (Live DB) ─────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         {[
-          { label: 'ज्येष्ठ नागरिक लाभग्राही', value: '२,२१५', sub: '६८ वर्ष माथि (रु. ४,०००/महिना)', color: '#be123c' },
-          { label: 'त्रैमासिक भत्ता भुक्तानी बजेट', value: 'रु २.६५ करोड', sub: 'प्रत्यक्ष बैंक खातामा जम्मा', color: '#16a34a' },
-          { label: 'एकल महिला तथा विधवा', value: '३४२', sub: '६० वर्ष माथि (रु. २,६६०/महिना)', color: '#0284c7' },
-          { label: 'बाल पोषण भत्ता प्राप्तकर्ता', value: '५३२', sub: '५ वर्ष मुनिका बालबालिका', color: '#d97706' },
+          { label: 'ज्येष्ठ नागरिक लाभग्राही', value: toNp(seniorCount.toLocaleString('en-IN')), sub: '६८ वर्ष माथि (रु. ४,०००/महिना)', color: '#be123c' },
+          { label: 'त्रैमासिक भत्ता भुक्तानी बजेट', value: formatNprShort(quarterlyBudget), sub: 'प्रत्यक्ष बैंक खातामा जम्मा', color: '#16a34a' },
+          { label: 'एकल महिला तथा विधवा', value: toNp(singleWomenCount.toLocaleString('en-IN')), sub: '६० वर्ष माथि (रु. २,६६०/महिना)', color: '#0284c7' },
+          { label: 'बाल पोषण भत्ता प्राप्तकर्ता', value: toNp(childCount.toLocaleString('en-IN')), sub: '५ वर्ष मुनिका बालबालिका', color: '#d97706' },
         ].map((stat, i) => (
           <div
             key={i}

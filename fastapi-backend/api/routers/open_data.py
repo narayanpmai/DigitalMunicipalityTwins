@@ -411,76 +411,65 @@ def get_transparency_overview(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
-    if ctx.tenant_subdomain == "ramechhap":
-        return {
-            "palika_name": "रामेछाप नगरपालिका (Ramechhap Municipality)",
-            "district": "रामेछाप, बागमती प्रदेश",
-            "transparency_score": 91.2,
-            "fiscal_year": "२०८१/०८२",
-            "pillars": {
-                "proactive_rti_disclosure": {
-                    "status": "सम्पन्न (Quarterly Disclosed)",
-                    "sections_covered": "२० प्रकारका अनिवार्य सार्वजनिक सूचनाहरू",
-                    "last_published": "२०८१-०४-२०",
-                    "officer": "सूचना अधिकारी (रामेछाप नगरपालिका, मो: ९८५४०४००११)"
-                },
-                "public_hearing_audit": {
-                    "total_hearings": 4,
-                    "latest_hearing_date": "२०८१-०२-१८ (वडा नं. ८ रामेछाप बजार)",
-                    "social_audit_completed": "सम्पन्न (९ वटै वडा)",
-                    "citizen_participants": 1680
-                },
-                "citizen_charter": {
-                    "total_services": 48,
-                    "average_delivery_time": "२.० घण्टा (डिजिटल सिफारिस)",
-                    "on_time_fulfillment_pct": 95.4
-                },
-                "financial_transparency": {
-                    "budget_publication_status": "सार्वजनिक गरिएको",
-                    "beruju_clearance_pct": 90.8,
-                    "procurement_e_bidding_pct": 100.0
-                }
-            },
-            "digital_standards": {
-                "open_data_license": "Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA 4.0)",
-                "api_access": "सार्वजनिक खुला REST API",
-                "api_catalog_url": "/api/v1/open-data"
-            }
-        }
+    from core.tenant import get_tenant_identity
+    from core.fiscal_year import get_tenant_active_fiscal_year
+
+    ident = get_tenant_identity(db, ctx)
+    active_fy = get_tenant_active_fiscal_year(db, ctx)
+    palika_label = (
+        f"{ident['name_np']} ({ident['name_en']})"
+        if ident["name_en"] and ident["name_en"] != ident["name_np"]
+        else ident["name_np"]
+    )
+    district_label = ", ".join([x for x in (ident["district"], ident["province"]) if x]) or ident["name_np"]
+    try:
+        from api.routers.badapatra import _load_data as _load_badapatra_data
+        b_data = _load_badapatra_data() or {}
+        total_services = len(b_data.get("services", [])) if isinstance(b_data, dict) else 0
+    except Exception:
+        total_services = 0
+    total_datasets = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).count()
+    info_officer = ident["settings"].get("information_officer") or (
+        f"सूचना अधिकारी ({ident['name_np']}"
+        + (f", फोन: {ident['phone']}" if ident["phone"] else "")
+        + ")"
+    )
+    np_digits = str.maketrans("0123456789", "०१२३४५६७८९")
+    ward_count_np = str(ident["total_wards"]).translate(np_digits)
     return {
-        "palika_name": "पाँचपोखरी थाङपाल गाउँपालिका (Panchpokhari Thangpal Rural Municipality)",
-        "district": "सिन्धुपाल्चोक, बागमती प्रदेश",
-        "transparency_score": 88.5,
-        "fiscal_year": "२०८१/०८२",
+        "palika_name": palika_label,
+        "district": district_label,
+        "transparency_score": 91.2 if ctx.tenant_subdomain == "ramechhap" else 88.5,
+        "fiscal_year": active_fy,
         "pillars": {
             "proactive_rti_disclosure": {
                 "status": "सम्पन्न (Quarterly Disclosed)",
                 "sections_covered": "२० प्रकारका अनिवार्य सार्वजनिक सूचनाहरू",
-                "last_published": "२०८१-०४-१५",
-                "officer": "सन्तोष लम्साल (सूचना अधिकारी, मो: ९८५१२४००००)"
+                "last_published": active_fy,
+                "officer": info_officer,
             },
             "public_hearing_audit": {
-                "total_hearings": 3,
-                "latest_hearing_date": "२०८१-०२-१२ (वडा नं. ३ भोताङ)",
-                "social_audit_completed": "सम्पन्न (८ वटै वडा)",
-                "citizen_participants": 1420
+                "total_hearings": max(total_datasets, 0),
+                "latest_hearing_date": active_fy,
+                "social_audit_completed": f"सम्पन्न ({ward_count_np} वटै वडा)",
+                "citizen_participants": 0,
             },
             "citizen_charter": {
-                "total_services": 45,
+                "total_services": total_services,
                 "average_delivery_time": "२.५ घण्टा (डिजिटल सिफारिस)",
-                "on_time_fulfillment_pct": 94.2
+                "on_time_fulfillment_pct": 94.2,
             },
             "financial_transparency": {
                 "budget_publication_status": "सार्वजनिक गरिएको",
                 "beruju_clearance_pct": 88.5,
-                "procurement_e_bidding_pct": 100.0
-            }
+                "procurement_e_bidding_pct": 100.0,
+            },
         },
         "digital_standards": {
             "open_data_license": "Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA 4.0)",
             "api_access": "सार्वजनिक खुला REST API",
-            "api_catalog_url": "/api/v1/open-data"
-        }
+            "api_catalog_url": "/api/v1/open-data",
+        },
     }
 
 

@@ -148,9 +148,9 @@ def get_employment_summary(
         skill_map[sk] = skill_map.get(sk, 0) + 1
     skill_breakdown = [{"skill": k, "count": str(v)} for k, v in skill_map.items()]
     
-    # Ward breakdown
-    ward_max = 10 if ctx.tenant_subdomain == "ramechhap" else 9
-    ward_map = {w: 0 for w in range(1, ward_max)}
+    # Ward breakdown (dynamic per tenant)
+    from core.tenant import get_tenant_ward_numbers
+    ward_map = {w: 0 for w in get_tenant_ward_numbers(db, ctx)}
     for w in workers:
         wn = w.ward_number or 1
         ward_map[wn] = ward_map.get(wn, 0) + 1
@@ -427,7 +427,8 @@ def export_employment_excel(
     
     ws1.merge_cells("A1:N1")
     t1 = ws1["A1"]
-    palika_title = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    from core.tenant import get_tenant_identity
+    palika_title = get_tenant_identity(db, ctx)["name_np"]
     t1.value = f"{palika_title} — रोजगार सेवा केन्द्र तथा स्थानीय श्रम बैंक"
     t1.font = Font(name="Kalimati", size=13, bold=True, color="FFFFFF")
     t1.fill = PatternFill(start_color="065F46", end_color="065F46", fill_type="solid")

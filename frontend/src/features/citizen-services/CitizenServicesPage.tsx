@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import {
   Search,
   Clock,
@@ -1502,7 +1503,7 @@ export const CitizenServicesPage: React.FC = () => {
                   style={{ padding: '0.35rem 0.6rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
                 >
                   <option value="all">सबै वडाहरू (१-८)</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={String(w)}>
                       वडा नं. {w}
                     </option>

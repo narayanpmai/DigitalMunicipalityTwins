@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import type { PublicSettings, TenantContextType } from '../types/tenant';
 import { tenantApi } from '../api/tenant';
 import { getTenantId } from '../api/client';
+import { setActiveTenantWardCount } from '../hooks/useTenantWards';
 
 // ─── Per-tenant default settings (module-level constants) ────────────────────
 const TENANT_DEFAULTS: Record<string, Partial<PublicSettings>> = {
@@ -408,6 +409,12 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [fetchSettings, tenantId]);
 
+
+  useEffect(() => {
+    if (settings?.total_wards) {
+      setActiveTenantWardCount(Number(settings.total_wards));
+    }
+  }, [settings?.total_wards]);
 
   return (
     <TenantContext.Provider value={{ tenantId, setTenantId, settings, isLoading, reloadSettings, updateSettings }}>

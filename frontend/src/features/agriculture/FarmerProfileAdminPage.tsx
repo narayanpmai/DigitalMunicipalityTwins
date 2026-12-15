@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { agricultureApi, AgricultureProfile, SubsidyRecord } from '../../api/agriculture';
 import {
@@ -696,7 +697,7 @@ export const FarmerProfileAdminPage: React.FC = () => {
                 >
                   सबै वडा
                 </button>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                {getTenantWardNumbers().map(w => (
                   <button
                     key={w}
                     type="button"

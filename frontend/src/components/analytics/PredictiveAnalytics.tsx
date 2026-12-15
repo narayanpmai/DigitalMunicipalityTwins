@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, Sprout, Loader2, Activity, CheckCircle2 } from 'lucide-react';
+import { useFiscalYear } from '../../context/FiscalYearContext';
 import './PredictiveAnalytics.css';
 
+const toAsciiFy = (fy: string) =>
+  String(fy || '').replace(/[०-९]/g, (ch) => String('०१२३४५६७८९'.indexOf(ch)));
+
 export const PredictiveAnalytics: React.FC = () => {
+  const { activeFiscalYear } = useFiscalYear();
   const [crop, setCrop] = useState('आलु');
   const [area, setArea] = useState(10);
   const [agriResult, setAgriResult] = useState<any>(null);
@@ -13,7 +18,7 @@ export const PredictiveAnalytics: React.FC = () => {
   const [isRevLoading, setIsRevLoading] = useState(false);
 
   useEffect(() => { fetchCropPrediction(); }, [crop, area]);
-  useEffect(() => { fetchRevenuePrediction(); }, [growthTarget]);
+  useEffect(() => { fetchRevenuePrediction(); }, [growthTarget, activeFiscalYear]);
 
   const fetchCropPrediction = async () => {
     setIsAgriLoading(true);
@@ -34,7 +39,7 @@ export const PredictiveAnalytics: React.FC = () => {
       const res = await fetch('/api/v1/analytics/revenue-forecast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fiscal_year: '2082/083', target_growth_rate: growthTarget })
+        body: JSON.stringify({ fiscal_year: toAsciiFy(activeFiscalYear), target_growth_rate: growthTarget })
       });
       setRevResult(await res.json());
     } catch (e) { console.error(e); }
@@ -130,7 +135,7 @@ export const PredictiveAnalytics: React.FC = () => {
             </div>
             <div>
               <h3>आन्तरिक राजश्व प्रक्षेपण (Revenue Forecast)</h3>
-              <p className="card-header-sub">आर्थिक वर्ष २०८२/०८३ को बजेट पूर्वानुमान</p>
+              <p className="card-header-sub">आर्थिक वर्ष {activeFiscalYear} को बजेट पूर्वानुमान</p>
             </div>
           </div>
 

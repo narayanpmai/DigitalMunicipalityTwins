@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   agricultureApi,
@@ -260,7 +261,7 @@ export const FarmerRegistryTab: React.FC = () => {
             style={{ minWidth: '130px' }}
           >
             <option value={0}>सबै वडाहरू</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+            {getTenantWardNumbers().map((w) => (
               <option key={w} value={w}>वडा नं. {w}</option>
             ))}
           </select>
@@ -481,7 +482,7 @@ export const FarmerRegistryTab: React.FC = () => {
                   onChange={(e) => setNewFarmer({ ...newFarmer, wardNumber: Number(e.target.value) })}
                   className="dt-select"
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>

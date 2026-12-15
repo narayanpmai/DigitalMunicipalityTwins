@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
+import { useTenant } from '@/context/TenantContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
@@ -48,6 +50,10 @@ type TabKey = 'beneficiaries' | 'payroll' | 'life_verification' | 'vital_linkage
 
 export const SocialSecurityPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const defaultBranch = settings?.headquarters ? `${settings.headquarters} शाखा` : 'स्थानीय शाखा';
 
   // Active Tab
   const [activeTab, setActiveTab] = useState<TabKey>('beneficiaries');
@@ -79,7 +85,7 @@ export const SocialSecurityPage: React.FC = () => {
     category: 'जेष्ठ नागरिक (६८ वर्ष माथि)',
     bankName: 'राष्ट्रिय वाणिज्य बैंक लि.',
     bankAccountNumber: '',
-    bankBranch: 'थाङपालधाप शाखा',
+    bankBranch: defaultBranch,
     guardianName: '',
     guardianPhone: '',
   });
@@ -640,7 +646,7 @@ export const SocialSecurityPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडा (Wards १-८)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>
                     वडा नं. {w}
                   </option>
@@ -1344,7 +1350,7 @@ export const SocialSecurityPage: React.FC = () => {
                 <MapPin size={18} color="#2563eb" /> वडागत लाभग्राही संख्या वितरण
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => {
+                {getTenantWardNumbers().map((w) => {
                   const count = beneficiaries.filter((b) => b.wardNumber === w).length;
                   const pct = totalBeneficiaries > 0 ? Math.round((count / totalBeneficiaries) * 100) : 0;
                   return (
@@ -1645,7 +1651,7 @@ export const SocialSecurityPage: React.FC = () => {
                       background: '#fff',
                     }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>
                         वडा नं. {w}
                       </option>
@@ -1894,7 +1900,7 @@ export const SocialSecurityPage: React.FC = () => {
                   राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग
                 </div>
                 <div style={{ fontSize: '1.05rem', color: '#1e3a8a', fontWeight: 800, marginTop: '0.15rem' }}>
-                  पाँचपोखरी थाङपाल गाउँ कार्यपालिकाको कार्यालय
+                  {palikaName} — {officeTitle}
                 </div>
                 <div
                   style={{
@@ -1932,7 +1938,7 @@ export const SocialSecurityPage: React.FC = () => {
                     <strong>नागरिकता / जन्म दर्ता नं:</strong> {cardModalData.citizenshipNo}
                   </div>
                   <div>
-                    <strong>ठेगाना:</strong> वडा नं. {cardModalData.wardNumber}, {cardModalData.tole || 'थाङपालधाप'}
+                    <strong>ठेगाना:</strong> वडा नं. {cardModalData.wardNumber}, {cardModalData.tole || palikaName}
                   </div>
                   <div>
                     <strong>बैंक तथा खाता नं:</strong> {cardModalData.bankName} -{' '}

@@ -134,53 +134,13 @@ export const SuperAdminPage: React.FC = () => {
     | 'asset-twin'
   >('dashboard');
 
-  // Auth state
-  const [userEmail, setUserEmail] = useState<string>('super_admin@p5digital.local');
+  // Auth state (hydrated from live session)
+  const [userEmail, setUserEmail] = useState<string>('');
 
-  // Data states
-  const [tenants, setTenants] = useState<Tenant[]>([
-    {
-      id: 'panchpokhari',
-      nameNp: 'पाँचपोखरी थाङपाल गाउँपालिका',
-      nameEn: 'Panchpokhari Thangpal Rural Municipality',
-      subdomain: 'panchpokhari',
-      province: 'बागमती',
-      district: 'सिन्धुपाल्चोक',
-      adminEmail: 'admin@p5digital.local',
-      status: 'active',
-    },
-    {
-      id: 'helambu',
-      nameNp: 'हेलम्बु गाउँपालिका',
-      nameEn: 'Helambu Rural Municipality',
-      subdomain: 'helambu',
-      province: 'बागमती',
-      district: 'सिन्धुपाल्चोक',
-      adminEmail: 'admin@helambu.gov.np',
-      status: 'active',
-    },
-    {
-      id: 'melamchi',
-      nameNp: 'मेलम्ची नगरपालिका',
-      nameEn: 'Melamchi Municipality',
-      subdomain: 'melamchi',
-      province: 'बागमती',
-      district: 'सिन्धुपाल्चोक',
-      adminEmail: 'admin@melamchi.gov.np',
-      status: 'active',
-    },
-  ]);
+  // Data states (loaded strictly from live backend APIs — no hardcoded demo lists)
+  const [tenants, setTenants] = useState<Tenant[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [usersList, setUsersList] = useState<UserItem[]>([
-    { id: 'u1', fullName: 'सुपर प्रशासक (Super Admin)', email: 'super_admin@p5digital.local', role: 'super_admin', status: 'active', tenantId: 'all' },
-    { id: 'u2', fullName: 'पाँचपोखरी IT Admin', email: 'admin@p5digital.local', role: 'admin', status: 'active', tenantId: 'panchpokhari' },
-    { id: 'u3', fullName: 'प्रमुख प्रशासकीय अधिकृत (CAO)', email: 'cao@panchpokhari.gov.np', role: 'cao', status: 'active', tenantId: 'panchpokhari' },
-    { id: 'u4', fullName: 'योजना शाखा अधिकृत', email: 'planning@panchpokhari.gov.np', role: 'planning_officer', status: 'active', tenantId: 'panchpokhari' },
-    { id: 'u5', fullName: 'वडा सचिव (वडा नं १)', email: 'ward1@panchpokhari.gov.np', role: 'ward_user', status: 'active', tenantId: 'panchpokhari', wardNumber: 1 },
-    { id: 'u6', fullName: 'हेलम्बु पालिका प्रशासक', email: 'admin@helambu.gov.np', role: 'admin', status: 'active', tenantId: 'helambu' },
-    { id: 'u7', fullName: 'हेलम्बु CAO अधिकृत', email: 'cao@helambu.gov.np', role: 'cao', status: 'active', tenantId: 'helambu' },
-    { id: 'u8', fullName: 'मेलम्ची योजना अधिकृत', email: 'planning@melamchi.gov.np', role: 'planning_officer', status: 'active', tenantId: 'melamchi' },
-  ]);
+  const [usersList, setUsersList] = useState<UserItem[]>([]);
 
   // Role Assignment & Multi-Tenant User Management States
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
@@ -189,13 +149,8 @@ export const SuperAdminPage: React.FC = () => {
   const [userSearchQuery, setUserSearchQuery] = useState<string>('');
   const [showAllPalikaStaff, setShowAllPalikaStaff] = useState<boolean>(false);
 
-  // ── Fiscal Years Management State ─────────────────────────────
-  const [fiscalYearsList, setFiscalYearsList] = useState<FiscalYear[]>([
-    { name: '२०८३/०८४', startBs: '२०८३-०४-०१', startAd: '2026-07-17', endBs: '२०८४-०३-३२', endAd: '2027-07-16', isActive: true },
-    { name: '२०८२/०८३', startBs: '२०८२-०४-०१', startAd: '2025-07-16', endBs: '२०८३-०३-३१', endAd: '2026-07-15', isActive: false },
-    { name: '२०८१/०८२', startBs: '२०८१-०४-०१', startAd: '2024-07-16', endBs: '२०८२-०३-३१', endAd: '2025-07-15', isActive: false },
-    { name: '२०८०/०८१', startBs: '२०८०-०४-०१', startAd: '2023-07-17', endBs: '२०८१-०३-३१', endAd: '2024-07-15', isActive: false },
-  ]);
+  // ── Fiscal Years Management State (loaded from /api/v1/fiscal-years) ───────
+  const [fiscalYearsList, setFiscalYearsList] = useState<FiscalYear[]>([]);
 
   // Form states for fiscal year
   const [fyName, setFyName] = useState<string>('');

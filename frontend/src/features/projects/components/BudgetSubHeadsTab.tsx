@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { projectsApi, type BudgetSubHeadItem, type BudgetSourceItem } from '../../../api/projects';
 import { useTenant } from '../../../context/TenantContext';
@@ -874,7 +875,7 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
                     }}
                   >
                     <option value="">-- छान्नुहोस् --</option>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>
                         वडा नं. {toNepaliNum(w)}
                       </option>

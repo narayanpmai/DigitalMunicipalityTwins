@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSensorsSocket } from '../../api/socket';
 import { sectoralApi } from '../../api/sectoral';
@@ -785,7 +786,7 @@ export const DisasterPage: React.FC = () => {
                   style={{ width: '130px', fontSize: '0.85rem' }}
                 >
                   <option value="all">सबै वडाहरू</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>
@@ -1715,7 +1716,7 @@ export const DisasterPage: React.FC = () => {
                     style={{ width: '100%' }}
                   >
                     <option value="all">सबै वडाहरू (५,२३४ घरधुरी)</option>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>
                         वडा नं. {w}
                       </option>
@@ -2873,7 +2874,7 @@ export const DisasterPage: React.FC = () => {
                 style={{ fontSize: '0.85rem', padding: '0.4rem 0.75rem' }}
               >
                 <option value="all">सबै वडाहरू ({shelters.length})</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => {
+                {getTenantWardNumbers().map((w) => {
                   const count = shelters.filter((s) => s.wardNumber === w).length;
                   return (
                     <option key={w} value={w}>
@@ -3179,7 +3180,7 @@ export const DisasterPage: React.FC = () => {
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.2rem' }}>सम्बन्धित वडा नं. *</label>
                   <select name="wardNumber" className="dt-select" style={{ width: '100%' }}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
+                    {getTenantWardNumbers().map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
                   </select>
                 </div>
               </div>
@@ -3259,7 +3260,7 @@ export const DisasterPage: React.FC = () => {
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.2rem' }}>सम्बन्धित वडा नं. *</label>
                   <select name="wardNumber" className="dt-select" style={{ width: '100%' }}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
+                    {getTenantWardNumbers().map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
                   </select>
                 </div>
                 <div>
@@ -3338,7 +3339,7 @@ export const DisasterPage: React.FC = () => {
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.2rem' }}>वडा नं. *</label>
                   <select name="wardNumber" className="dt-select" style={{ width: '100%' }}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
+                    {getTenantWardNumbers().map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
                   </select>
                 </div>
               </div>

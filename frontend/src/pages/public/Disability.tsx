@@ -2,6 +2,10 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, isPanchpokhariTenant } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
+import { useTenantWards, getTenantWardNumbers } from '../../hooks/useTenantWards';
+
+const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+const toNp = (v: string | number) => String(v).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
 import {
   Accessibility,
   Heart,
@@ -45,6 +49,7 @@ interface DisabilityBeneficiary {
 
 export const Disability: React.FC = () => {
   const { settings, tenantId } = useTenant();
+  const { wardRangeLabelNp } = useTenantWards();
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const [activeTab, setActiveTab] = useState<'categories' | 'verify' | 'request' | 'directory'>('categories');
@@ -277,13 +282,13 @@ export const Disability: React.FC = () => {
         </div>
       </div>
 
-      {/* ── 3. KPI STATS CARDS ───────────────────────────────────────── */}
+      {/* ── 3. KPI STATS CARDS (Live DB) ─────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         {[
-          { label: 'कुल अपाङ्गता भएका नागरिक', value: '५०८', sub: 'वडा १-८ को डिजिटल लगत', color: '#7c3aed' },
-          { label: 'परिचयपत्र वितरण भएको', value: '४४५', sub: 'क, ख, ग, घ वर्ग प्रमाणित', color: '#0284c7' },
-          { label: 'सामाजिक सुरक्षा भत्ता प्राप्तकर्ता', value: '३६०', sub: 'क र ख वर्गका लाभग्राही', color: '#16a34a' },
-          { label: 'सहायक उपकरण निःशुल्क वितरण', value: '५६', sub: 'ह्विलचेयर, सेतो छडी, श्रवण यन्त्र', color: '#d97706' },
+          { label: 'कुल अपाङ्गता भएका नागरिक', value: toNp(beneficiaries.length), sub: `वडा ${wardRangeLabelNp} को डिजिटल लगत`, color: '#7c3aed' },
+          { label: 'सक्रिय परिचयपत्र धारक', value: toNp(beneficiaries.filter((b) => b.status !== 'inactive' && b.status !== 'निष्क्रिय').length), sub: 'क, ख, ग, घ वर्ग प्रमाणित', color: '#0284c7' },
+          { label: 'सामाजिक सुरक्षा भत्ता प्राप्तकर्ता', value: toNp(beneficiaries.filter((b) => Number(b.monthlyAllowanceNPR || 0) > 0).length), sub: 'क र ख वर्गका लाभग्राही', color: '#16a34a' },
+          { label: 'मासिक भत्ता वितरण (रु.)', value: toNp(Math.round(beneficiaries.reduce((s, b) => s + Number(b.monthlyAllowanceNPR || 0), 0)).toLocaleString('en-IN')), sub: 'प्रत्यक्ष बैंक खातामा जम्मा', color: '#d97706' },
         ].map((stat, i) => (
           <div
             key={i}
@@ -617,7 +622,7 @@ export const Disability: React.FC = () => {
                     onChange={(e) => setAidForm({ ...aidForm, wardNumber: e.target.value })}
                     style={{ width: '100%', padding: '0.6rem', borderRadius: '6px', border: '1.5px solid #cbd5e1', outline: 'none', boxSizing: 'border-box' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

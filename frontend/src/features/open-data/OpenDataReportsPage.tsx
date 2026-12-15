@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
@@ -234,8 +235,8 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
       }) as Promise<OpenDataRecord[]>,
   });
 
-  // Base and filtered records with fallback
-  const baseRecords: OpenDataRecord[] = (rawRecords && rawRecords.length > 0) ? rawRecords : DEFAULT_FALLBACK_RECORDS;
+  // Strictly DB-backed records (no hardcoded fallback rows leaking across tenants)
+  const baseRecords: OpenDataRecord[] = Array.isArray(rawRecords) ? rawRecords : [];
   const records = baseRecords.filter((d) => {
     if (activeCategory !== 'all' && d.category !== activeCategory) return false;
     if (selectedWard !== 0 && d.wardNumber !== 0 && d.wardNumber !== selectedWard) return false;
@@ -662,7 +663,7 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
                   onChange={(e) => setSelectedWard(Number(e.target.value))}
                 >
                   <option value={0}>सबै वडा (All Wards)</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>
                       वडा नं. {w}
                     </option>

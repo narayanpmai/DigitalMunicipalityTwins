@@ -1,4 +1,10 @@
 import * as XLSX from 'xlsx';
+import { getTenantId } from '../api/client';
+
+const getExportPrefix = () => {
+  const tid = (getTenantId() || 'palika').trim();
+  return tid.charAt(0).toUpperCase() + tid.slice(1);
+};
 
 /**
  * Universal Data Export Utility for Municipal Digital Twin (Panchpokhari Thangpal)
@@ -149,7 +155,7 @@ export function exportBusinessesData(businesses: any[], format: 'xlsx' | 'csv' =
     { header: 'स्थिति', key: 'status', width: 16 },
   ];
 
-  const filename = `Panchpokhari_Business_Register_${dateStr}`;
+  const filename = `${getExportPrefix()}_Business_Register_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: businesses });
   } else {
@@ -183,7 +189,7 @@ export function exportEmployeesData(employees: any[], format: 'xlsx' | 'csv' = '
     { header: 'ठेगाना', key: 'currentAddress', width: 22 },
   ];
 
-  const filename = `Panchpokhari_Employees_HRMS_${dateStr}`;
+  const filename = `${getExportPrefix()}_Employees_HRMS_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: employees });
   } else {
@@ -212,7 +218,7 @@ export function exportComplaintsData(complaints: any[], format: 'xlsx' | 'csv' =
     { header: 'दर्ता मिति', key: 'createdAt', width: 18, format: (v) => v ? String(v).slice(0, 10) : '-' },
   ];
 
-  const filename = `Panchpokhari_Complaints_Log_${dateStr}`;
+  const filename = `${getExportPrefix()}_Complaints_Log_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: complaints });
   } else {
@@ -250,7 +256,7 @@ export function exportVitalEventsData(events: any[], format: 'xlsx' | 'csv' = 'x
     { header: 'कैफियत', key: 'remarks', width: 24 },
   ];
 
-  const filename = `Panchpokhari_Vital_Events_${dateStr}`;
+  const filename = `${getExportPrefix()}_Vital_Events_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: events });
   } else {
@@ -280,7 +286,7 @@ export function exportJudicialCasesData(cases: any[], format: 'xlsx' | 'csv' = '
     { header: 'निर्णय / मिलापत्र सारांश', key: 'verdictSummary', width: 32 },
   ];
 
-  const filename = `Panchpokhari_Judicial_Cases_${dateStr}`;
+  const filename = `${getExportPrefix()}_Judicial_Cases_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: cases });
   } else {
@@ -311,7 +317,7 @@ export function exportAssetsData(assets: any[], format: 'xlsx' | 'csv' = 'xlsx')
     { header: 'कैफियत', key: 'remarks', width: 22 },
   ];
 
-  const filename = `Panchpokhari_Assets_PAMS_${dateStr}`;
+  const filename = `${getExportPrefix()}_Assets_PAMS_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: assets });
   } else {
@@ -351,7 +357,7 @@ export function exportLibraryBooksData(books: any[], format: 'xlsx' | 'csv' = 'x
     { header: 'स्थिति', key: 'verificationStatus', width: 14 },
   ];
 
-  const filename = `Panchpokhari_Library_Catalog_${dateStr}`;
+  const filename = `${getExportPrefix()}_Library_Catalog_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: books });
   } else {
@@ -381,7 +387,7 @@ export function exportMuseumAssetsData(assets: any[], format: 'xlsx' | 'csv' = '
     { header: 'प्रदर्शन स्थिति', key: 'verificationStatus', width: 16 },
   ];
 
-  const filename = `Panchpokhari_Museum_Catalog_${dateStr}`;
+  const filename = `${getExportPrefix()}_Museum_Catalog_${dateStr}`;
   if (format === 'csv') {
     exportToCsv({ filename, columns, data: assets });
   } else {

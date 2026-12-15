@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, Tent, MapPin, Phone, Users, Droplets, Zap } from 'lucide-react';
 import type { Shelter } from '../../../api/disaster';
 
@@ -151,7 +152,7 @@ export const AddShelterModal: React.FC<AddShelterModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                 style={{ width: '100%' }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>
                     वडा नं. {w}
                   </option>

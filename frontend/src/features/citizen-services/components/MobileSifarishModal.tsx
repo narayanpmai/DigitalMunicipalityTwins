@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import QRCode from 'qrcode';
 import {
   X,
@@ -291,7 +292,7 @@ export const MobileSifarishModal: React.FC<MobileSifarishModalProps> = ({
                         outline: 'none',
                       }}
                     >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                      {getTenantWardNumbers().map((w) => (
                         <option key={w} value={w}>वडा नं. {w}</option>
                       ))}
                     </select>

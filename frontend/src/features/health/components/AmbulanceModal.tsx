@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { Truck, X, Save, AlertCircle, Phone, MapPin, User, CheckCircle2 } from 'lucide-react';
 import { AmbulanceContact } from '../../../types/health';
 import { sectoralApi } from '../../../api/sectoral';
@@ -321,7 +322,7 @@ export const AmbulanceModal: React.FC<AmbulanceModalProps> = ({
                   outline: 'none',
                 }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>
                     वडा नं. {w}
                   </option>

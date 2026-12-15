@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   agricultureApi,
@@ -269,7 +270,7 @@ export const FertilizerQuotaTab: React.FC = () => {
               style={{ fontSize: '0.8rem', height: '32px' }}
             >
               <option value={0}>सबै वडाहरू</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+              {getTenantWardNumbers().map((w) => (
                 <option key={w} value={w}>वडा नं. {w}</option>
               ))}
             </select>

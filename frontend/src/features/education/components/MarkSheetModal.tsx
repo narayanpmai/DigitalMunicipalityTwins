@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Printer, Award, CheckCircle2, BookOpen, GraduationCap } from 'lucide-react';
 import { StudentAssessment } from '../../../types/education';
+import { useTenant } from '../../../context/TenantContext';
 
 interface MarkSheetModalProps {
   assessment: StudentAssessment | null;
@@ -9,6 +10,11 @@ interface MarkSheetModalProps {
 }
 
 export const MarkSheetModal: React.FC<MarkSheetModalProps> = ({ assessment, isOpen, onClose }) => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const palikaNameEn = settings?.palika_name_en || 'Municipal';
+  const locationLine = [settings?.district, settings?.province].filter(Boolean).join(', ') || palikaName;
+
   if (!isOpen || !assessment) return null;
 
   const handlePrint = () => {
@@ -39,7 +45,7 @@ export const MarkSheetModal: React.FC<MarkSheetModalProps> = ({ assessment, isOp
             </div>
             <div>
               <h2 className="text-base font-bold text-white">विद्यार्थी लब्धाङ्क पत्र (Academic Grade-Sheet)</h2>
-              <p className="text-xs text-slate-400">Panchpokhari Thangpal Municipal Education Board</p>
+              <p className="text-xs text-slate-400">{palikaNameEn} Education Board</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -65,9 +71,9 @@ export const MarkSheetModal: React.FC<MarkSheetModalProps> = ({ assessment, isOp
             <div className="inline-flex items-center justify-center p-2 bg-indigo-500/10 rounded-full mb-2">
               <GraduationCap className="w-7 h-7 text-indigo-400" />
             </div>
-            <h3 className="text-sm font-semibold text-slate-300 tracking-wider">पाँचपोखरी थाङपाल गाउँपालिका</h3>
+            <h3 className="text-sm font-semibold text-slate-300 tracking-wider">{palikaName}</h3>
             <h2 className="text-lg font-bold text-white">शिक्षा, युवा तथा खेलकुद शाखा</h2>
-            <p className="text-xs text-slate-400">सिन्धुपाल्चोक, बागमती प्रदेश, नेपाल</p>
+            <p className="text-xs text-slate-400">{locationLine}, नेपाल</p>
             <div className="mt-3 inline-block px-4 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
               {assessment.examType}
             </div>

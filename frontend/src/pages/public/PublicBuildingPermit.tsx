@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -1113,7 +1114,7 @@ export const PublicBuildingPermit: React.FC = () => {
                             onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                             style={{ width: '100%', padding: '0.7rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', background: '#fff' }}
                           >
-                            {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                            {getTenantWardNumbers().map((w) => (
                               <option key={w} value={w}>वडा नं {w}</option>
                             ))}
                           </select>

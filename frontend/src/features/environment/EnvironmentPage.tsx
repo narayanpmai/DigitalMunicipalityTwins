@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
@@ -567,7 +568,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({ isPublic: prop
                     onChange={(e) => setSiteForm({ ...siteForm, ward: e.target.value })}
                     style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

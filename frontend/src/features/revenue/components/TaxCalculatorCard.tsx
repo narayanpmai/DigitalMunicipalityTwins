@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { 
   Calculator, 
   ShieldCheck, 
@@ -19,6 +20,8 @@ import {
 } from 'lucide-react';
 import { revenueApi, TaxCalculationParams, TaxCalculationResult } from '../../../api/revenue';
 import { toNepaliDigits } from '../utils/nepaliCurrencyWords';
+import { useTenant } from '../../../context/TenantContext';
+import { useFiscalYear } from '../../../context/FiscalYearContext';
 
 interface TaxCalculatorCardProps {
   onProceedToPayment?: (calcDetails: {
@@ -45,6 +48,13 @@ const LAND_VALUATION_PER_ROPANI: Record<number, { main: number; branch: number; 
 };
 
 export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedToPayment }) => {
+  const { settings } = useTenant();
+  const { activeFiscalYear } = useFiscalYear();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const province = settings?.province || 'नेपाल';
+  const addressLine = [settings?.headquarters, settings?.district].filter(Boolean).join(', ') || settings?.address || palikaName;
+
   const [category, setCategory] = useState<'property' | 'business' | 'land' | 'rent'>('property');
   const [showSlipModal, setShowSlipModal] = useState(false);
 
@@ -185,8 +195,8 @@ export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedT
       fineAmount: fine,
       netPayable,
       breakdown,
-      fiscalYear: '२०८१/०८२',
-      statutoryAct: 'पाँचपोखरी थाङपाल गाउँपालिका आर्थिक ऐन, २०८१',
+      fiscalYear: activeFiscalYear || '२०८३/०८४',
+      statutoryAct: `${palikaName} आर्थिक ऐन (${activeFiscalYear || '२०८३/०८४'})`,
     });
 
     setIsCalculating(false);
@@ -253,7 +263,7 @@ export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedT
               डिजिटल कर तथा मालपोत मूल्याङ्कन क्यालकुलेटर
             </h2>
             <p style={{ margin: '0.2rem 0 0', opacity: 0.9, fontSize: '0.8rem' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका आर्थिक ऐन २०८१ बमोजिम सम्पत्ति, मालपोत, कित्ता तथा घरबहाल कर निर्धारण
+              {palikaName} आर्थिक ऐन ({activeFiscalYear}) बमोजिम सम्पत्ति, मालपोत, कित्ता तथा घरबहाल कर निर्धारण
             </p>
           </div>
         </div>
@@ -372,7 +382,7 @@ export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedT
                   onChange={(e) => setParams({ ...params, wardNumber: Number(e.target.value) })}
                   style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.82rem', background: '#fff' }}
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                  {getTenantWardNumbers().map(w => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>
@@ -793,10 +803,10 @@ export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedT
             <div style={{ padding: '2rem', overflowY: 'auto' }}>
               {/* Slip Header */}
               <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
-                <div style={{ fontSize: '0.85rem', color: '#475569' }}>नेपाल सरकार / बागमती प्रदेश</div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#065f46' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>गाउँ कार्यपालिकाको कार्यालय, राजस्व तथा मालपोत शाखा</div>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>थाङपालधाप, सिन्धुपाल्चोक</div>
+                <div style={{ fontSize: '0.85rem', color: '#475569' }}>नेपाल सरकार / {province}</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#065f46' }}>{palikaName}</div>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{officeTitle}, राजस्व तथा मालपोत शाखा</div>
+                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{addressLine}</div>
                 <div style={{ display: 'inline-block', marginTop: '0.5rem', padding: '0.2rem 1rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '20px', fontWeight: 700, color: '#065f46', fontSize: '0.9rem' }}>
                   प्रारम्भिक कर निर्धारण पुर्जी (Tax Assessment Slip)
                 </div>
@@ -852,7 +862,7 @@ export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedT
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ borderTop: '1px dotted #334155', width: '180px', marginBottom: '4px' }}></div>
                   <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>राजस्व तथा मालपोत अधिकृत</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{palikaName}</div>
                 </div>
               </div>
             </div>

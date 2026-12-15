@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
@@ -1130,7 +1131,7 @@ export const VitalRegistrationPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडा (All Wards)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -1750,7 +1751,7 @@ export const VitalRegistrationPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडा (All Wards)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -1953,7 +1954,7 @@ export const VitalRegistrationPage: React.FC = () => {
                     onChange={(e) => setBenForm({ ...benForm, ward_number: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -2481,7 +2482,7 @@ export const VitalRegistrationPage: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1.5px solid #cbd5e1', outline: 'none' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

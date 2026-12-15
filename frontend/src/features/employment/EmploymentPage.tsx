@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
+import { useTenant } from '@/context/TenantContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
@@ -160,6 +162,8 @@ const SKILL_CATEGORIES = [
 
 export const EmploymentPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
 
   // Active Tab: workers | projects | attendance | payroll | demands
   const [activeTab, setActiveTab] = useState<'workers' | 'projects' | 'attendance' | 'payroll' | 'demands'>('workers');
@@ -1009,7 +1013,7 @@ export const EmploymentPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडा (All Wards)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -1946,7 +1950,7 @@ export const EmploymentPage: React.FC = () => {
                     onChange={(e) => setWorkerForm({ ...workerForm, wardNumber: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', background: '#fff' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -2466,7 +2470,7 @@ export const EmploymentPage: React.FC = () => {
                     onChange={(e) => setProjectForm({ ...projectForm, ward_number: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', background: '#fff' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -2804,7 +2808,7 @@ export const EmploymentPage: React.FC = () => {
               {/* Header */}
               <div style={{ textAlign: 'center', borderBottom: '1.5px solid #059669', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#065f46' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिका | रोजगार सेवा केन्द्र (ESC)
+                  {palikaName} | रोजगार सेवा केन्द्र (ESC)
                 </div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#064e3b', margin: '0.2rem 0' }}>
                   डिजिटल श्रम परिचयपत्र (Labour Identity Card)
@@ -2851,7 +2855,7 @@ export const EmploymentPage: React.FC = () => {
                   </div>
                   <div>
                     <span style={{ color: '#64748b' }}>ठेगाना: </span>
-                    <span>वडा नं. {cardModalData.wardNumber || cardModalData.ward_number}, {cardModalData.tole || cardModalData.toleVillage || 'पाँचपोखरी'}</span>
+                    <span>वडा नं. {cardModalData.wardNumber || cardModalData.ward_number}, {cardModalData.tole || cardModalData.toleVillage || palikaName}</span>
                   </div>
                   <div>
                     <span style={{ color: '#64748b' }}>सीप वर्ग: </span>

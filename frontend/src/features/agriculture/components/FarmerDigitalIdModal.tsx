@@ -23,6 +23,7 @@ import {
   SoilHealthCardData,
   FarmerSubsidy,
 } from '../../../api/agriculture';
+import { useTenant } from '../../../context/TenantContext';
 
 interface FarmerDigitalIdModalProps {
   farmer: AgricultureFarmer | null;
@@ -35,6 +36,10 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const province = settings?.province || 'नेपाल';
+  const district = settings?.district || '';
   const [viewMode, setViewMode] = useState<'card' | 'certificate'>('card');
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const cardRef = useRef<HTMLDivElement>(null);
@@ -359,7 +364,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                           fontWeight: 700,
                         }}
                       >
-                        नेपाल सरकार | बागमती प्रदेश सरकार
+                        नेपाल सरकार | {province} सरकार
                       </div>
                       <div
                         style={{
@@ -368,7 +373,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                           lineHeight: 1.2,
                         }}
                       >
-                        पाँचपोखरी थाङपाल गाउँपालिका
+                        {palikaName}
                       </div>
                       <div
                         style={{
@@ -377,7 +382,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                           fontWeight: 600,
                         }}
                       >
-                        कृषि तथा पशु सेवा विकास शाखा, सिन्धुपाल्चोक
+                        कृषि तथा पशु सेवा विकास शाखा{district ? `, ${district}` : ''}
                       </div>
                     </div>
                   </div>

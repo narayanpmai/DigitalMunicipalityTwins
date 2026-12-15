@@ -261,7 +261,9 @@ def export_ssis_excel(
     ctx: TenantContext = Depends(get_tenant_context),
     current_user: User = Depends(require_staff_access),
 ):
-    data = _build_ramechhap_ssis_report(db, ctx) if ctx.tenant_subdomain == "ramechhap" else load_ssis_report()
+    from core.tenant import get_tenant_identity
+    ident = get_tenant_identity(db, ctx)
+    data = load_ssis_report() if ctx.is_panchpokhari else _build_ramechhap_ssis_report(db, ctx)
     wards = data.get("wards", [])
     summary = data.get("summary", {})
 
@@ -272,7 +274,7 @@ def export_ssis_excel(
     # Title & Headers
     ws.merge_cells("A1:Q1")
     title_cell = ws["A1"]
-    palika_title = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    palika_title = ident["name_np"]
     title_cell.value = f"{palika_title} - सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता प्रणाली (SSIS)"
     title_cell.font = Font(name="Kalimati", size=14, bold=True, color="1E3A8A")
     title_cell.alignment = Alignment(horizontal="center", vertical="center")

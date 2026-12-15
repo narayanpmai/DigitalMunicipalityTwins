@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -536,7 +537,7 @@ export const JudicialCommitteePage: React.FC = () => {
               style={{ padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', background: '#fff', color: '#334155', fontWeight: 500 }}
             >
               <option value="all">सबै वडाहरू (All Wards)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+              {getTenantWardNumbers().map(w => (
                 <option key={w} value={w}>वडा नं. {w}</option>
               ))}
             </select>
@@ -836,7 +837,7 @@ export const JudicialCommitteePage: React.FC = () => {
                     onChange={(e) => setCaseForm({ ...caseForm, wardNumber: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', background: '#fff' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                    {getTenantWardNumbers().map(w => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -1294,7 +1295,7 @@ export const JudicialCommitteePage: React.FC = () => {
                     onChange={(e) => setMediatorForm({ ...mediatorForm, wardNo: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                    {getTenantWardNumbers().map(w => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

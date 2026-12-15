@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import type { Project } from '../../../api/projects';
 import type { GisFacility } from '../../../types/profile';
 import { PalikaMap } from '../../../components/maps/PalikaMap';
@@ -101,7 +102,7 @@ export const ProjectsGisTab: React.FC<ProjectsGisTabProps> = ({
             style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', fontSize: '0.85rem', fontWeight: 600 }}
           >
             <option value="all">सबै वडा (१-८)</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+            {getTenantWardNumbers().map((w) => (
               <option key={w} value={w}>वडा नं. {w}</option>
             ))}
           </select>

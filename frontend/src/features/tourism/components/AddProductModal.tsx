@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { tourismApi, type LocalProduct } from '../../../api/tourism';
 import { X, ShoppingBag, MapPin, Phone, DollarSign, CheckCircle, AlertCircle } from 'lucide-react';
@@ -230,7 +231,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({ isOpen, onClos
                 onChange={(e) => setWardNo(parseInt(e.target.value))}
                 style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', background: '#fff' }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                {getTenantWardNumbers().map(w => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>

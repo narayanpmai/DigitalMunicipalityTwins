@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralModulesApi } from '../../api/sectoralModules';
 import {
@@ -550,7 +551,7 @@ export const WashPage: React.FC<WashPageProps> = ({ isPublic: propIsPublic }) =>
                 style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600 }}
               >
                 <option value="all">सबै वडाहरू</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -831,7 +832,7 @@ export const WashPage: React.FC<WashPageProps> = ({ isPublic: propIsPublic }) =>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>वडा नं. *</label>
                 <select value={formWard} onChange={(e) => setFormWard(e.target.value)} style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>

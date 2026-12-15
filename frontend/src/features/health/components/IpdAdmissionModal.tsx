@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, Building2, ShieldCheck, HeartPulse } from 'lucide-react';
 import type { IpdAdmission } from '../../../types/health';
 import { getHealthDoctors, getHealthIpdWards } from '../healthSettingsStorage';
@@ -284,7 +285,7 @@ export const IpdAdmissionModal: React.FC<IpdAdmissionModalProps> = ({
                   value={wardNumber}
                   onChange={(e) => setWardNumber(Number(e.target.value))}
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>
                       वडा नं. {w}
                     </option>

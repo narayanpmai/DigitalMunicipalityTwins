@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, CheckCircle, Upload, Mountain, MapPin } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { tourismApi } from '../../../api/tourism';
@@ -177,7 +178,7 @@ export const AddDestinationModal: React.FC<Props> = ({ isOpen, onClose, destinat
                 value={formData.wardNo}
                 onChange={(e) => setFormData({ ...formData, wardNo: Number(e.target.value) })}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
+                {getTenantWardNumbers().map(w => <option key={w} value={w}>वडा नं. {w}</option>)}
               </select>
             </div>
 

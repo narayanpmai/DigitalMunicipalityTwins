@@ -69,12 +69,16 @@ def get_education_overview(db: Session = Depends(get_db), ctx: TenantContext = D
     electricity_count = sum(1 for s in schools if s.has_electricity)
 
     # Meals beneficiaries (basic level grades 1-5 + ECD)
-    nutrition_total = db.query(func.sum(EducationNutrition.beneficiary_count)).scalar() or 0
-    meals_beneficiaries = int(nutrition_total) if nutrition_total > 0 else 3850
+    nutrition_total = (
+        ctx.filter_query(db.query(func.sum(EducationNutrition.beneficiary_count)), EducationNutrition).scalar()
+        or 0
+    )
+    meals_beneficiaries = int(nutrition_total)
 
-    # Ward breakdown
+    # Ward breakdown (dynamic per tenant)
+    from core.tenant import get_tenant_ward_numbers
     ward_breakdown = []
-    for w in range(1, 9):
+    for w in get_tenant_ward_numbers(db, ctx):
         w_schools = [s for s in schools if (s.ward_number or 0) == w]
         w_students = sum(s.total_students or 0 for s in w_schools)
         w_teachers = sum(s.total_teachers or 0 for s in w_schools)

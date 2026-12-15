@@ -21,6 +21,7 @@ import {
   Navigation,
 } from 'lucide-react';
 import type { School } from '../../../types/education';
+import { useTenant } from '../../../context/TenantContext';
 
 interface SchoolDetailModalProps {
   isOpen: boolean;
@@ -33,6 +34,12 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
   onClose,
   school,
 }) => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const addressLine = [settings?.headquarters, settings?.district].filter(Boolean).join(', ') || settings?.address || '';
+  const province = settings?.province || 'नेपाल';
+
   if (!isOpen || !school) return null;
 
   const handlePrint = () => {
@@ -185,13 +192,13 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
               </div>
               <div>
                 <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#dc2626', letterSpacing: '0.5px' }}>
-                  पाँचपोखरी थाङपाल गाउँपालिका
+                  {palikaName}
                 </div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
-                  गाउँ कार्यपालिकाको कार्यालय, थाङपालधाप, सिन्धुपाल्चोक
+                  {officeTitle}{addressLine ? `, ${addressLine}` : ''}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                  बागमती प्रदेश, नेपाल | शिक्षा, युवा तथा खेलकुद शाखा
+                  {province}, नेपाल | शिक्षा, युवा तथा खेलकुद शाखा
                 </div>
               </div>
             </div>

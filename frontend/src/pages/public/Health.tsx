@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
 import type { HealthFacility, AmbulanceContact } from '../../types/health';
@@ -746,7 +747,7 @@ export const Health: React.FC = () => {
                   style={{ border: 'none', outline: 'none', width: '100%', fontSize: '0.85rem', fontWeight: 600, color: '#0f172a', background: 'transparent' }}
                 >
                   <option value="all">पालिकाभरका सबै स्वास्थ्य संस्था</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>

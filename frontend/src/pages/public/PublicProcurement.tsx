@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -386,7 +387,7 @@ export const PublicProcurement: React.FC = () => {
               >
                 <option value="all">सबै वडाहरू (Wards 1-8)</option>
                 <option value="पालिका स्तरीय">पालिका स्तरीय योजनाहरू</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={String(w)}>वडा नं {w}</option>
                 ))}
               </select>

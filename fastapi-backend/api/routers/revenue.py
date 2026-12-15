@@ -10,6 +10,7 @@ Legal Basis:
   - व्यावसायिक व्यवसाय कर, स्थानीय कर ऐन
 """
 
+import os
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -437,7 +438,11 @@ def get_revenue_stats(
 
 
 @router.post("/calculate-tax")
-def calculate_tax(req: TaxCalculationRequest):
+def calculate_tax(
+    req: TaxCalculationRequest,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """
     कर गणना इन्जिन — Tax calculation engine per LGOA 2074 & integrated property tax rules.
     Supports: सम्पत्ति कर, व्यवसाय कर, घरबहाल कर, मालपोत
@@ -581,6 +586,9 @@ def calculate_tax(req: TaxCalculationRequest):
 
     net_payable = round(base_tax + fine_amount - discount_amount, 2)
 
+    from core.fiscal_year import get_tenant_active_fiscal_year
+    active_fy = get_tenant_active_fiscal_year(db, ctx)
+
     return TaxCalculationResult(
         taxCategory=req.taxCategory or 'property',
         baseTax=round(base_tax, 2),
@@ -588,7 +596,7 @@ def calculate_tax(req: TaxCalculationRequest):
         discountAmount=round(discount_amount, 2),
         netPayable=max(net_payable, 0),
         breakdown=breakdown,
-        fiscalYear="२०८१/०८२",
+        fiscalYear=active_fy,
         statutoryAct=statutory_act,
     )
 
@@ -603,13 +611,20 @@ def verify_epayment(
     ई-भुक्तानी प्रमाणीकरण — Verify e-payment (eSewa / Khalti / Fonepay / ConnectIPS / CleanCash).
     Creates a verified revenue receipt record.
     """
+    from core.fiscal_year import get_tenant_active_fiscal_year
+    from core.tenant import get_tenant_identity
+
     allowed_gateways = {'ESEWA', 'KHALTI', 'FONEPAY', 'CONNECTIPS', 'CLEAN_CASH', 'CASH', 'BANK'}
     gateway = (req.paymentGateway or 'CASH').upper()
     if gateway not in allowed_gateways:
         raise HTTPException(status_code=400, detail=f"भुक्तानी माध्यम '{gateway}' मान्य छैन।")
 
-    receipt_no = f"P5-REV-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
-    qr_url = f"https://panchpokhari.gov.np/revenue/verify/{receipt_no}"
+    ident = get_tenant_identity(db, ctx)
+    active_fy = get_tenant_active_fiscal_year(db, ctx)
+    prefix = "P5" if ctx.is_panchpokhari else ident["short_code"]
+    receipt_no = f"{prefix}-REV-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    base_url = ident["website"] or os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    qr_url = f"{base_url}/revenue/verify/{receipt_no}" if base_url else f"/revenue/verify/{receipt_no}"
 
     # Try to save to DB
     try:
@@ -637,7 +652,7 @@ def verify_epayment(
             payment_gateway=gateway,
             qr_verification_url=qr_url,
             tax_assessment_details=details,
-            fiscal_year='२०८१/०८२',
+            fiscal_year=active_fy,
             revenue_head=req.revenueHead,
             description=req.description,
             collected_by='ई-भुक्तानी प्रणाली (Digital Gateway)',
@@ -671,7 +686,7 @@ def verify_epayment(
             "paymentGateway": gateway,
             "transactionId": req.transactionId,
             "qrVerificationUrl": qr_url,
-            "fiscalYear": "२०८१/०८२",
+            "fiscalYear": active_fy,
             "description": req.description,
             "collectedBy": "ई-भुक्तानी प्रणाली (Digital Gateway)",
             "collectedAt": datetime.utcnow().isoformat(),
@@ -690,9 +705,16 @@ def create_revenue_record(
     """
     नगद/म्यानुअल राजस्व रसिद दर्ता — Manual cash receipt registration.
     """
-    receipt_no = f"P5-REV-CASH-{uuid.uuid4().hex[:8].upper()}"
+    from core.fiscal_year import get_tenant_active_fiscal_year
+    from core.tenant import get_tenant_identity
+
+    ident = get_tenant_identity(db, ctx)
+    prefix = "P5" if ctx.is_panchpokhari else ident["short_code"]
+    receipt_no = f"{prefix}-REV-CASH-{uuid.uuid4().hex[:8].upper()}"
     net = round(float(data.amount), 2)
-    qr_url = f"https://panchpokhari.gov.np/revenue/verify/{receipt_no}"
+    base_url = ident["website"] or os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    qr_url = f"{base_url}/revenue/verify/{receipt_no}" if base_url else f"/revenue/verify/{receipt_no}"
+    eff_fy = data.fiscalYear or get_tenant_active_fiscal_year(db, ctx)
 
     details = data.taxAssessmentDetails
     if details and not isinstance(details, str):
@@ -718,7 +740,7 @@ def create_revenue_record(
             transaction_id=None,
             qr_verification_url=qr_url,
             tax_assessment_details=details,
-            fiscal_year=data.fiscalYear,
+            fiscal_year=eff_fy,
             revenue_head=data.revenueHead,
             description=data.description,
             collected_by=data.collectedBy or 'राजस्व शाखा',

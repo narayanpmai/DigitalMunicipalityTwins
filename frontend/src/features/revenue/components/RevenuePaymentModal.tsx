@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import QRCode from 'qrcode';
 import {
   X,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { revenueApi, RevenueRecord } from '../../../api/revenue';
 import { toNepaliDigits } from '../utils/nepaliCurrencyWords';
+import { useTenant } from '../../../context/TenantContext';
 
 interface RevenuePaymentModalProps {
   isOpen: boolean;
@@ -48,6 +50,11 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
   taxAssessmentDetails,
   onPaymentSuccess,
 }) => {
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const palikaNameEn = (settings?.palika_name_en || tenantId || 'MUNICIPALITY').toUpperCase();
+  const merchantCode = `${(tenantId || 'PALIKA').slice(0, 6).toUpperCase()}-REV-MERC-01`;
+
   const [gateway, setGateway] = useState<'ESEWA' | 'KHALTI' | 'FONEPAY' | 'CONNECTIPS' | 'CLEAN_CASH'>('FONEPAY');
   const [payerName, setPayerName] = useState(initialPayerName);
   const [payerPhone, setPayerPhone] = useState(initialPayerPhone);
@@ -67,8 +74,8 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
 
     const qrPayload = JSON.stringify({
       scheme: 'nepalqr',
-      merchantName: 'PANCHPOKHARI THANGPAL RM',
-      merchantId: 'P5-REV-MERC-01',
+      merchantName: palikaNameEn,
+      merchantId: merchantCode,
       gateway: gateway,
       amount: netAmount,
       currency: 'NPR',
@@ -204,7 +211,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                 अनलाइन ई-भुक्तानी गेटवे (National e-Payment Switch)
               </h3>
               <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>
-                पाँचपोखरी थाङपाल गाउँपालिका सञ्चित कोष खाता (१००% सुरक्षित भुक्तानी)
+                {palikaName} सञ्चित कोष खाता (१००% सुरक्षित भुक्तानी)
               </p>
             </div>
           </div>
@@ -531,7 +538,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                       outline: 'none',
                     }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

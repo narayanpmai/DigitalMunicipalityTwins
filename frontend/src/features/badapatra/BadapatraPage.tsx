@@ -90,7 +90,8 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
   const { settings } = useTenant();
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const totalWards = Math.max(1, Number(settings?.total_wards || 8));
-  const palikaPhone = settings?.phone || '०११-६९१००१';
+  const palikaPhone = settings?.phone || '';
+  const palikaWebsite = settings?.website || (typeof window !== 'undefined' ? window.location.origin : '');
   const emblemUrl = settings?.emblem_url || '/emblem-of-nepal.png';
 
   const wardOptions = useMemo(() => {
@@ -114,7 +115,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
   const [isSaving, setIsSaving] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  // Audio, TTS & Shared 09:10 AM National Anthem Hook
+  // Audio, TTS & Shared 09:05 AM National Anthem Hook
   const [playingServiceId, setPlayingServiceId] = useState<string | null>(null);
   const [ttsVoice, setTtsVoice] = useState<'female' | 'male'>('female');
   const { withCurrentOption } = useOfficialBranches();
@@ -486,8 +487,8 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           '',
           complaint,
           `S-${s.id}`,
-          isWard ? 'वडा तह' : 'गाउँपालिका तह',
-          'https://eservice.panchpokharimun.gov.np',
+          isWard ? 'वडा तह' : `${palikaName} तह`,
+          palikaWebsite,
           dept,
           fee,
           proc,
@@ -495,7 +496,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           'file-text',
           'TRUE',
           s.category || dept,
-          isWard ? 'सबै वडा (१-८)' : 'गाउँपालिका केन्द्र',
+          isWard ? `सबै वडा (१-${toNepaliDigits(totalWards)})` : `${palikaName} केन्द्र`,
           room
         ];
       });
@@ -853,10 +854,10 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               alignItems: 'center',
               gap: '6px',
             }}
-            title="दैनिक बिहान ०९:१० बजे स्वतः राष्ट्रिय गान बजाउने तालिका अन/अफ गर्नुहोस्"
+            title="दैनिक बिहान ०९:०५ बजे स्वतः राष्ट्रिय गान बजाउने तालिका अन/अफ गर्नुहोस्"
           >
             {audioEnabled ? <Volume2 size={15} color="#A7F3D0" /> : <VolumeX size={15} color="#CBD5E1" />}
-            <span>{audioEnabled ? '०९:१० अटो-प्ले: सक्रिय' : '०९:१० अटो-प्ले: बन्द'}</span>
+            <span>{audioEnabled ? '०९:०५ अटो-प्ले: सक्रिय' : '०९:०५ अटो-प्ले: बन्द'}</span>
           </button>
 
           <button
@@ -932,7 +933,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         </div>
       </div>
 
-      {/* 09:10 AM Daily National Anthem Schedule Strip & Now-Playing Banner */}
+      {/* 09:05 AM Daily National Anthem Schedule Strip & Now-Playing Banner */}
       {(isAnthemPlaying || anthemAutoplayBlocked) ? (
         <div
           className="no-print"
@@ -959,8 +960,8 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               <div>
                 <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#FDE047', letterSpacing: '0.3px' }}>
                   {anthemAutoplayBlocked
-                    ? '⏰ बिहान ०९:१० बज्यो — ब्राउजर अडियो नीतिका कारण एकपटक क्लिक गरी बजाउनुहोस्'
-                    : '🇳🇵 नेपाली राष्ट्रिय गान बज्दैछ (०९:१० बजे दैनिक प्रसारण)'}
+                    ? '⏰ बिहान ०९:०५ बज्यो — ब्राउजर अडियो नीतिका कारण एकपटक क्लिक गरी बजाउनुहोस्'
+                    : '🇳🇵 नेपाली राष्ट्रिय गान बज्दैछ (०९:०५ बजे दैनिक प्रसारण)'}
                 </div>
                 <div style={{ fontSize: '16px', fontWeight: 900, marginTop: '1px' }}>
                   “सयौं थुँगा फूलका हामी, एउटै माला नेपाली...”
@@ -1041,7 +1042,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             >
               <BellRing size={15} />
             </span>
-            <strong style={{ color: '#0F172A' }}>बिहान ०९:१० बजे राष्ट्रिय गान तालिका:</strong>
+            <strong style={{ color: '#0F172A' }}>बिहान ०९:०५ बजे राष्ट्रिय गान तालिका:</strong>
             <span style={{ color: '#1E40AF', fontWeight: 700 }}>{nextAnthemLabel}</span>
             {audioEnabled && !audioUnlocked && (
               <span

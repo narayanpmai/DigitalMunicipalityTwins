@@ -41,7 +41,7 @@ export const BadapatraTvPage: React.FC = () => {
 
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
-  const palikaPhone = settings?.phone || '०११-६९१००१';
+  const palikaPhone = settings?.phone || '';
   const emblemUrl = settings?.emblem_url || '/emblem-of-nepal.png';
   const logoUrl = settings?.logo_url || emblemUrl;
 
@@ -313,7 +313,7 @@ export const BadapatraTvPage: React.FC = () => {
             title={nextAnthemLabel}
           >
             {audioEnabled ? <Volume2 size={14} color="#6EE7B7" /> : <VolumeX size={14} />}
-            <span>०९:१० अटो</span>
+            <span>०९:०५ अटो</span>
           </button>
 
           <button
@@ -457,7 +457,7 @@ export const BadapatraTvPage: React.FC = () => {
         />
       </div>
 
-      {/* National Anthem Fullscreen Stage (if playing at 09:10 AM or manual trigger) */}
+      {/* National Anthem Fullscreen Stage (if playing at 09:05 AM or manual trigger) */}
       {(isAnthemPlaying || anthemAutoplayBlocked) && (
         <div
           style={{
@@ -669,6 +669,7 @@ export const BadapatraTvPage: React.FC = () => {
           overflow: 'hidden',
         }}
       >
+        {palikaPhone && (
         <div
           style={{
             background: '#FDE047',
@@ -687,11 +688,12 @@ export const BadapatraTvPage: React.FC = () => {
         >
           <PhoneCall size={14} /> हेल्पलाइन: {toNp(palikaPhone)}
         </div>
+        )}
         <div style={{ flex: 1, overflow: 'hidden', marginLeft: '14px' }}>
           <div className="badapatra-tv-marquee" style={{ fontSize: '14px', fontWeight: 700, gap: '48px' }}>
             <span>★ {palikaName} — पारदर्शी, छिटो र प्रविधिमैत्री सेवा हाम्रो प्रतिबद्धता ★</span>
             <span>★ कुल {toNp(services.length)} वटा नागरिक सेवाहरू डिजिटल वडापत्रमा उपलब्ध छन् ★</span>
-            <span>★ दैनिक बिहान ०९:१० बजे नेपाली राष्ट्रिय गान स्वतः प्रसारण हुन्छ ★</span>
+            <span>★ दैनिक बिहान ०९:०५ बजे नेपाली राष्ट्रिय गान स्वतः प्रसारण हुन्छ ★</span>
             <span>★ निःशुल्क सेवा र सोही दिन सम्पन्न हुने सेवाहरूको पूर्ण विवरण स्क्रिनमा हेर्नुहोस् ★</span>
             <span>★ {palikaName} — पारदर्शी, छिटो र प्रविधिमैत्री सेवा हाम्रो प्रतिबद्धता ★</span>
           </div>

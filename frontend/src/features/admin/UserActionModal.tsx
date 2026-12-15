@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { usersApi, User } from '../../api/users';
@@ -206,7 +207,7 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
                   className="dt-input"
                 >
                   <option value="">सबै वडा / पालिकास्तरीय (No Ward Restriction)</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>वडा नं. {w}</option>
                   ))}
                 </select>

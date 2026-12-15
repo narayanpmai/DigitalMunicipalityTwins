@@ -19,10 +19,18 @@ import {
   HeartHandshake
 } from 'lucide-react';
 import { createApiClient } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
+import { useTenantWards } from '../../hooks/useTenantWards';
 import './PublicRegistration.css';
+
+const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+const toNp = (v: number) => String(v).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
 
 export const PublicRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
+  const { settings } = useTenant();
+  const { wardNumbers } = useTenantWards();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [citizenTab, setCitizenTab] = useState<'personal' | 'address' | 'social'>('personal');
   const [regType, setRegType] = useState<string>('public_citizen');
@@ -260,14 +268,9 @@ export const PublicRegistrationPage: React.FC = () => {
                 onChange={handleInputChange}
                 value={formData.wardNumber}
               >
-                <option value="1">वडा नं. १ (बाँसखर्क)</option>
-                <option value="2">वडा नं. २ (बरुवा)</option>
-                <option value="3">वडा नं. ३ (भोताङ)</option>
-                <option value="4">वडा नं. ४ (थाङपालकोट)</option>
-                <option value="5">वडा नं. ५ (गुन्सा)</option>
-                <option value="6">वडा नं. ६ (थाङपालधाप)</option>
-                <option value="7">वडा नं. ७ (तिपेनी)</option>
-                <option value="8">वडा नं. ८ (लाँगर्चे)</option>
+                {wardNumbers.map((w) => (
+                  <option key={w} value={String(w)}>वडा नं. {toNp(w)}</option>
+                ))}
               </select>
             </div>
             <div className="reg-input-group">
@@ -275,7 +278,7 @@ export const PublicRegistrationPage: React.FC = () => {
               <input
                 type="text"
                 name="tole"
-                placeholder="उदा: भोताङ, गाम्चेत, मानेखर्क"
+                placeholder="उदा: गाउँ / टोलको नाम"
                 className="reg-input-field"
                 onChange={handleInputChange}
                 value={formData.tole}
@@ -364,7 +367,7 @@ export const PublicRegistrationPage: React.FC = () => {
       <div className="reg-header-banner">
         <div className="reg-palika-pill">
           <Building2 size={15} />
-          <span>पाँचपोखरी थाङपाल गाउँपालिका • डिजिटल पालिका पोर्टल</span>
+          <span>{palikaName} • डिजिटल पालिका पोर्टल</span>
         </div>
         <h1 className="reg-title">नयाँ प्रयोगकर्ता दर्ता (Public Registration)</h1>
         <p className="reg-subtitle">

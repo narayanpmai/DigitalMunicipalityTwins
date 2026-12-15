@@ -120,13 +120,15 @@ def export_recruitment_excel(
         .all()
     )
 
+    from core.tenant import get_tenant_identity
+    ident = get_tenant_identity(db, ctx)
     wb = openpyxl.Workbook()
 
     ws1 = wb.active
     ws1.title = "दरखास्त_फारम_विवरण"
     ws1.merge_cells("A1:P1")
     t1 = ws1["A1"]
-    t1.value = "पाँचपोखरी थाङपाल गाउँपालिका — अनलाइन दरखास्त, भुक्तानी तथा कर्मचारी पदपूर्ति विवरण"
+    t1.value = f"{ident['name_np']} — अनलाइन दरखास्त, भुक्तानी तथा कर्मचारी पदपूर्ति विवरण"
     t1.font = Font(name="Kalimati", size=13, bold=True, color="FFFFFF")
     t1.fill = PatternFill(start_color="1E3A8A", end_color="1E3A8A", fill_type="solid")
     t1.alignment = Alignment(horizontal="center", vertical="center")

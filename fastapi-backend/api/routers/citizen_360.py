@@ -135,7 +135,9 @@ def get_households(
         for p in ctx.filter_query(db.query(HouseholdSocioEconomicProfile), HouseholdSocioEconomicProfile).all()
     }
 
-    default_tole = "रामेछाप बजार" if ctx.tenant_subdomain == "ramechhap" else "थाङपाल"
+    from core.tenant import get_tenant_identity
+    ident = get_tenant_identity(db, ctx)
+    default_tole = ident["settings"].get("headquarters") or ident["name_np"]
 
     results = []
     for hh in households:
@@ -203,7 +205,9 @@ def get_household_detail(
     members = db.query(CitizenMaster).filter(CitizenMaster.household_id == hh.id).all()
     se = db.query(HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == hh.id).first()
 
-    default_tole = "रामेछाप बजार" if ctx.tenant_subdomain == "ramechhap" else "थाङपाल"
+    from core.tenant import get_tenant_identity
+    ident = get_tenant_identity(db, ctx)
+    default_tole = ident["settings"].get("headquarters") or ident["name_np"]
 
     return {
         "id": hh.id,
@@ -360,7 +364,8 @@ def get_citizen_360_profile(
         raise HTTPException(status_code=403, detail="अन्य वडाको नागरिक ३६० विवरण हेर्न अनुमति छैन।")
     se = db.query(HouseholdSocioEconomicProfile).filter(HouseholdSocioEconomicProfile.household_id == hh.id).first() if hh else None
     applications = db.query(CitizenApplicationLog).filter(CitizenApplicationLog.citizen_id == citizen_id).all()
-    default_addr = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल"
+    from core.tenant import get_tenant_identity
+    default_addr = get_tenant_identity(db, ctx)["name_np"]
 
     return {
         "citizen": {

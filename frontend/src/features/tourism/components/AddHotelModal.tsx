@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { tourismApi, type Hotel } from '../../../api/tourism';
 import { X, Home, MapPin, Phone, Users, CheckCircle, AlertCircle, Award, FileText, Bed } from 'lucide-react';
@@ -280,7 +281,7 @@ export const AddHotelModal: React.FC<AddHotelModalProps> = ({ isOpen, onClose, i
                 onChange={(e) => setWardNo(parseInt(e.target.value))}
                 style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem', background: '#fff' }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                {getTenantWardNumbers().map(w => (
                   <option key={w} value={w}>वडा {w}</option>
                 ))}
               </select>

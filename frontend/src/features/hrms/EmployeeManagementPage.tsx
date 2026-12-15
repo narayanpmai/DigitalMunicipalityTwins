@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, apiClient } from '../../api/client';
+import { api, apiClient, isPanchpokhariTenant } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   Users,
   Search,
@@ -289,6 +290,8 @@ const INITIAL_FORM_STATE = {
 
 export const EmployeeManagementPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
+  const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const [searchTerm, setSearchTerm] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -818,6 +821,7 @@ export const EmployeeManagementPage: React.FC = () => {
             <Upload size={17} /> Excel / Attendance आयात
           </button>
 
+          {isPanchpokhari && (
           <button
             onClick={handleSyncStaff}
             disabled={isSyncing}
@@ -836,11 +840,12 @@ export const EmployeeManagementPage: React.FC = () => {
               boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
               transition: 'all 0.2s',
             }}
-            title="पालिकाको पुरानो आधिकारिक पोर्टल (old.panchpokharithangpalmun.gov.np) बाट ३५ कर्मचारी सिङ्क गर्नुहोस्"
+            title="पालिकाको पुरानो आधिकारिक पोर्टल (old.panchpokharithangpalmun.gov.np) बाट कर्मचारी सिङ्क गर्नुहोस्"
           >
             <RefreshCw size={17} className={isSyncing ? 'animate-spin' : ''} />
             {isSyncing ? 'सिङ्क हुँदैछ...' : 'वेबसाइटबाट कर्मचारी सिङ्क'}
           </button>
+          )}
 
           <button
             onClick={handleOpenCreate}

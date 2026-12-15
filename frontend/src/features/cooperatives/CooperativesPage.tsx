@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -650,7 +651,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
               style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', background: '#fff' }}
             >
               <option value="all">सबै वडाहरू (१-८)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+              {getTenantWardNumbers().map((w) => (
                 <option key={w} value={w.toString()}>वडा नं {w}</option>
               ))}
             </select>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, AlertTriangle } from 'lucide-react';
 import type { DisasterEvent } from '../../../api/disaster';
 
@@ -188,7 +189,7 @@ export const DisasterModal: React.FC<DisasterModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                 style={{ width: '100%' }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>
                     वडा नं. {w}
                   </option>

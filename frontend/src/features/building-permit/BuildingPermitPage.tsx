@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import L from 'leaflet';
@@ -1377,7 +1378,7 @@ export const BuildingPermitPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडाहरू (१-८)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -2605,7 +2606,7 @@ export const BuildingPermitPage: React.FC = () => {
                         onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                         style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1.5px solid #cbd5e1' }}
                       >
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                        {getTenantWardNumbers().map((w) => (
                           <option key={w} value={w}>वडा नं. {w}</option>
                         ))}
                       </select>

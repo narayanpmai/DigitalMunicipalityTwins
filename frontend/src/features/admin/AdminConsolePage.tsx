@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
@@ -613,13 +614,6 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
     }
   };
 
-  // Mock Audit Log
-  const [auditLogs] = useState([
-    { id: 'al1', action: 'कृषि अनुदान वितरण अद्यावधिक', user: 'admin@p5digital.local', module: 'Agriculture', time: '१० मिनेट अगाडि', status: 'success' },
-    { id: 'al2', action: 'नयाँ प्रयोगकर्ता खाता सिर्जना (वडा सचिव)', user: 'cao@panchpokhari.gov.np', module: 'User Auth', time: '१ घण्टा अगाडि', status: 'success' },
-    { id: 'al3', action: 'डिजिटल बडापत्र दस्तुर संशोधन', user: 'admin@p5digital.local', module: 'Citizen Charter', time: '३ घण्टा अगाडि', status: 'success' },
-  ]);
-
   const handleSelectTab = (tabId: AdminTab) => {
     setActiveTab(tabId);
     setSearchParams(tabId === 'users' ? {} : { tab: tabId }, { replace: true });
@@ -1098,7 +1092,7 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
                 </tr>
               </thead>
               <tbody>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <tr key={w}>
                     <td style={{ fontWeight: 700, color: 'var(--primary)' }}>वडा नं. {w}</td>
                     <td>वडा कार्यालय (पाँचपोखरी थाङपाल)</td>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -96,7 +97,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
   const { tenantId, settings } = useTenant();
   const isRamechhap = tenantId === 'ramechhap' || (settings?.palika_name || '').includes('रामेछाप');
   const WARD_LABELS = useMemo(() => (isRamechhap ? RAMECHHAP_WARD_LABELS : PANCHPOKHARI_WARD_LABELS), [isRamechhap]);
-  const wardNumbers = useMemo(() => (isRamechhap ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8]), [isRamechhap]);
+  const wardNumbers = useMemo(() => (isRamechhap ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : getTenantWardNumbers()), [isRamechhap]);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const wardsLayerRef = useRef<L.GeoJSON | null>(null);
@@ -863,7 +864,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
             }}
           >
             <option value="all">सबै वडा</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+            {getTenantWardNumbers().map((w) => (
               <option key={w} value={w}>वडा {w}</option>
             ))}
           </select>

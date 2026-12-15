@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import * as XLSX from 'xlsx';
 import { Project } from '../../../types/sectoral';
 import {
@@ -439,7 +440,7 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
                       }}
                     >
                       <option value="all">सबै वडाहरू (१ देखि ८)</option>
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                      {getTenantWardNumbers().map((w) => (
                         <option key={`ward-${w}`} value={String(w)}>
                           वडा नं. {toNepaliNum(w)}
                         </option>

@@ -348,6 +348,7 @@ def register_tenant(
     # ──────────────────────────────────────────────────────────────────────────
     # 2. AUTOMATIC SYSTEM SETTINGS (प्रणाली सेटिङ्स स्थापना)
     # ──────────────────────────────────────────────────────────────────────────
+    from core.fiscal_year import get_tenant_active_fiscal_year
     settings_to_seed = [
         ("palika_name", clean_name_np),
         ("palika_name_en", clean_name_en),
@@ -363,7 +364,7 @@ def register_tenant(
         ("slogan", "आधुनिक, सुशासनयुक्त र समृद्ध स्थानीय तह"),
         ("total_wards", str(default_wards)),
         ("area_sq_km", str(area_sq_km_val)),
-        ("active_fiscal_year", "२०८२/०८३"),
+        ("active_fiscal_year", get_tenant_active_fiscal_year(db, None)),
     ]
     for key, val in settings_to_seed:
         db.add(SystemSetting(

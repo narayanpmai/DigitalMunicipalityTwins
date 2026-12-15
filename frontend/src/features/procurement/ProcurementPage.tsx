@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { Pagination } from '../../components/common/Pagination';
@@ -939,7 +940,7 @@ export const ProcurementPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडाहरू (Wards 1-8)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                {getTenantWardNumbers().map(w => (
                   <option key={w} value={String(w)}>वडा नं {w}</option>
                 ))}
                 <option value="पालिका स्तरीय">पालिका स्तरीय</option>
@@ -2493,7 +2494,7 @@ export const ProcurementPage: React.FC = () => {
                         onChange={(e) => setWizardData({ ...wizardData, wardNo: e.target.value })}
                         style={{ width: '100%', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
                       >
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                        {getTenantWardNumbers().map(w => (
                           <option key={w} value={String(w)}>वडा नं {w}</option>
                         ))}
                         <option value="१-८">पालिका स्तरीय (समग्र वडा)</option>

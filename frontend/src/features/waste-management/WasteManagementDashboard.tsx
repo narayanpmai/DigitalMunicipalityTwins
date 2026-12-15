@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { 
   Recycle, 
   Trash2, 
@@ -442,7 +443,7 @@ export const WasteManagementDashboard: React.FC = () => {
               style={{ padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', background: '#fff' }}
             >
               <option value="all">सबै वडाहरू (All Wards)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+              {getTenantWardNumbers().map(w => (
                 <option key={w} value={w}>वडा नं. {w}</option>
               ))}
             </select>
@@ -985,7 +986,7 @@ export const WasteManagementDashboard: React.FC = () => {
                     onChange={(e) => setNewSch({ ...newSch, wardNo: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                    {getTenantWardNumbers().map(w => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -1168,7 +1169,7 @@ export const WasteManagementDashboard: React.FC = () => {
                     onChange={(e) => setNewSite({ ...newSite, wardNo: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                    {getTenantWardNumbers().map(w => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>
@@ -1289,7 +1290,7 @@ export const WasteManagementDashboard: React.FC = () => {
                     onChange={(e) => setNewWorker({ ...newWorker, wardNo: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(w => (
+                    {getTenantWardNumbers().map(w => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

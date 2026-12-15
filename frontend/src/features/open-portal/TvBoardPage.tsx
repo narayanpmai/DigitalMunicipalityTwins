@@ -48,7 +48,7 @@ export const TvBoardPage: React.FC = () => {
 
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
-  const palikaPhone = settings?.phone || '०११-६९१००१';
+  const palikaPhone = settings?.phone || '';
   const emblemUrl = settings?.emblem_url || '/emblem-of-nepal.png';
   const logoUrl = settings?.logo_url || emblemUrl;
 
@@ -258,7 +258,7 @@ export const TvBoardPage: React.FC = () => {
             title={nextAnthemLabel}
           >
             {audioEnabled ? <Volume2 size={14} color="#6EE7B7" /> : <VolumeX size={14} />}
-            <span>०९:१०</span>
+            <span>०९:०५</span>
           </button>
 
           <button
@@ -645,9 +645,11 @@ export const TvBoardPage: React.FC = () => {
                 कुल {toNp(bundle?.charterTotal || 0)} सेवाहरू उपलब्ध
               </div>
             </div>
+            {palikaPhone && (
             <div style={{ background: '#FDE047', color: '#0F172A', borderRadius: '8px', padding: '6px 12px', fontWeight: 900, fontSize: '13.5px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <PhoneCall size={14} /> {toNp(palikaPhone)}
             </div>
+            )}
           </div>
         </aside>
       </main>

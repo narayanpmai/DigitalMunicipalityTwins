@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
 import {
@@ -752,7 +753,7 @@ export const SocialInclusionPage: React.FC = () => {
 
         {showWardAnalytics && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginTop: '1rem' }}>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => {
+            {getTenantWardNumbers().map((w) => {
               const data = wardSummary[w] || { count: 0, beneficiaries: 0, budget: 0 };
               const isSelected = selectedWard === w;
               return (
@@ -841,7 +842,7 @@ export const SocialInclusionPage: React.FC = () => {
                 }}
               >
                 <option value={0}>सबै वडा (All)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>
                     वडा नं. {w} ({WARD_NAMES[w]})
                   </option>

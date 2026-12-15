@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pagination } from '../../components/common/Pagination';
@@ -449,7 +450,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
             </select>
             <select value={selectedWard} onChange={(e) => setSelectedWard(e.target.value)} style={{ ...INPUT_STYLE, minWidth: '140px' }}>
               <option value="all">सबै वडा (१–८)</option>
-              {[1,2,3,4,5,6,7,8].map((w) => <option key={w} value={w}>वडा नं. {w}</option>)}
+              {getTenantWardNumbers().map((w) => <option key={w} value={w}>वडा नं. {w}</option>)}
             </select>
             <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)} style={{ ...INPUT_STYLE, minWidth: '160px' }}>
               <option value="all">सबै अवस्था</option>
@@ -715,7 +716,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
               <h3 style={{ margin: '0 0 1rem', fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <MapPin size={18} color="#2563eb" /> वडागत व्यवसाय वितरण
               </h3>
-              {[1,2,3,4,5,6,7,8].map((w) => {
+              {getTenantWardNumbers().map((w) => {
                 const count = businesses.filter((b) => b.wardNumber === w).length;
                 const pct = businesses.length > 0 ? Math.round((count / businesses.length) * 100) : 0;
                 return (
@@ -892,7 +893,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                 <div>
                   <label style={LABEL_STYLE}>वडा नम्बर*</label>
                   <select value={formData.wardNumber} onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })} style={INPUT_STYLE}>
-                    {[1,2,3,4,5,6,7,8].map((w) => <option key={w} value={w}>वडा नं. {w}</option>)}
+                    {getTenantWardNumbers().map((w) => <option key={w} value={w}>वडा नं. {w}</option>)}
                   </select>
                 </div>
                 <div>

@@ -75,8 +75,9 @@ def get_complaints_stats(
     resolved_count = len([c for c in complaints if c.status == "resolved"])
     rejected_count = len([c for c in complaints if c.status == "rejected"])
 
+    from core.tenant import get_tenant_ward_numbers
     category_breakdown: Dict[str, int] = {}
-    ward_breakdown: Dict[str, int] = {f"वडा {w}": 0 for w in range(1, 9)}
+    ward_breakdown: Dict[str, int] = {f"वडा {w}": 0 for w in get_tenant_ward_numbers(db, ctx)}
 
     for c in complaints:
         cat = c.category or "other"
@@ -107,12 +108,17 @@ def get_complaints_stats(
 
 
 @router.get("/whatsapp/status")
-def get_whatsapp_status():
+def get_whatsapp_status(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    from core.tenant import get_tenant_identity
+    ident = get_tenant_identity(db, ctx)
     return {
         "connected": True,
         "botStatus": "online",
-        "officialNumber": "+977-9851345678",
-        "palikaName": "पाँचपोखरी थाङपाल गाउँपालिका गुनासो सेवा",
+        "officialNumber": ident["settings"].get("whatsapp_number") or ident["phone"] or "",
+        "palikaName": f"{ident['name_np']} गुनासो सेवा",
         "activeHours": "२४/७ निरन्तर",
         "webhookUrl": "/api/v1/complaints/whatsapp/webhook",
         "supportedLanguages": ["नेपाली", "English"],

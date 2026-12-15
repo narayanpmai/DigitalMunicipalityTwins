@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, Plus, Trash2, Pill, CheckCircle2, Sparkles, FileText } from 'lucide-react';
 import type { HealthPrescription, PrescribedMedicine, MedicineStockItem, PatientRecord } from '../../../types/health';
 import { getHealthDoctors, getHealthDepartments } from '../healthSettingsStorage';
@@ -349,7 +350,7 @@ export const PrescriptionModal: React.FC<PrescriptionModalProps> = ({
                   fontSize: '0.875rem',
                 }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>

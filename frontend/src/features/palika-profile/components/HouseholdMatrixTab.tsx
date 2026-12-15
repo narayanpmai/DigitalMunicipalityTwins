@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery } from '@tanstack/react-query';
 import { useTenant } from '../../../context/TenantContext';
 import { api } from '../../../api/client';
@@ -193,7 +194,7 @@ export const HouseholdMatrixTab: React.FC = () => {
               style={{ padding: '0.4rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.82rem', fontWeight: 700, outline: 'none' }}
             >
               <option value={0}>सबै वडाहरू (All Wards)</option>
-              {(wardOptions.length > 0 ? wardOptions : [1, 2, 3, 4, 5, 6, 7, 8]).map((w) => (
+              {(wardOptions.length > 0 ? wardOptions : getTenantWardNumbers()).map((w) => (
                 <option key={w} value={w}>वडा नं. {w}</option>
               ))}
             </select>

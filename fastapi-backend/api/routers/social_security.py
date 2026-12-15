@@ -84,9 +84,9 @@ def get_social_security_summary(
         c = b.category or 'अन्य'
         cat_counts[c] = cat_counts.get(c, 0) + 1
         
-    # Ward breakdown
-    ward_max = 10 if ctx.tenant_subdomain == "ramechhap" else 9
-    ward_counts = {w: 0 for w in range(1, ward_max)}
+    # Ward breakdown (dynamic per tenant)
+    from core.tenant import get_tenant_ward_numbers
+    ward_counts = {w: 0 for w in get_tenant_ward_numbers(db, ctx)}
     for b in beneficiaries:
         w = b.ward_number or 1
         ward_counts[w] = ward_counts.get(w, 0) + 1
@@ -112,9 +112,13 @@ def create_beneficiary(
     # Auto-generate beneficiary_id if empty
     b_id = beneficiary.beneficiary_id
     if not b_id:
+        from core.tenant import get_tenant_identity
+        from core.fiscal_year import get_tenant_active_fy_start_year
+        ident = get_tenant_identity(db, ctx)
+        fy_year = get_tenant_active_fy_start_year(db, ctx)
         count = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary).count() + 1
-        prefix = "RM-SSIS" if ctx.tenant_subdomain == "ramechhap" else "SSIS"
-        b_id = f"{prefix}-2081-W0{beneficiary.ward_number}-{count:04d}"
+        prefix = "SSIS" if ctx.is_panchpokhari else f"{ident['short_code']}-SSIS"
+        b_id = f"{prefix}-{fy_year}-W{int(beneficiary.ward_number or 1):02d}-{count:04d}"
         
     # Standard rates check
     monthly = beneficiary.monthly_allowance_npr
@@ -239,7 +243,8 @@ def export_beneficiaries_excel(
     
     ws.merge_cells("A1:K1")
     t1 = ws["A1"]
-    palika_title = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    from core.tenant import get_tenant_identity
+    palika_title = get_tenant_identity(db, ctx)["name_np"]
     t1.value = f"{palika_title} - सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता प्रणाली"
     t1.font = Font(name="Kalimati", size=14, bold=True, color="1E3A8A")
     t1.alignment = Alignment(horizontal="center", vertical="center")

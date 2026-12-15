@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -833,7 +834,7 @@ export const RevenueTaxPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडा (All Wards)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -1149,7 +1150,7 @@ export const RevenueTaxPage: React.FC = () => {
                 }}
               >
                 <option value="all">सबै वडाहरू (१-८)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>
@@ -1520,7 +1521,7 @@ export const RevenueTaxPage: React.FC = () => {
                     onChange={(e) => setManualFormData({ ...manualFormData, wardNumber: Number(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', outline: 'none', fontSize: '0.875rem', backgroundColor: '#ffffff' }}
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                    {getTenantWardNumbers().map((w) => (
                       <option key={w} value={w}>वडा नं. {w}</option>
                     ))}
                   </select>

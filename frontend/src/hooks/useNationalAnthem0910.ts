@@ -11,13 +11,19 @@ export const ANTHEM_LYRICS_LINES = [
   'अग्रगामी राष्ट्र हाम्रो, जय जय नेपाल।',
 ];
 
+export const ANTHEM_SCHEDULE_HOUR = 9;
+export const ANTHEM_SCHEDULE_MINUTE = 5;
+export const ANTHEM_SCHEDULE_LABEL_NP = '०९:०५';
+
 const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
 const toNp = (v: string | number) => String(v).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]);
 
 export function useNationalAnthem0910(onBeforePlay?: () => void) {
   const [audioEnabled, setAudioEnabled] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('badapatra_anthem_0910_enabled');
+      const saved =
+        localStorage.getItem('badapatra_anthem_0905_enabled') ??
+        localStorage.getItem('badapatra_anthem_0910_enabled');
       return saved === null ? true : saved === 'true';
     } catch {
       return true;
@@ -38,7 +44,7 @@ export function useNationalAnthem0910(onBeforePlay?: () => void) {
     setAudioEnabled((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('badapatra_anthem_0910_enabled', String(next));
+        localStorage.setItem('badapatra_anthem_0905_enabled', String(next));
       } catch {}
       return next;
     });
@@ -100,7 +106,7 @@ export function useNationalAnthem0910(onBeforePlay?: () => void) {
     [stopNationalAnthem]
   );
 
-  // Unlock browser AudioContext on first user gesture so 09:10 AM autoplays cleanly
+  // Unlock browser AudioContext on first user gesture so 09:05 AM autoplays cleanly
   useEffect(() => {
     const unlock = () => {
       setAudioUnlocked(true);
@@ -121,7 +127,7 @@ export function useNationalAnthem0910(onBeforePlay?: () => void) {
     };
   }, []);
 
-  // Exact 09:10 AM daily scheduler
+  // Exact 09:05 AM daily scheduler
   useEffect(() => {
     const timer = setInterval(() => {
       const now = new Date();
@@ -133,7 +139,12 @@ export function useNationalAnthem0910(onBeforePlay?: () => void) {
       const ss = now.getSeconds();
       const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-      if (hh === 9 && mm === 10 && ss < 50 && lastAnthemDateRef.current !== todayKey) {
+      if (
+        hh === ANTHEM_SCHEDULE_HOUR &&
+        mm === ANTHEM_SCHEDULE_MINUTE &&
+        ss < 50 &&
+        lastAnthemDateRef.current !== todayKey
+      ) {
         lastAnthemDateRef.current = todayKey;
         try {
           localStorage.setItem('badapatra_anthem_last_date', todayKey);
@@ -156,18 +167,18 @@ export function useNationalAnthem0910(onBeforePlay?: () => void) {
   const nextAnthemLabel = useMemo(() => {
     const h = nowClock.getHours();
     const m = nowClock.getMinutes();
-    if (h < 9 || (h === 9 && m < 10)) {
-      const diffMins = (9 - h) * 60 + (10 - m);
+    if (h < ANTHEM_SCHEDULE_HOUR || (h === ANTHEM_SCHEDULE_HOUR && m < ANTHEM_SCHEDULE_MINUTE)) {
+      const diffMins = (ANTHEM_SCHEDULE_HOUR - h) * 60 + (ANTHEM_SCHEDULE_MINUTE - m);
       const hrs = Math.floor(diffMins / 60);
       const mins = diffMins % 60;
       return hrs > 0
-        ? `आज बिहान ०९:१० बजे (${toNp(hrs)} घण्टा ${toNp(mins)} मिनेट बाँकी)`
-        : `आज बिहान ०९:१० बजे (${toNp(mins)} मिनेट बाँकी)`;
+        ? `आज बिहान ${ANTHEM_SCHEDULE_LABEL_NP} बजे (${toNp(hrs)} घण्टा ${toNp(mins)} मिनेट बाँकी)`
+        : `आज बिहान ${ANTHEM_SCHEDULE_LABEL_NP} बजे (${toNp(mins)} मिनेट बाँकी)`;
     }
-    if (h === 9 && m === 10) {
-      return 'अहिले ०९:१० बज्यो — राष्ट्रिय गान समय!';
+    if (h === ANTHEM_SCHEDULE_HOUR && m === ANTHEM_SCHEDULE_MINUTE) {
+      return `अहिले ${ANTHEM_SCHEDULE_LABEL_NP} बज्यो — राष्ट्रिय गान समय!`;
     }
-    return 'दैनिक बिहान ०९:१० बजे (भोलि पुनः बज्ने)';
+    return `दैनिक बिहान ${ANTHEM_SCHEDULE_LABEL_NP} बजे (भोलि पुनः बज्ने)`;
   }, [nowClock]);
 
   return {

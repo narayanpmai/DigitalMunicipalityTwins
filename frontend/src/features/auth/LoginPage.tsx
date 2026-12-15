@@ -136,9 +136,12 @@ export const LoginPage: React.FC = () => {
          navigate(from, { replace: true });
       }
     } catch (err: any) {
+      const status = err?.response?.status;
       const serverMsg = err?.response?.data?.detail || err?.response?.data?.message;
       if (serverMsg) {
         setError(serverMsg);
+      } else if (!err?.response || status >= 500) {
+        setError('सर्भरसँग सम्पर्क हुन सकेन वा सर्भरमा समस्या आयो। कृपया केही समयपछि प्रयास गर्नुहोस्।');
       } else {
         setError('इमेल वा पासवर्ड मिलेन। कृपया पुन: जाँच गर्नुहोस्।');
       }
@@ -147,12 +150,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-
-  const handleFillDemo = (demoEmail: string, demoPass: string, demoTenant: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setTenantId(demoTenant);
-  };
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', fontFamily: "'Outfit', 'Noto Sans Devanagari', sans-serif", backgroundColor: '#f8fafc' }}>
@@ -209,12 +206,6 @@ export const LoginPage: React.FC = () => {
               <span>{error}</span>
             </div>
           )}
-
-          {/* Hidden Demo Credentials */}
-          <div style={{ display: 'none' }}>
-             <button type="button" onClick={() => handleFillDemo('cao@panchpokhari.gov.np', 'DemoUser@2024!', 'panchpokhari')}>CAO</button>
-             <button type="button" onClick={() => handleFillDemo('super_admin@p5digital.local', 'Admin@P5Digital2024!', 'all')}>Super Admin</button>
-          </div>
 
           <form onSubmit={handleLogin}>
             <div style={{ marginBottom: '1rem', textAlign: 'left' }}>

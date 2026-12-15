@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery } from '@tanstack/react-query';
 import {
   X,
@@ -697,7 +698,7 @@ export const ProjectAgreementModal: React.FC<ProjectAgreementModalProps> = ({
                   style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '6px', border: '1px solid #7dd3fc', fontSize: '0.85rem', backgroundColor: '#ffffff' }}
                 >
                   <option value="all">-- सबै वडाहरू / पालिका स्तर --</option>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                  {getTenantWardNumbers().map((w) => (
                     <option key={w} value={w}>
                       वडा नं. {toNepaliNum(w)}
                     </option>

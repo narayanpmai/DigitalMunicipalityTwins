@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
@@ -61,7 +62,7 @@ const ROLE_LABELS: Record<string, string> = {
   staff: 'कर्मचारी',
 };
 
-const WARD_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
+const WARD_OPTIONS = getTenantWardNumbers();
 
 export const WardProfileSettingsPage: React.FC = () => {
   const { user, updateUser } = useAuth();

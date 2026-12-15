@@ -86,8 +86,9 @@ def get_business_stats(
     if total_revenue == 0:
         total_revenue = sum(float(b.license_fee or 0) for b in businesses if (b.details or {}).get("paymentStatus") == "भुक्तानी सम्पन्न")
 
+    from core.tenant import get_tenant_ward_numbers
     category_breakdown: Dict[str, int] = {}
-    ward_breakdown: Dict[str, int] = {f"वडा {w}": 0 for w in range(1, 9)}
+    ward_breakdown: Dict[str, int] = {f"वडा {w}": 0 for w in get_tenant_ward_numbers(db, ctx)}
 
     for b in businesses:
         cat = b.category or "अन्य"

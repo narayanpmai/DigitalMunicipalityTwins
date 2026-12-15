@@ -66,9 +66,9 @@ def get_organizations_stats(
     total = len(orgs)
     active = len([o for o in orgs if o.status == "active"])
     
-    ward_max = 10 if ctx.tenant_subdomain == "ramechhap" else 9
+    from core.tenant import get_tenant_ward_numbers
     by_type: Dict[str, int] = {}
-    by_ward: Dict[str, int] = {f"वडा {w}": 0 for w in range(1, ward_max)}
+    by_ward: Dict[str, int] = {f"वडा {w}": 0 for w in get_tenant_ward_numbers(db, ctx)}
 
     for o in orgs:
         t = o.type or "ngo"
@@ -95,11 +95,16 @@ def create_organization(
 ):
     oid = uuid.uuid4()
     count = ctx.filter_query(db.query(Organization), Organization).count() + 1
-    reg_no = payload.get("registrationNo") or f"{count}/२०८१"
+    from core.tenant import get_tenant_identity
+    from core.fiscal_year import get_tenant_active_fy_start_year
+    ident = get_tenant_identity(db, ctx)
+    fy_year = get_tenant_active_fy_start_year(db, ctx)
+    reg_no = payload.get("registrationNo") or f"{count}/{fy_year}"
 
-    default_district = "रामेछाप" if ctx.tenant_subdomain == "ramechhap" else "सिन्धुपाल्चोक"
-    default_muni = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
-    default_nikaya = f"नगर कार्यपालिकाको कार्यालय / जि.प्र.का. रामेछाप" if ctx.tenant_subdomain == "ramechhap" else "गाउँ कार्यपालिकाको कार्यालय / जि.प्र.का. सिन्धुपाल्चोक"
+    default_district = ident["district"] or ""
+    default_muni = ident["name_np"]
+    office_title = ident["settings"].get("office_title") or "गाउँ/नगर कार्यपालिकाको कार्यालय"
+    default_nikaya = f"{office_title} / जि.प्र.का. {default_district}".strip() if default_district else office_title
 
     new_org = Organization(
         id=oid,

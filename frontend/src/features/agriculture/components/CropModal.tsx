@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
+import { useFiscalYear } from '@/context/FiscalYearContext';
 import { X, Sprout, Save } from 'lucide-react';
 
 interface CropModalProps {
@@ -12,13 +14,14 @@ export const CropModal: React.FC<CropModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { activeFiscalYear } = useFiscalYear();
   const [formData, setFormData] = useState({
     cropName: '',
     cropType: 'vegetable',
-    wardNumber: 3,
+    wardNumber: 1,
     areaHectares: 10,
     productionMt: 120,
-    fiscalYear: '2080/081',
+    fiscalYear: activeFiscalYear || '२०८३/०८४',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -127,7 +130,7 @@ export const CropModal: React.FC<CropModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, wardNumber: Number(e.target.value) })}
                 style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1' }}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                {getTenantWardNumbers().map((w) => (
                   <option key={w} value={w}>वडा नं. {w}</option>
                 ))}
               </select>

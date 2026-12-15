@@ -221,8 +221,9 @@ def list_certificates(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
+    from core.tenant import get_tenant_identity
     certs = ctx.filter_query(db.query(models.IssuedCertificate), models.IssuedCertificate).offset(skip).limit(limit).all()
-    default_palika = "रामेछाप नगरपालिका कार्यालय" if ctx.tenant_subdomain == "ramechhap" else "गाउँपालिका कार्यालय"
+    default_palika = get_tenant_identity(db, ctx)["name_np"]
     result = []
     for c in certs:
         app = c.application
@@ -262,7 +263,8 @@ def verify_certificate(
     app = cert.application
     tpl = app.template if app else None
     sub = app.submitted_data if app and isinstance(app.submitted_data, dict) else {}
-    default_palika = "रामेछाप नगरपालिका" if ctx.tenant_subdomain == "ramechhap" else "पाँचपोखरी थाङपाल गाउँपालिका"
+    from core.tenant import get_tenant_identity
+    default_palika = get_tenant_identity(db, ctx)["name_np"]
     
     return {
         "isValid": True,

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { organizationsApi } from '../../api/organizations';
 import type { Organization, OrgType, OrgStatus, CommitteeMember, OrgRenewal, OrgAgreement, OrgProgram, OrgAudit } from '../../types/organization';
@@ -710,7 +711,7 @@ export const OrganizationsPage: React.FC = () => {
           style={{ width: '130px' }}
         >
           <option value="all">सबै वडा</option>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+          {getTenantWardNumbers().map((w) => (
             <option key={w} value={w}>वडा नं. {w}</option>
           ))}
         </select>
@@ -1542,7 +1543,7 @@ export const OrganizationsPage: React.FC = () => {
                       value={newOrgForm.wardNo}
                       onChange={(e) => setNewOrgForm({ ...newOrgForm, wardNo: Number(e.target.value) })}
                     >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((w) => (
+                      {getTenantWardNumbers().map((w) => (
                         <option key={w} value={w}>वडा नं. {w}</option>
                       ))}
                     </select>

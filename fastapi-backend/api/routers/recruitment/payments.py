@@ -49,6 +49,7 @@ def initiate_payment(
     data: PaymentInitiateRequest,
     request: Request,
     db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """
     Generates dynamic QR or Gateway redirect parameters for candidate's application.
@@ -91,32 +92,53 @@ def initiate_payment(
     gateway_name = data.gateway.upper()
     ip = request.client.host if request.client else "127.0.0.1"
 
+    from core.tenant import get_tenant_identity
+
+    ident = get_tenant_identity(db, ctx)
+    t_settings = ident["settings"]
+    is_p5 = ctx.is_panchpokhari
+    public_base = (
+        os.getenv("PUBLIC_BASE_URL", "").strip()
+        or ident["website"]
+        or str(request.base_url).rstrip("/")
+    ).rstrip("/")
+
+    bank_name = t_settings.get("revenue_bank_name") or (
+        "Nepal Investment Mega Bank (NIMB)" if is_p5 else f"{ident['name_np']} राजस्व बैंक खाता"
+    )
+    account_no = t_settings.get("revenue_account_no") or ("18301400000109" if is_p5 else "")
+    account_name = t_settings.get("revenue_account_title") or (
+        "GA 1.1 PANCHPOKHARI THANGPAL GA.PA. AANTARIK RAJASHO KHATA"
+        if is_p5
+        else f"{ident['name_en'].upper()} AANTARIK RAJASHO KHATA"
+    )
     qr_data = None
     checkout_url = None
     params = {}
 
     if gateway_name in ("FONEPAY", "FONEPAY_QR", "QR"):
         gateway_name = "FONEPAY"
-        bank_name = "Nepal Investment Mega Bank (NIMB)"
-        account_no = "18301400000109"
-        account_name = "GA 1.1 PANCHPOKHARI THANGPAL GA.PA. AANTARIK RAJASHO KHATA"
         prn = app.application_no
         trace_id = txn_uuid
 
-        qr_data = "0002010102110216122230002218820926400011fonepay.com07162222440022188201110115204939953035245802NP5959GA 1.1 PANCHPOKHARI THANGPAL GA. PA. AANTARIK RAJASHO KHATA6013PANCH POKHARI6211070722810926304df2a"
+        qr_data = t_settings.get("payment_fonepay_qr") or (
+            "0002010102110216122230002218820926400011fonepay.com07162222440022188201110115204939953035245802NP5959GA 1.1 PANCHPOKHARI THANGPAL GA. PA. AANTARIK RAJASHO KHATA6013PANCH POKHARI6211070722810926304df2a"
+            if is_p5
+            else f"{ident['name_en']}|ACC:{account_no}|PRN:{prn}|AMT:{amount}"
+        )
         params = {
             "bankName": bank_name,
             "accountNumber": account_no,
             "accountName": account_name,
-            "merchantName": "गाउँ कार्यपालिकाको कार्यालय, पाँचपोखरी थाङपाल",
-            "merchantCode": "NIMB-18301400000109",
-            "terminalId": "2222440022188201",
-            "branch": "पाँचपोखरी थाङपाल (१८३)",
+            "merchantName": t_settings.get("office_title") or ident["name_np"],
+            "merchantCode": t_settings.get("payment_merchant_code") or (f"NIMB-{account_no}" if account_no else ident["short_code"]),
+            "terminalId": t_settings.get("payment_terminal_id") or ("2222440022188201" if is_p5 else ""),
+            "branch": t_settings.get("revenue_bank_branch") or ("पाँचपोखरी थाङपाल (१८३)" if is_p5 else ident["name_np"]),
             "prn": prn,
             "traceId": trace_id,
             "amount": amount,
             "qrData": qr_data,
-            "standeeUrl": "/assets/nimb_fonepay_qr_standee.png",
+            "standeeUrl": t_settings.get("payment_qr_standee_url") or ("/assets/nimb_fonepay_qr_standee.png" if is_p5 else ""),
             "expirySeconds": 900,
         }
 
@@ -124,9 +146,9 @@ def initiate_payment(
         gateway_name = "CONNECTIPS"
         checkout_url = "https://login.connectips.com/connectipswebgw/loginpage"
         params = {
-            "MERCHANTID": "14229",
-            "APPID": "P5_RECRUITMENT",
-            "APPNAME": "Panchpokhari Recruitment Portal",
+            "MERCHANTID": t_settings.get("connectips_merchant_id") or "14229",
+            "APPID": t_settings.get("connectips_app_id") or f"{ident['short_code']}_RECRUITMENT",
+            "APPNAME": f"{ident['name_en']} Recruitment Portal",
             "TXNID": txn_uuid,
             "TXNDATE": datetime.datetime.now().strftime("%d-%m-%Y"),
             "TXNCRNCY": "NPR",
@@ -155,8 +177,8 @@ def initiate_payment(
             "product_code": product_code,
             "product_service_charge": "0.00",
             "product_delivery_charge": "0.00",
-            "success_url": f"https://digitaltwin.smartptrm.com/recruitment?app_no={app.application_no}&status=success",
-            "failure_url": f"https://digitaltwin.smartptrm.com/recruitment?app_no={app.application_no}&status=failure",
+            "success_url": f"{public_base}/recruitment?app_no={app.application_no}&status=success",
+            "failure_url": f"{public_base}/recruitment?app_no={app.application_no}&status=failure",
             "signed_field_names": "total_amount,transaction_uuid,product_code",
             "signature": signature,
         }
@@ -165,8 +187,8 @@ def initiate_payment(
         gateway_name = "KHALTI"
         checkout_url = "https://khalti.com/api/v2/epayment/initiate/"
         params = {
-            "return_url": f"https://digitaltwin.smartptrm.com/recruitment?app_no={app.application_no}",
-            "website_url": "https://digitaltwin.smartptrm.com",
+            "return_url": f"{public_base}/recruitment?app_no={app.application_no}",
+            "website_url": public_base,
             "amount": int(amount * 100),
             "purchase_order_id": txn_uuid,
             "purchase_order_name": f"दरखास्त दस्तुर - {app.application_no}",
@@ -181,9 +203,9 @@ def initiate_payment(
         gateway_name = "BANK_VOUCHER"
         params = {
             "voucherNo": data.voucher_no or f"VCH-{uuid.uuid4().hex[:6].upper()}",
-            "bankName": "Nepal Investment Mega Bank (NIMB)",
-            "accountNumber": "18301400000109",
-            "accountTitle": "GA 1.1 PANCHPOKHARI THANGPAL GA.PA. AANTARIK RAJASHO KHATA (ग १.१ पाँचपोखरी थाङपाल गा.पा. आन्तरिक राजस्व खाता)",
+            "bankName": bank_name,
+            "accountNumber": account_no,
+            "accountTitle": account_name,
         }
 
     new_payment = RecruitmentPayment(
@@ -505,7 +527,11 @@ def get_payment_status(application_no: str, db: Session = Depends(get_db)):
 
 
 @router.get("/receipt/{application_no}", response_model=OfficialReceiptSchema)
-def get_official_receipt(application_no: str, db: Session = Depends(get_db)):
+def get_official_receipt(
+    application_no: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """Return official electronic revenue receipt data with verification QR payload."""
     app = db.query(JobApplication).filter(JobApplication.application_no == application_no.strip()).first()
 
@@ -535,14 +561,19 @@ def get_official_receipt(application_no: str, db: Session = Depends(get_db)):
         else datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     )
 
+    from core.tenant import get_tenant_identity
+    from core.fiscal_year import get_tenant_active_fy_start_year
+
+    ident = get_tenant_identity(db, ctx)
+    fy_year = get_tenant_active_fy_start_year(db, ctx)
     qr_text = (
-        f"पाँचपोखरी थाङपाल गाउँपालिका | विद्युतीय राजस्व रसिद नं: {app.receipt_no} | "
+        f"{ident['name_np']} | विद्युतीय राजस्व रसिद नं: {app.receipt_no} | "
         f"दरखास्त नं: {app.application_no} | उम्मेदवार: {app.full_name_np} | "
         f"रकम: रु. {paid_amt} | मिति: {paid_time}"
     )
 
     return OfficialReceiptSchema(
-        receipt_no=app.receipt_no or f"RCPT-2081-{app.application_no.split('-')[-1]}",
+        receipt_no=app.receipt_no or f"RCPT-{fy_year}-{app.application_no.split('-')[-1]}",
         application_no=app.application_no,
         transaction_uuid=app.payment_voucher_no or f"TXN-REC-{app.application_no}",
         full_name_np=app.full_name_np,

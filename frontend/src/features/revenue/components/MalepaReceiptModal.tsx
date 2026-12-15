@@ -13,6 +13,8 @@ import {
 import { RevenueRecord } from '../../../api/revenue';
 import { DigitalSignatureBadge } from '../../../components/common/DigitalSignatureBadge';
 import { numberToNepaliWords, toNepaliDigits } from '../utils/nepaliCurrencyWords';
+import { useTenant } from '../../../context/TenantContext';
+import { useFiscalYear } from '../../../context/FiscalYearContext';
 
 interface MalepaReceiptModalProps {
   receipt: RevenueRecord | null;
@@ -27,10 +29,18 @@ export const MalepaReceiptModal: React.FC<MalepaReceiptModalProps> = ({
   onClose,
   isDirectVerification = false,
 }) => {
+  const { settings } = useTenant();
+  const { activeFiscalYear } = useFiscalYear();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const officeTitle = settings?.office_title || 'गाउँ/नगर कार्यपालिकाको कार्यालय';
+  const province = settings?.province || 'नेपाल';
+  const addressLine = [settings?.headquarters, settings?.district, settings?.province].filter(Boolean).join(', ') || settings?.address || palikaName;
+  const effectiveFy = receipt?.fiscalYear || activeFiscalYear || '२०८३/०८४';
+
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const receiptRef = useRef<HTMLDivElement>(null);
 
-  const receiptNumber = receipt?.receiptNo || receipt?.receiptNumber || 'P5-REV-2081-00001';
+  const receiptNumber = receipt?.receiptNo || receipt?.receiptNumber || 'REV-00001';
   const totalPaid = Number(receipt?.amount || receipt?.totalAmount || 0);
   const baseAmount = Number(receipt?.baseAmount || totalPaid);
   const discountAmount = Number(receipt?.discountAmount || 0);
@@ -214,16 +224,16 @@ export const MalepaReceiptModal: React.FC<MalepaReceiptModalProps> = ({
               अनुसूची-२ (नियम ६ सँग सम्बन्धित)
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
-              नेपाल सरकार / बागमती प्रदेश सरकार
+              नेपाल सरकार / {province} सरकार
             </div>
             <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f766e', margin: '0.15rem 0' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका
+              {palikaName}
             </div>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b' }}>
-              गाउँ कार्यपालिकाको कार्यालय
+              {officeTitle}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-              थाङपालधाप, सिन्धुपाल्चोक, बागमती प्रदेश
+              {addressLine}
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f766e', marginTop: '0.2rem' }}>
               राजस्व तथा आन्तरिक लेखा शाखा
@@ -275,7 +285,7 @@ export const MalepaReceiptModal: React.FC<MalepaReceiptModalProps> = ({
                 <strong>सम्पर्क फोन:</strong> {receipt.payerPhone || 'उल्लेख नभएको'}
               </div>
               <div>
-                <strong>ठेगाना:</strong> वडा नं. {receipt.wardNumber || 1}, पाँचपोखरी थाङपाल गाउँपालिका
+                <strong>ठेगाना:</strong> वडा नं. {receipt.wardNumber || 1}, {palikaName}
               </div>
             </div>
 
@@ -287,10 +297,10 @@ export const MalepaReceiptModal: React.FC<MalepaReceiptModalProps> = ({
                 </span>
               </div>
               <div>
-                <strong>आर्थिक वर्ष:</strong> {receipt.fiscalYear || '२०८१/०८२'}
+                <strong>आर्थिक वर्ष:</strong> {effectiveFy}
               </div>
               <div>
-                <strong>दाखिला मिति:</strong> {receipt.createdAt ? new Date(receipt.createdAt).toLocaleDateString('ne-NP') : '२०८१/११/०४'}
+                <strong>दाखिला मिति:</strong> {receipt.createdAt ? new Date(receipt.createdAt).toLocaleDateString('ne-NP') : new Date().toLocaleDateString('ne-NP')}
               </div>
               <div>
                 <strong>भुक्तानी माध्यम:</strong>{' '}
@@ -471,12 +481,12 @@ export const MalepaReceiptModal: React.FC<MalepaReceiptModalProps> = ({
                   opacity: 0.9,
                 }}
               >
-                <div style={{ fontSize: '0.6rem' }}>पाँचपोखरी थाङपाल</div>
+                <div style={{ fontSize: '0.6rem' }}>{palikaName}</div>
                 <div style={{ fontSize: '0.55rem', borderTop: '1px solid #b91c1c', borderBottom: '1px solid #b91c1c', margin: '2px 0' }}>
-                  गाउँ कार्यपालिका
+                  {officeTitle}
                 </div>
                 <div style={{ fontSize: '0.6rem' }}>राजस्व प्रमाणित</div>
-                <div style={{ fontSize: '0.55rem' }}>२०८१/८२</div>
+                <div style={{ fontSize: '0.55rem' }}>{effectiveFy}</div>
               </div>
               <div style={{ fontSize: '0.65rem', color: '#b91c1c', fontWeight: 700, marginTop: '3px' }}>
                 आधिकारिक डिजिटल छाप

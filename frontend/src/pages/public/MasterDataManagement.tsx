@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import {
     Building2,
     Users,
@@ -771,8 +772,8 @@ export default function MasterDataManagement() {
                     </div>
                     <div className="mdm-kpi-info">
                         <span className="mdm-kpi-label">कुल वडा संख्या</span>
-                        <h3 className="mdm-kpi-val">{formatNepaliNumber(stats?.wards || 8)} <small>वडाहरू</small></h3>
-                        <span className="mdm-kpi-sub">वडा १ देखि ८ (१८७.२७ वर्ग कि.मी.)</span>
+                        <h3 className="mdm-kpi-val">{formatNepaliNumber(stats?.wards ?? Number(settings?.total_wards || 0))} <small>वडाहरू</small></h3>
+                        <span className="mdm-kpi-sub">वडा १ देखि {formatNepaliNumber(stats?.wards ?? Number(settings?.total_wards || 0))}{settings?.area_sq_km ? ` (${settings.area_sq_km} वर्ग कि.मी.)` : ''}</span>
                     </div>
                 </div>
 
@@ -780,14 +781,14 @@ export default function MasterDataManagement() {
                 <div 
                     className={`mdm-kpi-card ${activeTab === 'household' ? 'active-kpi-card' : ''}`} 
                     onClick={() => handleTabChange('household')}
-                    title="सर्वेक्षण गरिएका ५,३५७ घरधुरी हेर्नुहोस्"
+                    title="सर्वेक्षण गरिएका घरधुरी विवरण हेर्नुहोस्"
                 >
                     <div className="mdm-kpi-icon kpi-blue">
                         <Home size={20} />
                     </div>
                     <div className="mdm-kpi-info">
                         <span className="mdm-kpi-label">डिजिटल घरधुरी</span>
-                        <h3 className="mdm-kpi-val">{formatNepaliNumber(stats?.households || 5357)} <small>घरधुरी</small></h3>
+                        <h3 className="mdm-kpi-val">{formatNepaliNumber(stats?.households ?? 0)} <small>घरधुरी</small></h3>
                         <span className="mdm-kpi-sub">सर्वेक्षण तथा जिपिएस प्रमाणित</span>
                     </div>
                 </div>
@@ -803,8 +804,8 @@ export default function MasterDataManagement() {
                     </div>
                     <div className="mdm-kpi-info">
                         <span className="mdm-kpi-label">दर्ता नागरिक तथा जनसंख्या</span>
-                        <h3 className="mdm-kpi-val">{formatNepaliNumber(stats?.totalPopulation || 20997)} <small>जनसंख्या</small></h3>
-                        <span className="mdm-kpi-sub">{formatNepaliNumber(stats?.citizens || 24)} बायोमेट्रिक NIN लगत</span>
+                        <h3 className="mdm-kpi-val">{formatNepaliNumber(stats?.totalPopulation ?? 0)} <small>जनसंख्या</small></h3>
+                        <span className="mdm-kpi-sub">{formatNepaliNumber(stats?.citizens ?? 0)} बायोमेट्रिक NIN लगत</span>
                     </div>
                 </div>
 
@@ -1003,7 +1004,7 @@ export default function MasterDataManagement() {
                         <div className="mdm-select-wrapper">
                             <select value={selectedWard} onChange={e => setSelectedWard(e.target.value)}>
                                 <option value="all">सबै वडा (All Wards)</option>
-                                {[1,2,3,4,5,6,7,8].map(w => (
+                                {getTenantWardNumbers().map(w => (
                                     <option key={w} value={`ward-0${w}`}>वडा नं. {toNepaliDigits(w)}</option>
                                 ))}
                             </select>
@@ -1038,7 +1039,7 @@ export default function MasterDataManagement() {
                     <div className="mdm-select-wrapper">
                         <select value={selectedWard} onChange={e => { setSelectedWard(e.target.value); setHouseholdPage(0); }}>
                             <option value="all">सबै वडाका घरधुरी (All 8 Wards)</option>
-                            {[1,2,3,4,5,6,7,8].map(w => (
+                            {getTenantWardNumbers().map(w => (
                                 <option key={w} value={`ward-0${w}`}>वडा नं. {toNepaliDigits(w)}</option>
                             ))}
                         </select>
@@ -1322,7 +1323,7 @@ export default function MasterDataManagement() {
                         <div className="mdm-household-notice">
                             <Info size={16} className="mdm-icon-inline" style={{ color: '#0284c7' }} />
                             <span>
-                                गाउँपालिकाको वास्तविक डिजिटल घरधुरी सर्भेक्षण डाटाबेसबाट प्रत्यक्ष प्राप्त लगत (कुल <strong>{formatNepaliNumber(5357)}</strong> घरधुरी)। प्रत्येक घरको जिपिएस अक्षांश/देशान्तर गुगल नक्सामा प्रत्यक्ष हेर्न सकिन्छ।
+                                पालिकाको वास्तविक डिजिटल घरधुरी सर्भेक्षण डाटाबेसबाट प्रत्यक्ष प्राप्त लगत (कुल <strong>{formatNepaliNumber(stats?.households ?? 0)}</strong> घरधुरी)। प्रत्येक घरको जिपिएस अक्षांश/देशान्तर गुगल नक्सामा प्रत्यक्ष हेर्न सकिन्छ।
                             </span>
                         </div>
 
@@ -1705,7 +1706,7 @@ export default function MasterDataManagement() {
                                         <div className="mdm-input-group">
                                             <label>वडा (Ward)</label>
                                             <select value={infraForm.ward_id} onChange={e => setInfraForm({ ...infraForm, ward_id: e.target.value })}>
-                                                {[1,2,3,4,5,6,7,8].map(w => (
+                                                {getTenantWardNumbers().map(w => (
                                                     <option key={w} value={`ward-0${w}`}>वडा नं. {w}</option>
                                                 ))}
                                             </select>
@@ -1822,7 +1823,7 @@ export default function MasterDataManagement() {
                                         <div className="mdm-input-group">
                                             <label>वडा छनोट</label>
                                             <select value={householdForm.ward_id} onChange={e => setHouseholdForm({ ...householdForm, ward_id: e.target.value })}>
-                                                {[1,2,3,4,5,6,7,8].map(w => (
+                                                {getTenantWardNumbers().map(w => (
                                                     <option key={w} value={`ward-0${w}`}>वडा नं. {w}</option>
                                                 ))}
                                             </select>

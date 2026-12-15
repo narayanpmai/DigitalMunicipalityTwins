@@ -47,6 +47,13 @@ def fy_to_english_code(raw_fy: Optional[str]) -> str:
     return normalize_nepali_fy(raw_fy).translate(_NEP_TO_ENG)
 
 
+def get_tenant_active_fy_start_year(db: Session, ctx: Optional[TenantContext] = None) -> str:
+    """Returns 4-digit ASCII starting BS year (e.g. '2083') for reference/receipt codes."""
+    en = fy_to_english_code(get_tenant_active_fiscal_year(db, ctx))
+    m = re.search(r"(\d{4})", en)
+    return m.group(1) if m else "2083"
+
+
 def _visible_fiscal_years_query(db: Session, ctx: Optional[TenantContext]):
     q = db.query(FiscalYear)
     if ctx and not ctx.is_all:

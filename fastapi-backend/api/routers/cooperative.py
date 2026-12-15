@@ -161,7 +161,9 @@ def export_copomis_standard(
     """
     coops = ctx.filter_query(db.query(Cooperative), Cooperative).all()
     copomis_records = []
-    local_body_code = "PALIKA-RAMECHHAP-MUN" if ctx.tenant_subdomain == "ramechhap" else "PALIKA-PANCHPOKHARI-THANGPAL"
+    from core.tenant import get_tenant_identity
+    ident = get_tenant_identity(db, ctx)
+    local_body_code = f"PALIKA-{ident['subdomain'].upper()}"
     
     for c in coops:
         copomis_records.append({
@@ -550,85 +552,42 @@ def get_dual_borrowers_cross_check(
                 "risk_level": "उच्च जोखिम (Multi-loan Alert)" if val["total_loan"] > 500000 else "मध्यम जोखिम"
             })
 
-    if ctx.tenant_subdomain == "ramechhap":
-        if not flagged:
-            flagged = [
-                {
-                    "member_name": "राजकुमार तामाङ",
-                    "citizenship_no": "२१-०१-७१-०१८४२",
-                    "phone": "९८४४१५६२३०",
-                    "ward_number": 8,
-                    "total_loans_taken": 780000.0,
-                    "cooperatives_involved": ["रामेछाप बजार बचत तथा ऋण सहकारी संस्था लि.", "तामाकोशी बहुउद्देश्यीय सहकारी संस्था लि."],
-                    "cooperative_count": 2,
-                    "risk_level": "उच्च जोखिम (Multi-loan Alert)"
-                },
-                {
-                    "member_name": "लक्ष्मी श्रेष्ठ",
-                    "citizenship_no": "२१-०१-६९-०३१०५",
-                    "phone": "९८४१७८५४२०",
-                    "ward_number": 5,
-                    "total_loans_taken": 390000.0,
-                    "cooperatives_involved": ["रामपुर कृषि सहकारी संस्था लि.", "सुनकोशी महिला साकोस"],
-                    "cooperative_count": 2,
-                    "risk_level": "मध्यम जोखिम"
-                }
-            ]
-            total_exposure = 1170000.0
-        inclusion_by_ward = {
-            "वडा नं १ (गोठगाउँ)": {"total_households": 740, "coop_members": 615, "coverage_pct": "८३.१%"},
-            "वडा नं २ (देउराली)": {"total_households": 710, "coop_members": 570, "coverage_pct": "८०.३%"},
-            "वडा नं ३ (साँघुटार)": {"total_households": 690, "coop_members": 540, "coverage_pct": "७८.३%"},
-            "वडा नं ४ (हिमगंगा)": {"total_households": 650, "coop_members": 495, "coverage_pct": "७६.२%"},
-            "वडा नं ५ (रामपुर)": {"total_households": 780, "coop_members": 650, "coverage_pct": "८३.३%"},
-            "वडा नं ६ (ओख्रेनी)": {"total_households": 620, "coop_members": 470, "coverage_pct": "७५.८%"},
-            "वडा नं ७ (सुकाजोर)": {"total_households": 760, "coop_members": 640, "coverage_pct": "८४.२%"},
-            "वडा नं ८ (रामेछाप बजार)": {"total_households": 980, "coop_members": 890, "coverage_pct": "९०.८%"},
-            "वडा नं ९ (ल्याङ्ल्याङ)": {"total_households": 597, "coop_members": 420, "coverage_pct": "७०.४%"}
-        }
-    else:
-        # If database members table is empty, supply realistic demonstrative cross-check intelligence for Panchpokhari
-        if not flagged:
-            flagged = [
-                {
-                    "member_name": "सोम बहादुर तामाङ",
-                    "citizenship_no": "२७-०१-७०-०१२३४",
-                    "phone": "९८४१२३४५६७",
-                    "ward_number": 3,
-                    "total_loans_taken": 850000.0,
-                    "cooperatives_involved": ["पाँचपोखरी बचत तथा ऋण सहकारी संस्था लि.", "हिमशिखर बहुउद्देश्यीय सहकारी संस्था लि."],
-                    "cooperative_count": 2,
-                    "risk_level": "उच्च जोखिम (Multi-loan Alert)"
-                },
-                {
-                    "member_name": "रामकृष्ण खड्का",
-                    "citizenship_no": "२७-०१-६८-०२५८९",
-                    "phone": "९८४९१२३८९०",
-                    "ward_number": 2,
-                    "total_loans_taken": 420000.0,
-                    "cooperatives_involved": ["इन्द्रायणी दुग्ध उत्पादक सहकारी संस्था लि.", "थाङपालधाप कृषि सहकारी संस्था लि."],
-                    "cooperative_count": 2,
-                    "risk_level": "मध्यम जोखिम"
-                }
-            ]
-            total_exposure = 1270000.0
+    from core.tenant import get_tenant_ward_numbers
+    from models.demographics import Household
 
-        inclusion_by_ward = {
-            "वडा नं १ (बाँसखर्क)": {"total_households": 520, "coop_members": 450, "coverage_pct": "८६.५%"},
-            "वडा नं २ (बरुवा)": {"total_households": 410, "coop_members": 320, "coverage_pct": "७८.०%"},
-            "वडा नं ३ (भोताङ)": {"total_households": 1150, "coop_members": 1000, "coverage_pct": "८६.९%"},
-            "वडा नं ४ (थाङपालकोट)": {"total_households": 620, "coop_members": 410, "coverage_pct": "६६.१%"},
-            "वडा नं ५ (गुन्सा)": {"total_households": 680, "coop_members": 550, "coverage_pct": "८०.८%"},
-            "वडा नं ६ (थाङपालधाप)": {"total_households": 890, "coop_members": 720, "coverage_pct": "८०.८%"},
-            "वडा नं ७ (भोटेनाम्लाङ)": {"total_households": 580, "coop_members": 310, "coverage_pct": "५३.४% (पहुँच विस्तार आवश्यक)"},
-            "वडा नं ८ (लाँगर्चे)": {"total_households": 640, "coop_members": 340, "coverage_pct": "५३.१% (पहुँच विस्तार आवश्यक)"}
+    np_digits = str.maketrans("0123456789", "०१२३४५६७८९")
+    ward_nums = get_tenant_ward_numbers(db, ctx)
+    hh_by_ward: Dict[int, int] = {w: 0 for w in ward_nums}
+    for h_ward, h_cnt in (
+        ctx.filter_query(db.query(Household.ward_number, func.count(Household.id)), Household)
+        .group_by(Household.ward_number)
+        .all()
+    ):
+        if h_ward is not None:
+            hh_by_ward[int(h_ward)] = int(h_cnt or 0)
+
+    members_by_ward: Dict[int, int] = {w: 0 for w in ward_nums}
+    for m in members:
+        wn = int(getattr(m, "ward_number", None) or 0)
+        if wn in members_by_ward:
+            members_by_ward[wn] += 1
+
+    inclusion_by_ward: Dict[str, Any] = {}
+    for w in ward_nums:
+        tot_hh = hh_by_ward.get(w, 0)
+        m_cnt = members_by_ward.get(w, 0)
+        pct = round((m_cnt / tot_hh) * 100, 1) if tot_hh > 0 else 0.0
+        inclusion_by_ward[f"वडा नं {str(w).translate(np_digits)}"] = {
+            "total_households": tot_hh,
+            "coop_members": m_cnt,
+            "coverage_pct": f"{str(pct).translate(np_digits)}%",
         }
 
     return {
         "total_flagged_individuals": len(flagged),
         "total_dual_loan_exposure": total_exposure,
         "flagged_members": flagged,
-        "financial_inclusion_by_ward": inclusion_by_ward
+        "financial_inclusion_by_ward": inclusion_by_ward,
     }
 
 
