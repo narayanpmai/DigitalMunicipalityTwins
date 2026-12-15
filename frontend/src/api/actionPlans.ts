@@ -242,6 +242,167 @@ export interface MultiSourceGroupItem {
   packageNo: string;
 }
 
+export interface QuarterMetaItem {
+  code: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  titleNp: string;
+  monthsNp: string;
+  labelNp: string;
+  order: number;
+}
+
+export interface BranchQuarterlyReportItem {
+  id: string;
+  tenantId: string;
+  branchId?: string | null;
+  branchName: string;
+  fiscalYear: string;
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  periodLabelNp: string;
+  majorActivitiesSummary: string;
+  servicesDeliveredSummary: string;
+  beneficiariesCount: number;
+  allocatedBudgetNpr: number;
+  expenditureNpr: number;
+  financialProgressPercent: number;
+  physicalProgressPercent: number;
+  completedProgramsCount: number;
+  ongoingProgramsCount: number;
+  procurementContractsSummary: string;
+  decisionsAndPoliciesSummary: string;
+  challengesFaced: string;
+  nextQuarterPlan: string;
+  branchHeadName: string;
+  submittedByName?: string;
+  submittedAt?: string | null;
+  reviewStatus: 'draft' | 'submitted' | 'approved' | 'revision_requested';
+  reviewRemarks?: string;
+  reviewedByName?: string;
+  reviewedAt?: string | null;
+  includeInProactiveDisclosure: boolean;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface QuarterTrackerItem extends QuarterMetaItem {
+  totalBranches: number;
+  totalReports: number;
+  submittedCount: number;
+  approvedCount: number;
+  draftCount: number;
+  missingBranches: string[];
+  totalExpenditureNpr: number;
+  totalBeneficiaries: number;
+}
+
+export interface ProactiveDisclosureSectionItem {
+  no: number;
+  title: string;
+  summary: string;
+  status: string;
+}
+
+export interface ProactiveDisclosureBranchSnapshot {
+  reportId?: string | null;
+  branchName: string;
+  branchHeadName?: string;
+  reviewStatus: string;
+  hasQuarterlySubmission: boolean;
+  majorActivitiesSummary: string;
+  servicesDeliveredSummary: string;
+  beneficiariesCount: number;
+  allocatedBudgetNpr: number;
+  expenditureNpr: number;
+  financialProgressPercent: number;
+  physicalProgressPercent: number;
+  completedProgramsCount: number;
+  ongoingProgramsCount: number;
+  procurementContractsSummary: string;
+  decisionsAndPoliciesSummary: string;
+  challengesFaced: string;
+  nextQuarterPlan: string;
+}
+
+export interface ProactiveDisclosureItem {
+  id: string;
+  tenantId: string;
+  fiscalYear: string;
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  periodLabelNp: string;
+  title: string;
+  legalBasis: string;
+  executiveSummary: string;
+  informationOfficerName: string;
+  informationOfficerDesignation: string;
+  informationOfficerPhone: string;
+  informationOfficerEmail: string;
+  caoName: string;
+  disclosureItems: ProactiveDisclosureSectionItem[];
+  branchReports: ProactiveDisclosureBranchSnapshot[];
+  financialSummary: {
+    totalAnnualBudgetNpr?: number;
+    quarterlyTargetNpr?: number;
+    quarterlyExpenditureNpr?: number;
+    financialProgressPercent?: number;
+    avgPhysicalProgressPercent?: number;
+    totalPlans?: number;
+    totalProjects?: number;
+    totalProcurements?: number;
+    totalBeneficiaries?: number;
+    reportingBranchesCount?: number;
+    totalBranchesCount?: number;
+  };
+  serviceGovernance: {
+    totalWards?: number;
+    totalBranches?: number;
+    totalEmployees?: number;
+    citizenCharterServices?: number;
+    complaintsTotal?: number;
+    complaintsResolved?: number;
+    rtiRequestsTotal?: number;
+    rtiRequestsResolved?: number;
+    publishedNoticesCount?: number;
+  };
+  publishStatus: 'draft' | 'published' | 'archived';
+  publishedDateBs: string;
+  publishedAt?: string | null;
+  publishedByName?: string;
+  publicNoticeId?: string | null;
+  viewCount: number;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface ProactiveDisclosureQuarterCard extends QuarterMetaItem {
+  disclosureId?: string | null;
+  publishStatus: 'not_compiled' | 'draft' | 'published' | 'archived';
+  publishedDateBs?: string;
+  publishedAt?: string | null;
+  branchReportsSubmitted: number;
+  branchReportsApproved: number;
+  totalBranches: number;
+  viewCount: number;
+}
+
+export interface PublicProactiveDisclosuresResponse {
+  fiscalYear: string;
+  activeFiscalYear: string;
+  availableFiscalYears: string[];
+  quartersMeta: QuarterMetaItem[];
+  municipality: {
+    nameNp: string;
+    nameEn: string;
+    province: string;
+    district: string;
+    address: string;
+    phone: string;
+    email: string;
+    totalWards: number;
+    informationOfficerName: string;
+    informationOfficerDesignation: string;
+  };
+  items: ProactiveDisclosureItem[];
+}
+
 export const actionPlansApi = {
   listPlans: (params?: {
     fiscalYear?: string;
@@ -417,4 +578,95 @@ export const actionPlansApi = {
 
   saveQuarterlyExecutiveReport: (payload: { fiscalYear: string; quarter: string; branchScope?: string; executiveDecision?: string }): Promise<any> =>
     api.post('/action-plans/quarterly-executive-reports', payload),
+
+  // ── 4-Quarter Branch Progress Reports (Q1-Q4) ────────────────────────
+  listBranchQuarterlyReports: (params?: {
+    fiscalYear?: string;
+    quarter?: string;
+    branchName?: string;
+    reviewStatus?: string;
+  }): Promise<{
+    fiscalYear: string;
+    quartersMeta: QuarterMetaItem[];
+    officialBranches: string[];
+    quarterTracker: QuarterTrackerItem[];
+    items: BranchQuarterlyReportItem[];
+    summary: {
+      totalReports: number;
+      approvedCount: number;
+      submittedCount: number;
+      draftCount: number;
+      revisionRequestedCount: number;
+    };
+  }> => api.get('/action-plans/quarterly-branch-reports', { params }),
+
+  prefillBranchQuarterlyReport: (params: {
+    fiscalYear?: string;
+    quarter: string;
+    branchName: string;
+  }): Promise<Partial<BranchQuarterlyReportItem> & { monthlyReportsCount?: number }> =>
+    api.get('/action-plans/quarterly-branch-reports/prefill', { params }),
+
+  saveBranchQuarterlyReport: (
+    payload: Partial<BranchQuarterlyReportItem> & { submitImmediately?: boolean }
+  ): Promise<BranchQuarterlyReportItem> =>
+    api.post('/action-plans/quarterly-branch-reports', payload),
+
+  updateBranchQuarterlyReport: (
+    id: string,
+    payload: Partial<BranchQuarterlyReportItem> & { submitImmediately?: boolean }
+  ): Promise<BranchQuarterlyReportItem> =>
+    api.put(`/action-plans/quarterly-branch-reports/${id}`, payload),
+
+  deleteBranchQuarterlyReport: (id: string): Promise<{ success: boolean; id: string }> =>
+    api.delete(`/action-plans/quarterly-branch-reports/${id}`),
+
+  submitBranchQuarterlyReport: (id: string): Promise<BranchQuarterlyReportItem> =>
+    api.post(`/action-plans/quarterly-branch-reports/${id}/submit`, {}),
+
+  reviewBranchQuarterlyReport: (
+    id: string,
+    payload: { decision: 'approved' | 'revision_requested'; reviewRemarks?: string }
+  ): Promise<BranchQuarterlyReportItem> =>
+    api.post(`/action-plans/quarterly-branch-reports/${id}/review`, payload),
+
+  // ── RTI Act 2064 (Section 5) Quarterly Proactive Disclosures ───────────
+  listProactiveDisclosures: (params?: { fiscalYear?: string }): Promise<{
+    fiscalYear: string;
+    quartersMeta: QuarterMetaItem[];
+    quarterCards: ProactiveDisclosureQuarterCard[];
+    items: ProactiveDisclosureItem[];
+  }> => api.get('/action-plans/proactive-disclosures', { params }),
+
+  compileProactiveDisclosure: (payload: {
+    fiscalYear: string;
+    quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+    includeSubmitted?: boolean;
+    preserveCustomEdits?: boolean;
+  }): Promise<ProactiveDisclosureItem> =>
+    api.post('/action-plans/proactive-disclosures/compile', payload),
+
+  updateProactiveDisclosure: (
+    id: string,
+    payload: Partial<ProactiveDisclosureItem>
+  ): Promise<ProactiveDisclosureItem> =>
+    api.put(`/action-plans/proactive-disclosures/${id}`, payload),
+
+  publishProactiveDisclosure: (
+    id: string,
+    payload: { publishedDateBs?: string; alsoPublishNotice?: boolean; showInTicker?: boolean }
+  ): Promise<ProactiveDisclosureItem> =>
+    api.post(`/action-plans/proactive-disclosures/${id}/publish`, payload),
+
+  unpublishProactiveDisclosure: (id: string): Promise<ProactiveDisclosureItem> =>
+    api.post(`/action-plans/proactive-disclosures/${id}/unpublish`, {}),
+
+  listPublicProactiveDisclosures: (params?: {
+    fiscalYear?: string;
+    quarter?: string;
+  }): Promise<PublicProactiveDisclosuresResponse> =>
+    api.get('/action-plans/public/proactive-disclosures', { params }),
+
+  getPublicProactiveDisclosureDetail: (id: string): Promise<ProactiveDisclosureItem> =>
+    api.get(`/action-plans/public/proactive-disclosures/${id}`),
 };

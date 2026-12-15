@@ -9,12 +9,13 @@ from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.fiscal_year import get_tenant_active_fiscal_year
 from core.permissions import require_admin_access, require_staff_access
-from core.tenant import TenantContext, get_tenant_context
+from core.tenant import TenantContext, get_tenant_context, get_tenant_identity
 from core.branch_ssot import get_default_branch, get_official_branches, resolve_official_branch
 from core.budget_cascade import (
     get_action_plan_to_project_map,
@@ -25,6 +26,8 @@ from core.budget_cascade import (
 from models.action_plan import (
     ActionPlanItem,
     BranchMonthlyProgressReport,
+    BranchQuarterlyProgressReport,
+    ProactiveDisclosureReport,
     QuarterlyExecutiveReport,
 )
 from models.branch import Branch
@@ -32,6 +35,7 @@ from models.budget import Budget
 from models.fiscal_year import FiscalYear
 from models.municipality import MunicipalityProfile
 from models.procurement import Procurement
+from models.public_notice import PublicNoticeNews
 
 router = APIRouter(
     prefix="/api/v1/action-plans",
@@ -51,9 +55,12 @@ NEPALI_MONTH_QUARTER: Dict[str, str] = {
     "भाद्र": "Q1",
     "असोज": "Q1",
     "आश्विन": "Q1",
+    "कात्तिक": "Q2",
     "कार्तिक": "Q2",
+    "मङ्सिर": "Q2",
     "मंसिर": "Q2",
     "मार्गशीर्ष": "Q2",
+    "पुस": "Q2",
     "पुष": "Q2",
     "पौष": "Q2",
     "माघ": "Q3",
@@ -62,6 +69,43 @@ NEPALI_MONTH_QUARTER: Dict[str, str] = {
     "चैत": "Q3",
     "चैत्र": "Q3",
 }
+
+NEPAL_FISCAL_QUARTERS: Dict[str, Dict[str, Any]] = {
+    "Q1": {
+        "code": "Q1",
+        "titleNp": "प्रथम त्रैमासिक",
+        "monthsNp": "साउन, भदौ र असोज",
+        "labelNp": "प्रथम त्रैमासिक: साउन, भदौ र असोज",
+        "order": 1,
+    },
+    "Q2": {
+        "code": "Q2",
+        "titleNp": "दोस्रो त्रैमासिक",
+        "monthsNp": "कात्तिक, मङ्सिर र पुस",
+        "labelNp": "दोस्रो त्रैमासिक: कात्तिक, मङ्सिर र पुस",
+        "order": 2,
+    },
+    "Q3": {
+        "code": "Q3",
+        "titleNp": "तेस्रो त्रैमासिक",
+        "monthsNp": "माघ, फागुन र चैत",
+        "labelNp": "तेस्रो त्रैमासिक: माघ, फागुन र चैत",
+        "order": 3,
+    },
+    "Q4": {
+        "code": "Q4",
+        "titleNp": "चौथो त्रैमासिक",
+        "monthsNp": "वैशाख, जेठ र असार",
+        "labelNp": "चौथो त्रैमासिक: वैशाख, जेठ र असार",
+        "order": 4,
+    },
+}
+
+DEFAULT_RTI_LEGAL_BASIS_NP = (
+    "नेपालको सूचनाको हकसम्बन्धी ऐन, २०६४ को दफा ५ (३) तथा सूचनाको हकसम्बन्धी नियमावली, २०६५ को नियम ३ "
+    "बमोजिम प्रत्येक ३ महिनामा (त्रैमासिक रूपमा) नागरिकले नमागे पनि सार्वजनिक निकायले आफैँ अद्यावधिक गरी "
+    "सार्वजनिक गर्नुपर्ने काम, कारबाही, बजेट, योजना र सेवा प्रवाहको विवरण (स्वतः प्रकाशन)।"
+)
 
 DEFAULT_MUNICIPAL_BRANCHES: List[str] = [
     "सामान्य प्रशासन तथा सुशासन शाखा",
@@ -1257,7 +1301,16 @@ def list_monthly_reports(
     if fiscalYear and fiscalYear != "all":
         q = q.filter(BranchMonthlyProgressReport.fiscal_year == fiscalYear)
     if branchName and branchName != "all":
-        q = q.filter(BranchMonthlyProgressReport.branch_name == branchName)
+        resolved_br = resolve_official_branch(db, ctx, raw_name=branchName, fallback_default=False)
+        if resolved_br and resolved_br.name != branchName:
+            q = q.filter(
+                or_(
+                    BranchMonthlyProgressReport.branch_name == branchName,
+                    BranchMonthlyProgressReport.branch_name == resolved_br.name,
+                )
+            )
+        else:
+            q = q.filter(BranchMonthlyProgressReport.branch_name == branchName)
     if quarter and quarter != "all":
         q = q.filter(BranchMonthlyProgressReport.quarter == quarter.upper())
     if monthNepali and monthNepali != "all":
@@ -1441,8 +1494,20 @@ def get_quarterly_rollup(
         BranchMonthlyProgressReport.fiscal_year == fy
     )
     if branchName and branchName != "all":
-        plan_q = plan_q.filter(ActionPlanItem.branch_name == branchName)
-        rep_q = rep_q.filter(BranchMonthlyProgressReport.branch_name == branchName)
+        resolved_br = resolve_official_branch(db, ctx, raw_name=branchName, fallback_default=False)
+        if resolved_br and resolved_br.name != branchName:
+            plan_q = plan_q.filter(
+                or_(ActionPlanItem.branch_name == branchName, ActionPlanItem.branch_name == resolved_br.name)
+            )
+            rep_q = rep_q.filter(
+                or_(
+                    BranchMonthlyProgressReport.branch_name == branchName,
+                    BranchMonthlyProgressReport.branch_name == resolved_br.name,
+                )
+            )
+        else:
+            plan_q = plan_q.filter(ActionPlanItem.branch_name == branchName)
+            rep_q = rep_q.filter(BranchMonthlyProgressReport.branch_name == branchName)
     if q_filter in ("Q1", "Q2", "Q3", "Q4"):
         rep_q = rep_q.filter(BranchMonthlyProgressReport.quarter == q_filter)
 
@@ -2166,3 +2231,1190 @@ def import_parsed_red_book_action_plans(
         sync_works_to_projects=sync_works_to_projects,
         default_contract_bs=default_contract_bs,
     )
+
+
+# ---------------------------------------------------------------------------
+# 4-Quarter Branch Progress Reports (Q1-Q4) & RTI Act 2064 Section 5
+# Proactive Disclosure (स्वतः प्रकाशन) Compilation & Publication System
+# ---------------------------------------------------------------------------
+
+def _normalize_quarter(raw_quarter: Optional[str]) -> str:
+    q = str(raw_quarter or "Q1").strip().upper()
+    if q not in NEPAL_FISCAL_QUARTERS:
+        raise HTTPException(
+            status_code=400,
+            detail="अमान्य त्रैमासिक अवधि। कृपया Q1, Q2, Q3 वा Q4 चयन गर्नुहोस्।",
+        )
+    return q
+
+
+def _to_nepali_digits(val: Any) -> str:
+    return str(val).translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+
+
+def _fmt_npr_np(amount: float) -> str:
+    v = float(amount or 0)
+    if v >= 10_000_000:
+        return f"रु. {_to_nepali_digits(f'{v / 10_000_000:.2f}')} करोड"
+    if v >= 100_000:
+        return f"रु. {_to_nepali_digits(f'{v / 100_000:.2f}')} लाख"
+    return f"रु. {_to_nepali_digits(f'{int(round(v)):,}')}"
+
+
+def _build_branch_quarter_prefill(
+    db: Session,
+    ctx: TenantContext,
+    fiscal_year: str,
+    quarter: str,
+    branch_name: str,
+) -> Dict[str, Any]:
+    q_code = _normalize_quarter(quarter)
+    q_meta = NEPAL_FISCAL_QUARTERS[q_code]
+    resolved = resolve_official_branch(db, ctx, raw_name=branch_name, fallback_default=False)
+    canon_name = resolved.name if resolved else branch_name.strip()
+
+    names_to_match = list({branch_name.strip(), canon_name})
+    plans = (
+        ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+        .filter(
+            ActionPlanItem.fiscal_year == fiscal_year,
+            ActionPlanItem.branch_name.in_(names_to_match),
+        )
+        .all()
+    )
+    monthly_reps = (
+        ctx.filter_query(db.query(BranchMonthlyProgressReport), BranchMonthlyProgressReport)
+        .filter(
+            BranchMonthlyProgressReport.fiscal_year == fiscal_year,
+            BranchMonthlyProgressReport.quarter == q_code,
+            BranchMonthlyProgressReport.branch_name.in_(names_to_match),
+        )
+        .all()
+    )
+
+    alloc = 0.0
+    completed_cnt = 0
+    ongoing_cnt = 0
+    plan_titles: List[str] = []
+    proc_titles: List[str] = []
+    for p in plans:
+        if getattr(p, "is_heading", False):
+            continue
+        if q_code == "Q1":
+            alloc += _safe_float(p.q1_financial_target)
+        elif q_code == "Q2":
+            alloc += _safe_float(p.q2_financial_target)
+        elif q_code == "Q3":
+            alloc += _safe_float(p.q3_financial_target)
+        else:
+            alloc += _safe_float(p.q4_financial_target)
+        st = str(p.status or "planned").lower()
+        if st == "completed":
+            completed_cnt += 1
+        elif st in ("in_progress", "ongoing"):
+            ongoing_cnt += 1
+        if p.program_title and len(plan_titles) < 6:
+            plan_titles.append(p.program_title.strip())
+        if p.pushed_procurement_id or str(p.procurement_inclusion or "").lower() == "included":
+            if p.program_title and len(proc_titles) < 5:
+                proc_titles.append(p.program_title.strip())
+
+    # If quarter-specific targets weren't split, fall back to annual budget / 4 or total annual budget
+    if alloc <= 0 and plans:
+        alloc = sum(_safe_float(p.annual_budget_npr) for p in plans if not getattr(p, "is_heading", False))
+
+    exp = sum(_safe_float(r.monthly_expenditure_npr) for r in monthly_reps)
+    prog_vals = [_safe_float(r.physical_progress_percent) for r in monthly_reps if _safe_float(r.physical_progress_percent) > 0]
+    avg_prog = round(sum(prog_vals) / len(prog_vals), 1) if prog_vals else 0.0
+    challenges = [r.challenges_faced.strip() for r in monthly_reps if (r.challenges_faced or "").strip()]
+    next_plans = [r.next_month_plan.strip() for r in monthly_reps if (r.next_month_plan or "").strip()]
+
+    major_summary = ""
+    if plan_titles:
+        major_summary = (
+            f"{q_meta['titleNp']} ({q_meta['monthsNp']}) अवधिमा सञ्चालन भएका मुख्य कार्यक्रम/क्रियाकलापहरू: "
+            + "। ".join(plan_titles[:5])
+            + "।"
+        )
+
+    proc_summary = ""
+    if proc_titles:
+        proc_summary = "खरिद तथा सम्झौता प्रक्रियामा रहेका प्रमुख कार्यक्रमहरू: " + ", ".join(proc_titles) + "।"
+
+    return {
+        "fiscalYear": fiscal_year,
+        "quarter": q_code,
+        "periodLabelNp": q_meta["labelNp"],
+        "branchId": resolved.id if resolved else None,
+        "branchName": canon_name,
+        "branchHeadName": (getattr(resolved, "head_employee_name", None) or "") if resolved else "",
+        "allocatedBudgetNpr": round(alloc, 2),
+        "expenditureNpr": round(exp, 2),
+        "physicalProgressPercent": avg_prog,
+        "completedProgramsCount": completed_cnt,
+        "ongoingProgramsCount": ongoing_cnt or len([p for p in plans if not getattr(p, "is_heading", False)]),
+        "monthlyReportsCount": len(monthly_reps),
+        "majorActivitiesSummary": major_summary,
+        "procurementContractsSummary": proc_summary,
+        "challengesFaced": " | ".join(dict.fromkeys(challenges))[:800],
+        "nextQuarterPlan": " | ".join(dict.fromkeys(next_plans))[:800],
+    }
+
+
+@router.get("/quarterly-branch-reports/prefill")
+def prefill_branch_quarterly_report(
+    fiscalYear: Optional[str] = Query(None),
+    quarter: str = Query("Q1"),
+    branchName: str = Query(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    fy = fiscalYear if (fiscalYear and fiscalYear != "all") else _active_fy(db, ctx)
+    return _build_branch_quarter_prefill(db, ctx, fy, quarter, branchName)
+
+
+@router.get("/quarterly-branch-reports")
+def list_branch_quarterly_reports(
+    fiscalYear: Optional[str] = Query(None),
+    quarter: Optional[str] = Query(None),
+    branchName: Optional[str] = Query(None),
+    reviewStatus: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    fy = fiscalYear if (fiscalYear and fiscalYear != "all") else _active_fy(db, ctx)
+    base_q = ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport).filter(
+        BranchQuarterlyProgressReport.fiscal_year == fy
+    )
+    all_fy_rows = base_q.order_by(BranchQuarterlyProgressReport.updated_at.desc()).all()
+
+    filtered = all_fy_rows
+    if quarter and quarter != "all":
+        q_code = _normalize_quarter(quarter)
+        filtered = [r for r in filtered if r.quarter == q_code]
+    if branchName and branchName != "all":
+        resolved_br = resolve_official_branch(db, ctx, raw_name=branchName, fallback_default=False)
+        match_names = {branchName}
+        if resolved_br:
+            match_names.add(resolved_br.name)
+        filtered = [r for r in filtered if r.branch_name in match_names]
+    if reviewStatus and reviewStatus != "all":
+        filtered = [r for r in filtered if (r.review_status or "draft") == reviewStatus]
+
+    official_branches = get_official_branches(db, ctx, include_inactive=False)
+    official_names = [b.name for b in official_branches] if official_branches else list(DEFAULT_MUNICIPAL_BRANCHES)
+    total_branches = len(official_names)
+
+    # Quarter-by-quarter completion tracker for Q1..Q4
+    quarter_tracker = []
+    for q_code in ("Q1", "Q2", "Q3", "Q4"):
+        q_meta = NEPAL_FISCAL_QUARTERS[q_code]
+        q_rows = [r for r in all_fy_rows if r.quarter == q_code]
+        submitted_branches = {r.branch_name for r in q_rows if r.review_status in ("submitted", "approved")}
+        approved_branches = {r.branch_name for r in q_rows if r.review_status == "approved"}
+        draft_branches = {r.branch_name for r in q_rows if r.review_status in ("draft", "revision_requested")}
+        missing_branches = [b for b in official_names if b not in submitted_branches and b not in draft_branches]
+        quarter_tracker.append(
+            {
+                **q_meta,
+                "totalBranches": total_branches,
+                "totalReports": len(q_rows),
+                "submittedCount": len(submitted_branches),
+                "approvedCount": len(approved_branches),
+                "draftCount": len(draft_branches),
+                "missingBranches": missing_branches,
+                "totalExpenditureNpr": round(sum(_safe_float(r.expenditure_npr) for r in q_rows), 2),
+                "totalBeneficiaries": sum(int(r.beneficiaries_count or 0) for r in q_rows),
+            }
+        )
+
+    return {
+        "fiscalYear": fy,
+        "quartersMeta": list(NEPAL_FISCAL_QUARTERS.values()),
+        "officialBranches": official_names,
+        "quarterTracker": quarter_tracker,
+        "items": [r.to_dict() for r in filtered],
+        "summary": {
+            "totalReports": len(filtered),
+            "approvedCount": sum(1 for r in filtered if r.review_status == "approved"),
+            "submittedCount": sum(1 for r in filtered if r.review_status == "submitted"),
+            "draftCount": sum(1 for r in filtered if r.review_status == "draft"),
+            "revisionRequestedCount": sum(1 for r in filtered if r.review_status == "revision_requested"),
+        },
+    }
+
+
+@router.post("/quarterly-branch-reports", status_code=201)
+def create_or_upsert_branch_quarterly_report(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
+    q_code = _normalize_quarter(payload.get("quarter"))
+    q_meta = NEPAL_FISCAL_QUARTERS[q_code]
+
+    official_br = resolve_official_branch(
+        db,
+        ctx,
+        raw_name=payload.get("branchName"),
+        branch_id=payload.get("branchId"),
+        fallback_default=True,
+    )
+    branch_name = (
+        official_br.name
+        if official_br
+        else str(payload.get("branchName") or DEFAULT_MUNICIPAL_BRANCHES[0]).strip()
+    )
+    branch_id = official_br.id if official_br else payload.get("branchId")
+
+    # Upsert: one official quarterly report per (tenant, fiscal_year, quarter, branch_name)
+    existing = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(
+            BranchQuarterlyProgressReport.fiscal_year == fy,
+            BranchQuarterlyProgressReport.quarter == q_code,
+            BranchQuarterlyProgressReport.branch_name == branch_name,
+        )
+        .first()
+    )
+
+    now = datetime.utcnow()
+    submit_now = bool(payload.get("submitImmediately", False))
+    user_id = str(getattr(current_user, "id", "") or "")
+    user_name = str(getattr(current_user, "full_name", None) or getattr(current_user, "email", "शाखा प्रतिनिधि"))
+
+    if existing:
+        rep = existing
+    else:
+        rep = BranchQuarterlyProgressReport(
+            id=str(uuid.uuid4()),
+            tenant_id=ctx.write_tenant_id,
+            branch_id=branch_id,
+            branch_name=branch_name,
+            fiscal_year=fy,
+            quarter=q_code,
+            created_at=now,
+        )
+        db.add(rep)
+
+    rep.branch_id = branch_id
+    rep.period_label_np = q_meta["labelNp"]
+    rep.major_activities_summary = str(payload.get("majorActivitiesSummary") or "").strip()
+    rep.services_delivered_summary = str(payload.get("servicesDeliveredSummary") or "").strip()
+    rep.beneficiaries_count = _safe_int(payload.get("beneficiariesCount"))
+    rep.allocated_budget_npr = _safe_float(payload.get("allocatedBudgetNpr"))
+    rep.expenditure_npr = _safe_float(payload.get("expenditureNpr"))
+    rep.physical_progress_percent = min(100.0, max(0.0, _safe_float(payload.get("physicalProgressPercent"))))
+    rep.completed_programs_count = _safe_int(payload.get("completedProgramsCount"))
+    rep.ongoing_programs_count = _safe_int(payload.get("ongoingProgramsCount"))
+    rep.procurement_contracts_summary = str(payload.get("procurementContractsSummary") or "").strip()
+    rep.decisions_and_policies_summary = str(payload.get("decisionsAndPoliciesSummary") or "").strip()
+    rep.challenges_faced = str(payload.get("challengesFaced") or "").strip()
+    rep.next_quarter_plan = str(payload.get("nextQuarterPlan") or "").strip()
+    rep.branch_head_name = str(
+        payload.get("branchHeadName")
+        or (getattr(official_br, "head_employee_name", None) if official_br else "")
+        or ""
+    ).strip()
+    rep.include_in_proactive_disclosure = bool(payload.get("includeInProactiveDisclosure", True))
+    rep.submitted_by_user_id = user_id
+    rep.submitted_by_name = user_name
+    rep.updated_at = now
+
+    if submit_now:
+        rep.submitted_at = now
+        if rep.review_status != "approved":
+            rep.review_status = "submitted"
+    elif not existing:
+        rep.review_status = "draft"
+
+    db.commit()
+    db.refresh(rep)
+    return rep.to_dict()
+
+
+@router.put("/quarterly-branch-reports/{report_id}")
+def update_branch_quarterly_report(
+    report_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    rep = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(BranchQuarterlyProgressReport.id == report_id)
+        .first()
+    )
+    if not rep:
+        raise HTTPException(status_code=404, detail="त्रैमासिक शाखा प्रगति प्रतिवेदन फेला परेन")
+
+    field_map = {
+        "majorActivitiesSummary": ("major_activities_summary", str),
+        "servicesDeliveredSummary": ("services_delivered_summary", str),
+        "beneficiariesCount": ("beneficiaries_count", _safe_int),
+        "allocatedBudgetNpr": ("allocated_budget_npr", _safe_float),
+        "expenditureNpr": ("expenditure_npr", _safe_float),
+        "physicalProgressPercent": ("physical_progress_percent", lambda v: min(100.0, max(0.0, _safe_float(v)))),
+        "completedProgramsCount": ("completed_programs_count", _safe_int),
+        "ongoingProgramsCount": ("ongoing_programs_count", _safe_int),
+        "procurementContractsSummary": ("procurement_contracts_summary", str),
+        "decisionsAndPoliciesSummary": ("decisions_and_policies_summary", str),
+        "challengesFaced": ("challenges_faced", str),
+        "nextQuarterPlan": ("next_quarter_plan", str),
+        "branchHeadName": ("branch_head_name", str),
+        "includeInProactiveDisclosure": ("include_in_proactive_disclosure", bool),
+    }
+    for json_key, (col_name, caster) in field_map.items():
+        if json_key in payload:
+            val = payload[json_key]
+            setattr(rep, col_name, caster(val or "") if caster is str else caster(val))
+
+    if payload.get("submitImmediately"):
+        rep.submitted_at = datetime.utcnow()
+        if rep.review_status != "approved":
+            rep.review_status = "submitted"
+
+    rep.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(rep)
+    return rep.to_dict()
+
+
+@router.delete("/quarterly-branch-reports/{report_id}")
+def delete_branch_quarterly_report(
+    report_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    rep = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(BranchQuarterlyProgressReport.id == report_id)
+        .first()
+    )
+    if not rep:
+        raise HTTPException(status_code=404, detail="त्रैमासिक शाखा प्रगति प्रतिवेदन फेला परेन")
+    db.delete(rep)
+    db.commit()
+    return {"success": True, "id": report_id}
+
+
+@router.post("/quarterly-branch-reports/{report_id}/submit")
+def submit_branch_quarterly_report(
+    report_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    rep = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(BranchQuarterlyProgressReport.id == report_id)
+        .first()
+    )
+    if not rep:
+        raise HTTPException(status_code=404, detail="त्रैमासिक शाखा प्रगति प्रतिवेदन फेला परेन")
+
+    now = datetime.utcnow()
+    rep.submitted_at = now
+    rep.submitted_by_user_id = str(getattr(current_user, "id", "") or "")
+    rep.submitted_by_name = str(getattr(current_user, "full_name", None) or getattr(current_user, "email", "शाखा प्रतिनिधि"))
+    rep.review_status = "submitted"
+    rep.updated_at = now
+    db.commit()
+    db.refresh(rep)
+    return rep.to_dict()
+
+
+@router.post("/quarterly-branch-reports/{report_id}/review")
+def review_branch_quarterly_report(
+    report_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    admin_user: Any = Depends(require_admin_access),
+):
+    rep = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(BranchQuarterlyProgressReport.id == report_id)
+        .first()
+    )
+    if not rep:
+        raise HTTPException(status_code=404, detail="त्रैमासिक शाखा प्रगति प्रतिवेदन फेला परेन")
+
+    decision = str(payload.get("decision") or "approved").lower()
+    if decision not in ("approved", "revision_requested"):
+        raise HTTPException(status_code=400, detail="अमान्य निर्णय (approved वा revision_requested मात्र)")
+
+    now = datetime.utcnow()
+    rep.review_status = decision
+    rep.review_remarks = str(payload.get("reviewRemarks") or "").strip()
+    rep.reviewed_by_name = str(getattr(admin_user, "full_name", None) or getattr(admin_user, "email", "CAO"))
+    rep.reviewed_at = now
+    rep.updated_at = now
+    db.commit()
+    db.refresh(rep)
+    return rep.to_dict()
+
+
+def _collect_live_proactive_disclosure_data(
+    db: Session,
+    ctx: TenantContext,
+    fiscal_year: str,
+    quarter: str,
+    include_submitted: bool = True,
+) -> Dict[str, Any]:
+    """
+    Compiles all branch quarterly reports + live municipal operational stats into a structured
+    RTI Act 2064 (Section 5) 20-point Proactive Disclosure payload.
+    """
+    q_code = _normalize_quarter(quarter)
+    q_meta = NEPAL_FISCAL_QUARTERS[q_code]
+    ident = get_tenant_identity(db, ctx)
+    palika_name = ident.get("name_np") or "स्थानीय तह"
+    ward_count = int(ident.get("total_wards") or 0)
+    settings_map = ident.get("settings") or {}
+
+    official_branches = get_official_branches(db, ctx, include_inactive=False)
+    official_names = [b.name for b in official_branches] if official_branches else list(DEFAULT_MUNICIPAL_BRANCHES)
+
+    # 1. Collect branch quarterly reports
+    statuses = ["approved", "submitted"] if include_submitted else ["approved"]
+    q_reports = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(
+            BranchQuarterlyProgressReport.fiscal_year == fiscal_year,
+            BranchQuarterlyProgressReport.quarter == q_code,
+            BranchQuarterlyProgressReport.review_status.in_(statuses),
+        )
+        .order_by(BranchQuarterlyProgressReport.branch_name.asc())
+        .all()
+    )
+    q_reports = [r for r in q_reports if r.include_in_proactive_disclosure is not False]
+    q_report_by_branch = {r.branch_name: r for r in q_reports}
+
+    # 2. Action Plan + Monthly Progress rollup for this quarter
+    plans = (
+        ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+        .filter(ActionPlanItem.fiscal_year == fiscal_year)
+        .all()
+    )
+    monthly_reps = (
+        ctx.filter_query(db.query(BranchMonthlyProgressReport), BranchMonthlyProgressReport)
+        .filter(
+            BranchMonthlyProgressReport.fiscal_year == fiscal_year,
+            BranchMonthlyProgressReport.quarter == q_code,
+        )
+        .all()
+    )
+
+    plan_by_branch: Dict[str, Dict[str, Any]] = {}
+    for p in plans:
+        if getattr(p, "is_heading", False):
+            continue
+        b = plan_by_branch.setdefault(
+            p.branch_name,
+            {"planCount": 0, "annualBudgetNpr": 0.0, "quarterlyTargetNpr": 0.0, "procurementCount": 0},
+        )
+        b["planCount"] += 1
+        b["annualBudgetNpr"] += _safe_float(p.annual_budget_npr)
+        if q_code == "Q1":
+            b["quarterlyTargetNpr"] += _safe_float(p.q1_financial_target)
+        elif q_code == "Q2":
+            b["quarterlyTargetNpr"] += _safe_float(p.q2_financial_target)
+        elif q_code == "Q3":
+            b["quarterlyTargetNpr"] += _safe_float(p.q3_financial_target)
+        else:
+            b["quarterlyTargetNpr"] += _safe_float(p.q4_financial_target)
+        if p.pushed_procurement_id or str(p.procurement_inclusion or "").lower() == "included":
+            b["procurementCount"] += 1
+
+    monthly_by_branch: Dict[str, Dict[str, Any]] = {}
+    for mr in monthly_reps:
+        m = monthly_by_branch.setdefault(mr.branch_name, {"exp": 0.0, "prog": [], "count": 0})
+        m["exp"] += _safe_float(mr.monthly_expenditure_npr)
+        if _safe_float(mr.physical_progress_percent) > 0:
+            m["prog"].append(_safe_float(mr.physical_progress_percent))
+        m["count"] += 1
+
+    # Merge branch entries from quarterly reports + active action plan/monthly data
+    all_branch_names = list(dict.fromkeys([r.branch_name for r in q_reports] + list(plan_by_branch.keys())))
+    compiled_branches: List[Dict[str, Any]] = []
+    for bname in all_branch_names:
+        qr = q_report_by_branch.get(bname)
+        pb = plan_by_branch.get(bname, {})
+        mb = monthly_by_branch.get(bname, {})
+        if qr:
+            alloc = float(qr.allocated_budget_npr or 0) or float(pb.get("quarterlyTargetNpr") or pb.get("annualBudgetNpr") or 0)
+            exp = float(qr.expenditure_npr or 0) or float(mb.get("exp") or 0)
+            phys = float(qr.physical_progress_percent or 0)
+            compiled_branches.append(
+                {
+                    "reportId": qr.id,
+                    "branchName": qr.branch_name,
+                    "branchHeadName": qr.branch_head_name or "",
+                    "reviewStatus": qr.review_status or "submitted",
+                    "hasQuarterlySubmission": True,
+                    "majorActivitiesSummary": qr.major_activities_summary or "",
+                    "servicesDeliveredSummary": qr.services_delivered_summary or "",
+                    "beneficiariesCount": int(qr.beneficiaries_count or 0),
+                    "allocatedBudgetNpr": round(alloc, 2),
+                    "expenditureNpr": round(exp, 2),
+                    "financialProgressPercent": round((exp / alloc) * 100.0, 1) if alloc > 0 else 0.0,
+                    "physicalProgressPercent": round(phys, 1),
+                    "completedProgramsCount": int(qr.completed_programs_count or 0),
+                    "ongoingProgramsCount": int(qr.ongoing_programs_count or pb.get("planCount") or 0),
+                    "procurementContractsSummary": qr.procurement_contracts_summary or "",
+                    "decisionsAndPoliciesSummary": qr.decisions_and_policies_summary or "",
+                    "challengesFaced": qr.challenges_faced or "",
+                    "nextQuarterPlan": qr.next_quarter_plan or "",
+                }
+            )
+        else:
+            alloc = float(pb.get("quarterlyTargetNpr") or pb.get("annualBudgetNpr") or 0)
+            exp = float(mb.get("exp") or 0)
+            pvals = mb.get("prog") or []
+            phys = round(sum(pvals) / len(pvals), 1) if pvals else 0.0
+            compiled_branches.append(
+                {
+                    "reportId": None,
+                    "branchName": bname,
+                    "branchHeadName": "",
+                    "reviewStatus": "auto_rollup",
+                    "hasQuarterlySubmission": False,
+                    "majorActivitiesSummary": f"वार्षिक कार्ययोजना अन्तर्गत {_to_nepali_digits(pb.get('planCount', 0))} कार्यक्रम सञ्चालनमा।",
+                    "servicesDeliveredSummary": "",
+                    "beneficiariesCount": 0,
+                    "allocatedBudgetNpr": round(alloc, 2),
+                    "expenditureNpr": round(exp, 2),
+                    "financialProgressPercent": round((exp / alloc) * 100.0, 1) if alloc > 0 else 0.0,
+                    "physicalProgressPercent": phys,
+                    "completedProgramsCount": 0,
+                    "ongoingProgramsCount": int(pb.get("planCount") or 0),
+                    "procurementContractsSummary": "",
+                    "decisionsAndPoliciesSummary": "",
+                    "challengesFaced": "",
+                    "nextQuarterPlan": "",
+                }
+            )
+
+    # 3. Live operational stats across municipal modules (safe queries)
+    employees_count = 0
+    try:
+        from models.employee import Employee
+        employees_count = ctx.filter_query(db.query(Employee), Employee).count()
+    except Exception:
+        pass
+
+    projects_count = 0
+    try:
+        from models.project import Project
+        projects_count = ctx.filter_query(db.query(Project), Project).count()
+    except Exception:
+        pass
+
+    procurements_count = 0
+    try:
+        procurements_count = ctx.filter_query(db.query(Procurement), Procurement).count()
+    except Exception:
+        pass
+
+    complaints_total = 0
+    complaints_resolved = 0
+    try:
+        from models.complaint import Complaint
+        c_rows = ctx.filter_query(db.query(Complaint), Complaint).all()
+        complaints_total = len(c_rows)
+        complaints_resolved = sum(1 for c in c_rows if str(getattr(c, "status", "") or "").lower() in ("resolved", "closed", "completed"))
+    except Exception:
+        pass
+
+    rti_requests_total = 0
+    rti_requests_resolved = 0
+    try:
+        from models.rti import RtiRequest
+        rti_rows = ctx.filter_query(db.query(RtiRequest), RtiRequest).all()
+        rti_requests_total = len(rti_rows)
+        rti_requests_resolved = sum(1 for r in rti_rows if str(getattr(r, "status", "") or "").lower() in ("provided", "resolved", "completed", "closed"))
+    except Exception:
+        pass
+
+    badapatra_count = 0
+    try:
+        from api.routers.badapatra import _load_data as _load_badapatra_data
+        b_data = _load_badapatra_data() or {}
+        badapatra_count = len(b_data.get("services", [])) if isinstance(b_data, dict) else 0
+    except Exception:
+        pass
+
+    notices_count = 0
+    try:
+        notices_count = (
+            ctx.filter_query(db.query(PublicNoticeNews), PublicNoticeNews)
+            .filter(PublicNoticeNews.publish_status == "published")
+            .count()
+        )
+    except Exception:
+        pass
+
+    total_annual_budget = sum(_safe_float(p.annual_budget_npr) for p in plans if not getattr(p, "is_heading", False))
+    total_q_target = sum(float(b["allocatedBudgetNpr"]) for b in compiled_branches)
+    total_q_exp = sum(float(b["expenditureNpr"]) for b in compiled_branches)
+    fin_pct = round((total_q_exp / total_q_target) * 100.0, 1) if total_q_target > 0 else 0.0
+    phys_vals = [float(b["physicalProgressPercent"]) for b in compiled_branches if float(b["physicalProgressPercent"]) > 0]
+    avg_phys = round(sum(phys_vals) / len(phys_vals), 1) if phys_vals else 0.0
+    total_beneficiaries = sum(int(b["beneficiariesCount"] or 0) for b in compiled_branches)
+    submitted_branch_cnt = sum(1 for b in compiled_branches if b["hasQuarterlySubmission"])
+
+    financial_summary = {
+        "totalAnnualBudgetNpr": round(total_annual_budget, 2),
+        "quarterlyTargetNpr": round(total_q_target, 2),
+        "quarterlyExpenditureNpr": round(total_q_exp, 2),
+        "financialProgressPercent": fin_pct,
+        "avgPhysicalProgressPercent": avg_phys,
+        "totalPlans": sum(1 for p in plans if not getattr(p, "is_heading", False)),
+        "totalProjects": projects_count,
+        "totalProcurements": procurements_count,
+        "totalBeneficiaries": total_beneficiaries,
+        "reportingBranchesCount": submitted_branch_cnt,
+        "totalBranchesCount": len(official_names),
+    }
+
+    service_governance = {
+        "totalWards": ward_count,
+        "totalBranches": len(official_names),
+        "totalEmployees": employees_count,
+        "citizenCharterServices": badapatra_count,
+        "complaintsTotal": complaints_total,
+        "complaintsResolved": complaints_resolved,
+        "rtiRequestsTotal": rti_requests_total,
+        "rtiRequestsResolved": rti_requests_resolved,
+        "publishedNoticesCount": notices_count,
+    }
+
+    info_officer_name = str(
+        settings_map.get("information_officer_name")
+        or settings_map.get("information_officer")
+        or "सूचना अधिकारी"
+    ).strip()
+    info_officer_desig = str(settings_map.get("information_officer_designation") or "सूचना अधिकारी / अधिकृत").strip()
+    info_officer_phone = str(settings_map.get("information_officer_phone") or ident.get("phone") or "").strip()
+    info_officer_email = str(settings_map.get("information_officer_email") or ident.get("email") or "").strip()
+    cao_name = str(settings_map.get("cao_name") or "प्रमुख प्रशासकीय अधिकृत").strip()
+
+    # Auto-generate 20 statutory RTI Act 2064 Section 5 disclosure points
+    branch_works_highlights = " | ".join(
+        f"{b['branchName']}: {b['majorActivitiesSummary'][:120]}"
+        for b in compiled_branches
+        if b["hasQuarterlySubmission"] and b["majorActivitiesSummary"]
+    )[:700]
+    branch_decisions_highlights = " | ".join(
+        f"{b['branchName']}: {b['decisionsAndPoliciesSummary'][:100]}"
+        for b in compiled_branches
+        if b["hasQuarterlySubmission"] and b["decisionsAndPoliciesSummary"]
+    )[:500]
+    branch_proc_highlights = " | ".join(
+        f"{b['branchName']}: {b['procurementContractsSummary'][:100]}"
+        for b in compiled_branches
+        if b["hasQuarterlySubmission"] and b["procurementContractsSummary"]
+    )[:500]
+
+    disclosure_items = [
+        {
+            "no": 1,
+            "title": "निकायको स्वरूप र प्रकृति",
+            "summary": f"{palika_name} — स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम गठित {_to_nepali_digits(ward_count)} वडा र {_to_nepali_digits(len(official_names))} विषयगत शाखासहितको स्थानीय तह।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 2,
+            "title": "काम, कर्तव्य र अधिकार",
+            "summary": "नेपालको संविधानको अनुसूची ८ र ९ तथा स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम एकल तथा साझा अधिकार क्षेत्रभित्रका सेवा प्रवाह, विकास निर्माण र सुशासन सम्बन्धी कार्य।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 3,
+            "title": "कर्मचारी संख्या र कार्य विवरण",
+            "summary": f"हाल डिजिटल अभिलेखमा {_to_nepali_digits(employees_count)} जना कर्मचारी तथा {_to_nepali_digits(len(official_names))} विषयगत शाखा क्रियाशील छन्।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 4,
+            "title": "प्रदान गरिने सेवाको प्रकार",
+            "summary": f"नागरिक बडापत्रमार्फत {_to_nepali_digits(badapatra_count)} प्रकारका सार्वजनिक सेवा, सिफारिस, घटना दर्ता, कर/राजस्व तथा सामाजिक सुरक्षा सेवा प्रवाह भइरहेको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 5,
+            "title": "सेवा प्रदान गर्ने शाखा र जिम्मेवार अधिकारी",
+            "summary": f"सबै {_to_nepali_digits(len(official_names))} विषयगत शाखा तथा {_to_nepali_digits(ward_count)} वटै वडा कार्यालयबाट सम्बन्धित शाखा प्रमुख र वडा सचिवमार्फत सेवा प्रवाह गरिन्छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 6,
+            "title": "सेवा प्राप्त गर्न लाग्ने दस्तुर र अवधि",
+            "summary": "पालिकाको डिजिटल नागरिक बडापत्र र वार्षिक आर्थिक ऐन बमोजिम तोकिएको न्यूनतम दस्तुर (निःशुल्क सेवाहरू सहित) र निर्धारित समयसीमाभित्र सेवा उपलब्ध गराइन्छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 7,
+            "title": "निर्णय गर्ने प्रक्रिया र अधिकारी",
+            "summary": "गाउँ/नगरसभा, कार्यपालिका बैठक, प्रमुख प्रशासकीय अधिकृत तथा शाखागत टिप्पणी आदेश प्रणाली (ई-अफिस) मार्फत विधिसम्मत निर्णय गरिन्छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 8,
+            "title": "निर्णय उपर उजुरी सुन्ने अधिकारी",
+            "summary": "सेवा प्रवाह वा निर्णय उपर गुनासो/उजुरी प्रमुख प्रशासकीय अधिकृत, न्यायिक समिति तथा प्रमुख/अध्यक्ष समक्ष पेश गर्न सकिने व्यवस्था छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 9,
+            "title": f"{q_meta['titleNp']} ({q_meta['monthsNp']}) मा सम्पादित कामको विवरण",
+            "summary": branch_works_highlights
+            or f"यस त्रैमासमा {_to_nepali_digits(submitted_branch_cnt)} शाखाबाट प्रगति प्रतिवेदन प्राप्त भई औसत {_to_nepali_digits(avg_phys)}% भौतिक प्रगति हासिल भएको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 10,
+            "title": "सूचना अधिकारी र प्रमुखको नाम र पद",
+            "summary": f"सूचना अधिकारी: {info_officer_name} ({info_officer_desig})"
+            + (f", फोन: {info_officer_phone}" if info_officer_phone else "")
+            + (f", इमेल: {info_officer_email}" if info_officer_email else "")
+            + f" | कार्यालय प्रमुख: {cao_name}।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 11,
+            "title": "ऐन, नियम, विनियम वा निर्देशिकाको सूची",
+            "summary": "स्थानीय राजपत्र, आर्थिक ऐन, विनियोजन ऐन, कार्यविधि तथा निर्देशिकाहरू पालिकाको डिजिटल पोर्टल र कानून अभिलेखमा सार्वजनिक गरिएको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 12,
+            "title": "आम्दानी, खर्च तथा आर्थिक कारोबारको अद्यावधिक विवरण",
+            "summary": f"आ.व. {fiscal_year} को वार्षिक बजेट {_fmt_npr_np(total_annual_budget)} मध्ये {q_meta['titleNp']} लक्ष्य {_fmt_npr_np(total_q_target)} र प्रतिवेदित खर्च {_fmt_npr_np(total_q_exp)} ({_to_nepali_digits(fin_pct)}%) रहेको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 13,
+            "title": "विकास आयोजना तथा कार्यक्रम प्रगति विवरण",
+            "summary": f"कुल {_to_nepali_digits(financial_summary['totalPlans'])} वार्षिक कार्ययोजना र {_to_nepali_digits(projects_count)} विकास आयोजना सञ्चालनमा रही औसत {_to_nepali_digits(avg_phys)}% भौतिक प्रगति रहेको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 14,
+            "title": "सार्वजनिक खरिद, बोलपत्र तथा ठेक्का सम्झौता विवरण",
+            "summary": branch_proc_highlights
+            or f"वार्षिक खरिद योजना (PPR २०६४ नियम ८(१) र e-GP) बमोजिम {_to_nepali_digits(procurements_count)} खरिद प्रक्रिया प्रणालीमा दर्ता भई सार्वजनिक गरिएको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 15,
+            "title": "प्रत्यक्ष सेवाग्राही तथा लाभग्राही विवरण",
+            "summary": f"यस त्रैमासिक अवधिमा शाखागत प्रतिवेदनअनुसार {_to_nepali_digits(total_beneficiaries)} जना नागरिक प्रत्यक्ष सेवा/कार्यक्रमबाट लाभान्वित भएका छन्।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 16,
+            "title": "नागरिक बडापत्र तथा गुनासो व्यवस्थापन स्थिति",
+            "summary": f"कुल {_to_nepali_digits(complaints_total)} दर्ता गुनासोमध्ये {_to_nepali_digits(complaints_resolved)} गुनासो फछ्र्यौट भइसकेको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 17,
+            "title": "अघिल्लो अवधिमा माग गरिएका र प्रवाह गरिएका सूचनाको विवरण",
+            "summary": f"सूचनाको हक अन्तर्गत कुल {_to_nepali_digits(rti_requests_total)} निवेदन दर्ता भई {_to_nepali_digits(rti_requests_resolved)} वटा सूचना उपलब्ध गराइएको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 18,
+            "title": "सार्वजनिक सूचना, परिपत्र तथा अभिलेख सूची",
+            "summary": f"डिजिटल सूचना पाटीमार्फत हालसम्म {_to_nepali_digits(notices_count)} वटा आधिकारिक सार्वजनिक सूचना तथा गतिविधि प्रकाशित गरिएको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 19,
+            "title": "कार्यपालिका तथा शाखागत प्रमुख निर्णयहरू",
+            "summary": branch_decisions_highlights
+            or "कार्यपालिका बैठकका प्रमुख नीतिगत निर्णय तथा शाखागत निर्देशनहरू सार्वजनिक पोर्टलमार्फत नियमित प्रकाशन गरिएको छ।",
+            "status": "प्रकाशित",
+        },
+        {
+            "no": 20,
+            "title": "अन्य सार्वजनिक महत्वका विवरण र खुला तथ्याङ्क",
+            "summary": "ओपन डेटा पोर्टलमार्फत बजेट, आयोजना, सेवा प्रवाह र त्रैमासिक प्रगति विवरण नागरिकले निःशुल्क हेर्न र डाउनलोड गर्न सक्ने व्यवस्था छ।",
+            "status": "प्रकाशित",
+        },
+    ]
+
+    exec_summary = (
+        f"{palika_name} को आ.व. {fiscal_year} को {q_meta['titleNp']} ({q_meta['monthsNp']}) अवधिमा "
+        f"{_to_nepali_digits(submitted_branch_cnt)}/{_to_nepali_digits(len(official_names))} विषयगत शाखाहरूबाट प्राप्त "
+        f"प्रगति प्रतिवेदन, बजेट खर्च ({_fmt_npr_np(total_q_exp)}), औसत भौतिक प्रगति ({_to_nepali_digits(avg_phys)}%) तथा "
+        f"सेवा प्रवाह विवरण समेटी नेपालको सूचनाको हकसम्बन्धी ऐन, २०६४ को दफा ५ बमोजिम यो स्वतः प्रकाशन तयार गरिएको छ।"
+    )
+
+    return {
+        "fiscalYear": fiscal_year,
+        "quarter": q_code,
+        "periodLabelNp": q_meta["labelNp"],
+        "title": f"आ.व. {fiscal_year} — {q_meta['titleNp']} स्वतः प्रकाशन ({q_meta['monthsNp']})",
+        "legalBasis": DEFAULT_RTI_LEGAL_BASIS_NP,
+        "executiveSummary": exec_summary,
+        "informationOfficerName": info_officer_name,
+        "informationOfficerDesignation": info_officer_desig,
+        "informationOfficerPhone": info_officer_phone,
+        "informationOfficerEmail": info_officer_email,
+        "caoName": cao_name,
+        "disclosureItems": disclosure_items,
+        "branchReports": compiled_branches,
+        "financialSummary": financial_summary,
+        "serviceGovernance": service_governance,
+    }
+
+
+@router.get("/proactive-disclosures")
+def list_proactive_disclosures(
+    fiscalYear: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    fy = fiscalYear if (fiscalYear and fiscalYear != "all") else _active_fy(db, ctx)
+    rows = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(ProactiveDisclosureReport.fiscal_year == fy)
+        .order_by(ProactiveDisclosureReport.updated_at.desc())
+        .all()
+    )
+    by_q = {r.quarter: r for r in rows}
+
+    # Count submitted/approved branch quarterly reports per quarter
+    branch_reps = (
+        ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
+        .filter(BranchQuarterlyProgressReport.fiscal_year == fy)
+        .all()
+    )
+    official_branches = get_official_branches(db, ctx, include_inactive=False)
+    total_branches = len(official_branches) if official_branches else len(DEFAULT_MUNICIPAL_BRANCHES)
+
+    quarter_cards = []
+    for q_code in ("Q1", "Q2", "Q3", "Q4"):
+        q_meta = NEPAL_FISCAL_QUARTERS[q_code]
+        disc = by_q.get(q_code)
+        q_breps = [b for b in branch_reps if b.quarter == q_code]
+        approved_cnt = sum(1 for b in q_breps if b.review_status == "approved")
+        submitted_cnt = sum(1 for b in q_breps if b.review_status in ("submitted", "approved"))
+        quarter_cards.append(
+            {
+                **q_meta,
+                "disclosureId": disc.id if disc else None,
+                "publishStatus": disc.publish_status if disc else "not_compiled",
+                "publishedDateBs": disc.published_date_bs if disc else "",
+                "publishedAt": disc.published_at.isoformat() if (disc and disc.published_at) else None,
+                "branchReportsSubmitted": submitted_cnt,
+                "branchReportsApproved": approved_cnt,
+                "totalBranches": total_branches,
+                "viewCount": int(disc.view_count or 0) if disc else 0,
+            }
+        )
+
+    return {
+        "fiscalYear": fy,
+        "quartersMeta": list(NEPAL_FISCAL_QUARTERS.values()),
+        "quarterCards": quarter_cards,
+        "items": [r.to_dict() for r in rows],
+    }
+
+
+@router.post("/proactive-disclosures/compile", status_code=201)
+def compile_proactive_disclosure(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
+    q_code = _normalize_quarter(payload.get("quarter"))
+    include_submitted = bool(payload.get("includeSubmitted", True))
+    preserve_custom_edits = bool(payload.get("preserveCustomEdits", False))
+
+    snapshot = _collect_live_proactive_disclosure_data(
+        db=db,
+        ctx=ctx,
+        fiscal_year=fy,
+        quarter=q_code,
+        include_submitted=include_submitted,
+    )
+
+    existing = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(
+            ProactiveDisclosureReport.fiscal_year == fy,
+            ProactiveDisclosureReport.quarter == q_code,
+        )
+        .first()
+    )
+
+    now = datetime.utcnow()
+    if existing:
+        disc = existing
+    else:
+        disc = ProactiveDisclosureReport(
+            id=str(uuid.uuid4()),
+            tenant_id=ctx.write_tenant_id,
+            fiscal_year=fy,
+            quarter=q_code,
+            publish_status="draft",
+            created_at=now,
+        )
+        db.add(disc)
+
+    disc.period_label_np = snapshot["periodLabelNp"]
+    if not (existing and preserve_custom_edits and disc.title):
+        disc.title = snapshot["title"]
+    if not (existing and preserve_custom_edits and disc.legal_basis):
+        disc.legal_basis = snapshot["legalBasis"]
+    if not (existing and preserve_custom_edits and disc.executive_summary):
+        disc.executive_summary = snapshot["executiveSummary"]
+    if not (existing and preserve_custom_edits and disc.information_officer_name):
+        disc.information_officer_name = snapshot["informationOfficerName"]
+        disc.information_officer_designation = snapshot["informationOfficerDesignation"]
+        disc.information_officer_phone = snapshot["informationOfficerPhone"]
+        disc.information_officer_email = snapshot["informationOfficerEmail"]
+    if not (existing and preserve_custom_edits and disc.cao_name):
+        disc.cao_name = snapshot["caoName"]
+    if not (existing and preserve_custom_edits and disc.disclosure_items_json):
+        disc.disclosure_items_json = snapshot["disclosureItems"]
+
+    # Always refresh branch reports, financial & service governance snapshots
+    disc.branch_reports_json = snapshot["branchReports"]
+    disc.financial_summary_json = snapshot["financialSummary"]
+    disc.service_governance_json = snapshot["serviceGovernance"]
+    disc.updated_at = now
+
+    db.commit()
+    db.refresh(disc)
+    return disc.to_dict()
+
+
+@router.put("/proactive-disclosures/{disclosure_id}")
+def update_proactive_disclosure(
+    disclosure_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    disc = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(ProactiveDisclosureReport.id == disclosure_id)
+        .first()
+    )
+    if not disc:
+        raise HTTPException(status_code=404, detail="स्वतः प्रकाशन प्रतिवेदन फेला परेन")
+
+    for json_key, col_name in (
+        ("title", "title"),
+        ("legalBasis", "legal_basis"),
+        ("executiveSummary", "executive_summary"),
+        ("informationOfficerName", "information_officer_name"),
+        ("informationOfficerDesignation", "information_officer_designation"),
+        ("informationOfficerPhone", "information_officer_phone"),
+        ("informationOfficerEmail", "information_officer_email"),
+        ("caoName", "cao_name"),
+        ("publishedDateBs", "published_date_bs"),
+    ):
+        if json_key in payload and payload[json_key] is not None:
+            setattr(disc, col_name, str(payload[json_key]).strip())
+
+    if isinstance(payload.get("disclosureItems"), list):
+        disc.disclosure_items_json = payload["disclosureItems"]
+
+    disc.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(disc)
+    return disc.to_dict()
+
+
+@router.post("/proactive-disclosures/{disclosure_id}/publish")
+def publish_proactive_disclosure(
+    disclosure_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    admin_user: Any = Depends(require_admin_access),
+):
+    disc = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(ProactiveDisclosureReport.id == disclosure_id)
+        .first()
+    )
+    if not disc:
+        raise HTTPException(status_code=404, detail="स्वतः प्रकाशन प्रतिवेदन फेला परेन")
+
+    now = datetime.utcnow()
+    pub_date_bs = str(payload.get("publishedDateBs") or disc.published_date_bs or "").strip()
+    publisher = str(getattr(admin_user, "full_name", None) or getattr(admin_user, "email", "प्रशासक"))
+
+    disc.publish_status = "published"
+    disc.published_at = now
+    disc.published_by_name = publisher
+    if pub_date_bs:
+        disc.published_date_bs = pub_date_bs
+    disc.updated_at = now
+
+    # Optionally publish an announcement into Public Notices CMS so citizens see it immediately
+    also_notice = bool(payload.get("alsoPublishNotice", True))
+    if also_notice:
+        notice_body_lines = [
+            disc.legal_basis or DEFAULT_RTI_LEGAL_BASIS_NP,
+            "",
+            disc.executive_summary or "",
+            "",
+            f"त्रैमासिक अवधि: {disc.period_label_np} (आ.व. {disc.fiscal_year})",
+            f"सूचना अधिकारी: {disc.information_officer_name or 'सूचना अधिकारी'}",
+            "पूर्ण शाखागत प्रगति विवरण तथा २० बुँदे स्वतः प्रकाशन सार्वजनिक पोर्टलको 'खुला तथ्याङ्क तथा पारदर्शिता → स्वतः प्रकाशन' खण्डमा हेर्न र डाउनलोड गर्न सकिन्छ।",
+        ]
+        existing_notice = None
+        if disc.public_notice_id:
+            existing_notice = (
+                ctx.filter_query(db.query(PublicNoticeNews), PublicNoticeNews)
+                .filter(PublicNoticeNews.id == disc.public_notice_id)
+                .first()
+            )
+        if existing_notice:
+            existing_notice.title = f"स्वतः प्रकाशन (RTI दफा ५): {disc.title}"
+            existing_notice.summary = (disc.executive_summary or "")[:400]
+            existing_notice.body_content = "\n".join(notice_body_lines)
+            existing_notice.published_date_bs = pub_date_bs or existing_notice.published_date_bs
+            existing_notice.publish_status = "published"
+            existing_notice.updated_at = now
+        else:
+            notice = PublicNoticeNews(
+                id=str(uuid.uuid4()),
+                tenant_id=ctx.write_tenant_id,
+                category="notice",
+                reference_no=f"RTI-S5-{disc.fiscal_year.replace('/', '-')}-{disc.quarter}",
+                title=f"स्वतः प्रकाशन (RTI दफा ५): {disc.title}",
+                summary=(disc.executive_summary or "")[:400],
+                body_content="\n".join(notice_body_lines),
+                ward_no=0,
+                branch_name="सूचना तथा पारदर्शिता इकाइ",
+                published_date_bs=pub_date_bs,
+                is_breaking_ticker=bool(payload.get("showInTicker", False)),
+                is_pinned=True,
+                publish_status="published",
+                published_by=publisher,
+                published_at=now,
+            )
+            db.add(notice)
+            disc.public_notice_id = notice.id
+
+    db.commit()
+    db.refresh(disc)
+    return disc.to_dict()
+
+
+@router.post("/proactive-disclosures/{disclosure_id}/unpublish")
+def unpublish_proactive_disclosure(
+    disclosure_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _admin: Any = Depends(require_admin_access),
+):
+    disc = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(ProactiveDisclosureReport.id == disclosure_id)
+        .first()
+    )
+    if not disc:
+        raise HTTPException(status_code=404, detail="स्वतः प्रकाशन प्रतिवेदन फेला परेन")
+    disc.publish_status = "draft"
+    disc.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(disc)
+    return disc.to_dict()
+
+
+@router.get("/public/proactive-disclosures")
+def list_public_proactive_disclosures(
+    fiscalYear: Optional[str] = Query(None),
+    quarter: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Public unauthenticated endpoint exposing published RTI Act 2064 Section 5 Proactive Disclosures."""
+    ident = get_tenant_identity(db, ctx)
+    active_fy = _active_fy(db, ctx)
+
+    all_published = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(ProactiveDisclosureReport.publish_status == "published")
+        .order_by(ProactiveDisclosureReport.published_at.desc(), ProactiveDisclosureReport.created_at.desc())
+        .all()
+    )
+    available_fys = list(dict.fromkeys([r.fiscal_year for r in all_published if r.fiscal_year]))
+    if active_fy and active_fy not in available_fys:
+        available_fys.insert(0, active_fy)
+
+    target_fy = fiscalYear if (fiscalYear and fiscalYear != "all") else (available_fys[0] if available_fys else active_fy)
+    filtered = [r for r in all_published if (not target_fy or r.fiscal_year == target_fy)]
+    if quarter and quarter != "all":
+        q_code = _normalize_quarter(quarter)
+        filtered = [r for r in filtered if r.quarter == q_code]
+
+    # Order Q1 -> Q4 for clean presentation
+    order_map = {"Q1": 1, "Q2": 2, "Q3": 3, "Q4": 4}
+    filtered.sort(key=lambda r: order_map.get(r.quarter, 9))
+
+    settings_map = ident.get("settings") or {}
+    return {
+        "fiscalYear": target_fy,
+        "activeFiscalYear": active_fy,
+        "availableFiscalYears": available_fys,
+        "quartersMeta": list(NEPAL_FISCAL_QUARTERS.values()),
+        "municipality": {
+            "nameNp": ident.get("name_np") or "स्थानीय तह",
+            "nameEn": ident.get("name_en") or "",
+            "province": ident.get("province") or "",
+            "district": ident.get("district") or "",
+            "address": settings_map.get("address") or ident.get("district") or "",
+            "phone": ident.get("phone") or "",
+            "email": ident.get("email") or "",
+            "totalWards": int(ident.get("total_wards") or 0),
+            "informationOfficerName": settings_map.get("information_officer_name")
+            or settings_map.get("information_officer")
+            or "सूचना अधिकारी",
+            "informationOfficerDesignation": settings_map.get("information_officer_designation")
+            or "अधिकृत / सूचना अधिकारी",
+        },
+        "items": [r.to_dict() for r in filtered],
+    }
+
+
+@router.get("/public/proactive-disclosures/{disclosure_id}")
+def get_public_proactive_disclosure_detail(
+    disclosure_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    disc = (
+        ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(
+            ProactiveDisclosureReport.id == disclosure_id,
+            ProactiveDisclosureReport.publish_status == "published",
+        )
+        .first()
+    )
+    if not disc:
+        raise HTTPException(status_code=404, detail="प्रकाशित स्वतः प्रकाशन प्रतिवेदन फेला परेन")
+    disc.view_count = int(disc.view_count or 0) + 1
+    db.commit()
+    db.refresh(disc)
+    return disc.to_dict()

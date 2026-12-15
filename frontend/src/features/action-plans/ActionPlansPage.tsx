@@ -24,6 +24,8 @@ import {
   Coins,
   Check,
   Layers,
+  ShieldCheck,
+  BookOpen,
 } from 'lucide-react';
 import {
   actionPlansApi,
@@ -41,20 +43,28 @@ import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import { AnnualProcurementPlanWorkspace } from './AnnualProcurementPlanWorkspace';
+import { QuarterlyProactiveDisclosureWorkspace } from './QuarterlyProactiveDisclosureWorkspace';
 
-type ActiveTab = 'plans' | 'source_budget' | 'procurement' | 'monthly' | 'quarterly';
+type ActiveTab =
+  | 'plans'
+  | 'source_budget'
+  | 'procurement'
+  | 'monthly'
+  | 'branch_quarterly'
+  | 'proactive_disclosure'
+  | 'quarterly';
 
 const NEPALI_MONTHS = [
   'साउन',
   'भदौ',
   'असोज',
-  'कार्तिक',
-  'मंसिर',
-  'पुष',
+  'कात्तिक',
+  'मङ्सिर',
+  'पुस',
   'माघ',
   'फागुन',
   'चैत',
-  'बैशाख',
+  'वैशाख',
   'जेठ',
   'असार',
 ];
@@ -170,9 +180,9 @@ const MODE_TITLES: Record<StandaloneMode, { title: string; subtitle: string; bad
     badge: 'सार्वजनिक खरिद नियमावली, २०६४ • नियम ८(१) + e-GP',
   },
   reporting: {
-    title: 'शाखागत मासिक (७-दिने SLA) र त्रैमासिक प्रगति प्रतिवेदन',
-    subtitle: 'शाखाहरूको मासिक ७-दिने म्याद अनुगमन, CAO स्वीकृति समीक्षा र त्रैमासिक/चौमासिक Rollup प्रिन्ट',
-    badge: '७-दिने CAO SLA + त्रैमासिक Rollup',
+    title: 'शाखागत मासिक / त्रैमासिक प्रगति तथा स्वतः प्रकाशन (RTI ऐन २०६४ दफा ५)',
+    subtitle: 'प्रत्येक ३ महिनामा (Q1–Q4) शाखागत प्रगति प्रतिवेदन पेशी, CAO समीक्षा तथा एकीकृत स्वतः प्रकाशन (Proactive Disclosure)',
+    badge: '७-दिने SLA • ४ त्रैमासिक प्रतिवेदन • स्वतः प्रकाशन (दफा ५)',
   },
   all: {
     title: 'वार्षिक कार्ययोजना, खरिद योजना तथा मासिक / त्रैमासिक प्रगति प्रणाली',
@@ -201,7 +211,11 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
   );
 
   const initialTab: ActiveTab =
-    standaloneMode === 'procurement' ? 'procurement' : standaloneMode === 'reporting' ? 'monthly' : 'plans';
+    standaloneMode === 'procurement'
+      ? 'procurement'
+      : standaloneMode === 'reporting'
+        ? 'branch_quarterly'
+        : 'plans';
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
 
   useEffect(() => {
@@ -209,7 +223,11 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
       setActiveTab((prev) => (prev === 'source_budget' ? 'source_budget' : 'plans'));
     } else if (standaloneMode === 'procurement') setActiveTab('procurement');
     else if (standaloneMode === 'reporting') {
-      setActiveTab((prev) => (prev === 'quarterly' ? 'quarterly' : 'monthly'));
+      setActiveTab((prev) =>
+        prev === 'quarterly' || prev === 'branch_quarterly' || prev === 'proactive_disclosure'
+          ? prev
+          : 'branch_quarterly'
+      );
     }
   }, [standaloneMode]);
   const [selectedFY, setSelectedFY] = useState<string>(defaultFy);
@@ -297,7 +315,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
   const [monthlyForm, setMonthlyForm] = useState({
     actionPlanId: '',
     branchName: '',
-    monthNepali: 'मंसिर',
+    monthNepali: 'मङ्सिर',
     physicalAchievedQty: 0,
     physicalProgressPercent: 25,
     monthlyExpenditureNpr: 0,
@@ -1381,7 +1399,10 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
           ...cardStyle,
           padding: '0.6rem',
           display: 'grid',
-          gridTemplateColumns: standaloneMode === 'all' ? 'repeat(auto-fit, minmax(220px, 1fr))' : 'repeat(2, minmax(0, 1fr))',
+          gridTemplateColumns:
+            standaloneMode === 'plans'
+              ? 'repeat(2, minmax(0, 1fr))'
+              : 'repeat(auto-fit, minmax(210px, 1fr))',
           gap: '0.5rem',
         }}
       >
@@ -1392,15 +1413,19 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             ]
           : standaloneMode === 'reporting'
           ? [
-              { id: 'monthly' as ActiveTab, label: '१. शाखा मासिक प्रतिवेदन (७-दिने म्याद र CAO समीक्षा)', icon: Clock },
-              { id: 'quarterly' as ActiveTab, label: '२. त्रैमासिक / चौमासिक प्रतिवेदन (Rollup र Print)', icon: Printer },
+              { id: 'branch_quarterly' as ActiveTab, label: '१. शाखागत त्रैमासिक प्रतिवेदन (Q1–Q4)', icon: BookOpen },
+              { id: 'proactive_disclosure' as ActiveTab, label: '२. स्वतः प्रकाशन (RTI ऐन २०६४ दफा ५)', icon: ShieldCheck },
+              { id: 'monthly' as ActiveTab, label: '३. मासिक प्रगति (७-दिने SLA र CAO समीक्षा)', icon: Clock },
+              { id: 'quarterly' as ActiveTab, label: '४. त्रैमासिक वित्तीय Rollup र Excel', icon: Printer },
             ]
           : [
               { id: 'plans' as ActiveTab, label: '१. वार्षिक कार्ययोजना (१२ महिने तालिका)', icon: ClipboardList },
               { id: 'source_budget' as ActiveTab, label: '२. बजेट स्रोत विवरण (त्रैमासिक Q1–Q4)', icon: Coins },
               { id: 'procurement' as ActiveTab, label: '३. वार्षिक खरिद योजना (साउन–पुस)', icon: ShoppingCart },
               { id: 'monthly' as ActiveTab, label: '४. शाखा मासिक प्रतिवेदन (७-दिने SLA)', icon: Clock },
-              { id: 'quarterly' as ActiveTab, label: '५. त्रैमासिक प्रगति प्रतिवेदन (Rollup)', icon: Printer },
+              { id: 'branch_quarterly' as ActiveTab, label: '५. त्रैमासिक शाखा प्रगति (Q1–Q4)', icon: BookOpen },
+              { id: 'proactive_disclosure' as ActiveTab, label: '६. स्वतः प्रकाशन (RTI दफा ५)', icon: ShieldCheck },
+              { id: 'quarterly' as ActiveTab, label: '७. त्रैमासिक वित्तीय Rollup', icon: Printer },
             ]
         ).map((t) => {
           const Icon = t.icon;
@@ -2185,7 +2210,16 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             </div>
             <button
               type="button"
-              onClick={() => setShowMonthlyModal(true)}
+              onClick={() => {
+                setMonthlyForm((prev) => ({
+                  ...prev,
+                  branchName:
+                    selectedBranch !== 'all'
+                      ? selectedBranch
+                      : prev.branchName || defaultBranchName || branches[0] || '',
+                }));
+                setShowMonthlyModal(true);
+              }}
               style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.52rem 0.95rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
             >
               <Plus size={16} /> मासिक प्रगति पेश गर्नुहोस्
@@ -2292,6 +2326,23 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
         </div>
       )}
 
+      {/* TAB: BRANCH QUARTERLY PROGRESS (Q1-Q4) & PROACTIVE DISCLOSURE (RTI ACT 2064 SECTION 5) */}
+      {(activeTab === 'branch_quarterly' || activeTab === 'proactive_disclosure') && (
+        <QuarterlyProactiveDisclosureWorkspace
+          mode={activeTab}
+          tenantId={tenantId}
+          fiscalYear={selectedFY}
+          selectedBranch={selectedBranch}
+          branches={branches}
+          isCaoOrAdmin={isCaoOrAdmin}
+          palikaName={palikaName}
+          palikaProvince={palikaProvince}
+          palikaAddress={palikaAddress}
+          logoUrl={logoUrl}
+          onNotify={setNotice}
+        />
+      )}
+
       {/* TAB 4: QUARTERLY / TRIMESTER EXECUTIVE ROLLUP & PRINT */}
       {activeTab === 'quarterly' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -2299,10 +2350,10 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
               {[
                 { id: 'all', label: 'समग्र वार्षिक' },
-                { id: 'Q1', label: 'प्रथम त्रैमास (साउन–असोज)' },
-                { id: 'Q2', label: 'दोस्रो त्रैमास (कार्तिक–पुस)' },
-                { id: 'Q3', label: 'तेस्रो त्रैमास (माघ–चैत)' },
-                { id: 'Q4', label: 'चौथो त्रैमास (बैशाख–असार)' },
+                { id: 'Q1', label: 'प्रथम त्रैमासिक (साउन, भदौ र असोज)' },
+                { id: 'Q2', label: 'दोस्रो त्रैमासिक (कात्तिक, मङ्सिर र पुस)' },
+                { id: 'Q3', label: 'तेस्रो त्रैमासिक (माघ, फागुन र चैत)' },
+                { id: 'Q4', label: 'चौथो त्रैमासिक (वैशाख, जेठ र असार)' },
               ].map((q) => (
                 <button
                   key={q.id}
