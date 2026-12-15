@@ -28,13 +28,22 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def _normalize_pg_url(url: str) -> str:
+    url = url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
 def _get_url() -> str:
     env_url = os.getenv("DATABASE_URL")
     if env_url:
-        return env_url
+        return _normalize_pg_url(env_url)
     cfg_url = config.get_main_option("sqlalchemy.url")
     if cfg_url:
-        return cfg_url
+        return _normalize_pg_url(cfg_url)
     return get_settings().get_database_url
 
 

@@ -44,6 +44,7 @@ services:
     ports:
       - "3001:3001"
     environment:
+      - ENVIRONMENT=${ENVIRONMENT:-development}
       - DB_USER=${DB_USER:-p5admin}
       - DB_PASSWORD=${DB_PASSWORD:-local_dev_password}
       - DB_HOST=db

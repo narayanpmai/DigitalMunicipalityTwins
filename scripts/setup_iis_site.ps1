@@ -8,7 +8,8 @@ if (-not (Test-Path "IIS:\AppPools\$poolName")) {
 }
 
 $siteName = "Municipal_Digital_Twins"
-$path = "c:\inetpub\wwwroot\Municipal_Digital_Twins-main\frontend\dist"
+$baseDir = Split-Path -Parent $PSScriptRoot
+$path = Join-Path $baseDir "frontend\dist"
 
 $existing = Get-Website -Name $siteName -ErrorAction SilentlyContinue
 if ($existing) {

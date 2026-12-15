@@ -481,7 +481,7 @@ def sync_gps(
 # ─── Bulk import ──────────────────────────────────────────────────────────────
 
 @router.post("/households/bulk-import")
-@router.post("/households-bulk-import")
+@router.post("/households-bulk-import", include_in_schema=False)
 def bulk_import(
     payload: Dict[str, Any] = Body(...),
     current_user: User = Depends(require_roles(*ADMIN_ROLES)),

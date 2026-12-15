@@ -7,8 +7,9 @@ if ($connections) {
     }
 }
 Start-Sleep -Seconds 1
-$pythonPath = "C:\inetpub\wwwroot\Municipal_Digital_Twins-main\fastapi-backend\venv\Scripts\python.exe"
-$workingDir = "C:\inetpub\wwwroot\Municipal_Digital_Twins-main\fastapi-backend"
+$baseDir = Split-Path -Parent $PSScriptRoot
+$workingDir = Join-Path $baseDir "fastapi-backend"
+$pythonPath = Join-Path $workingDir "venv\Scripts\python.exe"
 Start-Process -FilePath $pythonPath -ArgumentList "-m uvicorn main:app --host 127.0.0.1 --port 3002" -WorkingDirectory $workingDir -WindowStyle Hidden
 Start-Sleep -Seconds 3
 $active = Get-NetTCPConnection -LocalPort 3002 -State Listen -ErrorAction SilentlyContinue

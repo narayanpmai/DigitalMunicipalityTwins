@@ -1,5 +1,5 @@
 # Register Unified Watchdog Task for Municipal Digital Twins
-$scriptPath = "C:\inetpub\wwwroot\Municipal_Digital_Twins-main\scripts\start_backends.ps1"
+$scriptPath = Join-Path $PSScriptRoot "start_backends.ps1"
 
 # 1. Clean up legacy individual tasks if they exist
 $legacyTasks = @("Municipal_FastAPI_3002", "Municipal_AIService_8001")

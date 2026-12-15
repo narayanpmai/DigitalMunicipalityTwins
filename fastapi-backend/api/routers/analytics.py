@@ -1010,12 +1010,14 @@ BASE_YIELD_MAP = {
 async def forecast_crop_yield(
     body: dict = Body(
         ...,
-        example={
-            "crop_name": "आलु",
-            "area_hectares": 2.5,
-            "rainfall_factor": 1.0,
-            "fertilizer_applied": True,
-        }
+        examples=[
+            {
+                "crop_name": "आलु",
+                "area_hectares": 2.5,
+                "rainfall_factor": 1.0,
+                "fertilizer_applied": True,
+            }
+        ],
     )
 ):
     """

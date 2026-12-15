@@ -2,6 +2,7 @@
 JWT Security utilities for Municipal Digital Twins FastAPI Backend.
 Handles access token generation, refresh token generation, and verification.
 """
+import hashlib
 import logging
 import os
 import secrets
@@ -26,6 +27,8 @@ _INSECURE_PLACEHOLDERS = {
     "",
     "p5digital-jwt-secret-change-in-production",
     "p5digital-refresh-secret-change-in-production",
+    "production-jwt-secret-key-change-me",
+    "production-refresh-secret-key-change-me",
     "your-super-secret-key",
     "changeme",
     "secret",
@@ -40,8 +43,9 @@ def _resolve_jwt_secret(env_var: str) -> str:
             raise RuntimeError(
                 f"{env_var} must be configured in .env with a strong secret (>= 32 chars) when ENVIRONMENT=production."
             )
-        logger.warning(f"{env_var} is missing or weak; generating ephemeral non-production key.")
-        return secrets.token_urlsafe(48)
+        logger.warning(f"{env_var} is missing or weak; using deterministic non-production dev key across workers.")
+        seed = f"municipal-digital-twins-local-dev:{env_var}:{os.getenv('DB_NAME', 'p5digital')}"
+        return hashlib.sha256(seed.encode("utf-8")).hexdigest()
     return val
 
 

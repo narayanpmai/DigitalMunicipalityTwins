@@ -3,7 +3,7 @@
 
 $ErrorActionPreference = "Continue"
 
-$baseDir = "C:\inetpub\wwwroot\Municipal_Digital_Twins-main"
+$baseDir = Split-Path -Parent $PSScriptRoot
 $logDir = Join-Path $baseDir "logs"
 if (-not (Test-Path $logDir)) {
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
