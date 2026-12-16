@@ -10,8 +10,11 @@ Legal Basis:
   - व्यावसायिक व्यवसाय कर, स्थानीय कर ऐन
 """
 
+import logging
 import os
 from fastapi import APIRouter, Depends, HTTPException, Query
+
+logger = logging.getLogger(__name__)
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional, Dict, Any
@@ -794,8 +797,8 @@ def get_revenue_by_receipt(
         record = db.query(Revenue).filter(Revenue.receipt_no == receipt_no).first()
         if record:
             return {**_model_to_dict(record), "verified": True}
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to lookup revenue receipt %s in DB: %s", receipt_no, exc)
 
     # Try seed data
     for r in SEED_RECORDS:

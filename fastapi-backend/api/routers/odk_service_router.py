@@ -4,7 +4,10 @@ ODK / KoboCollect OpenRosa 1.0 Survey Gateway & Service Router
 - Serves OpenRosa /formList, XForm XML download, HEAD/POST /submission, local pyxform XLSForm upload
 - Maps nested Kobo XML & JSON submissions cleanly into Household Registry with Odd/Even Matrix Codes
 """
+import logging
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request, Response, Body
+
+logger = logging.getLogger(__name__)
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 from typing import Optional, Any, Dict, List, Tuple
@@ -108,8 +111,8 @@ def _authenticate_odk_user(request: Request, db: Session) -> User:
             )
             if user and user.password and verify_password(password, user.password):
                 return user
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to parse HTTP Basic credentials for ODK gateway: %s", exc)
 
     raise HTTPException(
         status_code=401,

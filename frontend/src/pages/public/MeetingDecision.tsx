@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { sectoralModulesApi } from '../../api/sectoralModules';
@@ -197,6 +198,7 @@ const RAMECHHAP_MEETINGS: Meeting[] = [
 
 export const MeetingDecisionPage: React.FC = () => {
   const location = useLocation();
+  const { confirm, confirmModal } = useConfirm();
   const { tenantId } = useTenant();
   const queryClient = useQueryClient();
   const isAdmin = location.pathname.startsWith('/app');
@@ -305,8 +307,8 @@ export const MeetingDecisionPage: React.FC = () => {
     setMeetings(nextMeetings);
   };
 
-  const handleDeleteDecision = (meetingId: string, decisionId: string) => {
-    if (!window.confirm("के तपाईं यो निर्णय मेटाउन निश्चित हुनुहुन्छ?")) return;
+  const handleDeleteDecision = async (meetingId: string, decisionId: string) => {
+    if (!(await confirm({ title: 'निर्णय मेटाउने पुष्टि', message: 'के तपाईं यो निर्णय मेटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'मेटाउनुहोस्' }))) return;
     const nextMeetings = meetings.map(m => {
       if (m.id === meetingId) {
         const updatedDecisions = (m.decisions || []).filter(d => d.id !== decisionId);
@@ -597,6 +599,7 @@ export const MeetingDecisionPage: React.FC = () => {
         <ShieldCheck size={15} style={{ flexShrink: 0, marginTop: '1px' }} />
         <span><strong>नोट:</strong> यहाँ सूचीकृत निर्णयहरू गाउँपालिकाको आधिकारिक बैठक कार्यविवरण (Minutes) मा आधारित छन्। PDF डाउनलोड सुविधा शीघ्र उपलब्ध हुनेछ।</span>
       </div>
+      {confirmModal}
     </div>
   );
 };

@@ -6,12 +6,15 @@
  * original inline JSX while keeping the page file maintainable.
  */
 import { HeartPulse, FileSpreadsheet, Plus, MapPin, Phone, Edit3, FileCheck2, Eye, RefreshCw, Download, Trash2, Truck, CalendarCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { sectoralApi } from '../../../api/sectoral';
 import { MONTHS_NEPALI, toNepaliNumber } from '../healthDisplay';
 import { useHealthTenant } from '../healthTenant';
 
 export const PublicHealthHmisTab = (props: any) => {
   const tenant = useHealthTenant();
+  const { confirm, confirmModal } = useConfirm();
   const {
     activeTab,
     ambulances,
@@ -668,8 +671,8 @@ export const PublicHealthHmisTab = (props: any) => {
       
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      if (window.confirm(`के तपाईं निश्चित हुनुहुन्छ? "${r.healthFacilityName}" को महिना "${r.monthNepali}" को DHIS2 प्रतिवेदन मेटिनेछ।`)) {
+                                    onClick={async () => {
+                                      if (await confirm({ title: 'DHIS2 प्रतिवेदन मेटाउने पुष्टि', message: `के तपाईं निश्चित हुनुहुन्छ? "${r.healthFacilityName}" को महिना "${r.monthNepali}" को DHIS2 प्रतिवेदन मेटिनेछ।`, tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
                                         deleteDhis2Mutation.mutate(r.id);
                                       }
                                     }}
@@ -902,7 +905,7 @@ export const PublicHealthHmisTab = (props: any) => {
                                 await sectoralApi.toggleAmbulanceAvailability(a.id);
                                 queryClient.invalidateQueries({ queryKey: ['ambulance-contacts'] });
                               } catch (err: any) {
-                                alert('स्थिति परिवर्तन गर्न सकिएन: ' + err.message);
+                                toast.error('स्थिति परिवर्तन गर्न सकिएन: ' + err.message);
                               }
                             }}
                             style={{
@@ -928,12 +931,12 @@ export const PublicHealthHmisTab = (props: any) => {
                           {/* Delete Button */}
                           <button
                             onClick={async () => {
-                              if (confirm(`के तपाईं निश्चित हुनुहुन्छ? ${a.vehicleNumber} लाई हटाउन चाहनुहुन्छ?`)) {
+                              if (await confirm({ title: 'एम्बुलेन्स हटाउने पुष्टि', message: `के तपाईं निश्चित हुनुहुन्छ? ${a.vehicleNumber} लाई हटाउन चाहनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                                 try {
                                   await sectoralApi.deleteAmbulanceContact(a.id);
                                   queryClient.invalidateQueries({ queryKey: ['ambulance-contacts'] });
                                 } catch (err: any) {
-                                  alert('हटाउन सकिएन: ' + err.message);
+                                  toast.error('हटाउन सकिएन: ' + err.message);
                                 }
                               }
                             }}
@@ -1081,6 +1084,7 @@ export const PublicHealthHmisTab = (props: any) => {
                 </div>
               </div>
             )}
+      {confirmModal}
     </>
   );
 };

@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { tourismApi, type Reservation } from '../../../api/tourism';
 import { Search, Filter, CheckCircle, XCircle, Trash2, Check, Clock, Plus, Calendar } from 'lucide-react';
-import { BookingModal } from './BookingModal';
+const BookingModal = lazy(() =>
+  import('./BookingModal').then((m) => ({ default: m.BookingModal }))
+);
 
 export const ReservationsTab: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -272,8 +276,8 @@ export const ReservationsTab: React.FC = () => {
                           </button>
                         )}
                         <button
-                          onClick={() => {
-                            if (r.id && window.confirm('के तपाईं यो आरक्षण अभिलेख मेटाउन निश्चित हुनुहुन्छ?')) {
+                          onClick={async () => {
+                            if (r.id && (await confirm({ title: 'आरक्षण अभिलेख मेटाउने पुष्टि', message: 'के तपाईं यो आरक्षण अभिलेख मेटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'मेटाउनुहोस्' }))) {
                               deleteMutation.mutate(r.id);
                             }
                           }}
@@ -301,13 +305,16 @@ export const ReservationsTab: React.FC = () => {
 
       {/* Manual Booking Modal */}
       {isNewBookingOpen && (
-        <BookingModal
-          isOpen={isNewBookingOpen}
-          onClose={() => setIsNewBookingOpen(false)}
-          bookingType="package"
-          referenceId="पाँचपोखरी ५ दिने पदयात्रा"
-        />
+        <Suspense fallback={null}>
+          <BookingModal
+            isOpen={isNewBookingOpen}
+            onClose={() => setIsNewBookingOpen(false)}
+            bookingType="package"
+            referenceId="पाँचपोखरी ५ दिने पदयात्रा"
+          />
+        </Suspense>
       )}
+      {confirmModal}
     </div>
   );
 };

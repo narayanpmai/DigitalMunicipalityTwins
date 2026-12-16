@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import type {
   DoctorMaster,
   LabTestCatalogItem,
@@ -46,6 +47,7 @@ import {
 
 export const HealthSettingsTab: React.FC = () => {
   const tenant = useHealthTenant();
+  const { confirm, confirmModal } = useConfirm();
   const [subTab, setSubTab] = useState<'doctors' | 'lab' | 'medicines' | 'departments' | 'wards'>('doctors');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuccessToast, setShowSuccessToast] = useState<string | null>(null);
@@ -106,8 +108,8 @@ export const HealthSettingsTab: React.FC = () => {
     triggerToast(`चिकित्सक ${doc.name} सफलतापूर्वक थपियो!`);
   };
 
-  const handleDeleteDoctor = (id: string, name: string) => {
-    if (!window.confirm(`के तपाईं चिकित्सक "${name}" लाई सूचीबाट हटाउन निश्चित हुनुहुन्छ?`)) return;
+  const handleDeleteDoctor = async (id: string, name: string) => {
+    if (!(await confirm({ title: 'चिकित्सक हटाउने पुष्टि', message: `के तपाईं चिकित्सक "${name}" लाई सूचीबाट हटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' }))) return;
     const updated = doctors.filter((d) => d.id !== id);
     setDoctors(updated);
     saveHealthDoctors(updated);
@@ -159,8 +161,8 @@ export const HealthSettingsTab: React.FC = () => {
     triggerToast(`ल्याब परीक्षण "${testItem.testName}" क्याटलगमा थपियो!`);
   };
 
-  const handleDeleteLabTest = (id: string, name: string) => {
-    if (!window.confirm(`के तपाईं परीक्षण "${name}" लाई हटाउन निश्चित हुनुहुन्छ?`)) return;
+  const handleDeleteLabTest = async (id: string, name: string) => {
+    if (!(await confirm({ title: 'ल्याब परीक्षण हटाउने पुष्टि', message: `के तपाईं परीक्षण "${name}" लाई हटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' }))) return;
     const updated = labTests.filter((t) => t.id !== id);
     setLabTests(updated);
     saveHealthLabTests(updated);
@@ -246,11 +248,14 @@ export const HealthSettingsTab: React.FC = () => {
   };
 
   // Reset Master
-  const handleResetDefaults = () => {
+  const handleResetDefaults = async () => {
     if (
-      window.confirm(
-        'के तपाईं सबै स्वास्थ्य सेटिङ्सहरू (चिकित्सक, ल्याब परीक्षण, औषधि वर्ग तथा एकाइ) लाई नेपाल सरकारको मानक डिफल्ट डाटामा रिसेट गर्न चाहनुहुन्छ?'
-      )
+      await confirm({
+        title: 'डिफल्ट स्वास्थ्य सेटिङ्स रिसेट',
+        message: 'के तपाईं सबै स्वास्थ्य सेटिङ्सहरू (चिकित्सक, ल्याब परीक्षण, औषधि वर्ग तथा एकाइ) लाई नेपाल सरकारको मानक डिफल्ट डाटामा रिसेट गर्न चाहनुहुन्छ?',
+        tone: 'warning',
+        confirmText: 'रिसेट गर्नुहोस्',
+      })
     ) {
       resetHealthSettingsToDefault();
       triggerToast('सबै सेटिङहरू सफलतापूर्वक रिसेट भयो!');
@@ -1363,6 +1368,7 @@ export const HealthSettingsTab: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

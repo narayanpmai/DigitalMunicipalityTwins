@@ -37,6 +37,7 @@ import { municipalityApi, type SensorItem, type CameraItem } from '../../api/mun
 import { disasterApi, type Shelter, type EmergencyContact, type DisasterEvent } from '../../api/disaster';
 import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
+import { toTelHref } from '../../utils/nepaliDigits';
 
 // Real-time Emergency Relief Materials Stock
 const RELIEF_SUPPLIES_STOCK = [
@@ -444,7 +445,7 @@ export const Disaster: React.FC = () => {
             </div>
           </div>
           <a
-            href="tel:011460123"
+            href={`tel:${toTelHref(settings?.phone, isPanchpokhari ? '9749326606' : '112')}`}
             style={{
               padding: '0.65rem 1.25rem',
               borderRadius: '8px',
@@ -458,7 +459,7 @@ export const Disaster: React.FC = () => {
               gap: '0.4rem',
             }}
           >
-            <PhoneCall size={16} /> २४/७ EOC हटलाइन: ०११-४६०१२३
+            <PhoneCall size={16} /> २४/७ EOC हटलाइन: {settings?.phone || (isPanchpokhari ? '९७४९३२६६०६' : '११२')}
           </a>
         </div>
       ) : (

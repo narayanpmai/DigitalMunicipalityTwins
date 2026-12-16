@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import {
   MessageCircle,
   X,
@@ -171,7 +172,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
       };
       setMessages((prev) => [...prev, sysMsg]);
     } catch {
-      alert('गुनासो दर्ता गर्दा समस्या आयो। कृपया विवरण पुनः जाँच्नुहोस्।');
+      toast.error('गुनासो दर्ता गर्दा समस्या आयो। कृपया विवरण पुनः जाँच्नुहोस्।');
     } finally {
       setIsSubmittingComplaint(false);
     }

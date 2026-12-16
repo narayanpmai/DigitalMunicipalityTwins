@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, Plus, Trash2, Pill, CheckCircle2, Sparkles, FileText } from 'lucide-react';
 import type { HealthPrescription, PrescribedMedicine, MedicineStockItem, PatientRecord } from '../../../types/health';
@@ -135,12 +136,12 @@ export const PrescriptionModal: React.FC<PrescriptionModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!patientName.trim()) {
-      alert('कृपया बिरामीको नाम लेख्नुहोस्');
+      toast.error('कृपया बिरामीको नाम लेख्नुहोस्');
       return;
     }
     const validMeds = medicines.filter((m) => m.medicineName.trim().length > 0);
     if (validMeds.length === 0) {
-      alert('कृपया कम्तीमा १ वटा औषधि थप्नुहोस्');
+      toast.error('कृपया कम्तीमा १ वटा औषधि थप्नुहोस्');
       return;
     }
 
@@ -163,7 +164,7 @@ export const PrescriptionModal: React.FC<PrescriptionModalProps> = ({
       onClose();
     } catch (err) {
       console.error('Failed to create prescription', err);
-      alert('प्रेस्क्रिप्सन सुरक्षित गर्न सकिएन।');
+      toast.error('प्रेस्क्रिप्सन सुरक्षित गर्न सकिएन।');
     } finally {
       setIsSubmitting(false);
     }

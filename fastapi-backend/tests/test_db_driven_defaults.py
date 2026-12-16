@@ -58,7 +58,7 @@ def test_dashboard_and_demographics_no_hardcoded_fallbacks(client):
     assert hm_demo["housing"]["pipedWater"] == 0
 
     pp_demo = client.get("/api/v1/demographics/summary", headers={"X-Tenant-Id": "panchpokhari"}).json()
-    assert pp_demo["population"]["total"] == 20540
+    assert pp_demo["population"]["total"] == 20997
     assert pp_demo["ageStructure"]["under15"] == 28
 
 

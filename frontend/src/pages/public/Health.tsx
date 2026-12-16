@@ -5,6 +5,7 @@ import { sectoralApi } from '../../api/sectoral';
 import type { HealthFacility, AmbulanceContact } from '../../types/health';
 import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
+import { toTelHref } from '../../utils/nepaliDigits';
 import './Health.css';
 import {
   HeartPulse,
@@ -155,9 +156,9 @@ export const Health: React.FC = () => {
                 <PhoneCall size={15} />
                 <span>गाउँपालिका एम्बुलेन्स: ९८४१५५६६७७</span>
               </a>
-              <a href="tel:011460112" className="hotline-pill-link" title="थाङपालधाप अस्पताल आकस्मिक कक्ष">
+              <a href={`tel:${toTelHref(settings?.phone)}`} className="hotline-pill-link" title="थाङपालधाप अस्पताल आकस्मिक कक्ष">
                 <Stethoscope size={15} />
-                <span>अस्पताल इमर्जेन्सी: ०११-४६०११२</span>
+                <span>अस्पताल इमर्जेन्सी: {settings?.phone || '९७४९३२६६०६'}</span>
               </a>
               <a href="tel:9864165353" className="hotline-pill-link" title="स्वास्थ्य शाखा प्रमुख">
                 <User size={15} />
@@ -637,7 +638,7 @@ export const Health: React.FC = () => {
                     शल्यक्रिया वा दुर्घटनाका घाइतेका लागि आकस्मिक रगत आवश्यक परेमा नेपाल रेडक्रस सोसाइटी तथा {palikaName} स्वास्थ्य शाखाको हटलाइनमा सम्पर्क गरी रक्तदाता समन्वय गर्न सकिनेछ।
                   </p>
                   <div className="notice-footer-meta">
-                    <span>📞 आकस्मिक सम्पर्क: {isPanchpokhari ? '९८५११००२२२ / ०११-४६०२२२' : (settings?.phone || '१०२')}</span>
+                    <span>📞 आकस्मिक सम्पर्क: {settings?.phone || (isPanchpokhari ? '९७४९३२६६०६' : '१०२')}</span>
                   </div>
                 </div>
               </div>

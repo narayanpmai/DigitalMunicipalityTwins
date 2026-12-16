@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tourismApi } from '../../api/tourism';
 import { 
@@ -8,16 +8,28 @@ import {
   CalendarCheck, 
   ShoppingBag, 
   UserPlus,
-  Tent,
   CheckCircle,
   Users
 } from 'lucide-react';
-import { DestinationsTab } from './components/DestinationsTab';
-import { HotelsTab } from './components/HotelsTab';
-import { PackagesTab } from './components/PackagesTab';
-import { ReservationsTab } from './components/ReservationsTab';
-import { LocalProductsTab } from './components/LocalProductsTab';
-import { TouristLogTab } from './components/TouristLogTab';
+
+const DestinationsTab = lazy(() =>
+  import('./components/DestinationsTab').then((m) => ({ default: m.DestinationsTab }))
+);
+const HotelsTab = lazy(() =>
+  import('./components/HotelsTab').then((m) => ({ default: m.HotelsTab }))
+);
+const PackagesTab = lazy(() =>
+  import('./components/PackagesTab').then((m) => ({ default: m.PackagesTab }))
+);
+const ReservationsTab = lazy(() =>
+  import('./components/ReservationsTab').then((m) => ({ default: m.ReservationsTab }))
+);
+const LocalProductsTab = lazy(() =>
+  import('./components/LocalProductsTab').then((m) => ({ default: m.LocalProductsTab }))
+);
+const TouristLogTab = lazy(() =>
+  import('./components/TouristLogTab').then((m) => ({ default: m.TouristLogTab }))
+);
 
 export const TourismPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'destinations' | 'hotels' | 'packages' | 'reservations' | 'products' | 'tourists'>('destinations');
@@ -145,12 +157,14 @@ export const TourismPage: React.FC = () => {
 
       {/* Tab Content */}
       <div style={{ marginTop: '0.5rem' }}>
-        {activeTab === 'destinations' && <DestinationsTab />}
-        {activeTab === 'hotels' && <HotelsTab />}
-        {activeTab === 'packages' && <PackagesTab />}
-        {activeTab === 'reservations' && <ReservationsTab />}
-        {activeTab === 'products' && <LocalProductsTab />}
-        {activeTab === 'tourists' && <TouristLogTab />}
+        <Suspense fallback={null}>
+          {activeTab === 'destinations' && <DestinationsTab />}
+          {activeTab === 'hotels' && <HotelsTab />}
+          {activeTab === 'packages' && <PackagesTab />}
+          {activeTab === 'reservations' && <ReservationsTab />}
+          {activeTab === 'products' && <LocalProductsTab />}
+          {activeTab === 'tourists' && <TouristLogTab />}
+        </Suspense>
       </div>
 
     </div>

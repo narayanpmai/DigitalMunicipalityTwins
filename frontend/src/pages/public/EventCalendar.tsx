@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
@@ -53,6 +54,7 @@ const TYPE_CONFIG: Record<EventType, { color: string, bg: string, label: string 
 
 export const EventCalendarPage: React.FC = () => {
   const location = useLocation();
+  const { confirm, confirmModal } = useConfirm();
   const isAdmin = location.pathname.startsWith('/app');
   
   // Get current Nepali date
@@ -145,9 +147,9 @@ export const EventCalendarPage: React.FC = () => {
     }
   };
 
-  const handleDelete = (e: React.MouseEvent, id: string) => {
+  const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (window.confirm('के तपाईं यो कार्यक्रम हटाउन निश्चित हुनुहुन्छ?')) {
+    if (await confirm({ title: 'कार्यक्रम हटाउने पुष्टि', message: 'के तपाईं यो कार्यक्रम हटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteEventMutation.mutate(id);
     }
   };
@@ -307,6 +309,7 @@ export const EventCalendarPage: React.FC = () => {
           </div>
         ))}
       </div>
+      {confirmModal}
     </div>
   );
 };

@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useTenant } from '@/context/TenantContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { api } from '../../api/client';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
-import * as XLSX from 'xlsx';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import {
@@ -162,6 +163,7 @@ const SKILL_CATEGORIES = [
 
 export const EmploymentPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { settings } = useTenant();
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
 
@@ -382,7 +384,8 @@ export const EmploymentPage: React.FC = () => {
   });
 
   // Client-Side Excel Export
-  const handleExportClientExcel = () => {
+  const handleExportClientExcel = async () => {
+    const XLSX = await import('xlsx');
     const wsData = workers.map((w, idx) => ({
       'क्र.सं.': idx + 1,
       'श्रमिक संकेत नं': w.workerId || w.worker_id,
@@ -1242,8 +1245,8 @@ export const EmploymentPage: React.FC = () => {
 
                               {/* Delete Button */}
                               <button
-                                onClick={() => {
-                                  if (window.confirm(`${w.fullName || w.full_name} को श्रमिक लगत मेटाउन निश्चित हुनुहुन्छ?`)) {
+                                onClick={async () => {
+                                  if (await confirm({ title: 'श्रमिक लगत हटाउने पुष्टि', message: `${w.fullName || w.full_name} को श्रमिक लगत मेटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
                                     deleteWorkerMutation.mutate(w.id);
                                   }
                                 }}
@@ -1790,7 +1793,7 @@ export const EmploymentPage: React.FC = () => {
                   </div>
                   <button
                     onClick={() => {
-                      alert(`${d.employer_name} को लागि श्रम बैंकबाट श्रमिक सिफारिस प्रक्रिया सुरु गरियो।`);
+                      toast.success(`${d.employer_name} को लागि श्रम बैंकबाट श्रमिक सिफारिस प्रक्रिया सुरु गरियो।`);
                     }}
                     style={{
                       padding: '0.35rem 0.65rem',
@@ -2926,6 +2929,7 @@ export const EmploymentPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

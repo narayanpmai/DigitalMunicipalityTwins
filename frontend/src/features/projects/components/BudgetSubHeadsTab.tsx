@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { projectsApi, type BudgetSubHeadItem, type BudgetSourceItem } from '../../../api/projects';
 import { useTenant } from '../../../context/TenantContext';
 import { useFiscalYear } from '../../../context/FiscalYearContext';
@@ -44,6 +45,7 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
   onStartAgreementWithSubhead,
 }) => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { settings } = useTenant();
   const { activeFiscalYear, currentFiscalYear, fiscalYears } = useFiscalYear();
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
@@ -620,8 +622,8 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
                           <Edit2 size={13} />
                         </button>
                         <button
-                          onClick={() => {
-                            if (confirm(`के तपाईं '${item.title}' कार्यक्रम हटाउन निश्चित हुनुहुन्छ?`)) {
+                          onClick={async () => {
+                            if (await confirm({ title: 'कार्यक्रम हटाउने पुष्टि', message: `के तपाईं '${item.title}' कार्यक्रम हटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                               deleteMutation.mutate(item.id);
                             }
                           }}
@@ -937,6 +939,7 @@ export const BudgetSubHeadsTab: React.FC<BudgetSubHeadsTabProps> = ({
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

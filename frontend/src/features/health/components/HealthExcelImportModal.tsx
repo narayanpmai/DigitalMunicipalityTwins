@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   X,
   FileSpreadsheet,
@@ -53,7 +52,8 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
   if (!isOpen) return null;
 
   // ── 1. TEMPLATE DOWNLOAD HANDLERS ───────────────────────────────────────
-  const handleDownloadFacilitiesTemplate = () => {
+  const handleDownloadFacilitiesTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'सि.',
       'ठेगाना',
@@ -88,7 +88,8 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
     XLSX.writeFile(wb, 'Health_Facilities_Template.xlsx');
   };
 
-  const handleDownloadDhis2Template = () => {
+  const handleDownloadDhis2Template = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'स्वास्थ्य संस्थाको नाम',
       'वडा नं.',
@@ -166,7 +167,8 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
     XLSX.writeFile(wb, 'DHIS2_HMIS_Monthly_Report_Template.xlsx');
   };
 
-  const handleDownloadOpdTemplate = () => {
+  const handleDownloadOpdTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'बिरामीको पूरा नाम (नेपाली)',
       'उमेर (वर्ष)',
@@ -217,7 +219,8 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
     XLSX.writeFile(wb, 'OPD_Patients_Registration_Template.xlsx');
   };
 
-  const handleDownloadMedicineTemplate = () => {
+  const handleDownloadMedicineTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'औषधिको नाम (व्यापारिक/ब्रान्ड)',
       'जेनेरिक नाम (Generic Name)',
@@ -275,8 +278,9 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
     setSuccessMsg(null);
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsName = wb.SheetNames[0];

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Project, ProjectSmsLog } from '../../../types/sectoral';
 import { adToBs } from '../../../utils/nepaliCalendar';
 import { useTenant } from '../../../context/TenantContext';
@@ -137,11 +138,11 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
   const handleSubmitSms = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recipientPhone || recipientPhone.length < 10) {
-      alert('कृपया मान्य १० अंकको मोबाइल नम्बर प्रविष्ट गर्नुहोस्।');
+      toast.error('कृपया मान्य १० अंकको मोबाइल नम्बर प्रविष्ट गर्नुहोस्।');
       return;
     }
     if (!message.trim()) {
-      alert('कृपया सन्देश प्रविष्ट गर्नुहोस्।');
+      toast.error('कृपया सन्देश प्रविष्ट गर्नुहोस्।');
       return;
     }
 
@@ -160,7 +161,7 @@ export const ProjectSmsNotificationModal: React.FC<ProjectSmsNotificationModalPr
         `SMS सफलतापूर्वक नेपाल टेलिकम (NTC) / Sparrow SMS गेटवे मार्फत ${recipientName} (${recipientPhone}) लाई प्रेषित गरियो।`,
       );
     } catch (err: any) {
-      alert(err?.response?.data?.detail || err?.message || 'SMS पठाउन असफल भयो।');
+      toast.error(err?.response?.data?.detail || err?.message || 'SMS पठाउन असफल भयो।');
     } finally {
       setIsSending(false);
     }

@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   X,
   FileSpreadsheet,
@@ -51,7 +50,8 @@ export const SocialInclusionExcelModal: React.FC<SocialInclusionExcelModalProps>
   if (!isOpen) return null;
 
   // ── TEMPLATE DOWNLOAD ───────────────────────────────────────
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
+    const XLSX = await import('xlsx');
     let headers: string[] = [];
     let sampleData: any[][] = [];
     let filename = '';
@@ -97,7 +97,7 @@ export const SocialInclusionExcelModal: React.FC<SocialInclusionExcelModalProps>
         'कैफियत',
       ];
       sampleData = [
-        [6, 'पाँचपोखरी ज्येष्ठ नागरिक सम्मान तथा भत्ता', 'सामाजिक सुरक्षा भत्ता', 'थाङपालधाप', 1680, 520, 6500000, 6200000, 'सामाजिक विकास अधिकृत', '०११-६९०१००', 27.9398, 85.5921, 'regular', 'प्रत्येक त्रैमासिकमा भुक्तानी'],
+        [6, 'पाँचपोखरी ज्येष्ठ नागरिक सम्मान तथा भत्ता', 'सामाजिक सुरक्षा भत्ता', 'थाङपालधाप', 1680, 520, 6500000, 6200000, 'सामाजिक विकास अधिकृत', '९७४९३२६६०६', 27.9398, 85.5921, 'regular', 'प्रत्येक त्रैमासिकमा भुक्तानी'],
         [1, 'बासखर्क घरदैलो ज्येष्ठ नागरिक स्वास्थ्य सेवा', 'घरदैलो स्वास्थ्य परीक्षण', 'बासखर्क', 140, 48, 180000, 165000, 'सागर आचार्य', '९८६४१६५३५३', 27.9450, 85.6130, 'regular', 'रक्तचाप र मधुमेह जाँच'],
       ];
     } else if (activeTab === 'disability') {
@@ -119,7 +119,7 @@ export const SocialInclusionExcelModal: React.FC<SocialInclusionExcelModalProps>
         'कैफियत',
       ];
       sampleData = [
-        [6, "'क' वर्ग (रातो कार्ड) पूर्ण अशक्त भत्ता", 'क', 'थाङपालधाप', 42, 'मासिक रु. ३,९९० भत्ता', 2010960, 1950000, 'स्वास्थ्य संयोजक', '०११-६९०१००', 27.9398, 85.5921, 'regular', 'पूर्ण अशक्त घरदैलो सेवा'],
+        [6, "'क' वर्ग (रातो कार्ड) पूर्ण अशक्त भत्ता", 'क', 'थाङपालधाप', 42, 'मासिक रु. ३,९९० भत्ता', 2010960, 1950000, 'स्वास्थ्य संयोजक', '९७४९३२६६०६', 27.9398, 85.5921, 'regular', 'पूर्ण अशक्त घरदैलो सेवा'],
         [1, 'अपाङ्गता ह्विलचेयर तथा सहायक सामग्री वितरण', 'क/ख', 'बासखर्क', 28, 'ह्विलचेयर तथा वैशाखी', 350000, 340000, 'सागर आचार्य', '९८६४१६५३५३', 27.9450, 85.6130, 'completed', '१२ थान ह्विलचेयर वितरण'],
       ];
     } else if (activeTab === 'economic') {
@@ -141,7 +141,7 @@ export const SocialInclusionExcelModal: React.FC<SocialInclusionExcelModalProps>
         'कैफियत',
       ];
       sampleData = [
-        [6, 'प्रधानमन्त्री रोजगार कार्यक्रम (१०० दिने रोजगारी)', '१०० दिने रोजगारी', 'थाङपालधाप', 320, 140, 2450000, 2380000, 'रोजगार संयोजक', '०११-६९०१००', 27.9398, 85.5921, 'completed', 'पदमार्ग तथा सडक मर्मत'],
+        [6, 'प्रधानमन्त्री रोजगार कार्यक्रम (१०० दिने रोजगारी)', '१०० दिने रोजगारी', 'थाङपालधाप', 320, 140, 2450000, 2380000, 'रोजगार संयोजक', '९७४९३२६६०६', 27.9398, 85.5921, 'completed', 'पदमार्ग तथा सडक मर्मत'],
         [1, 'किबी खेती तथा फलफूल प्रशोधन तालिम', 'कृषि उद्यम तालिम', 'बासखर्क', 40, 18, 280000, 265000, 'कृषि प्राविधिक', '९८६४१६५३५३', 27.9450, 85.6130, 'completed', 'किबी जाम तथा जुस प्रविधि'],
       ];
     } else {
@@ -184,8 +184,9 @@ export const SocialInclusionExcelModal: React.FC<SocialInclusionExcelModalProps>
     setSuccessMsg(null);
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsName = wb.SheetNames[0];

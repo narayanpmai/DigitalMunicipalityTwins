@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -48,6 +50,7 @@ interface PromptLog {
 
 export default function AiAssistantPortal() {
   const navigate = useNavigate();
+  const { confirm, confirmModal } = useConfirm();
   const { settings, tenantId } = useTenant();
   const { activeFiscalYear } = useFiscalYear();
 
@@ -221,7 +224,7 @@ export default function AiAssistantPortal() {
 
   const handleSpeak = (text: string) => {
     if (!('speechSynthesis' in window)) {
-      alert('तपाईंको ब्राउजरमा बोली आवाज (Text-to-Speech) सुविधा उपलब्ध छैन।');
+      toast.error('तपाईंको ब्राउजरमा बोली आवाज (Text-to-Speech) सुविधा उपलब्ध छैन।');
       return;
     }
     window.speechSynthesis.cancel();
@@ -239,8 +242,8 @@ export default function AiAssistantPortal() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleClearChat = () => {
-    if (window.confirm('के तपाईं हालको च्याट कुराकानी सफा गर्न चाहनुहुन्छ?')) {
+  const handleClearChat = async () => {
+    if (await confirm({ title: 'च्याट सफा गर्ने पुष्टि', message: 'के तपाईं हालको च्याट कुराकानी सफा गर्न चाहनुहुन्छ?', tone: 'warning', confirmText: 'सफा गर्नुहोस्' })) {
       setMessages([
         {
           id: 'init-fresh',
@@ -546,6 +549,7 @@ export default function AiAssistantPortal() {
           </div>
         </div>
       </div>
+      {confirmModal}
     </div>
   );
 }

@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tourismApi } from '../../../api/tourism';
 import type { TouristLog } from '../../../api/tourism';
 import { Search, UserPlus, Shield, Phone, Compass, CheckCircle2, Clock, DollarSign } from 'lucide-react';
-import { AddTouristLogModal } from './AddTouristLogModal';
+const AddTouristLogModal = lazy(() =>
+  import('./AddTouristLogModal').then((m) => ({ default: m.AddTouristLogModal }))
+);
 
 export const TouristLogTab: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -165,10 +167,12 @@ export const TouristLogTab: React.FC = () => {
       </div>
 
       {isAddTouristOpen && (
-        <AddTouristLogModal
-          isOpen={isAddTouristOpen}
-          onClose={() => setIsAddTouristOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <AddTouristLogModal
+            isOpen={isAddTouristOpen}
+            onClose={() => setIsAddTouristOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

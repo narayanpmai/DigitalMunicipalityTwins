@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import {
@@ -161,7 +162,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
         capitaInvestmentNPR: 500_000, employeeCount: 2, femaleEmployeeCount: 1,
         environmentalStatus: 'प्रभाव नगर्ने (Green)',
       });
-      alert('व्यवसाय दर्ता सफलतापूर्वक सम्पन्न भयो!');
+      toast.success('व्यवसाय दर्ता सफलतापूर्वक सम्पन्न भयो!');
     },
   });
 
@@ -173,7 +174,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
       queryClient.invalidateQueries({ queryKey: ['biz-renewals'] });
       queryClient.invalidateQueries({ queryKey: ['biz-stats'] });
       setShowRenewalModal(null);
-      alert('व्यवसाय नवीकरण सफलतापूर्वक सम्पन्न भयो!');
+      toast.success('व्यवसाय नवीकरण सफलतापूर्वक सम्पन्न भयो!');
     },
   });
 
@@ -183,7 +184,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['biz-list'] });
       queryClient.invalidateQueries({ queryKey: ['biz-stats'] });
-      alert('व्यवसाय निलम्बन गरियो!');
+      toast.success('व्यवसाय निलम्बन गरियो!');
     },
   });
 
@@ -198,7 +199,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
         inspectionType: 'नियमित वार्षिक', complianceStatus: 'अनुपालन सम्पन्न ✅',
         remarks: '', followUpDateBs: '',
       });
-      alert('स्थलगत निरीक्षण अभिलेख सुरक्षित गरियो!');
+      toast.success('स्थलगत निरीक्षण अभिलेख सुरक्षित गरियो!');
     },
   });
 

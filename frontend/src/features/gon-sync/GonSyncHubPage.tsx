@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as XLSX from 'xlsx';
 import {
   Cloud,
   Database,
@@ -182,8 +181,9 @@ export const GonSyncHubPage: React.FC = () => {
     },
   });
 
-  const handleDownloadTemplate = (spec: GonSystemSpec) => {
+  const handleDownloadTemplate = async (spec: GonSystemSpec) => {
     if (!spec.columns.length) return;
+    const XLSX = await import('xlsx');
     const headers = spec.columns.map((c) => c.key);
     const sample = spec.columns.map((c) => spec.sampleRow[c.key] ?? '');
     const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
@@ -200,6 +200,7 @@ export const GonSyncHubPage: React.FC = () => {
         setStatusBanner({ type: 'error', text: 'एक्सपोर्ट गर्न डेटाबेसमा कुनै अभिलेख भेटिएन।' });
         return;
       }
+      const XLSX = await import('xlsx');
       const ws = XLSX.utils.json_to_sheet(res.rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, code.toUpperCase());
@@ -215,8 +216,9 @@ export const GonSyncHubPage: React.FC = () => {
     if (!file) return;
     setUploadedFileName(file.name);
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const wb = XLSX.read(evt.target?.result, { type: 'array' });
         const sheet = wb.Sheets[wb.SheetNames[0]];
         const jsonRows: Record<string, any>[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });

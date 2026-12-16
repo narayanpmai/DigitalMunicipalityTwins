@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
-import * as XLSX from 'xlsx';
 import { Project } from '../../../types/sectoral';
 import {
   CentralLetterheadHeader,
@@ -144,12 +144,13 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
     });
   };
 
-  const handleExportXlsx = () => {
+  const handleExportXlsx = async () => {
     const data = buildSutraRows();
     if (data.length === 0) {
-      alert('एक्सपोर्ट गर्न कुनै डेटा उपलब्ध छैन।');
+      toast.error('एक्सपोर्ट गर्न कुनै डेटा उपलब्ध छैन।');
       return;
     }
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(data);
     ws['!cols'] = [
       { wch: 6 },  // क्र.सं.
@@ -187,7 +188,7 @@ export const ProjectSutraAuditExportModal: React.FC<ProjectSutraAuditExportModal
   const handleExportCsv = () => {
     const data = buildSutraRows();
     if (data.length === 0) {
-      alert('एक्सपोर्ट गर्न कुनै डेटा उपलब्ध छैन।');
+      toast.error('एक्सपोर्ट गर्न कुनै डेटा उपलब्ध छैन।');
       return;
     }
     const headers = Object.keys(data[0]);

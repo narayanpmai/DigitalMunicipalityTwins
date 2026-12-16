@@ -130,7 +130,7 @@ export const EmergencyContactModal: React.FC<EmergencyContactModalProps> = ({
               <input
                 type="text"
                 required
-                placeholder="९८४१****** वा ०११-४६०१२३"
+                placeholder="उदा. ९७४९३२६६०६ वा ९८५१******"
                 className="dt-input"
                 value={formData.phone || ''}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}

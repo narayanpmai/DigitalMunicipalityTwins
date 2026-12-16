@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   BookOpen,
   CheckCircle2,
@@ -88,6 +89,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
   onNotify,
 }) => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [activeQuarter, setActiveQuarter] = useState<'Q1' | 'Q2' | 'Q3' | 'Q4'>('Q1');
   const [showQuarterModal, setShowQuarterModal] = useState(false);
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
@@ -669,8 +671,8 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                           {r.reviewStatus !== 'approved' && (
                             <button
                               type="button"
-                              onClick={() => {
-                                if (window.confirm('यो त्रैमासिक प्रतिवेदन हटाउने हो?')) {
+                              onClick={async () => {
+                                if (await confirm({ title: 'प्रतिवेदन हटाउने पुष्टि', message: 'यो त्रैमासिक प्रतिवेदन हटाउने हो?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                                   deleteQuarterlyMutation.mutate(r.id);
                                 }
                               }}
@@ -1279,6 +1281,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
           </div>
         )}
       </div>
+      {confirmModal}
     </div>
   );
 };

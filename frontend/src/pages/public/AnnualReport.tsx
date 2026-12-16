@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { reportsApi, ProgressKpiData, GeneratedReportData } from '../../api/reports';
 import { revenueApi, RevenueStats } from '../../api/revenue';
+import { municipalityApi } from '../../api/municipality';
+import { demographicsApi } from '../../api/demographics';
 import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
 
@@ -93,6 +95,11 @@ export const AnnualReport: React.FC = () => {
   const [kpis, setKpis] = useState<ProgressKpiData | null>(null);
   const [report, setReport] = useState<GeneratedReportData | null>(null);
   const [revenue, setRevenue] = useState<RevenueStats | null>(null);
+  const [liveFallback, setLiveFallback] = useState<{ totalPopulation: number; totalHouseholds: number; wardCount: number }>({
+    totalPopulation: 0,
+    totalHouseholds: 0,
+    wardCount: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'sectors' | 'finance' | 'progress'>('overview');
@@ -101,36 +108,63 @@ export const AnnualReport: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [kpiData, reportData, revenueData] = await Promise.allSettled([
+      const [kpiData, reportData, revenueData, profileData, censusData] = await Promise.allSettled([
         reportsApi.getDashboardKpis(),
         reportsApi.generateReport({ type: reportType, fiscalYear }),
         revenueApi.getRevenueStats(fiscalYear),
+        municipalityApi.getProfile(),
+        demographicsApi.getCensus2021(),
       ]);
       if (kpiData.status === 'fulfilled') setKpis(kpiData.value);
       if (reportData.status === 'fulfilled') setReport(reportData.value);
       if (revenueData.status === 'fulfilled') setRevenue(revenueData.value);
+
+      const pVal = profileData.status === 'fulfilled' ? profileData.value : null;
+      const cOv = censusData.status === 'fulfilled' ? censusData.value?.overview : null;
+      setLiveFallback({
+        totalPopulation: Number(cOv?.total_population ?? pVal?.totalPopulation ?? pVal?.demographics?.totalPopulation ?? 0),
+        totalHouseholds: Number(cOv?.total_households ?? pVal?.totalHouseholds ?? pVal?.demographics?.households ?? 0),
+        wardCount: Number(pVal?.totalWards ?? settings?.total_wards ?? 0),
+      });
+
       if (kpiData.status === 'rejected' && reportData.status === 'rejected') {
-        setError('API सेवा उपलब्ध छैन। स्थानीय डाटा प्रदर्शन गरिएको छ।');
+        setError('API सेवा उपलब्ध छैन। उपलब्ध स्थानीय प्रोफाइल तथ्याङ्क प्रदर्शन गरिएको छ।');
       }
     } catch {
       setError('डाटा लोड गर्न सकिएन।');
     } finally {
       setLoading(false);
     }
-  }, [reportType, fiscalYear]);
+  }, [reportType, fiscalYear, tenantId, settings?.total_wards]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  const fallbackWardCount = liveFallback.wardCount || Number(settings?.total_wards || 0) || (isPanchpokhari ? 8 : 0);
   const staticKpis = {
-    totalPopulation: 12480, totalHouseholds: 2940, wardCount: 9,
-    schoolCount: 28, healthFacilityCount: 14, roadLengthKm: 87,
-    waterAccessPercent: 78, electrificationPercent: 91, internetAccessPercent: 64,
-    budgetUtilizationPercent: 82, capitalExpenditurePercent: 61,
-    recurrentExpenditurePercent: 39, completedProjectsCount: 46,
-    ongoingProjectsCount: 12, revenueGrowthPercent: 18,
+    totalPopulation: liveFallback.totalPopulation,
+    totalHouseholds: liveFallback.totalHouseholds,
+    wardCount: fallbackWardCount,
+    schoolCount: 0,
+    healthFacilityCount: 0,
+    roadLengthKm: 0,
+    waterAccessPercent: 0,
+    electrificationPercent: 0,
+    internetAccessPercent: 0,
+    budgetUtilizationPercent: 0,
+    capitalExpenditurePercent: 0,
+    recurrentExpenditurePercent: 0,
+    completedProjectsCount: 0,
+    ongoingProjectsCount: 0,
+    revenueGrowthPercent: 0,
   } as ProgressKpiData;
 
-  const displayKpis = kpis ?? staticKpis;
+  const displayKpis = {
+    ...staticKpis,
+    ...(kpis || {}),
+    totalPopulation: kpis?.totalPopulation || liveFallback.totalPopulation,
+    totalHouseholds: kpis?.totalHouseholds || liveFallback.totalHouseholds,
+    wardCount: kpis?.wardCount || fallbackWardCount,
+  };
 
   const tabs = [
     { key: 'overview' as const, label: 'सारांश', icon: <BarChart2 size={16} /> },
@@ -140,10 +174,7 @@ export const AnnualReport: React.FC = () => {
   ];
 
   const staticBeforeAfter = [
-    { indicator: 'जनसंख्या', unit: 'जना', baseline2074: 9800, current2084: 12480, growthPercent: 27.3, status: 'improved' },
-    { indicator: 'खानेपानी पहुँच', unit: '%', baseline2074: 52, current2084: 78, growthPercent: 50, status: 'improved' },
-    { indicator: 'विद्युतीकरण', unit: '%', baseline2074: 61, current2084: 91, growthPercent: 49.2, status: 'improved' },
-    { indicator: 'साक्षरता दर', unit: '%', baseline2074: 68, current2084: 84, growthPercent: 23.5, status: 'improved' },
+    { indicator: 'जनसंख्या', unit: 'जना', baseline2074: displayKpis.totalPopulation || 0, current2084: displayKpis.totalPopulation || 0, growthPercent: 0, status: 'improved' },
   ];
 
   const staticSectors = [
@@ -223,14 +254,14 @@ export const AnnualReport: React.FC = () => {
         <>
           {/* KPI Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem', marginBottom: '2rem' }}>
-            <KpiCard icon={<Users size={20} />} label="जनसंख्या" value={displayKpis.totalPopulation?.toLocaleString() ?? '—'} color="#0284c7" sub={`${displayKpis.totalHouseholds?.toLocaleString()} घरधुरी`} />
-            <KpiCard icon={<Building2 size={20} />} label="वडा संख्या" value={displayKpis.wardCount ?? 9} color="#7c3aed" sub="प्रशासनिक एकाइ" />
-            <KpiCard icon={<CheckCircle2 size={20} />} label="सम्पन्न आयोजना" value={displayKpis.completedProjectsCount ?? 46} color="#16a34a" sub={`${displayKpis.ongoingProjectsCount ?? 12} जारी`} />
-            <KpiCard icon={<Droplets size={20} />} label="खानेपानी पहुँच" value={`${displayKpis.waterAccessPercent ?? 78}%`} color="#0ea5e9" sub="घरधुरीहरू" />
-            <KpiCard icon={<Zap size={20} />} label="विद्युतीकरण" value={`${displayKpis.electrificationPercent ?? 91}%`} color="#d97706" sub="सौर्य/ग्रिड" />
-            <KpiCard icon={<Wifi size={20} />} label="इन्टरनेट पहुँच" value={`${displayKpis.internetAccessPercent ?? 64}%`} color="#8b5cf6" sub="ब्रोडब्यान्ड/मोबाइल" />
-            <KpiCard icon={<Globe size={20} />} label="बजेट उपयोग" value={`${displayKpis.budgetUtilizationPercent ?? 82}%`} color="#dc2626" sub="चालु आ.व." />
-            <KpiCard icon={<TrendingUp size={20} />} label="राजस्व वृद्धि" value={`${displayKpis.revenueGrowthPercent ?? 18}%`} color="#0284c7" sub="अघिल्लो वर्ष भन्दा" />
+            <KpiCard icon={<Users size={20} />} label="जनसंख्या" value={displayKpis.totalPopulation ? displayKpis.totalPopulation.toLocaleString() : '—'} color="#0284c7" sub={displayKpis.totalHouseholds ? `${displayKpis.totalHouseholds.toLocaleString()} घरधुरी` : 'घरधुरी विवरण उपलब्ध छैन'} />
+            <KpiCard icon={<Building2 size={20} />} label="वडा संख्या" value={displayKpis.wardCount || '—'} color="#7c3aed" sub="प्रशासनिक एकाइ" />
+            <KpiCard icon={<CheckCircle2 size={20} />} label="सम्पन्न आयोजना" value={displayKpis.completedProjectsCount ?? 0} color="#16a34a" sub={`${displayKpis.ongoingProjectsCount ?? 0} जारी`} />
+            <KpiCard icon={<Droplets size={20} />} label="खानेपानी पहुँच" value={`${displayKpis.waterAccessPercent ?? 0}%`} color="#0ea5e9" sub="घरधुरीहरू" />
+            <KpiCard icon={<Zap size={20} />} label="विद्युतीकरण" value={`${displayKpis.electrificationPercent ?? 0}%`} color="#d97706" sub="सौर्य/ग्रिड" />
+            <KpiCard icon={<Wifi size={20} />} label="इन्टरनेट पहुँच" value={`${displayKpis.internetAccessPercent ?? 0}%`} color="#8b5cf6" sub="ब्रोडब्यान्ड/मोबाइल" />
+            <KpiCard icon={<Globe size={20} />} label="बजेट उपयोग" value={`${displayKpis.budgetUtilizationPercent ?? 0}%`} color="#dc2626" sub="चालु आ.व." />
+            <KpiCard icon={<TrendingUp size={20} />} label="राजस्व वृद्धि" value={`${displayKpis.revenueGrowthPercent ?? 0}%`} color="#0284c7" sub="अघिल्लो वर्ष भन्दा" />
           </div>
 
           {/* Tabs (Official Nepal Gov Balanced Dock) */}
@@ -299,9 +330,9 @@ export const AnnualReport: React.FC = () => {
               <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
                 <SectionHeader icon={<Award />} title="आयोजना अवस्था" sub="चालु आर्थिक वर्ष" />
                 {[
-                  { label: 'सम्पन्न', count: displayKpis.completedProjectsCount ?? 46, color: '#16a34a', bg: '#dcfce7' },
-                  { label: 'जारी', count: displayKpis.ongoingProjectsCount ?? 12, color: '#0284c7', bg: '#dbeafe' },
-                  { label: 'सुरु नभएको', count: 4, color: '#d97706', bg: '#fef3c7' },
+                  { label: 'सम्पन्न', count: displayKpis.completedProjectsCount ?? 0, color: '#16a34a', bg: '#dcfce7' },
+                  { label: 'जारी', count: displayKpis.ongoingProjectsCount ?? 0, color: '#0284c7', bg: '#dbeafe' },
+                  { label: 'सुरु नभएको', count: 0, color: '#d97706', bg: '#fef3c7' },
                 ].map(s => (
                   <div key={s.label} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -312,7 +343,7 @@ export const AnnualReport: React.FC = () => {
                   </div>
                 ))}
                 <div style={{ marginTop: '1rem' }}>
-                  <ProgressBar label="बजेट उपयोग" value={displayKpis.budgetUtilizationPercent ?? 82} color="#0284c7" />
+                  <ProgressBar label="बजेट उपयोग" value={displayKpis.budgetUtilizationPercent ?? 0} color="#0284c7" />
                 </div>
               </div>
             </div>

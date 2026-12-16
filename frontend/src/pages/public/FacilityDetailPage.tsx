@@ -16,7 +16,7 @@ interface FacilityDetailPageProps {
 const getBaselineProfile = (
   rawId: string,
   forcedType?: string,
-  tenantInfo?: { isPanchpokhari: boolean; palikaName: string; email?: string; lat?: number; lng?: number }
+  tenantInfo?: { isPanchpokhari: boolean; palikaName: string; email?: string; phone?: string; lat?: number; lng?: number }
 ): any => {
   const facilityId = rawId || '37';
   const isKatari = facilityId === '37' || facilityId.toLowerCase() === 'sch014' || facilityId.toLowerCase() === 'sch-37';
@@ -179,7 +179,7 @@ const getBaselineProfile = (
       establishedDate: '२०४६ साल',
       lat: 27.9423,
       lng: 85.5941,
-      contact: '०११-६९०१००',
+      contact: tenantInfo?.phone || '९७४९३२६६०६',
       email: 'health@panchpokharimun.gov.np',
       slogan: 'सुलभ, गुणस्तरीय र चौबीसै घण्टा भरपर्दो आधारभूत स्वास्थ्य सेवा',
       aboutHealth: {
@@ -277,7 +277,7 @@ const getBaselineProfile = (
       lat: tenantInfo?.lat || 27.9736,
       lng: tenantInfo?.lng || 85.6425,
       contact: '',
-      email: tenantInfo?.email || `ward${wardNum}@panchpokharimun.gov.np`,
+      email: tenantInfo?.email || (isPanchpokhari ? `ward${wardNum}@panchpokharimun.gov.np` : ''),
       slogan: 'सुशासन, पारदर्शिता, जनसहभागिता र समृद्ध वडा निर्माण',
       aboutWard: {
         overview: `वडा नं. ${wardNum} कार्यालय ${palikaName}को स्थानीय प्रशासनिक इकाई हो।`,
@@ -289,8 +289,8 @@ const getBaselineProfile = (
         address: `वडा नं. ${wardNum} कार्यालय, ${palikaName}`
       },
       kpis: {
-        totalPopulation: 4250,
-        totalHouseholds: 960,
+        totalPopulation: 0,
+        totalHouseholds: 0,
         annualBudget: 'रु. १ करोड २५ लाख',
         activeProjectsCount: 18,
         completedProjectsPercentage: 82.5
@@ -414,6 +414,7 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
     isPanchpokhari,
     palikaName: settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका, सिन्धुपाल्चोक' : 'स्थानीय तह'),
     email: settings?.email,
+    phone: settings?.phone,
   };
 
   // Extract ID reliably from URL params or location pathname
@@ -781,16 +782,18 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               <div className="facility-kpi-icon">👥</div>
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">वडाको कुल जनसंख्या</span>
-                <span className="facility-kpi-value">{data.kpis?.totalPopulation || 4250} जना</span>
-                <span className="facility-kpi-sub">जनगणना २०८१ तथ्याङ्क</span>
+                <span className="facility-kpi-value">{data.kpis?.totalPopulation ? `${Number(data.kpis.totalPopulation).toLocaleString('ne-NP')} जना` : '—'}</span>
+                <span className="facility-kpi-sub">जनगणना २०७८ तथ्याङ्क</span>
               </div>
             </div>
             <div className="facility-kpi-card">
               <div className="facility-kpi-icon">🏡</div>
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">कुल घरधुरी संख्या</span>
-                <span className="facility-kpi-value">{data.kpis?.totalHouseholds || 960} घरधुरी</span>
-                <span className="facility-kpi-sub">औसत परिवार संख्या ४.४</span>
+                <span className="facility-kpi-value">{data.kpis?.totalHouseholds ? `${Number(data.kpis.totalHouseholds).toLocaleString('ne-NP')} घरधुरी` : '—'}</span>
+                <span className="facility-kpi-sub">
+                  औसत परिवार संख्या {data.kpis?.totalPopulation && data.kpis?.totalHouseholds ? (Number(data.kpis.totalPopulation) / Number(data.kpis.totalHouseholds)).toFixed(2) : '—'}
+                </span>
               </div>
             </div>
             <div className="facility-kpi-card amber">

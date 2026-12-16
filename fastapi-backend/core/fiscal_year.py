@@ -11,9 +11,12 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import logging
 import re
 from typing import Any, Dict, List, Optional
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -226,8 +229,8 @@ def set_tenant_active_fiscal_year(
                 if not found:
                     updated.insert(0, {"name": year_np, "isActive": True})
                 list_setting.value = json.dumps(updated, ensure_ascii=False)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to update fiscal_years_meta JSON for active FY %s: %s", year_np, exc)
 
     # For default public tenant / central admin context, also align global/shared is_current flags
     if eff_tid == DEFAULT_PUBLIC_TENANT or ctx.is_all:

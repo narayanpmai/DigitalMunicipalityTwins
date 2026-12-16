@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import {
   X,
   Printer,
@@ -217,7 +218,7 @@ export const PharmacyPosModal: React.FC<PharmacyPosModalProps> = ({ onClose, onS
   // Submit Bill
   const handleSubmitBill = () => {
     if (cart.length === 0) {
-      alert('कृपया कम्तीमा एउटा औषधि कार्टमा थप्नुहोस्!');
+      toast.error('कृपया कम्तीमा एउटा औषधि कार्टमा थप्नुहोस्!');
       return;
     }
 

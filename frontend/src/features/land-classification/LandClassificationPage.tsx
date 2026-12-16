@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
@@ -500,7 +501,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
           });
         }
       } else {
-        alert(`कित्ता नं. "${searchParcelNo}" फेला परेन। कृपया वडा वा कित्ता नम्बर सही छ कि छैन जाँच गर्नुहोस्।`);
+        toast.error(`कित्ता नं. "${searchParcelNo}" फेला परेन। कृपया वडा वा कित्ता नम्बर सही छ कि छैन जाँच गर्नुहोस्।`);
       }
     } catch (err) {
       console.error('Error searching parcel:', err);

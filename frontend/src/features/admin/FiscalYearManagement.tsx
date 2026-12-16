@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import axios from 'axios';
 import {
   CalendarRange,
@@ -76,6 +77,7 @@ export const FiscalYearManagement: React.FC = () => {
     syncFiscalYears,
   } = useFiscalYear();
   const { tenantId, settings, updateSettings } = useTenant();
+  const { confirm, confirmModal } = useConfirm();
 
   const [fiscalYearsList, setFiscalYearsList] = useState<FiscalYearItem[]>(() =>
     contextFiscalYears && contextFiscalYears.length > 0
@@ -408,13 +410,13 @@ export const FiscalYearManagement: React.FC = () => {
   };
 
   // Delete action
-  const handleDeleteFiscalYear = (idx: number) => {
+  const handleDeleteFiscalYear = async (idx: number) => {
     const fy = fiscalYearsList[idx];
     if (!fy) return;
     if (fy.isActive) {
       return showToast('चालू सक्रिय आर्थिक वर्ष मेटाउन सकिँदैन! पहिले अर्को वर्षलाई सक्रिय बनाउनुहोस्।');
     }
-    if (!window.confirm(`के तपाईं आर्थिक वर्ष "${fy.name}" मेटाउन निश्चित हुनुहुन्छ?`)) return;
+    if (!(await confirm({ title: 'आर्थिक वर्ष मेटाउने पुष्टि', message: `के तपाईं आर्थिक वर्ष "${fy.name}" मेटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'मेटाउनुहोस्' }))) return;
 
     const updated = fiscalYearsList.filter((_, i) => i !== idx);
     saveFiscalYears(updated);
@@ -1012,6 +1014,7 @@ export const FiscalYearManagement: React.FC = () => {
           </p>
         </div>
       </div>
+      {confirmModal}
     </div>
   );
 };

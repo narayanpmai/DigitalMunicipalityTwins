@@ -5,8 +5,11 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.municipality import MunicipalityProfile
+import logging
 import os
 import json
+
+logger = logging.getLogger(__name__)
 import re
 import time
 import io
@@ -132,8 +135,8 @@ def get_data_bundle() -> Dict[str, Any]:
                     "officials": parsed.get("officials", []),
                 }
                 return DATA_CACHE
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to load badapatra data file %s: %s", p, exc)
 
     # Fallback default empty
     empty_stats = {"totalServices": 0, "wardServicesCount": 0, "palikaServicesCount": 0, "departmentsCount": 0, "officialsCount": 0}
@@ -171,8 +174,8 @@ def persist_to_disk():
         }
         with open(DATA_FILE_PATH, "w", encoding="utf-8") as f:
             json.dump(to_save, f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to persist badapatra data to %s: %s", DATA_FILE_PATH, exc)
 
 @router.get("/summary", response_model=BadapatraSummaryResponse)
 def get_summary(

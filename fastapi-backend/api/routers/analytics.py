@@ -3,8 +3,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from typing import Optional, Dict, Any, List
 from collections import Counter
+import logging
 import os
 import json
+
+logger = logging.getLogger(__name__)
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.demographics import Household
@@ -1040,8 +1043,8 @@ async def forecast_crop_yield(
             )
             if resp.status_code == 200:
                 return resp.json()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("AI crop yield forecast service unavailable; using heuristic fallback: %s", exc)
 
     # Heuristic fallback
     base_yield = BASE_YIELD_MAP.get(crop_name, 4.0)

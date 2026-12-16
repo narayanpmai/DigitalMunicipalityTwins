@@ -1,7 +1,10 @@
 import json
+import logging
 import os
 import time
 from typing import Any, Dict, List, Optional, Tuple
+
+logger = logging.getLogger(__name__)
 
 from fastapi import Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
@@ -59,8 +62,8 @@ def load_tenant_aliases_from_db(db: Session) -> Tuple[Dict[str, List[str]], Dict
                     setting_aliases_map[str(row.tenant_id).strip().lower()] = [
                         str(x).strip() for x in parsed if x
                     ]
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Ignoring invalid tenant_aliases JSON for tenant %s: %s", row.tenant_id, exc)
 
         for t in tenants:
             sub = str(t.subdomain).strip().lower()
@@ -69,8 +72,8 @@ def load_tenant_aliases_from_db(db: Session) -> Tuple[Dict[str, List[str]], Dict
             by_sub[sub] = combined
             for alias in combined:
                 rev[alias.lower()] = sub
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to load tenant aliases from DB: %s", exc)
 
     _alias_cache_by_sub = by_sub
     _alias_reverse_map = rev
@@ -285,8 +288,8 @@ def get_tenant_ward_numbers(db: Session, ctx: Optional[TenantContext]) -> List[i
         rows = [int(r[0]) for r in q.distinct().all() if r[0] is not None and int(r[0]) > 0]
         if rows:
             return sorted(set(rows))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query Ward numbers for tenant: %s", exc)
 
     try:
         from models.municipality import MunicipalityProfile
@@ -299,8 +302,8 @@ def get_tenant_ward_numbers(db: Session, ctx: Optional[TenantContext]) -> List[i
             wc = int(prof.ward_count)
             if wc > 0:
                 return list(range(1, wc + 1))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to resolve ward_count from MunicipalityProfile: %s", exc)
 
     try:
         from models.setting import SystemSetting
@@ -318,8 +321,8 @@ def get_tenant_ward_numbers(db: Session, ctx: Optional[TenantContext]) -> List[i
                 wc = int(str(row.value).strip())
                 if wc > 0:
                     return list(range(1, wc + 1))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to resolve total_wards from SystemSetting: %s", exc)
 
     return list(range(1, 9))
 
@@ -340,8 +343,8 @@ def get_tenant_identity(db: Session, ctx: Optional[TenantContext]) -> Dict[str, 
             for r in rows:
                 if r.key and r.value is not None and str(r.value).strip():
                     settings_map[r.key] = str(r.value).strip()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to load SystemSettings for tenant identity: %s", exc)
 
     prof = None
     try:
@@ -351,8 +354,8 @@ def get_tenant_identity(db: Session, ctx: Optional[TenantContext]) -> Dict[str, 
         if ctx and not ctx.is_all:
             pq = ctx.filter_query(pq, MunicipalityProfile)
         prof = pq.first()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to load MunicipalityProfile for tenant identity: %s", exc)
 
     tenant = ctx.tenant if ctx else None
     subdomain = (

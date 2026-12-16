@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import {
     Building2,
@@ -362,13 +363,13 @@ export default function MasterDataManagement() {
                 })
             });
             if (res.ok) {
-                alert('वडा सफलतापूर्वक दर्ता भयो!');
+                toast.success('वडा सफलतापूर्वक दर्ता भयो!');
                 setShowAddModal(false);
                 fetchData();
                 fetchStats();
             }
         } catch (error) {
-            alert('Error creating ward');
+            toast.error('वडा दर्ता गर्दा त्रुटि भयो।');
         }
     };
 
@@ -390,13 +391,13 @@ export default function MasterDataManagement() {
                 })
             });
             if (res.ok) {
-                alert('घरधुरी सफलतापूर्वक दर्ता भयो!');
+                toast.success('घरधुरी सफलतापूर्वक दर्ता भयो!');
                 setShowAddModal(false);
                 fetchData();
                 fetchStats();
             }
         } catch (error) {
-            alert('Error creating household');
+            toast.error('घरधुरी दर्ता गर्दा त्रुटि भयो।');
         }
     };
 
@@ -419,13 +420,13 @@ export default function MasterDataManagement() {
                 })
             });
             if (res.ok) {
-                alert('नागरिक सफलतापूर्वक दर्ता भयो!');
+                toast.success('नागरिक सफलतापूर्वक दर्ता भयो!');
                 setShowAddModal(false);
                 fetchData();
                 fetchStats();
             }
         } catch (error) {
-            alert('Error creating citizen');
+            toast.error('नागरिक दर्ता गर्दा त्रुटि भयो।');
         }
     };
 
@@ -438,14 +439,14 @@ export default function MasterDataManagement() {
                 body: JSON.stringify(orgForm)
             });
             if (res.ok) {
-                alert('संघ-संस्था सफलतापूर्वक दर्ता भयो!');
+                toast.success('संघ-संस्था सफलतापूर्वक दर्ता भयो!');
                 setShowAddModal(false);
                 setOrgForm({ org_type: 'school', name: '', registration_no: '', address_id: 'addr-05', contact_person: '', phone: '', established_date_bs: '२०७५/०१/१५' });
                 fetchData();
                 fetchStats();
             }
         } catch (error) {
-            alert('Error creating organization');
+            toast.error('संघ-संस्था दर्ता गर्दा त्रुटि भयो।');
         }
     };
 
@@ -461,14 +462,14 @@ export default function MasterDataManagement() {
                 })
             });
             if (res.ok) {
-                alert('पूर्वाधार संरचना सफलतापूर्वक दर्ता भयो!');
+                toast.success('पूर्वाधार संरचना सफलतापूर्वक दर्ता भयो!');
                 setShowAddModal(false);
                 setInfraForm({ infra_type: 'road', name: '', ward_id: 'ward-03', length_or_capacity: '', built_year: '२०८०', status: 'operational' });
                 fetchData();
                 fetchStats();
             }
         } catch (error) {
-            alert('Error creating infrastructure');
+            toast.error('पूर्वाधार संरचना दर्ता गर्दा त्रुटि भयो।');
         }
     };
 
@@ -481,14 +482,14 @@ export default function MasterDataManagement() {
                 body: JSON.stringify(assetForm)
             });
             if (res.ok) {
-                alert('सम्पत्ति / मेशिनरी सफलतापूर्वक दर्ता भयो!');
+                toast.success('सम्पत्ति / मेशिनरी सफलतापूर्वक दर्ता भयो!');
                 setShowAddModal(false);
                 setAssetForm({ asset_category: 'heavy_equipment', asset_name: '', specification: '', purchase_date: new Date().toISOString().split('T')[0], cost: 2500000, condition: 'good', assigned_to: 'पूर्वाधार तथा विपद् शाखा' });
                 fetchData();
                 fetchStats();
             }
         } catch (error) {
-            alert('Error creating asset');
+            toast.error('सम्पत्ति दर्ता गर्दा त्रुटि भयो।');
         }
     };
 
@@ -670,7 +671,7 @@ export default function MasterDataManagement() {
         }
 
         if (dataToExport.length === 0) {
-            alert('निर्यात गर्नको लागि कुनै डाटा छैन। (No data to export)');
+            toast.error('निर्यात गर्नको लागि कुनै डाटा छैन।');
             return;
         }
 

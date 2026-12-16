@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import {
   agricultureApi,
   AgricultureFarmer,
@@ -120,10 +121,10 @@ export const FarmerRegistryTab: React.FC = () => {
         bankAccountNo: '',
         remarks: '',
       });
-      alert('कृषक सफलतापूर्वक दर्ता भयो!');
+      toast.success('कृषक सफलतापूर्वक दर्ता भयो!');
     },
     onError: (err: any) => {
-      alert('त्रुटि: ' + (err.response?.data?.message || err.message));
+      toast.error('त्रुटि: ' + (err.response?.data?.message || err.message));
     },
   });
 
@@ -143,10 +144,10 @@ export const FarmerRegistryTab: React.FC = () => {
         item: '',
         dateBs: new Date().toISOString().slice(0, 10),
       });
-      alert('अनुदान सफलतापूर्वक वितरण गरियो!');
+      toast.success('अनुदान सफलतापूर्वक वितरण गरियो!');
     },
     onError: (err: any) => {
-      alert('त्रुटि: ' + (err.response?.data?.message || err.message));
+      toast.error('त्रुटि: ' + (err.response?.data?.message || err.message));
     },
   });
 
@@ -159,10 +160,10 @@ export const FarmerRegistryTab: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['farmer-summary'] });
       setSelectedFarmer(updated);
       setIsSoilModalOpen(false);
-      alert('माटो स्वास्थ्य कार्ड सफलतापूर्वक जारी/अद्यावधिक गरियो!');
+      toast.success('माटो स्वास्थ्य कार्ड सफलतापूर्वक जारी/अद्यावधिक गरियो!');
     },
     onError: (err: any) => {
-      alert('त्रुटि: ' + (err.response?.data?.message || err.message));
+      toast.error('त्रुटि: ' + (err.response?.data?.message || err.message));
     },
   });
 

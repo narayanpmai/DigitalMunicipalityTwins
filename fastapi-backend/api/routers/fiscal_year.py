@@ -4,7 +4,10 @@ from sqlalchemy import desc
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import json
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from core.database import get_db
 from core.fiscal_year import (
@@ -81,8 +84,8 @@ def _load_tenant_fy_date_meta(db: Session, ctx: TenantContext) -> Dict[str, Dict
                         k = normalize_nepali_fy(item.get("name") or item.get("yearNp"))
                         if k:
                             meta[k] = item
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to parse fiscal_years_meta JSON setting: %s", exc)
     return meta
 
 

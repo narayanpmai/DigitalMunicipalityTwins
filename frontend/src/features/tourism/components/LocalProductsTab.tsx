@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
+import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { tourismApi, type LocalProduct } from '../../../api/tourism';
 import { ShoppingBag, MapPin, Phone, Search, ShoppingCart, Plus } from 'lucide-react';
-import { AddProductModal } from './AddProductModal';
+const AddProductModal = lazy(() =>
+  import('./AddProductModal').then((m) => ({ default: m.AddProductModal }))
+);
 
 const CATEGORY_LABELS: Record<string, string> = {
   food: '🥗 खाद्य पदार्थ',
@@ -128,7 +131,7 @@ export const LocalProductsTab: React.FC = () => {
                     if (prod.contactNumber) {
                       window.open(`tel:${prod.contactNumber}`);
                     } else {
-                      alert(`सम्पर्क: ${prod.vendorName}`);
+                      toast(`सम्पर्क: ${prod.vendorName}`, { icon: '📞' });
                     }
                   }}
                   style={{ width: '100%', marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '0.6rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}
@@ -143,10 +146,12 @@ export const LocalProductsTab: React.FC = () => {
 
       {/* Add Product Modal */}
       {isAddProductOpen && (
-        <AddProductModal
-          isOpen={isAddProductOpen}
-          onClose={() => setIsAddProductOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <AddProductModal
+            isOpen={isAddProductOpen}
+            onClose={() => setIsAddProductOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

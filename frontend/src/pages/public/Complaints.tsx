@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -617,7 +618,7 @@ export const Complaints: React.FC = () => {
               </div>
               <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.6 }}>
                 <div><strong>सम्पर्क व्यक्ति:</strong> सूचना तथा गुनासो शाखा</div>
-                <div><strong>हटलाइन:</strong> {isPanchpokhari ? '०११-६९०००१ / ९८५१२३४५६७' : (settings?.phone || 'कार्यालय सम्पर्क')}</div>
+                <div><strong>हटलाइन:</strong> {settings?.phone || (isPanchpokhari ? '९७४९३२६६०६' : 'कार्यालय सम्पर्क')}</div>
                 <div><strong>समय:</strong> बिहान १०:०० देखि साँझ ५:०० सम्म</div>
                 <div><strong>इमेल:</strong> {isPanchpokhari ? 'gunaso@panchpokhari.gov.np' : (settings?.email || 'कार्यालय इमेल')}</div>
               </div>
@@ -1324,7 +1325,10 @@ export const Complaints: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        alert(`📲 नागरिकको मोबाइल (${trackedComplaint.complainantPhone || '९८xxxxxxxx'}) मा नयाँ SMS अलर्ट पठाइयो!\n\nसन्देश: "${palikaName}: तपाईंको गुनासो दर्ता नं [${trackedComplaint.complaintNo}] को पछिल्लो अवस्था: ${trackedComplaint.status}। तोकिएको शाखा: ${trackedComplaint.assignedDepartment || 'प्रशासन शाखा'}।"\n\nस्थिति: DELIVERED (पुष्टि भयो)`);
+                        toast.success(
+                          `नागरिकको मोबाइल (${trackedComplaint.complainantPhone || '९८xxxxxxxx'}) मा नयाँ SMS अलर्ट पठाइयो (${trackedComplaint.complaintNo}: ${trackedComplaint.status})`,
+                          { duration: 5000 }
+                        );
                       }}
                       style={{
                         fontSize: '0.72rem',

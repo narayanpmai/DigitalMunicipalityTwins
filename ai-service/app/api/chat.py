@@ -19,12 +19,6 @@ class ChatResponse(BaseModel):
     sources: List[str] = []
     actions: List[str] = []
 
-# Mock DB Tools
-def tool_get_ward_population(ward_no: int) -> dict:
-    """Live DB Tool to fetch population."""
-    mock_db = {1: 3200, 2: 2800, 3: 4100, 4: 2900, 5: 4520}
-    return {"ward": ward_no, "population": mock_db.get(ward_no, 3000)}
-
 from app.api.panchpokhari_ai_engine import match_query_to_knowledge
 
 @router.post("/", response_model=ChatResponse)

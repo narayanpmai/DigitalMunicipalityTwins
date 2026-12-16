@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { sectoralApi } from '../../api/sectoral';
 import {
   HeartHandshake,
@@ -11,46 +13,27 @@ import {
   Award,
   Plus,
   FileSpreadsheet,
-  Search,
   MapPin,
-  Phone,
-  Edit3,
-  Trash2,
-  AlertCircle,
-  ExternalLink,
   Printer,
-  Filter,
-  TrendingUp,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  BookOpen,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import type { SocialInclusionRecord, SocialInclusionCategory, SocialInclusionStats } from '../../types/social-inclusion';
-import { SocialInclusionModal } from './components/SocialInclusionModal';
-import { SocialInclusionExcelModal } from './components/SocialInclusionExcelModal';
+import { WARD_NAMES, toNepaliNumber } from './socialInclusionUtils';
+import { SocialInclusionRecordsTable } from './components/SocialInclusionRecordsTable';
 
-const toNepaliNumber = (num: number | string | undefined | null): string => {
-  if (num === undefined || num === null || num === '') return '-';
-  const nepaliDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-  return String(num).replace(/[0-9]/g, (d) => nepaliDigits[parseInt(d, 10)]);
-};
-
-const WARD_NAMES: Record<number, string> = {
-  1: 'बासखर्क',
-  2: 'बरुवा',
-  3: 'भोताङ',
-  4: 'थाङपालकोट / मानेखर्क',
-  5: 'गुन्सा',
-  6: 'थाङपालधाप',
-  7: 'भोटेनाम्लाङ / तिपेनी',
-  8: 'लाँगर्चे',
-};
+const SocialInclusionSecondaryPanels = lazy(() =>
+  import('./components/SocialInclusionSecondaryPanels').then((m) => ({ default: m.SocialInclusionSecondaryPanels })),
+);
+const SocialInclusionModal = lazy(() =>
+  import('./components/SocialInclusionModal').then((m) => ({ default: m.SocialInclusionModal })),
+);
+const SocialInclusionExcelModal = lazy(() =>
+  import('./components/SocialInclusionExcelModal').then((m) => ({ default: m.SocialInclusionExcelModal })),
+);
 
 export const SocialInclusionPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [activeTab, setActiveTab] = useState<SocialInclusionCategory>('women_children');
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -120,10 +103,10 @@ export const SocialInclusionPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['social-inclusion-stats'] });
       setShowModal(false);
       setRecordToEdit(null);
-      alert('विवरण सफलतापूर्वक सुरक्षित भयो!');
+      toast.success('विवरण सफलतापूर्वक सुरक्षित भयो!');
     },
     onError: (err: any) => {
-      alert('विवरण सुरक्षित गर्न सकिएन: ' + (err?.response?.data?.message || err.message));
+      toast.error('विवरण सुरक्षित गर्न सकिएन: ' + (err?.response?.data?.message || err.message));
     },
   });
 
@@ -132,15 +115,15 @@ export const SocialInclusionPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['social-inclusion-records'] });
       queryClient.invalidateQueries({ queryKey: ['social-inclusion-stats'] });
-      alert('रेकर्ड हटाइयो!');
+      toast.success('रेकर्ड हटाइयो!');
     },
     onError: (err: any) => {
-      alert('रेकर्ड हटाउन सकिएन: ' + (err?.response?.data?.message || err.message));
+      toast.error('रेकर्ड हटाउन सकिएन: ' + (err?.response?.data?.message || err.message));
     },
   });
 
-  const handleDelete = (r: SocialInclusionRecord) => {
-    if (window.confirm(`के तपाईं निश्चित हुनुहुन्छ "${r.title}" विवरण हटाउन चाहनुहुन्छ?`)) {
+  const handleDelete = async (r: SocialInclusionRecord) => {
+    if (await confirm({ title: 'विवरण हटाउने पुष्टि', message: `के तपाईं निश्चित हुनुहुन्छ "${r.title}" विवरण हटाउन चाहनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteMutation.mutate(r.id);
     }
   };
@@ -524,206 +507,16 @@ export const SocialInclusionPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      {activeTab === 'senior' && (
-        <div className="dt-card" style={{ padding: '1.3rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Smile size={20} color="#2563eb" />
-            <span>ज्येष्ठ नागरिक सामाजिक सुरक्षा, स्वास्थ्य परामर्श तथा सम्मान कार्यक्रम</span>
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
-            <div style={{ padding: '1.1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>सामाजिक सुरक्षा भत्ता लाभान्वित</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#2563eb', margin: '0.3rem 0' }}>१,६८० जना</div>
-              <div style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 600 }}>प्रत्येक त्रैमासिकमा कुमारी बैंक खातामै सिधै भुक्तानी</div>
-            </div>
-
-            <div style={{ padding: '1.1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>घरदैलो स्वास्थ्य परीक्षण</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#10b981', margin: '0.3rem 0' }}>मासिक सेवा</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>वडा स्वास्थ्यकर्मीद्वारा रक्तचाप, सुगर र दमको औषधि घरमै</div>
-            </div>
-
-            <div style={{ padding: '1.1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>वार्षिक ज्येष्ठ नागरिक तीर्थयात्रा</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f59e0b', margin: '0.3rem 0' }}>१६० जना</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>देवघाट, पशुपतिनाथ तथा मुक्तिनाथ दर्शन पालिका अनुदान</div>
-            </div>
-
-            <div style={{ padding: '1.1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>८० वर्ष माथिका सम्मान</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#7c3aed', margin: '0.3rem 0' }}>२४५ जना</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>न्यानो कम्बल, थर्मस र पौष्टिक आहार सहित घरदैलो सम्मान</div>
-            </div>
-          </div>
-        </div>
+      {activeTab !== 'women_children' && (
+        <Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</div>}>
+          <SocialInclusionSecondaryPanels
+            activeTab={activeTab}
+            stats={stats}
+            disabilityFilter={disabilityFilter}
+            setDisabilityFilter={setDisabilityFilter}
+          />
+        </Suspense>
       )}
-
-      {activeTab === 'disability' && (
-        <div className="dt-card" style={{ padding: '1.3rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Accessibility size={20} color="#16a34a" />
-              <span>अपाङ्गता परिचयपत्र वर्गीकरण तथा सहायक सामग्री (क्लिक गरी फिल्टर गर्नुहोस्)</span>
-            </h3>
-            {disabilityFilter !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setDisabilityFilter('all')}
-                style={{
-                  fontSize: '0.74rem',
-                  padding: '3px 8px',
-                  borderRadius: '5px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  color: '#475569',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                }}
-              >
-                सबै वर्ग देखाउनुहोस् (Reset)
-              </button>
-            )}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-            <div
-              onClick={() => setDisabilityFilter(disabilityFilter === 'ka' ? 'all' : 'ka')}
-              style={{
-                padding: '1.1rem',
-                borderRadius: '12px',
-                backgroundColor: disabilityFilter === 'ka' ? '#fee2e2' : '#fef2f2',
-                border: disabilityFilter === 'ka' ? '2.5px solid #dc2626' : '1px solid #fecaca',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#991b1b' }}>'क' वर्ग (रातो कार्ड)</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#b91c1c', margin: '0.25rem 0' }}>
-                {toNepaliNumber(stats?.disabilityBreakdown?.ka_red || 42)} जना
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#7f1d1d', fontWeight: 600 }}>पूर्ण अशक्त (मासिक रु. ३,९९० भत्ता)</div>
-            </div>
-
-            <div
-              onClick={() => setDisabilityFilter(disabilityFilter === 'kha' ? 'all' : 'kha')}
-              style={{
-                padding: '1.1rem',
-                borderRadius: '12px',
-                backgroundColor: disabilityFilter === 'kha' ? '#dbeafe' : '#eff6ff',
-                border: disabilityFilter === 'kha' ? '2.5px solid #2563eb' : '1px solid #bfdbfe',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#1e40af' }}>'ख' वर्ग (नीलो कार्ड)</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1d4ed8', margin: '0.25rem 0' }}>
-                {toNepaliNumber(stats?.disabilityBreakdown?.kha_blue || 98)} जना
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#1e3a8a', fontWeight: 600 }}>अति अशक्त (मासिक रु. २,१२८ भत्ता)</div>
-            </div>
-
-            <div
-              onClick={() => setDisabilityFilter(disabilityFilter === 'ga' ? 'all' : 'ga')}
-              style={{
-                padding: '1.1rem',
-                borderRadius: '12px',
-                backgroundColor: disabilityFilter === 'ga' ? '#fef08a' : '#fefce8',
-                border: disabilityFilter === 'ga' ? '2.5px solid #ca8a04' : '1px solid #fef08a',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#854d0e' }}>'ग' वर्ग (पहेँलो कार्ड)</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#a16207', margin: '0.25rem 0' }}>
-                {toNepaliNumber(stats?.disabilityBreakdown?.ga_yellow || 125)} जना
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#713f12', fontWeight: 600 }}>मध्यम अपाङ्गता (सहुलियत तथा सीप तालिम)</div>
-            </div>
-
-            <div
-              onClick={() => setDisabilityFilter(disabilityFilter === 'gha' ? 'all' : 'gha')}
-              style={{
-                padding: '1.1rem',
-                borderRadius: '12px',
-                backgroundColor: disabilityFilter === 'gha' ? '#e2e8f0' : '#f8fafc',
-                border: disabilityFilter === 'gha' ? '2.5px solid #475569' : '1px solid #e2e8f0',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#475569' }}>'घ' वर्ग (सेतो कार्ड)</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#334155', margin: '0.25rem 0' }}>
-                {toNepaliNumber(stats?.disabilityBreakdown?.gha_white || 80)} जना
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#475569', fontWeight: 600 }}>सामान्य अपाङ्गता (सहुलियत परिचयपत्र)</div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'economic' && (
-        <div className="dt-card" style={{ padding: '1.3rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Coins size={20} color="#d97706" />
-            <span>आर्थिक विकास, विपन्न वर्ग उत्थान तथा १०० दिने न्यूनतम रोजगारी</span>
-          </h3>
-          <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1rem 0' }}>
-            प्रधानमन्त्री रोजगार कार्यक्रम (PMEP) तथा पालिका युवा स्वरोजगार कोष मार्फत विपन्न तथा सीमान्तकृत परिवारका लागि सीप र रोजगारी।
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-            <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-              <div style={{ fontWeight: 700, color: '#166534', fontSize: '0.85rem' }}>१०० दिने न्यूनतम रोजगारी (PMEP)</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#15803d', margin: '0.3rem 0' }}>३२० जना श्रमिक</div>
-              <div style={{ fontSize: '0.75rem', color: '#166534' }}>सडक मर्मत, गोरेटो बाटो, पदमार्ग र कुलो निर्माणमा संलग्न (दैनिक रु. ६६८ ज्याला)</div>
-            </div>
-
-            <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd' }}>
-              <div style={{ fontWeight: 700, color: '#0369a1', fontSize: '0.85rem' }}>सहुलियतपूर्ण विनाधितो ऋण तथा अनुदान</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0284c7', margin: '0.3rem 0' }}>५५ उद्यमी परिवार</div>
-              <div style={{ fontSize: '0.75rem', color: '#0369a1' }}>स्थानीय सहकारी मार्फत बाख्रापालन, किबी खेती तथा होमस्टे सञ्चालन</div>
-            </div>
-
-            <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}>
-              <div style={{ fontWeight: 700, color: '#b45309', fontSize: '0.85rem' }}>युवा स्वरोजगार प्राविधिक तालिम</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#d97706', margin: '0.3rem 0' }}>८५ जना</div>
-              <div style={{ fontSize: '0.75rem', color: '#b45309' }}>प्लम्बिङ, हाउस वायरिङ, मोबाइल मर्मत र कुक तालिम सम्पन्न</div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'marginalized' && (
-        <div className="dt-card" style={{ padding: '1.3rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Users size={20} color="#7c3aed" />
-            <span>दलित, आदिवासी जनजाति (ह्योल्मो/तामाङ) तथा सीमान्तकृत समुदाय उत्थान</span>
-          </h3>
-          <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1rem 0' }}>
-            पाँचपोखरीको मौलिक ह्योल्मो तथा तामाङ कला संस्कृति संरक्षण, दलित समुदायको परम्परागत आरन पेशा आधुनिकीकरण र उच्च शिक्षा छात्रवृत्ति।
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-            <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#f5f3ff', border: '1px solid #ddd6fe' }}>
-              <div style={{ fontWeight: 700, color: '#6d28d9', fontSize: '0.85rem' }}>ह्योल्मो/तामाङ कला तथा भाषा लिपि</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#7c3aed', margin: '0.3rem 0' }}>२४०+ सहभागी</div>
-              <div style={{ fontSize: '0.75rem', color: '#6d28d9' }}>मानेखर्क र बरुवामा सम्भोटा भाषा लिपि कक्षा, म्हाने नाच र परम्परागत वाद्यवादन संरक्षण</div>
-            </div>
-
-            <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#fef2f2', border: '1px solid #fecaca' }}>
-              <div style={{ fontWeight: 700, color: '#991b1b', fontSize: '0.85rem' }}>परम्परागत आरन आधुनिकीकरण औजार</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#dc2626', margin: '0.3rem 0' }}>३८ दलित परिवार</div>
-              <div style={{ fontSize: '0.75rem', color: '#991b1b' }}>इलेक्ट्रिक ब्लोअर, ग्राइन्डर, ड्रिल मेसिन र सुरक्षा चश्मा निःशुल्क वितरण</div>
-            </div>
-
-            <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0' }}>
-              <div style={{ fontWeight: 700, color: '#047857', fontSize: '0.85rem' }}>उच्च शिक्षा दलित/सीमान्तकृत छात्रवृत्ति</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669', margin: '0.3rem 0' }}>५२ जना छात्रछात्रा</div>
-              <div style={{ fontSize: '0.75rem', color: '#047857' }}>कक्षा ११ र १२ तथा प्राविधिक धारमा वार्षिक रु. १०,००० का दरले छात्रवृत्ति</div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ─── WARD-WISE DISTRIBUTION OVERVIEW (Interactive Toggle) ─── */}
       <div className="dt-card" style={{ padding: '1rem 1.25rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -787,354 +580,62 @@ export const SocialInclusionPage: React.FC = () => {
         )}
       </div>
 
-      {/* ─── DATA TABLE SECTION (Interactive Records Management) ─── */}
-      <div className="dt-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        
-        {/* Table Toolbar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-              {activeTab === 'women_children' && 'महिला तथा बालबालिका कार्यक्रम एवं समूह विवरण'}
-              {activeTab === 'senior' && 'ज्येष्ठ नागरिक सुरक्षा तथा सेवा विवरण'}
-              {activeTab === 'disability' && 'अपाङ्गता सशक्तीकरण तथा परिचयपत्र विवरण'}
-              {activeTab === 'economic' && 'आर्थिक तथा सीप विकास कार्यक्रम विवरण'}
-              {activeTab === 'marginalized' && 'दलित, जनजाति तथा लक्षित वर्ग उत्थान विवरण'}
-            </h3>
-            <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>
-              देखाउन छानिएका रेकर्ड: {filteredRecords.length} वटा {selectedWard ? `(वडा नं. ${toNepaliNumber(selectedWard)} मात्र)` : ''}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* Status Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>स्थिति:</span>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                style={{
-                  padding: '7px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '0.82rem',
-                  backgroundColor: '#ffffff',
-                }}
-              >
-                <option value="all">सबै स्थिति</option>
-                <option value="regular">नियमित</option>
-                <option value="ongoing">सञ्चालित</option>
-                <option value="completed">सम्पन्न</option>
-              </select>
-            </div>
-
-            {/* Ward Selector */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>वडा:</span>
-              <select
-                value={selectedWard}
-                onChange={(e) => setSelectedWard(parseInt(e.target.value, 10))}
-                style={{
-                  padding: '7px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '0.82rem',
-                  backgroundColor: '#ffffff',
-                }}
-              >
-                <option value={0}>सबै वडा (All)</option>
-                {getTenantWardNumbers().map((w) => (
-                  <option key={w} value={w}>
-                    वडा नं. {w} ({WARD_NAMES[w]})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Search Input */}
-            <div style={{ position: 'relative' }}>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="शीर्षक, स्थान खोज्नुहोस्..."
-                style={{
-                  padding: '7px 10px 7px 28px',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '0.82rem',
-                  width: '180px',
-                }}
-              />
-              <Search size={14} color="#64748b" style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)' }} />
-            </div>
-
-            {/* Add Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setRecordToEdit(null);
-                setShowModal(true);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '7px 14px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={15} />
-              <span>+ थप्नुहोस्</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Table Render */}
-        {isLoading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>तथ्याङ्क लोड हुँदैछ...</div>
-        ) : filteredRecords.length === 0 ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-            कुनै विवरण फेला परेन। '+ थप्नुहोस्' मा क्लिक गरी नयाँ विवरण प्रविष्ट गर्नुहोस् वा फिल्टर परिवर्तन गर्नुहोस्।
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '10px' }}>
-            <div className="dt-responsive-table-wrapper">
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem', textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '2px solid #cbd5e1', color: '#1e293b' }}>
-                    <th style={{ padding: '9px 10px', textAlign: 'center', width: '45px', borderRight: '1px solid #e2e8f0' }}>सि.</th>
-                    <th style={{ padding: '9px 10px', textAlign: 'center', width: '70px', borderRight: '1px solid #e2e8f0' }}>वडा</th>
-                    <th style={{ padding: '9px 12px', minWidth: '150px', borderRight: '1px solid #e2e8f0' }}>स्थान / टोल</th>
-                    <th style={{ padding: '9px 14px', minWidth: '240px', borderRight: '1px solid #e2e8f0' }}>कार्यक्रम / समूहको नाम</th>
-                    <th style={{ padding: '9px 12px', minWidth: '130px', borderRight: '1px solid #e2e8f0' }}>प्रकार / वर्ग</th>
-                    <th style={{ padding: '9px 12px', width: '110px', textAlign: 'center', borderRight: '1px solid #e2e8f0' }}>लाभान्वित</th>
-                    <th style={{ padding: '9px 12px', minWidth: '140px', borderRight: '1px solid #e2e8f0' }}>विनियोजित बजेट</th>
-                    <th style={{ padding: '9px 12px', minWidth: '140px', borderRight: '1px solid #e2e8f0' }}>सम्पर्क व्यक्ति</th>
-                    <th style={{ padding: '9px 10px', textAlign: 'center', width: '80px', borderRight: '1px solid #e2e8f0' }}>स्थिति</th>
-                    <th style={{ padding: '9px 10px', textAlign: 'center', width: '110px' }}>कार्य</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRecords.map((r, idx) => (
-                    <tr
-                      key={r.id}
-                      style={{
-                        borderBottom: '1px solid #e2e8f0',
-                        backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc',
-                      }}
-                    >
-                      <td style={{ padding: '9px 10px', textAlign: 'center', fontWeight: 700, color: '#334155', borderRight: '1px solid #e2e8f0' }}>
-                        {toNepaliNumber(idx + 1)}
-                      </td>
-
-                      <td style={{ padding: '9px 10px', textAlign: 'center', fontWeight: 800, borderRight: '1px solid #e2e8f0' }}>
-                        <span style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '2px 7px', borderRadius: '5px', fontSize: '0.78rem' }}>
-                          वडा {toNepaliNumber(r.wardNumber)}
-                        </span>
-                      </td>
-
-                      <td style={{ padding: '9px 12px', color: '#334155', fontWeight: 600, borderRight: '1px solid #e2e8f0' }}>
-                        <div>{r.location || '-'}</div>
-                        {r.latitude && r.longitude ? (
-                          <a
-                            href={`https://maps.google.com/?q=${r.latitude},${r.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Google Maps मा हेर्नुहोस्"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              backgroundColor: '#ecfdf5',
-                              color: '#059669',
-                              padding: '1px 5px',
-                              borderRadius: '4px',
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                              textDecoration: 'none',
-                              border: '1px solid #a7f3d0',
-                              marginTop: '2px',
-                            }}
-                          >
-                            <MapPin size={10} color="#059669" />
-                            <span>{Number(r.latitude).toFixed(4)}, {Number(r.longitude).toFixed(4)}</span>
-                          </a>
-                        ) : (
-                          <span style={{ fontSize: '0.66rem', color: '#94a3b8' }}>GPS छैन</span>
-                        )}
-                      </td>
-
-                      <td style={{ padding: '9px 14px', fontWeight: 700, color: '#0f172a', borderRight: '1px solid #e2e8f0' }}>
-                        {r.title}
-                        {r.remarks && <small style={{ display: 'block', color: '#64748b', fontSize: '0.72rem', fontWeight: 500, marginTop: '2px' }}>{r.remarks}</small>}
-                      </td>
-
-                      <td style={{ padding: '9px 12px', borderRight: '1px solid #e2e8f0' }}>
-                        {r.disabilityCardType && r.disabilityCardType !== 'none' ? (
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              padding: '2px 8px',
-                              borderRadius: '5px',
-                              fontSize: '0.74rem',
-                              fontWeight: 800,
-                              backgroundColor:
-                                r.disabilityCardType === 'ka' ? '#fee2e2' : r.disabilityCardType === 'kha' ? '#eff6ff' : r.disabilityCardType === 'ga' ? '#fef9c3' : '#f1f5f9',
-                              color:
-                                r.disabilityCardType === 'ka' ? '#b91c1c' : r.disabilityCardType === 'kha' ? '#1d4ed8' : r.disabilityCardType === 'ga' ? '#854d0e' : '#334155',
-                              border: `1px solid ${
-                                r.disabilityCardType === 'ka' ? '#fecaca' : r.disabilityCardType === 'kha' ? '#bfdbfe' : r.disabilityCardType === 'ga' ? '#fef08a' : '#cbd5e1'
-                              }`,
-                            }}
-                          >
-                            {r.disabilityCardType === 'ka' ? "'क' वर्ग (रातो)" : r.disabilityCardType === 'kha' ? "'ख' वर्ग (नीलो)" : r.disabilityCardType === 'ga' ? "'ग' वर्ग (पहेँलो)" : "'घ' वर्ग (सेतो)"}
-                          </span>
-                        ) : (
-                          <span style={{ fontSize: '0.78rem', color: '#334155', fontWeight: 600 }}>
-                            {r.serviceType || '-'}
-                          </span>
-                        )}
-                      </td>
-
-                      <td style={{ padding: '9px 12px', textAlign: 'center', fontWeight: 700, color: '#0f172a', borderRight: '1px solid #e2e8f0' }}>
-                        <div>{toNepaliNumber(r.beneficiariesCount)} जना</div>
-                        {(r.femaleBeneficiaries !== undefined && r.femaleBeneficiaries > 0) && (
-                          <span style={{ fontSize: '0.68rem', color: '#db2777' }}>
-                            (म: {toNepaliNumber(r.femaleBeneficiaries)})
-                          </span>
-                        )}
-                      </td>
-
-                      <td style={{ padding: '9px 12px', borderRight: '1px solid #e2e8f0', color: '#166534', fontWeight: 700 }}>
-                        {r.budgetAllocated ? `रु. ${r.budgetAllocated.toLocaleString()}` : '-'}
-                        {r.budgetSpent ? (
-                          <small style={{ display: 'block', color: '#64748b', fontSize: '0.70rem', fontWeight: 500 }}>
-                            खर्च: रु. {r.budgetSpent.toLocaleString()}
-                          </small>
-                        ) : null}
-                      </td>
-
-                      <td style={{ padding: '9px 12px', borderRight: '1px solid #e2e8f0' }}>
-                        <div style={{ fontWeight: 600, color: '#1e293b' }}>{r.coordinatorName || '-'}</div>
-                        {r.coordinatorPhone && (
-                          <a
-                            href={`tel:${r.coordinatorPhone}`}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              color: '#0284c7',
-                              fontSize: '0.74rem',
-                              fontWeight: 700,
-                              textDecoration: 'none',
-                            }}
-                          >
-                            <Phone size={10} />
-                            <span>{r.coordinatorPhone}</span>
-                          </a>
-                        )}
-                      </td>
-
-                      <td style={{ padding: '9px 10px', textAlign: 'center', borderRight: '1px solid #e2e8f0' }}>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            fontSize: '0.70rem',
-                            fontWeight: 700,
-                            backgroundColor: r.status === 'completed' ? '#dcfce7' : r.status === 'ongoing' ? '#eff6ff' : '#f8fafc',
-                            color: r.status === 'completed' ? '#15803d' : r.status === 'ongoing' ? '#1d4ed8' : '#475569',
-                            border: `1px solid ${r.status === 'completed' ? '#bbf7d0' : r.status === 'ongoing' ? '#bfdbfe' : '#e2e8f0'}`,
-                          }}
-                        >
-                          {r.status === 'completed' ? 'सम्पन्न' : r.status === 'ongoing' ? 'सञ्चालित' : 'नियमित'}
-                        </span>
-                      </td>
-
-                      <td style={{ padding: '8px 10px', textAlign: 'center' }}>
-                        <div style={{ display: 'flex', gap: '5px', justifyContent: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRecordToEdit(r);
-                              setShowModal(true);
-                            }}
-                            title="सम्पादन गर्नुहोस्"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              padding: '4px 8px',
-                              borderRadius: '5px',
-                              border: '1px solid #bae6fd',
-                              backgroundColor: '#f0f9ff',
-                              color: '#0284c7',
-                              cursor: 'pointer',
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            <Edit3 size={12} />
-                            <span>सम्पादन</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(r)}
-                            title="हटाउनुहोस्"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              padding: '4px 6px',
-                              borderRadius: '5px',
-                              border: '1px solid #fecaca',
-                              backgroundColor: '#fef2f2',
-                              color: '#dc2626',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ─── MODALS ─── */}
-      <SocialInclusionModal
-        isOpen={showModal}
-        onClose={() => {
-          setShowModal(false);
+      <SocialInclusionRecordsTable
+        activeTab={activeTab}
+        safeRecords={safeRecords}
+        filteredRecords={filteredRecords}
+        isLoading={isLoading}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        disabilityFilter={disabilityFilter}
+        setDisabilityFilter={setDisabilityFilter}
+        selectedWard={selectedWard}
+        setSelectedWard={setSelectedWard}
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        onAdd={() => {
           setRecordToEdit(null);
+          setShowModal(true);
         }}
-        recordToEdit={recordToEdit}
-        defaultCategory={activeTab}
-        onSave={(data) => saveMutation.mutateAsync(data)}
-        isSubmitting={saveMutation.isPending}
+        onEdit={(r) => {
+          setRecordToEdit(r);
+          setShowModal(true);
+        }}
+        onDelete={handleDelete}
       />
 
-      <SocialInclusionExcelModal
-        isOpen={showExcelModal}
-        onClose={() => setShowExcelModal(false)}
-        initialTab={activeTab}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['social-inclusion-records'] });
-          queryClient.invalidateQueries({ queryKey: ['social-inclusion-stats'] });
-        }}
-      />
+      {/* ─── LAZY MODALS ─── */}
+      {showModal && (
+        <Suspense fallback={null}>
+          <SocialInclusionModal
+            isOpen={showModal}
+            onClose={() => {
+              setShowModal(false);
+              setRecordToEdit(null);
+            }}
+            onSave={(recordData) => saveMutation.mutate(recordData)}
+            recordToEdit={recordToEdit}
+            defaultCategory={activeTab}
+            isSubmitting={saveMutation.isPending}
+          />
+        </Suspense>
+      )}
+
+      {showExcelModal && (
+        <Suspense fallback={null}>
+          <SocialInclusionExcelModal
+            isOpen={showExcelModal}
+            onClose={() => setShowExcelModal(false)}
+            initialTab={activeTab}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['social-inclusion-records'] });
+              queryClient.invalidateQueries({ queryKey: ['social-inclusion-stats'] });
+            }}
+          />
+        </Suspense>
+      )}
+
+      {confirmModal}
     </div>
   );
 };

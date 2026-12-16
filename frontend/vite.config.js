@@ -59,8 +59,11 @@ export default defineConfig({
           if (id.includes('/node_modules/react/') || id.includes('\\node_modules\\react\\') || id.includes('/node_modules/react-dom/') || id.includes('\\node_modules\\react-dom\\') || id.includes('react-router')) {
             return 'react-vendor';
           }
-          if (id.includes('echarts') || id.includes('chart.js')) {
-            return 'charts-vendor';
+          if (id.includes('echarts') || id.includes('zrender')) {
+            return 'echarts-vendor';
+          }
+          if (id.includes('chart.js')) {
+            return 'chartjs-vendor';
           }
           if (id.includes('leaflet')) {
             return 'map-vendor';

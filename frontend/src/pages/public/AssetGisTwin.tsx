@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import './AssetGisTwin.css';
 
 interface Asset {
@@ -74,9 +75,9 @@ export default function AssetGisTwin() {
             });
             if (res.ok) {
                 setAssets([...assets, await res.json()]);
-                alert('नयाँ सम्पत्ति (Asset) दर्ता भयो!');
+                toast.success('नयाँ सम्पत्ति (Asset) दर्ता भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('सम्पत्ति दर्ता गर्न असफल भयो'); }
     };
 
     const submitMaintenance = async (e: React.FormEvent) => {
@@ -89,9 +90,9 @@ export default function AssetGisTwin() {
             });
             if (res.ok) {
                 setMaintenances([...maintenances, await res.json()]);
-                alert('मर्मत सम्भार रेकर्ड थपियो!');
+                toast.success('मर्मत सम्भार रेकर्ड थपियो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('मर्मत सम्भार रेकर्ड थप्न असफल भयो'); }
     };
 
     const submitGis = async (e: React.FormEvent) => {
@@ -104,9 +105,9 @@ export default function AssetGisTwin() {
             });
             if (res.ok) {
                 setGisFeatures([...gisFeatures, await res.json()]);
-                alert('GIS नक्सामा डेटा अपडेट भयो!');
+                toast.success('GIS नक्सामा डेटा अपडेट भयो!');
             }
-        } catch (error) { alert('Invalid JSON or Error'); }
+        } catch (error) { toast.error('अमान्य GeoJSON वा सर्भर त्रुटि भयो'); }
     };
 
     return (

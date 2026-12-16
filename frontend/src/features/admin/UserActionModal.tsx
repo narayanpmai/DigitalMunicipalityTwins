@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { X } from 'lucide-react';
 import { usersApi, User } from '../../api/users';
 import { ROLE_DEFINITIONS } from '../super-admin/SuperAdminPage';
@@ -78,14 +79,14 @@ export const UserActionModal: React.FC<UserActionModalProps> = ({
       onClose();
     },
     onError: (err: any) => {
-      alert(err?.response?.data?.message || err?.response?.data?.detail?.[0]?.msg || 'प्रयोगकर्ता सुरक्षित गर्न असफल भयो।');
+      toast.error(err?.response?.data?.message || err?.response?.data?.detail?.[0]?.msg || 'प्रयोगकर्ता सुरक्षित गर्न असफल भयो।');
     }
   });
 
   const handleSaveUser = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser?.id && !editingUser?.password) {
-      alert('नयाँ खाताको लागि पासवर्ड अनिवार्य छ!');
+      toast.error('नयाँ खाताको लागि पासवर्ड अनिवार्य छ!');
       return;
     }
     saveUserMutation.mutate(editingUser);

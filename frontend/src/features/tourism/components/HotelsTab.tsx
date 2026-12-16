@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { tourismApi } from '../../../api/tourism';
 import type { Hotel } from '../../../api/tourism';
 import { MapPin, Phone, Users, Home, Search, Plus, Award, Bed, FileText, Edit, Trash2 } from 'lucide-react';
-import { BookingModal } from './BookingModal';
-import { AddHotelModal } from './AddHotelModal';
+const BookingModal = lazy(() =>
+  import('./BookingModal').then((m) => ({ default: m.BookingModal }))
+);
+const AddHotelModal = lazy(() =>
+  import('./AddHotelModal').then((m) => ({ default: m.AddHotelModal }))
+);
 
 export const HotelsTab: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -12,16 +18,17 @@ export const HotelsTab: React.FC = () => {
   const [isAddHotelOpen, setIsAddHotelOpen] = useState(false);
   const [hotelToEdit, setHotelToEdit] = useState<Hotel | null>(null);
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => tourismApi.deleteHotel(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tourism-hotels'] });
       queryClient.invalidateQueries({ queryKey: ['tourism-stats'] });
-      alert('विवरण सफलतापूर्वक हटाइयो।');
+      toast.success('विवरण सफलतापूर्वक हटाइयो।');
     },
     onError: () => {
-      alert('विवरण हटाउन सकिएन।');
+      toast.error('विवरण हटाउन सकिएन।');
     }
   });
 
@@ -191,8 +198,8 @@ export const HotelsTab: React.FC = () => {
                         <Edit size={14} />
                       </button>
                       <button
-                        onClick={() => {
-                          if (window.confirm('के तपाईं यो विवरण मेटाउन निश्चित हुनुहुन्छ? (Delete Action)')) {
+                        onClick={async () => {
+                          if (await confirm({ title: 'विवरण हटाउने पुष्टि', message: 'के तपाईं यो विवरण मेटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
                             if (hotel.id) {
                               deleteMutation.mutate(hotel.id);
                             }
@@ -220,25 +227,30 @@ export const HotelsTab: React.FC = () => {
       )}
 
       {selectedHotelForBooking && (
-        <BookingModal
-          isOpen={!!selectedHotelForBooking}
-          onClose={() => setSelectedHotelForBooking(null)}
-          bookingType="hotel"
-          referenceId={selectedHotelForBooking.name}
-          defaultPrice={selectedHotelForBooking.pricePerNight}
-        />
+        <Suspense fallback={null}>
+          <BookingModal
+            isOpen={!!selectedHotelForBooking}
+            onClose={() => setSelectedHotelForBooking(null)}
+            bookingType="hotel"
+            referenceId={selectedHotelForBooking.name}
+            defaultPrice={selectedHotelForBooking.pricePerNight}
+          />
+        </Suspense>
       )}
 
       {isAddHotelOpen && (
-        <AddHotelModal
-          isOpen={isAddHotelOpen}
-          onClose={() => {
-            setIsAddHotelOpen(false);
-            setTimeout(() => setHotelToEdit(null), 300);
-          }}
-          initialData={hotelToEdit}
-        />
+        <Suspense fallback={null}>
+          <AddHotelModal
+            isOpen={isAddHotelOpen}
+            onClose={() => {
+              setIsAddHotelOpen(false);
+              setTimeout(() => setHotelToEdit(null), 300);
+            }}
+            initialData={hotelToEdit}
+          />
+        </Suspense>
       )}
+      {confirmModal}
     </div>
   );
 };

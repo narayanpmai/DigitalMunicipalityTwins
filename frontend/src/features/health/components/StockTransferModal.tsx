@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { X, ArrowRightLeft, AlertOctagon, CheckCircle2, Building2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
@@ -61,12 +62,12 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({ onClose,
 
     const medName = selectedBatch ? selectedBatch.medicineName : manualMedicineName.trim();
     if (!medName) {
-      alert('कृपया औषधि र ब्याच छनोट गर्नुहोस् वा औषधिको नाम लेख्नुहोस्!');
+      toast.error('कृपया औषधि र ब्याच छनोट गर्नुहोस् वा औषधिको नाम लेख्नुहोस्!');
       return;
     }
 
     if (selectedBatch && quantity > selectedBatch.stockQuantity) {
-      alert(`मौज्दात भन्दा बढी परिमाण निकासा गर्न मिल्दैन! उपलब्ध: ${selectedBatch.stockQuantity}`);
+      toast.error(`मौज्दात भन्दा बढी परिमाण निकासा गर्न मिल्दैन! उपलब्ध: ${selectedBatch.stockQuantity}`);
       return;
     }
 

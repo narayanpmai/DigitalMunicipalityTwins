@@ -426,7 +426,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     pillarTitle: 'सुशासन',
     title: 'पालिकाको समग्र परिचय (Municipality Profile)',
     subtitle: 'केन्द्रीय प्रोफाइल • १३ फिल्डहरू',
-    indicator: '२०,५४० नागरिक • ५,८०५ घरधुरी • ८ वडा • १८७.२९ वर्ग कि.मि. क्षेत्रफल',
+    indicator: '२०,९९७ नागरिक • ५,९१४ घरधुरी • ८ वडा • १८७.२९ वर्ग कि.मि. क्षेत्रफल',
     progressPct: 98,
     icon: <Landmark size={20} />,
     color: '#38BDF8',

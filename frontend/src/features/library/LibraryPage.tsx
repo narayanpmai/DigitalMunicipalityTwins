@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { sectoralApi } from '../../api/sectoral';
 import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
@@ -63,6 +65,7 @@ const LANGUAGE_OPTIONS = [
 export const LibraryPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { tenantId, settings } = useTenant();
+  const { confirm, confirmModal } = useConfirm();
 
   // Navigation & Filtering
   const [activeTab, setActiveTab] = useState<'catalog' | 'circulation' | 'tracking'>('catalog');
@@ -229,7 +232,7 @@ export const LibraryPage: React.FC = () => {
       setBookFormData(initialBookFormData);
     },
     onError: (err: any) => {
-      alert(`त्रुटि: ${err?.message || 'पुस्तक दर्ता गर्न सकिएन'}`);
+      toast.error(`त्रुटि: ${err?.message || 'पुस्तक दर्ता गर्न सकिएन'}`);
     },
   });
 
@@ -243,7 +246,7 @@ export const LibraryPage: React.FC = () => {
       setBookFormData(initialBookFormData);
     },
     onError: (err: any) => {
-      alert(`त्रुटि: ${err?.message || 'पुस्तक सम्पादन गर्न सकिएन'}`);
+      toast.error(`त्रुटि: ${err?.message || 'पुस्तक सम्पादन गर्न सकिएन'}`);
     },
   });
 
@@ -254,7 +257,7 @@ export const LibraryPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['library-stats', tenantId] });
     },
     onError: (err: any) => {
-      alert(`त्रुटि: ${err?.message || 'पुस्तक मेटाउन सकिएन'}`);
+      toast.error(`त्रुटि: ${err?.message || 'पुस्तक मेटाउन सकिएन'}`);
     },
   });
 
@@ -269,7 +272,7 @@ export const LibraryPage: React.FC = () => {
       setIssueFormData(initialIssueData);
     },
     onError: (err: any) => {
-      alert(`त्रुटि: ${err?.message || 'पुस्तक वितरण रेकर्ड गर्न सकिएन'}`);
+      toast.error(`त्रुटि: ${err?.message || 'पुस्तक वितरण रेकर्ड गर्न सकिएन'}`);
     },
   });
 
@@ -281,7 +284,7 @@ export const LibraryPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['library-stats', tenantId] });
     },
     onError: (err: any) => {
-      alert(`त्रुटि: ${err?.message || 'पुस्तक फिर्ता रेकर्ड गर्न सकिएन'}`);
+      toast.error(`त्रुटि: ${err?.message || 'पुस्तक फिर्ता रेकर्ड गर्न सकिएन'}`);
     },
   });
 
@@ -374,7 +377,7 @@ export const LibraryPage: React.FC = () => {
   const handleSaveBook = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bookFormData.title.trim() || !bookFormData.author.trim()) {
-      alert('कृपया पुस्तकको नाम र लेखकको नाम अनिवार्य भर्नुहोस्।');
+      toast.error('कृपया पुस्तकको नाम र लेखकको नाम अनिवार्य भर्नुहोस्।');
       return;
     }
 
@@ -389,7 +392,7 @@ export const LibraryPage: React.FC = () => {
   const handleSaveBorrow = (e: React.FormEvent) => {
     e.preventDefault();
     if (!issueFormData.bookId || !issueFormData.borrowerName.trim()) {
-      alert('कृपया पुस्तक र पाठकको नाम अनिवार्य भर्नुहोस्।');
+      toast.error('कृपया पुस्तक र पाठकको नाम अनिवार्य भर्नुहोस्।');
       return;
     }
     issueBorrowMutation.mutate(issueFormData);
@@ -1092,8 +1095,8 @@ export const LibraryPage: React.FC = () => {
                         {/* Delete Button */}
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm(`के तपाईं "${b.title}" पुस्तक मेटाउन निश्चित हुनुहुन्छ?`)) {
+                          onClick={async () => {
+                            if (await confirm({ title: 'पुस्तक मेटाउने पुष्टि', message: `के तपाईं "${b.title}" पुस्तक मेटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                               deleteBookMutation.mutate(b.id);
                             }
                           }}
@@ -1231,8 +1234,8 @@ export const LibraryPage: React.FC = () => {
                           {!isReturned && (
                             <button
                               type="button"
-                              onClick={() => {
-                                if (confirm(`के पाठक "${r.borrowerName}" ले पुस्तक फिर्ता गर्नुभयो?`)) {
+                              onClick={async () => {
+                                if (await confirm({ title: 'पुस्तक फिर्ता पुष्टि', message: `के पाठक "${r.borrowerName}" ले पुस्तक फिर्ता गर्नुभयो?`, tone: 'primary', confirmText: 'हो, फिर्ता भयो' })) {
                                   returnBorrowMutation.mutate(r.id);
                                 }
                               }}
@@ -2221,6 +2224,7 @@ export const LibraryPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { dartaChalaniApi } from '../../api/darta-chalani';
 import { api } from '../../api/client';
 import {
@@ -13,54 +14,35 @@ import {
   Lock,
   Edit2,
   Eye,
-  AlertCircle,
   FileText,
   Printer,
-  QrCode,
   UserCheck,
-  CheckSquare,
   Clock,
   ShieldCheck,
-  Building,
-  Calendar,
-  Phone,
-  Mail,
-  MapPin,
-  HelpCircle,
   Download,
-  Hash,
   FileSpreadsheet,
 } from 'lucide-react';
 import { exportToExcel } from '../../utils/exportUtils';
-import { BsCalendarModal } from '../../components/common/BsCalendarModal';
-import {
-  CentralDocumentSheet,
-  CentralPrintPreviewModal,
-} from '../../components/common/CentralLetterhead';
-import { adToBs, toNepaliDigits, toEnglishDigits } from '../../utils/nepaliCalendar';
-import { useTenant } from '../../context/TenantContext';
+import { toNepaliDigits, toEnglishDigits } from '../../utils/nepaliCalendar';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
+import { formatNepaliTime } from './dartaChalaniHelpers';
 
-const TOK_PRESETS = [
-  '१. नियमानुसार आवश्यक कारबाही गरी पेश गर्नुहोला।',
-  '२. स्थलगत निरीक्षण तथा प्राविधिक जाँच गरी ३ दिनभित्र प्रतिवेदन पेश गर्नुहोला।',
-  '३. सम्बन्धित फाँटबाट आवश्यक राय तथा टिप्पणीसहित निर्णयार्थ पेश गर्नुहोला।',
-  '४. कानुन तथा मापदण्ड बमोजिम तुरुन्त फर्स्यौट गरी जानकारी गराउनुहोला।',
-  '५. अभिलेखमा राखी आवश्यक कार्यान्वयन गर्नुहोला।',
-  '६. बजेट तथा योजना शाखाबाट आवश्यक जाँचबुझ गरी पेश गर्नुहोला।',
-  '७. न्यायिक समितिमा दर्ता गरी आवश्यक प्रक्रिया अगाडि बढाउनुहोला।',
-];
+const DartaChalaniEntryModal = lazy(() =>
+  import('./components/DartaChalaniEntryModal').then((m) => ({
+    default: m.DartaChalaniEntryModal,
+  }))
+);
+const DartaChalaniActionModals = lazy(() =>
+  import('./components/DartaChalaniActionModals').then((m) => ({
+    default: m.DartaChalaniActionModals,
+  }))
+);
 
 export const DartaChalaniPage: React.FC = () => {
   const { branchNames: officialBranchNames, defaultBranchName } = useOfficialBranches();
   const BRANCH_OPTIONS = officialBranchNames;
-  let tenantSettings: any = null;
-  try {
-    const tenantCtx = useTenant();
-    tenantSettings = tenantCtx?.settings;
-  } catch {}
 
   const [activeTab, setActiveTab] = useState<'darta' | 'chalani'>('darta');
   const [searchTerm, setSearchTerm] = useState('');
@@ -95,147 +77,15 @@ export const DartaChalaniPage: React.FC = () => {
     }
   }, [activeFiscalYear]);
 
-  // Modern GoN Features States
+  // Lazy Modal States
   const [showTokModal, setShowTokModal] = useState(false);
   const [tokRecord, setTokRecord] = useState<any | null>(null);
-  const [tokForm, setTokForm] = useState({
-    tokAdesh: '',
-    assignedBranch: '',
-    assignedOfficer: '',
-    deadlineDate: '',
-    priority: 'साधारण',
-    tokGivenBy: 'प्रमुख प्रशासकीय अधिकृत',
-    tokDate: '२०८२-०५-२०',
-  });
-
   const [showLetterModal, setShowLetterModal] = useState(false);
   const [letterRecord, setLetterRecord] = useState<any | null>(null);
-  const [letterContent, setLetterContent] = useState('');
-
   const [showSlipModal, setShowSlipModal] = useState(false);
   const [slipRecord, setSlipRecord] = useState<any | null>(null);
-
   const [showVerifyModal, setShowVerifyModal] = useState(false);
-  const [verifySearchCode, setVerifySearchCode] = useState('');
-  const [verificationResult, setVerificationResult] = useState<any | null>(null);
-  const [isVerifying, setIsVerifying] = useState(false);
-
-  const [formError, setFormError] = useState('');
-  const [formSuccess, setFormSuccess] = useState(false);
   const queryClient = useQueryClient();
-
-  // BS Calendar Date Picker States
-  const [calendarModalOpen, setCalendarModalOpen] = useState(false);
-  const [calendarTarget, setCalendarTarget] = useState<'entry' | 'letter' | 'deadline'>('entry');
-
-  const getInitialTodayBs = () => {
-    try {
-      const todayAd = new Date().toISOString().split('T')[0];
-      const bsStr = adToBs(todayAd);
-      if (bsStr) {
-        return toNepaliDigits(bsStr);
-      }
-    } catch {
-      // fallback
-    }
-    return '२०८१-०५-२०';
-  };
-
-  const formatNepaliTime = (val?: string | Date | null): string => {
-    if (!val) {
-      return new Date().toLocaleTimeString('ne-NP', { hour: '2-digit', minute: '2-digit', hour12: true });
-    }
-    if (val instanceof Date) {
-      return val.toLocaleTimeString('ne-NP', { hour: '2-digit', minute: '2-digit', hour12: true });
-    }
-    let str = String(val).trim();
-    str = str.replace(/(\bAM\b|am)/gi, 'पूर्वाह्न').replace(/(\bPM\b|pm)/gi, 'अपराह्न');
-    return toNepaliDigits(str);
-  };
-
-  const getCurrentTimeStr = () => {
-    return new Date().toLocaleTimeString('ne-NP', { hour: '2-digit', minute: '2-digit', hour12: true });
-  };
-
-  const openBsCalendar = (target: 'entry' | 'letter' | 'deadline') => {
-    setCalendarTarget(target);
-    setCalendarModalOpen(true);
-  };
-
-  const handleCalendarDateSelect = (bsDate: string, adDate: string) => {
-    if (calendarTarget === 'entry') {
-      setFormData(prev => ({ ...prev, entryDateBs: bsDate }));
-    } else if (calendarTarget === 'letter') {
-      setFormData(prev => ({ ...prev, letterDateBs: bsDate, letterDateAd: adDate }));
-    } else if (calendarTarget === 'deadline') {
-      setTokForm(prev => ({ ...prev, deadlineDate: bsDate }));
-    }
-  };
-
-  // New Record Form State with full Official Government Fields
-  const [formData, setFormData] = useState({
-    registrationNo: '', // दर्ता नं.
-    dispatchNo: '', // चलानी नं.
-    subject: '', // पत्रको विषय
-    senderOrganization: '', // पठाउने कार्यालय वा व्यक्ति
-    senderAddress: '', // पठाउनेको ठेगाना
-    senderContact: '', // सम्पर्क / फोन
-    recipientOrganization: '', // पाउने कार्यालय वा व्यक्ति
-    recipientAddress: '', // पाउनेको ठेगाना
-    recipientContact: '', // पाउनेको सम्पर्क
-    letterNo: '', // पत्र संख्या
-    senderChalaniNo: '', // प्राप्त पत्रको चलानी नं.
-    letterDateBs: getInitialTodayBs(), // पत्र मिति (वि.सं.)
-    letterDateAd: new Date().toISOString().split('T')[0], // पत्र मिति (ई.सं.)
-    entryDateBs: getInitialTodayBs(), // दर्ता / चलानी मिति (वि.सं.)
-    entryTime: getCurrentTimeStr(), // समय
-    department: '', // आधिकारिक शाखा
-    assignedOfficer: '', // जिम्मेवार कर्मचारी
-    remarks: '', // कैफियत
-    classification: 'साधारण', // प्राथमिकता
-    deliveryMethod: 'हातै', // माध्यम
-    pageCount: '१', // पाना संख्या
-    signedBy: 'प्रमुख प्रशासकीय अधिकृत', // हस्ताक्षर गर्ने
-  });
-
-  useEffect(() => {
-    if (!defaultBranchName) return;
-    setFormData((prev) => (prev.department ? prev : { ...prev, department: defaultBranchName }));
-    setTokForm((prev) => (prev.assignedBranch ? prev : { ...prev, assignedBranch: defaultBranchName }));
-  }, [defaultBranchName]);
-
-  const resetForm = () => {
-    setEditingRecord(null);
-    const now = new Date();
-    const timeStr = getCurrentTimeStr();
-    const todayBs = getInitialTodayBs();
-    setFormData({
-      registrationNo: '',
-      dispatchNo: '',
-      subject: '',
-      senderOrganization: '',
-      senderAddress: '',
-      senderContact: '',
-      recipientOrganization: '',
-      recipientAddress: '',
-      recipientContact: '',
-      letterNo: '',
-      senderChalaniNo: '',
-      letterDateBs: todayBs,
-      letterDateAd: now.toISOString().split('T')[0],
-      entryDateBs: todayBs,
-      entryTime: timeStr,
-      department: defaultBranchName,
-      assignedOfficer: '',
-      remarks: '',
-      classification: 'साधारण',
-      deliveryMethod: 'हातै',
-      pageCount: '१',
-      signedBy: 'प्रमुख प्रशासकीय अधिकृत',
-    });
-    setFormError('');
-    setFormSuccess(false);
-  };
 
   const { data: dartaList = [], isLoading: isDartaLoading } = useQuery({
     queryKey: ['darta-list'],
@@ -247,28 +97,11 @@ export const DartaChalaniPage: React.FC = () => {
     queryFn: () => dartaChalaniApi.getChalaniList(),
   });
 
-  // Open New Entry Modal and Auto-populate Next Darta/Chalani Number
-  const openNewModal = async (type?: 'darta' | 'chalani') => {
-    const targetTab = type || activeTab;
-    resetForm();
+  // Open New Entry Modal
+  const openNewModal = (type?: 'darta' | 'chalani') => {
+    if (type) setActiveTab(type);
+    setEditingRecord(null);
     setShowModal(true);
-
-    try {
-      const nextData = await dartaChalaniApi.getNextNumbers(activeFiscalYear);
-      if (nextData) {
-        if (targetTab === 'darta') {
-          setFormData(prev => ({ ...prev, registrationNo: toNepaliDigits(nextData.nextDartaNo || '१') }));
-        } else {
-          setFormData(prev => ({ ...prev, dispatchNo: toNepaliDigits(nextData.nextChalaniNo || '१') }));
-        }
-      }
-    } catch {
-      if (targetTab === 'darta') {
-        setFormData(prev => ({ ...prev, registrationNo: toNepaliDigits(dartaList.length + 1) }));
-      } else {
-        setFormData(prev => ({ ...prev, dispatchNo: toNepaliDigits(chalaniList.length + 1) }));
-      }
-    }
   };
 
   // Approval Mutations
@@ -279,7 +112,7 @@ export const DartaChalaniPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['darta-list'] });
     },
     onError: (err: any) => {
-      alert('स्वीकृति त्रुटि: ' + (err?.message || 'असफल भयो'));
+      toast.error('स्वीकृति त्रुटि: ' + (err?.message || 'असफल भयो'));
     }
   });
 
@@ -290,20 +123,7 @@ export const DartaChalaniPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['chalani-list'] });
     },
     onError: (err: any) => {
-      alert('स्वीकृति त्रुटि: ' + (err?.message || 'असफल भयो'));
-    }
-  });
-
-  // Tok-Aadesh Mutation
-  const tokAadeshMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => dartaChalaniApi.assignTokAdesh(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['darta-list'] });
-      setShowTokModal(false);
-      alert('तोक आदेश सफलतापूर्वक जारी गरियो!');
-    },
-    onError: (err: any) => {
-      alert('तोक आदेश त्रुटि: ' + (err?.message || 'असफल भयो'));
+      toast.error('स्वीकृति त्रुटि: ' + (err?.message || 'असफल भयो'));
     }
   });
 
@@ -327,38 +147,11 @@ export const DartaChalaniPage: React.FC = () => {
 
   const handleOpenTokModal = (item: any) => {
     setTokRecord(item);
-    setTokForm({
-      tokAdesh: item.tokAdesh || '',
-      assignedBranch: item.assignedBranch || item.department || defaultBranchName,
-      assignedOfficer: item.assignedOfficer || '',
-      deadlineDate: item.deadlineDate || '',
-      priority: item.priority || item.classification || 'साधारण',
-      tokGivenBy: item.tokGivenBy || 'प्रमुख प्रशासकीय अधिकृत',
-      tokDate: item.tokDate || 'मिति उपलब्ध छैन',
-    });
     setShowTokModal(true);
-  };
-
-  const handleSaveTokAadesh = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tokForm.tokAdesh.trim()) {
-      alert('तोक आदेश / निर्देशन विवरण अनिवार्य छ।');
-      return;
-    }
-    if (tokRecord) {
-      tokAadeshMutation.mutate({
-        id: tokRecord.id,
-        data: tokForm,
-      });
-    }
   };
 
   const handleOpenLetterModal = (item: any) => {
     setLetterRecord(item);
-    setLetterContent(
-      item.letterBody ||
-        `महोदय,\n\nउपरोक्त सम्बन्धमा प्रस्तुत गाउँपालिकाको निर्णयानुसार अनुरोध भएबमोजिम यस कार्यालयबाट आवश्यक कार्यान्वयनका लागि यो पत्र प्रेषित गरिएको छ।\n\nयस पत्रको आधिकारिकता माथि रहेको वा तल उल्लेखित प्रमाणीकरण QR कोड स्क्यान गरी गाउँपालिकाको आधिकारिक डिजिटल ट्विन प्रणालीबाट तुरुन्त जाँच्न सकिनेछ।`
-    );
     setShowLetterModal(true);
   };
 
@@ -367,201 +160,20 @@ export const DartaChalaniPage: React.FC = () => {
     setShowSlipModal(true);
   };
 
-  const handleVerifySearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!verifySearchCode.trim()) return;
-    setIsVerifying(true);
-    setVerificationResult(null);
-    try {
-      const res: any = await dartaChalaniApi.verifyRecord(verifySearchCode.trim());
-      setVerificationResult(res);
-    } catch (err: any) {
-      setVerificationResult({ verified: false, message: 'प्रमाणीकरण असफल भयो वा कोड अमान्य छ।' });
-    } finally {
-      setIsVerifying(false);
-    }
-  };
-
   const handleEditClick = (item: any, type?: 'darta' | 'chalani') => {
     if (item.approvalStatus === 'approved') {
-      alert('यो पत्र स्विकृत भइसकेकोले सुरक्षित छ। सम्पादन (Edit) गर्नका लागि पहिले अस्विकृत (Revert Approval) गर्नुहोस्।');
+      toast.error('यो पत्र स्विकृत भइसकेकोले सुरक्षित छ। सम्पादन (Edit) गर्नका लागि पहिले अस्विकृत (Revert Approval) गर्नुहोस्।');
       return;
     }
     const editType = type || (item.dispatchNo ? 'chalani' : 'darta');
     setActiveTab(editType);
     setEditingRecord(item);
-    setFormError('');
-    setFormSuccess(false);
-
-    const now = new Date();
-    const todayBs = getInitialTodayBs();
-
-    setFormData({
-      registrationNo: toNepaliDigits(item.registrationNo || item.dartaNo || ''),
-      dispatchNo: toNepaliDigits(item.dispatchNo || ''),
-      subject: item.subject || '',
-      senderOrganization: item.senderName || item.senderOrganization || '',
-      senderAddress: item.senderAddress || '',
-      senderContact: item.senderContact || '',
-      recipientOrganization: item.receiverName || item.receiver || '',
-      recipientAddress: item.receiverAddress || '',
-      recipientContact: item.receiverContact || '',
-      letterNo: toNepaliDigits(item.letterRefNo || item.letterNo || ''),
-      senderChalaniNo: toNepaliDigits(item.senderChalaniNo || ''),
-      letterDateBs: toNepaliDigits(item.letterDate || item.registeredDate || item.dispatchDate || todayBs),
-      letterDateAd: item.registeredDateAd || item.dispatchDateAd || now.toISOString().split('T')[0],
-      entryDateBs: toNepaliDigits(item.registeredDate || item.dispatchDate || todayBs),
-      entryTime: formatNepaliTime(item.registeredTime || item.dispatchTime || getCurrentTimeStr()),
-      department: item.department || item.assignedBranch || defaultBranchName,
-      assignedOfficer: item.assignedOfficer || '',
-      remarks: item.remarks || '',
-      classification: item.classification || item.priority || 'साधारण',
-      deliveryMethod: item.deliveryMethod || 'हातै',
-      pageCount: toNepaliDigits(item.pageCount || '१'),
-      signedBy: item.signedBy || 'प्रमुख प्रशासकीय अधिकृत',
-    });
-
     setShowModal(true);
   };
 
   const handleViewDetails = (item: any) => {
     setSelectedRecord(item);
     setShowDetailsModal(true);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-
-    if (activeTab === 'darta') {
-      if (!formData.registrationNo?.trim()) {
-        setFormError('दर्ता नम्बर अनिवार्य छ।');
-        return;
-      }
-      if (!formData.senderOrganization.trim()) {
-        setFormError('पठाउने कार्यालय वा व्यक्तिको नाम अनिवार्य छ।');
-        return;
-      }
-    } else {
-      if (!formData.dispatchNo?.trim()) {
-        setFormError('चलानी नम्बर अनिवार्य छ।');
-        return;
-      }
-      if (!formData.recipientOrganization.trim()) {
-        setFormError('पाउने कार्यालय वा व्यक्तिको नाम अनिवार्य छ।');
-        return;
-      }
-    }
-
-    if (!formData.subject.trim()) {
-      setFormError('पत्रको विषय अनिवार्य छ।');
-      return;
-    }
-
-    const toEnDigits = (str: string) => (str || '').replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d).toString());
-    const parsedPageCount = parseInt(toEnDigits(formData.pageCount || '1'), 10) || 1;
-
-    try {
-      if (editingRecord) {
-        if (activeTab === 'darta') {
-          await dartaChalaniApi.updateDarta(editingRecord.id, {
-            registrationNo: formData.registrationNo.trim(),
-            registeredDate: formData.entryDateBs || 'मिति उपलब्ध छैन',
-            registeredDateAd: formData.letterDateAd,
-            registeredTime: formData.entryTime,
-            subject: formData.subject,
-            senderName: formData.senderOrganization,
-            senderAddress: formData.senderAddress,
-            senderContact: formData.senderContact,
-            senderChalaniNo: formData.senderChalaniNo,
-            letterRefNo: formData.letterNo || formData.registrationNo.trim(),
-            letterDate: formData.letterDateBs,
-            department: formData.department,
-            assignedBranch: formData.department,
-            assignedOfficer: formData.assignedOfficer,
-            classification: formData.classification,
-            priority: formData.classification,
-            deliveryMethod: formData.deliveryMethod,
-            pageCount: parsedPageCount,
-            remarks: formData.remarks,
-          });
-        } else {
-          await dartaChalaniApi.updateChalani(editingRecord.id, {
-            dispatchNo: formData.dispatchNo.trim(),
-            dispatchDate: formData.entryDateBs || 'मिति उपलब्ध छैन',
-            dispatchDateAd: formData.letterDateAd,
-            dispatchTime: formData.entryTime,
-            subject: formData.subject,
-            receiverName: formData.recipientOrganization,
-            receiverAddress: formData.recipientAddress,
-            receiverContact: formData.recipientContact,
-            letterRefNo: formData.dispatchNo.trim(),
-            department: formData.department,
-            signedBy: formData.signedBy || 'प्रमुख प्रशासकीय अधिकृत',
-            classification: formData.classification,
-            priority: formData.classification,
-            deliveryMethod: formData.deliveryMethod,
-            pageCount: parsedPageCount,
-            remarks: formData.remarks,
-          });
-        }
-      } else {
-        if (activeTab === 'darta') {
-          await dartaChalaniApi.createDarta({
-            registrationNo: formData.registrationNo.trim(),
-            registeredDate: formData.entryDateBs || 'मिति उपलब्ध छैन',
-            registeredDateAd: formData.letterDateAd,
-            registeredTime: formData.entryTime,
-            subject: formData.subject,
-            senderName: formData.senderOrganization,
-            senderAddress: formData.senderAddress,
-            senderContact: formData.senderContact,
-            senderChalaniNo: formData.senderChalaniNo,
-            letterRefNo: formData.letterNo || formData.registrationNo.trim(),
-            letterDate: formData.letterDateBs,
-            department: formData.department,
-            assignedBranch: formData.department,
-            assignedOfficer: formData.assignedOfficer,
-            classification: formData.classification,
-            priority: formData.classification,
-            deliveryMethod: formData.deliveryMethod,
-            pageCount: parsedPageCount,
-            remarks: formData.remarks,
-            fiscalYear: activeFiscalYear,
-          });
-        } else {
-          await dartaChalaniApi.createChalani({
-            dispatchNo: formData.dispatchNo.trim(),
-            dispatchDate: formData.entryDateBs || 'मिति उपलब्ध छैन',
-            dispatchDateAd: formData.letterDateAd,
-            dispatchTime: formData.entryTime,
-            subject: formData.subject,
-            receiverName: formData.recipientOrganization,
-            receiverAddress: formData.recipientAddress,
-            receiverContact: formData.recipientContact,
-            letterRefNo: formData.dispatchNo.trim(), // Patra Sankhya is Chalani number itself
-            department: formData.department,
-            signedBy: formData.signedBy || 'प्रमुख प्रशासकीय अधिकृत',
-            classification: formData.classification,
-            priority: formData.classification,
-            deliveryMethod: formData.deliveryMethod,
-            pageCount: parsedPageCount,
-            remarks: formData.remarks,
-            fiscalYear: activeFiscalYear,
-          });
-        }
-      }
-
-      setFormSuccess(true);
-      queryClient.invalidateQueries({ queryKey: ['darta-list'] });
-      queryClient.invalidateQueries({ queryKey: ['chalani-list'] });
-      setTimeout(() => {
-        setShowModal(false);
-        resetForm();
-      }, 1000);
-    } catch (err: any) {
-      setFormError(err?.message || 'सुरक्षित गर्न सकिएन');
-    }
   };
 
   const filteredDarta = useMemo(() => {
@@ -880,7 +492,7 @@ export const DartaChalaniPage: React.FC = () => {
           </button>
 
           <button
-            onClick={() => { setVerifySearchCode(''); setVerificationResult(null); setShowVerifyModal(true); }}
+            onClick={() => setShowVerifyModal(true)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -1054,1076 +666,46 @@ export const DartaChalaniPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── ENTRY MODAL (नयाँ दर्ता / चलानी प्रविष्टि फाराम) ─── */}
       {showModal && (
-        <div
-          className="modal-backdrop"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.72)',
-            backdropFilter: 'blur(8px)',
-            zIndex: 1050,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-          onClick={(e) => { if (e.target === e.currentTarget) { setShowModal(false); resetForm(); } }}
-        >
-          <div
-            className="modal-panel"
-            style={{
-              maxWidth: '1060px',
-              width: '96vw',
-              borderRadius: '16px',
-              backgroundColor: '#ffffff',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
-              border: '1.5px solid #cbd5e1',
-              outline: 'none',
-              color: '#0f172a',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-            }}
-          >
-            {/* Header: Compact, Sleek */}
-            <div
-              style={{
-                padding: '0.6rem 1.25rem',
-                borderBottom: '1px solid rgba(255,255,255,0.15)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                background: editingRecord
-                  ? 'linear-gradient(135deg, #4338ca 0%, #6366f1 100%)'
-                  : activeTab === 'darta'
-                  ? 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
-                  : 'linear-gradient(135deg, #065f46 0%, #059669 100%)',
-                color: '#ffffff',
-                borderTopLeftRadius: '16px',
-                borderTopRightRadius: '16px',
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {editingRecord ? <Edit2 size={16} /> : activeTab === 'darta' ? <Inbox size={18} /> : <Send size={16} />}
-                </div>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h2 style={{ fontSize: '1.02rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em' }}>
-                      {editingRecord
-                        ? (activeTab === 'darta' ? `दर्ता विवरण सम्पादन (दर्ता नं. ${formData.registrationNo || '१'})` : `चलानी विवरण सम्पादन (चलानी नं. ${formData.dispatchNo || '१'})`)
-                        : (activeTab === 'darta' ? 'नयाँ दर्ता प्रविष्टि' : 'नयाँ चलानी प्रविष्टि')}
-                    </h2>
-                    <span style={{ backgroundColor: 'rgba(255,255,255,0.22)', padding: '1px 8px', borderRadius: '10px', fontSize: '0.68rem', fontWeight: 700 }}>
-                      🇳🇵 नेपाल सरकार मानक
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.72rem', opacity: 0.9 }}>
-                    {editingRecord
-                      ? 'अभिलेखको विवरण सच्याई सुरक्षित गर्नुहोस्'
-                      : activeTab === 'darta'
-                      ? 'आन्तरिक तथा बाह्य कार्यालयबाट प्राप्त पत्र दर्ता'
-                      : 'कार्यालयबाट अन्य निकाय/व्यक्तिमा पठाइने पत्र चलानी'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setShowModal(false); resetForm(); }}
-                style={{
-                  background: 'rgba(255,255,255,0.18)',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '30px',
-                  height: '30px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  color: '#ffffff',
-                  transition: 'all 0.2s ease',
-                }}
-                title="फाराम बन्द गर्नुहोस्"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Form Container with 2 Balanced Columns */}
-            <form
-              onSubmit={handleSubmit}
-              style={{
-                padding: '0.75rem 1.15rem 0.65rem 1.15rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.55rem',
-                overflow: 'visible',
-              }}
-            >
-              {formError && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#fee2e2', color: '#991b1b', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.8rem' }}>
-                  <AlertCircle size={15} /><span>{formError}</span>
-                </div>
-              )}
-              {formSuccess && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#dcfce7', color: '#166534', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.8rem' }}>
-                  <CheckCircle size={15} /><span>सफलतापूर्वक सुरक्षित गरियो!</span>
-                </div>
-              )}
-
-              {/* 2-COLUMN MAIN BODY */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'stretch' }}>
-                {/* ── LEFT COLUMN ── */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                  {/* SECTION 1: Number & Date (2 rows, 2 cols each so NO CLIPPING) */}
-                  <div style={{ padding: '0.55rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: activeTab === 'darta' ? '#1d4ed8' : '#15803d', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Hash size={14} />
-                      <span>खण्ड १: {activeTab === 'darta' ? 'दर्ता' : 'चलानी'} नम्बर तथा मिति विवरण</span>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                      {/* Row 1: Reg/Dispatch No + Fiscal Year */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '0.5rem' }}>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 800, color: activeTab === 'darta' ? '#1e3a8a' : '#14532d' }}>
-                              {activeTab === 'darta' ? 'दर्ता नं. *' : 'चलानी नं. *'}
-                            </label>
-                            <span style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: activeTab === 'darta' ? '#dbeafe' : '#dcfce7', color: activeTab === 'darta' ? '#1d4ed8' : '#15803d', padding: '0 4px', borderRadius: '3px' }}>
-                              स्वत: सिफारिस
-                            </span>
-                          </div>
-                          <input
-                            className="dt-input"
-                            style={{
-                              height: '32px',
-                              fontWeight: 800,
-                              fontSize: '0.95rem',
-                              color: activeTab === 'darta' ? '#1e3a8a' : '#14532d',
-                              backgroundColor: '#ffffff',
-                              borderColor: activeTab === 'darta' ? '#93c5fd' : '#86efac',
-                              padding: '0 8px',
-                            }}
-                            placeholder="१"
-                            value={activeTab === 'darta' ? formData.registrationNo : formData.dispatchNo}
-                            onChange={e => {
-                              const nepVal = toNepaliDigits(e.target.value);
-                              if (activeTab === 'darta') setFormData({ ...formData, registrationNo: nepVal });
-                              else setFormData({ ...formData, dispatchNo: nepVal });
-                            }}
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>आर्थिक वर्ष</label>
-                            <span style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#dcfce7', color: '#15803d', padding: '0 4px', borderRadius: '3px' }}>सक्रिय</span>
-                          </div>
-                          <div
-                            className="dt-input"
-                            style={{
-                              height: '32px',
-                              backgroundColor: '#f8fafc',
-                              color: '#0f172a',
-                              fontWeight: 700,
-                              fontSize: '0.84rem',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'not-allowed',
-                              border: '1.5px solid #cbd5e1',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                              outline: 'none',
-                              padding: '0 6px',
-                            }}
-                            title="हाल पालिकामा सक्रिय रहेको चालू आर्थिक वर्ष"
-                          >
-                            <span>{activeFiscalYear}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Row 2: Date BS (wide!) + Time */}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.5rem' }}>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
-                              {activeTab === 'darta' ? 'दर्ता मिति *' : 'चलानी मिति *'}
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => openBsCalendar('entry')}
-                              style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0 4px', borderRadius: '3px', border: '1px solid #bfdbfe', cursor: 'pointer' }}
-                              title="नेपाली पात्रो खोल्नुहोस्"
-                            >
-                              पात्रो
-                            </button>
-                          </div>
-                          <div style={{ display: 'flex', gap: '2px' }}>
-                            <input
-                              className="dt-input"
-                              style={{ height: '32px', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', flex: 1, padding: '0 6px', cursor: 'pointer' }}
-                              placeholder="२०८१-०५-२०"
-                              value={formData.entryDateBs}
-                              onClick={() => openBsCalendar('entry')}
-                              readOnly
-                              required
-                            />
-                            <button
-                              type="button"
-                              onClick={() => openBsCalendar('entry')}
-                              style={{
-                                height: '32px',
-                                width: '32px',
-                                minWidth: '32px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: activeTab === 'darta' ? '#eff6ff' : '#f0fdf4',
-                                border: activeTab === 'darta' ? '1px solid #93c5fd' : '1px solid #86efac',
-                                borderRadius: '6px',
-                                color: activeTab === 'darta' ? '#1d4ed8' : '#15803d',
-                                cursor: 'pointer',
-                                padding: 0,
-                              }}
-                              title="नेपाली पात्रो खोल्नुहोस्"
-                            >
-                              <Calendar size={14} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>समय</label>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData(prev => ({
-                                  ...prev,
-                                  entryTime: getCurrentTimeStr()
-                                }));
-                              }}
-                              style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#475569', padding: '0 4px', borderRadius: '3px', border: '1.5px solid #e2e8f0', cursor: 'pointer' }}
-                              title="हालको नेपाली समय सेट गर्नुहोस्"
-                            >
-                              अहिले
-                            </button>
-                          </div>
-                          <div style={{ display: 'flex', gap: '2px' }}>
-                            <input
-                              className="dt-input"
-                              style={{ height: '32px', fontSize: '0.82rem', fontWeight: 600, color: '#0f172a', flex: 1, padding: '0 6px' }}
-                              placeholder="१०:३० पूर्वाह्न"
-                              value={formData.entryTime}
-                              onChange={e => setFormData({ ...formData, entryTime: toNepaliDigits(e.target.value) })}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData(prev => ({
-                                  ...prev,
-                                  entryTime: getCurrentTimeStr()
-                                }));
-                              }}
-                              style={{
-                                height: '32px',
-                                width: '30px',
-                                minWidth: '30px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: '#f8fafc',
-                                border: '1.5px solid #cbd5e1',
-                                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                                outline: 'none',
-                                borderRadius: '6px',
-                                color: '#475569',
-                                cursor: 'pointer',
-                                padding: 0,
-                              }}
-                              title="घडी समय अपडेट गर्नुहोस्"
-                            >
-                              <Clock size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* SECTION 2: Sender / Recipient Details (3 clean rows) */}
-                  <div style={{ padding: '0.55rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Building size={14} />
-                      <span>खण्ड २: {activeTab === 'darta' ? 'पठाउने कार्यालय वा व्यक्तिको विवरण' : 'पाउने कार्यालय वा व्यक्तिको विवरण'}</span>
-                    </div>
-
-                    {/* Sender / Recipient Name */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#334155', marginBottom: '2px' }}>
-                        {activeTab === 'darta' ? 'पठाउने कार्यालय, निकाय वा सेवाग्राहीको नाम *' : 'पाउने कार्यालय, निकाय वा व्यक्तिको नाम *'}
-                      </label>
-                      <input
-                        className="dt-input"
-                        style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                        placeholder={activeTab === 'darta' ? 'उदा. गृह मन्त्रालय, सिंहदरबार / श्री राम बहादुर श्रेष्ठ' : 'उदा. सहरी विकास तथा भवन निर्माण विभाग, बबरमहल'}
-                        value={activeTab === 'darta' ? formData.senderOrganization : formData.recipientOrganization}
-                        onChange={e => {
-                          if (activeTab === 'darta') setFormData({ ...formData, senderOrganization: e.target.value });
-                          else setFormData({ ...formData, recipientOrganization: e.target.value });
-                        }}
-                        required
-                      />
-                    </div>
-
-                    {/* Address (Full width) */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>ठेगाना (Address)</label>
-                      <input
-                        className="dt-input"
-                        style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                        placeholder={activeTab === 'darta' ? 'उदा. काठमाडौं / वडा नं. ४' : 'उदा. बबरमहल, काठमाडौं'}
-                        value={activeTab === 'darta' ? formData.senderAddress : formData.recipientAddress}
-                        onChange={e => {
-                          if (activeTab === 'darta') setFormData({ ...formData, senderAddress: e.target.value });
-                          else setFormData({ ...formData, recipientAddress: e.target.value });
-                        }}
-                      />
-                    </div>
-
-                    {/* Darta Specific: Sender Chalani No & Letter Date */}
-                    {activeTab === 'darta' ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>प्राप्त पत्रको चलानी नं.</label>
-                          <input
-                            className="dt-input"
-                            style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                            placeholder="उदा. ४५२ / ख-१"
-                            value={formData.senderChalaniNo}
-                            onChange={e => setFormData({ ...formData, senderChalaniNo: toNepaliDigits(e.target.value) })}
-                          />
-                        </div>
-                        <div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-                            <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#334155' }}>पत्रको मिति</label>
-                            <button
-                              type="button"
-                              onClick={() => openBsCalendar('letter')}
-                              style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0 4px', borderRadius: '3px', border: '1px solid #bfdbfe', cursor: 'pointer' }}
-                              title="नेपाली पात्रो खोल्नुहोस्"
-                            >
-                              पात्रो
-                            </button>
-                          </div>
-                          <div style={{ display: 'flex', gap: '2px' }}>
-                            <input
-                              className="dt-input"
-                              style={{ height: '32px', fontSize: '0.84rem', fontWeight: 600, color: '#0f172a', flex: 1, padding: '0 6px', cursor: 'pointer' }}
-                              placeholder="२०८१-०५-२५"
-                              value={formData.letterDateBs}
-                              onClick={() => openBsCalendar('letter')}
-                              readOnly
-                            />
-                            <button
-                              type="button"
-                              onClick={() => openBsCalendar('letter')}
-                              style={{
-                                height: '32px',
-                                width: '30px',
-                                minWidth: '30px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: '#eff6ff',
-                                border: '1px solid #93c5fd',
-                                borderRadius: '6px',
-                                color: '#1d4ed8',
-                                cursor: 'pointer',
-                                padding: 0,
-                              }}
-                              title="पत्रको मिति छान्नुहोस्"
-                            >
-                              <Calendar size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>बोधार्थ / अतिरिक्त जानकारी</label>
-                        <input
-                          className="dt-input"
-                          style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                          placeholder="बोधार्थ वा पठाउने निकायको थप विवरण..."
-                          value={formData.senderChalaniNo}
-                          onChange={e => setFormData({ ...formData, senderChalaniNo: e.target.value })}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* ── RIGHT COLUMN: Section 3 Letter & Branch Details ── */}
-                <div style={{ padding: '0.55rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <FileText size={14} />
-                    <span>खण्ड ३: पत्र तथा शाखा सम्बन्धी विवरण</span>
-                  </div>
-
-                  {/* Subject */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#334155', marginBottom: '2px' }}>पत्रको विषय (Subject) *</label>
-                    <input
-                      className="dt-input"
-                      style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                      placeholder="पत्रको मुख्य विषय स्पष्ट रूपमा लेख्नुहोस्..."
-                      value={formData.subject}
-                      onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  {/* Branch / Section (Full width, Letter Ref No hidden per user request) */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>
-                      {activeTab === 'darta' ? 'सम्बन्धित शाखा / फाँट *' : 'पठाउने शाखा / फाँट *'}
-                    </label>
-                    <select
-                      className="dt-select"
-                      style={{ width: '100%', height: '32px', fontSize: '0.8rem', padding: '0 6px' }}
-                      value={formData.department}
-                      onChange={e => setFormData({ ...formData, department: e.target.value })}
-                    >
-                      {BRANCH_OPTIONS.map(b => (
-                        <option key={b} value={b}>{b}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Priority & Delivery (2 wide columns so options never clip!) */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.5rem' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>प्राथमिकता (Priority)</label>
-                      <select
-                        className="dt-select"
-                        style={{ width: '100%', height: '32px', fontSize: '0.8rem', padding: '0 6px' }}
-                        value={formData.classification}
-                        onChange={e => setFormData({ ...formData, classification: e.target.value })}
-                      >
-                        <option value="साधारण">साधारण (Ordinary)</option>
-                        <option value="जरुरी">जरुरी (Urgent)</option>
-                        <option value="तुरुन्त">तुरुन्त (Immediate)</option>
-                        <option value="अति जरुरी">अति जरुरी (Most Urgent)</option>
-                        <option value="गोप्य">गोप्य (Confidential)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>माध्यम (Delivery)</label>
-                      <select
-                        className="dt-select"
-                        style={{ width: '100%', height: '32px', fontSize: '0.8rem', padding: '0 6px' }}
-                        value={formData.deliveryMethod}
-                        onChange={e => setFormData({ ...formData, deliveryMethod: e.target.value })}
-                      >
-                        <option value="हातै">हातै (By Hand)</option>
-                        <option value="हुलाक">हुलाक (Postal)</option>
-                        <option value="इमेल">इमेल (Email)</option>
-                        <option value="फ्याक्स">फ्याक्स (Fax)</option>
-                        <option value="कुरियर">कुरियर (Courier)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Pages & Officer / Signatory */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '0.7fr 1.3fr', gap: '0.5rem' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>पाना (Pages)</label>
-                      <input
-                        type="text"
-                        className="dt-input"
-                        style={{ height: '32px', fontSize: '0.84rem', padding: '0 6px' }}
-                        placeholder="१"
-                        value={formData.pageCount}
-                        onChange={e => setFormData({ ...formData, pageCount: toNepaliDigits(e.target.value) })}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>
-                        {activeTab === 'darta' ? 'जिम्मेवार कर्मचारी / फाँटवाला' : 'हस्ताक्षर गर्ने अधिकारी / पद'}
-                      </label>
-                      <input
-                        className="dt-input"
-                        style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                        placeholder={activeTab === 'darta' ? 'उदा. शाखा अधिकृत / इन्जिनियर' : 'उदा. प्रमुख प्रशासकीय अधिकृत'}
-                        value={activeTab === 'darta' ? formData.assignedOfficer : formData.signedBy}
-                        onChange={e => {
-                          if (activeTab === 'darta') setFormData({ ...formData, assignedOfficer: e.target.value });
-                          else setFormData({ ...formData, signedBy: e.target.value });
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Remarks: Clean single line input instead of multi-row textarea */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>कैफियत (Remarks)</label>
-                    <input
-                      className="dt-input"
-                      style={{ height: '32px', fontSize: '0.84rem', padding: '0 8px' }}
-                      placeholder="कुनै विशेष निर्देशन वा संक्षिप्त कैफियत..."
-                      value={formData.remarks}
-                      onChange={e => setFormData({ ...formData, remarks: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons: Compact Footer */}
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '0.75rem',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  paddingTop: '0.45rem',
-                  borderTop: '1px solid #e2e8f0',
-                  marginTop: '0.15rem',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => { setShowModal(false); resetForm(); }}
-                  style={{
-                    padding: '0.42rem 1.1rem',
-                    borderRadius: '8px',
-                    border: '1.5px solid #cbd5e1',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    outline: 'none',
-                    backgroundColor: '#ffffff',
-                    color: '#475569',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    fontSize: '0.84rem',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  रद्द गर्नुहोस् (Cancel)
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '0.42rem 1.4rem',
-                    borderRadius: '8px',
-                    backgroundColor: editingRecord
-                      ? '#4f46e5'
-                      : activeTab === 'darta'
-                      ? '#2563eb'
-                      : '#16a34a',
-                    color: '#ffffff',
-                    fontWeight: 800,
-                    fontSize: '0.86rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: editingRecord
-                      ? '0 3px 10px rgba(79, 70, 229, 0.35)'
-                      : activeTab === 'darta'
-                      ? '0 3px 10px rgba(37, 99, 235, 0.35)'
-                      : '0 3px 10px rgba(22, 163, 74, 0.35)',
-                    transition: 'all 0.15s ease',
-                  }}
-                  disabled={formSuccess}
-                >
-                  <CheckCircle size={16} />
-                  <span>
-                    {formSuccess
-                      ? 'सम्पन्न भयो'
-                      : editingRecord
-                      ? 'परिवर्तन सुरक्षित गर्नुहोस् (Update)'
-                      : activeTab === 'darta'
-                      ? 'दर्ता सुरक्षित गर्नुहोस्'
-                      : 'चलानी सुरक्षित गर्नुहोस्'}
-                  </span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <DartaChalaniEntryModal
+            isOpen={showModal}
+            onClose={() => setShowModal(false)}
+            activeTab={activeTab}
+            editingRecord={editingRecord}
+            onResetEditing={() => setEditingRecord(null)}
+            activeFiscalYear={activeFiscalYear}
+            BRANCH_OPTIONS={BRANCH_OPTIONS}
+            defaultBranchName={defaultBranchName}
+            dartaCount={dartaList.length}
+            chalaniCount={chalaniList.length}
+          />
+        </Suspense>
       )}
 
-      {/* ─── TOK AADESH MODAL (तोक आदेश जारी गर्ने फाराम) ─── */}
-      {showTokModal && tokRecord && (
-        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowTokModal(false); }}>
-          <div className="modal-panel" style={{ maxWidth: '620px' }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fffbeb' }}>
-              <div>
-                <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#b45309', textTransform: 'uppercase' }}>अधिकारिक तोक आदेश तथा शाखा हस्तान्तरण</span>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '2px 0 0 0', color: '#78350f' }}>
-                  ✍️ तोक आदेश (दर्ता नं. {toNepaliDigits(tokRecord.registrationNo)})
-                </h2>
-              </div>
-              <button onClick={() => setShowTokModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveTokAadesh} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ padding: '0.75rem 1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', fontSize: '0.85rem' }}>
-                <div><strong>विषय:</strong> {tokRecord.subject}</div>
-                <div style={{ color: '#475569', marginTop: '2px' }}><strong>पठाउने:</strong> {tokRecord.senderName} | <strong>दर्ता मिति:</strong> {toNepaliDigits(tokRecord.registeredDate)}</div>
-              </div>
-
-              {/* Quick Presets */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                  मानक तोक आदेश चयन गर्नुहोस् (Quick Presets):
-                </label>
-                <select
-                  className="dt-select"
-                  style={{ width: '100%', fontSize: '0.85rem' }}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      setTokForm({ ...tokForm, tokAdesh: e.target.value });
-                    }
-                  }}
-                >
-                  <option value="">-- तोक आदेशको मानक ढाँचा छान्नुहोस् --</option>
-                  {TOK_PRESETS.map((p, idx) => (
-                    <option key={idx} value={p}>{p}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Directive Textarea */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                  तोक आदेश / निर्देशन ब्यहोरा (Directive) *
-                </label>
-                <textarea
-                  className="dt-input"
-                  rows={3}
-                  placeholder="आधिकारिक तोक आदेश वा निर्देशन यहाँ लेख्नुहोस्..."
-                  value={tokForm.tokAdesh}
-                  onChange={(e) => setTokForm({ ...tokForm, tokAdesh: e.target.value })}
-                  required
-                />
-              </div>
-
-              {/* Branch & Officer */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                    तोकिएको शाखा / फाँट *
-                  </label>
-                  <select
-                    className="dt-select"
-                    style={{ width: '100%' }}
-                    value={tokForm.assignedBranch}
-                    onChange={(e) => setTokForm({ ...tokForm, assignedBranch: e.target.value })}
-                  >
-                    {BRANCH_OPTIONS.map(b => (
-                      <option key={b} value={b}>{b}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                    जिम्मेवार कर्मचारी (Officer Name)
-                  </label>
-                  <input
-                    className="dt-input"
-                    placeholder="उदा. राम प्रसाद अधिकारी (शाखा प्रमुख)"
-                    value={tokForm.assignedOfficer}
-                    onChange={(e) => setTokForm({ ...tokForm, assignedOfficer: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              {/* Priority, Deadline, Given By */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                      कार्यसम्पादन म्याद (Deadline वि.सं.)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => openBsCalendar('deadline')}
-                      style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        backgroundColor: '#eff6ff',
-                        color: '#1d4ed8',
-                        padding: '1px 6px',
-                        borderRadius: '4px',
-                        border: '1px solid #bfdbfe',
-                        cursor: 'pointer',
-                      }}
-                      title="म्याद मिति पात्रोबाट छान्नुहोस्"
-                    >
-                      पात्रो
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    <input
-                      className="dt-input"
-                      style={{ cursor: 'pointer', flex: 1 }}
-                      placeholder="२०८१-०६-०१"
-                      value={tokForm.deadlineDate}
-                      onClick={() => openBsCalendar('deadline')}
-                      readOnly
-                    />
-                    <button
-                      type="button"
-                      onClick={() => openBsCalendar('deadline')}
-                      style={{
-                        padding: '0 10px',
-                        backgroundColor: '#eff6ff',
-                        border: '1px solid #93c5fd',
-                        borderRadius: '6px',
-                        color: '#1d4ed8',
-                        cursor: 'pointer',
-                      }}
-                      title="नेपाली पात्रो खोल्नुहोस्"
-                    >
-                      <Calendar size={16} />
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                    प्राथमिकता (Priority)
-                  </label>
-                  <select
-                    className="dt-select"
-                    style={{ width: '100%' }}
-                    value={tokForm.priority}
-                    onChange={(e) => setTokForm({ ...tokForm, priority: e.target.value })}
-                  >
-                    <option value="साधारण">साधारण (३ दिनभित्र)</option>
-                    <option value="जरुरी">जरुरी (२४ घण्टाभित्र)</option>
-                    <option value="तुरुन्त">तुरुन्त (आजै सम्पादन)</option>
-                    <option value="अति जरुरी">अति जरुरी (तुरुन्त कारबाही)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                  तोक आदेश दिने अधिकारी
-                </label>
-                <input
-                  className="dt-input"
-                  value={tokForm.tokGivenBy}
-                  onChange={(e) => setTokForm({ ...tokForm, tokGivenBy: e.target.value })}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
-                <button type="button" className="dt-btn dt-btn-outline" onClick={() => setShowTokModal(false)}>रद्द</button>
-                <button type="submit" className="dt-btn dt-btn-primary" style={{ backgroundColor: '#b45309', borderColor: '#b45309' }}>
-                  <CheckSquare size={16} />
-                  <span>तोक आदेश जारी गर्नुहोस् (Issue Tok)</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ─── OFFICIAL LETTERHEAD & QR VERIFICATION MODAL ─── */}
-      <CentralPrintPreviewModal
-        isOpen={Boolean(showLetterModal && letterRecord)}
-        onClose={() => setShowLetterModal(false)}
-        title="आधिकारिक बहिर्गमन पत्र प्रिन्ट (Official Dispatch Letter) - A4"
-        targetElementId="printable-darta-chalani-letter"
-        paperFormat="A4"
-      >
-        {letterRecord && (
-          <CentralDocumentSheet
-            id="printable-darta-chalani-letter"
-            activeFiscalYear={toNepaliDigits(letterRecord.fiscalYear || '२०८३/०८४')}
-            patraSankhya={toNepaliDigits(letterRecord.fiscalYear || '२०८३/०८४')}
-            chalaniNo={toNepaliDigits(letterRecord.dispatchNo) || '-'}
-            branchTitle={letterRecord.department || 'सामान्य प्रशासन तथा दर्ता-चलानी फाँट'}
-            branchPlacement="left"
-            dateLabel="चलानी मिति"
-            dateBs={toNepaliDigits(letterRecord.dispatchDate) || ''}
-            dateAd={letterRecord.dispatchDateAd || ''}
-            showWatermark={true}
-            showFooter={true}
-            showNepalSambat={true}
-          >
-            <div style={{ padding: '1.25rem 0.5rem', minHeight: '380px' }}>
-              {/* Recipient */}
-              <div style={{ marginBottom: '1.25rem', fontSize: '0.95rem', lineHeight: 1.6 }}>
-                <div>श्री <strong>{letterRecord.receiverName || letterRecord.receiver || letterRecord.recipientOrganization || 'सम्बन्धित निकाय / व्यक्ति'}</strong>,</div>
-                {letterRecord.receiverAddress && <div style={{ color: '#334155' }}>ठेगाना: {letterRecord.receiverAddress}</div>}
-              </div>
-
-              {/* Subject */}
-              <div style={{ textAlign: 'center', margin: '1.5rem 0 1.25rem 0', fontSize: '1.08rem', fontWeight: 800 }}>
-                विषय: <span style={{ textDecoration: 'underline' }}>{letterRecord.subject || '-'}</span>
-              </div>
-
-              {/* Body */}
-              <div style={{ minHeight: '220px', fontSize: '0.96rem', lineHeight: 1.85, whiteSpace: 'pre-wrap', textAlign: 'justify', margin: '1.25rem 0 2.5rem 0', color: '#1e293b' }}>
-                {letterContent}
-              </div>
-
-              {/* Signature Block */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '3.5rem', paddingTop: '10px' }}>
-                <div style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.5 }}>
-                  <div style={{ fontWeight: 700 }}>बोधार्थ (CC):</div>
-                  <div>१. सम्बन्धित शाखा / कार्यालय अभिलेख</div>
-                  <div>२. अध्यक्ष / प्रमुख प्रशासकीय अधिकृतको सचिवालय</div>
-                </div>
-                <div style={{ textAlign: 'center', minWidth: '220px' }}>
-                  <div style={{ width: '160px', borderBottom: '1px dashed #64748b', margin: '0 auto 4px auto' }}></div>
-                  <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>
-                    {letterRecord.signedBy || 'प्रमुख प्रशासकीय अधिकृत'}
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#64748b' }}>गाउँ कार्यपालिकाको कार्यालय</div>
-                </div>
-              </div>
-
-              {/* DoIT NeGIF Electronic Dispatch Verification Footer Badge */}
-              <div style={{ marginTop: '2.5rem', borderTop: '1px dashed #cbd5e1', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: '#64748b' }}>
-                <div>🔐 नेपाल सरकारको विद्युतीय दर्ता-चलानी प्रणालीबाट प्रमाणित (DoIT NeGIF Standard)</div>
-                <div>प्रमाणीकरण कोड: <strong style={{ color: '#1e3a8a', fontFamily: 'monospace' }}>{letterRecord.verificationCode || '-'}</strong></div>
-              </div>
-            </div>
-          </CentralDocumentSheet>
-        )}
-      </CentralPrintPreviewModal>
-
-      {/* ─── CITIZEN DARTA SLIP MODAL (नागरिक दर्ता भरपाई) ─── */}
-      <CentralPrintPreviewModal
-        isOpen={Boolean(showSlipModal && slipRecord)}
-        onClose={() => setShowSlipModal(false)}
-        title="नागरिक दर्ता पावती / भरपाई (Registration Receipt Slip) - A5"
-        targetElementId="printable-darta-slip-sheet"
-        paperFormat="A5"
-      >
-        {slipRecord && (
-          <CentralDocumentSheet
-            id="printable-darta-slip-sheet"
-            paperSize="A5"
-            activeFiscalYear={toNepaliDigits(slipRecord.fiscalYear || '२०८३/०८४')}
-            patraSankhya={toNepaliDigits(slipRecord.fiscalYear || '२०८३/०८४')}
-            chalaniNo={toNepaliDigits(slipRecord.registrationNo) || '-'}
-            branchTitle={slipRecord.assignedBranch || slipRecord.department || 'नागरिक सेवा तथा दर्ता फाँट'}
-            documentTitle="नागरिक दर्ता पावती / भरपाई (REGISTRATION RECEIPT SLIP)"
-            dateLabel="दर्ता मिति"
-            dateBs={toNepaliDigits(slipRecord.registeredDate) || ''}
-            showWatermark={true}
-            showFooter={true}
-            showNepalSambat={false}
-          >
-            <div style={{ padding: '0.85rem 0.5rem' }}>
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
-                <table style={{ width: '100%', fontSize: '0.88rem', borderCollapse: 'collapse', lineHeight: 1.9 }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ fontWeight: 700, width: '38%', color: '#475569' }}>दर्ता नम्बर (Reg No):</td>
-                      <td style={{ fontWeight: 900, color: '#1d4ed8', fontSize: '1.15rem' }}>{toNepaliDigits(slipRecord.registrationNo)}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 700, color: '#475569' }}>दर्ता मिति (Date):</td>
-                      <td>{toNepaliDigits(slipRecord.registeredDate)} (आ.व. {toNepaliDigits(slipRecord.fiscalYear || '२०८३/०८४')})</td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 700, color: '#475569' }}>निवेदक / पठाउने निकाय:</td>
-                      <td><strong>{slipRecord.senderName}</strong></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 700, color: '#475569' }}>पत्रको विषय (Subject):</td>
-                      <td style={{ fontWeight: 700, color: '#1e293b' }}>{slipRecord.subject}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 700, color: '#475569' }}>जिम्मेवार फाँट / शाखा:</td>
-                      <td>
-                        <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '4px', fontWeight: 700, fontSize: '0.82rem' }}>
-                          {slipRecord.assignedBranch || slipRecord.department || 'प्रशासन शाखा'}
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 700, color: '#475569' }}>तोक आदेश / निर्देशन:</td>
-                      <td><span style={{ color: '#b45309', fontWeight: 600 }}>{slipRecord.tokAdesh || 'कारबाही प्रक्रियामा'}</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* QR and Citizen Instruction */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '0.75rem 1rem', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
-                    `${window.location.origin}/api/v1/darta-chalani/verify/${slipRecord.verificationCode || slipRecord.registrationNo}`
-                  )}`}
-                  style={{ width: '64px', height: '64px', borderRadius: '4px', border: '1px solid #94a3b8' }}
-                  alt="QR"
-                />
-                <div style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.5 }}>
-                  <div style={{ fontWeight: 700, color: '#0f172a' }}>📱 मोबाइलबाट QR स्क्यान गरी पत्रको अवस्था थाहा पाउनुहोस्।</div>
-                  <div>सुरक्षा प्रमाणीकरण कोड: <strong style={{ color: '#1e3a8a', fontFamily: 'monospace' }}>{slipRecord.verificationCode || slipRecord.registrationNo}</strong></div>
-                  <div style={{ color: '#64748b' }}>नागरिक सेवा सहजीकरण केन्द्र, {tenantSettings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका'}</div>
-                </div>
-              </div>
-            </div>
-          </CentralDocumentSheet>
-        )}
-      </CentralPrintPreviewModal>
-
-      {/* ─── PUBLIC VERIFICATION & TRACKING MODAL ─── */}
-      {showVerifyModal && (
-        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowVerifyModal(false); }}>
-          <div className="modal-panel" style={{ maxWidth: '580px' }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f0fdf4' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ShieldCheck size={22} color="#16a34a" />
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#166534' }}>
-                  आधिकारिक पत्र प्रमाणीकरण तथा ट्र्याकिङ
-                </h3>
-              </div>
-              <button onClick={() => setShowVerifyModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <form onSubmit={handleVerifySearch} style={{ display: 'flex', gap: '0.5rem' }}>
-                <input
-                  className="dt-input"
-                  placeholder="प्रमाणीकरण कोड वा दर्ता/चलानी नं. प्रविष्ट गर्नुहोस् (उदा. PKP-D-2082-083-1)..."
-                  value={verifySearchCode}
-                  onChange={(e) => setVerifySearchCode(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                <button type="submit" className="dt-btn dt-btn-primary" disabled={isVerifying}>
-                  {isVerifying ? 'जाँच हुँदै...' : 'जाँच गर्नुहोस्'}
-                </button>
-              </form>
-
-              {/* Verification Result Card */}
-              {verificationResult && (
-                <div>
-                  {verificationResult.verified ? (
-                    <div style={{ padding: '1.25rem', backgroundColor: '#f0fdf4', border: '2px solid #86efac', borderRadius: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#166534', fontWeight: 800, fontSize: '1rem', marginBottom: '8px' }}>
-                        <CheckCircle size={22} />
-                        <span>नेपाल सरकारको आधिकारिक प्रणालीबाट प्रमाणित (VERIFIED)</span>
-                      </div>
-                      <div style={{ fontSize: '0.85rem', color: '#1e293b', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.6 }}>
-                        <div><strong>कार्यालय:</strong> {verificationResult.municipality}</div>
-                        <div><strong>पत्रको प्रकार:</strong> {verificationResult.type}</div>
-                        <div><strong>नम्बर:</strong> {toNepaliDigits(verificationResult.registrationNo || verificationResult.dispatchNo)} (आ.व. {toNepaliDigits(verificationResult.fiscalYear)})</div>
-                        <div><strong>मिति:</strong> {toNepaliDigits(verificationResult.dateBs)}</div>
-                        <div><strong>विषय:</strong> {verificationResult.subject}</div>
-                        <div><strong>{verificationResult.sender ? 'पठाउने:' : 'पाउने:'}</strong> {verificationResult.sender || verificationResult.receiver}</div>
-                        <div><strong>सम्बन्धित शाखा:</strong> {verificationResult.assignedBranch || verificationResult.department}</div>
-                        <div><strong>स्थिति:</strong> <span style={{ fontWeight: 700, color: '#16a34a' }}>{verificationResult.status}</span></div>
-                        <div style={{ marginTop: '8px', fontSize: '0.75rem', color: '#475569', borderTop: '1px solid #bbf7d0', paddingTop: '6px' }}>
-                          प्रमाणीकरण कोड: <code>{verificationResult.verificationCode}</code> | जाँच गरिएको मिति: {new Date(verificationResult.verifiedAt).toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ padding: '1rem', backgroundColor: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '8px', color: '#991b1b', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <XCircle size={20} />
-                      <span>{verificationResult.message}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── DETAILS MODAL ─── */}
-      {showDetailsModal && selectedRecord && (
-        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowDetailsModal(false); }}>
-          <div className="modal-panel" style={{ maxWidth: '620px' }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>
-                📋 विस्तृत अभिलेख विवरण ({activeTab === 'darta' ? 'दर्ता' : 'चलानी'} नं. {toNepaliDigits(selectedRecord.registrationNo || selectedRecord.dispatchNo) || '-'})
-              </h2>
-              <button onClick={() => setShowDetailsModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
-                <X size={20} />
-              </button>
-            </div>
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.88rem' }}>
-              <div style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontWeight: 700, marginBottom: '4px' }}>स्वीकृति स्थिति (Approval Status):</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '4px' }}>
-                  {renderApprovalBadge(selectedRecord.approvalStatus)}
-                  {selectedRecord.approvedBy && (
-                    <span style={{ fontSize: '0.8rem', color: '#475569' }}>
-                      (स्वीकृत गर्ने: <strong>{selectedRecord.approvedBy}</strong>)
-                    </span>
-                  )}
-                </div>
-                {selectedRecord.rejectionReason && (
-                  <div style={{ marginTop: '6px', color: '#dc2626', fontSize: '0.8rem' }}>
-                    <strong>अस्विकृत कारण:</strong> {selectedRecord.rejectionReason}
-                  </div>
-                )}
-              </div>
-
-              <div><strong>पत्रको विषय:</strong> {selectedRecord.subject || '-'}</div>
-              <div><strong>{activeTab === 'darta' ? 'पठाउने कार्यालय:' : 'पाउने कार्यालय:'}</strong> {selectedRecord.senderName || selectedRecord.receiverName || '-'}</div>
-              <div><strong>पत्र संख्या:</strong> {toNepaliDigits(selectedRecord.letterRefNo) || '-'}</div>
-              <div><strong>मिति (वि.सं.):</strong> {toNepaliDigits(selectedRecord.registeredDate || selectedRecord.dispatchDate) || '-'} {(selectedRecord.registeredTime || selectedRecord.dispatchTime) ? `(${formatNepaliTime(selectedRecord.registeredTime || selectedRecord.dispatchTime)})` : ''}</div>
-              <div><strong>सम्बन्धित शाखा:</strong> {selectedRecord.assignedBranch || selectedRecord.department || 'प्रशासन शाखा'}</div>
-              {selectedRecord.assignedOfficer && <div><strong>तोकिएको कर्मचारी:</strong> {selectedRecord.assignedOfficer}</div>}
-              {selectedRecord.tokAdesh && (
-                <div style={{ backgroundColor: '#fffbeb', padding: '8px', borderRadius: '6px', border: '1px solid #fde68a' }}>
-                  <strong style={{ color: '#b45309' }}>तोक आदेश:</strong> {selectedRecord.tokAdesh}
-                </div>
-              )}
-              <div><strong>प्रक्रियागत स्थिति:</strong> {selectedRecord.status || '-'}</div>
-              {selectedRecord.sourceModule && (
-                <div style={{ backgroundColor: '#f0f9ff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #bae6fd', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, color: '#0369a1', fontSize: '0.82rem' }}>मूल स्रोत मोड्युल (Source Module):</div>
-                    <div style={{ fontWeight: 600, color: '#0c4a6e', marginTop: '2px' }}>
-                      {selectedRecord.sourceModule === 'yojana_planning' ? '🏗️ वार्षिक योजना तथा पूर्वाधार विकास' : selectedRecord.sourceModule === 'ward_sifaris' ? '📜 नागरिक वडा सिफारिस' : selectedRecord.sourceModule === 'tippani_eoffice' ? '📝 ई-कार्यालय तथा टिप्पणी' : selectedRecord.sourceModule}
-                    </div>
-                    {selectedRecord.sourceTitle && (
-                      <div style={{ fontSize: '0.8rem', color: '#334155', marginTop: '2px' }}>
-                        योजना/विषय: <strong>{selectedRecord.sourceTitle}</strong>
-                      </div>
-                    )}
-                  </div>
-                  {selectedRecord.sourceModule === 'yojana_planning' && (
-                    <a
-                      href="/app/projects"
-                      style={{ padding: '5px 12px', backgroundColor: '#0284c7', color: '#ffffff', borderRadius: '6px', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                    >
-                      🔗 योजना खोल्नुहोस्
-                    </a>
-                  )}
-                </div>
-              )}
-              {selectedRecord.verificationCode && <div><strong>प्रमाणीकरण कोड:</strong> <code>{selectedRecord.verificationCode}</code></div>}
-              {selectedRecord.remarks && <div><strong>कैफियत:</strong> {selectedRecord.remarks}</div>}
-            </div>
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="dt-btn dt-btn-outline" onClick={() => setShowDetailsModal(false)}>बन्द गर्नुहोस्</button>
-            </div>
-          </div>
-        </div>
+      {(showTokModal || showLetterModal || showSlipModal || showVerifyModal || showDetailsModal) && (
+        <Suspense fallback={null}>
+          <DartaChalaniActionModals
+            activeTab={activeTab}
+            BRANCH_OPTIONS={BRANCH_OPTIONS}
+            defaultBranchName={defaultBranchName}
+            showTokModal={showTokModal}
+            tokRecord={tokRecord}
+            onCloseTokModal={() => setShowTokModal(false)}
+            showLetterModal={showLetterModal}
+            letterRecord={letterRecord}
+            onCloseLetterModal={() => setShowLetterModal(false)}
+            showSlipModal={showSlipModal}
+            slipRecord={slipRecord}
+            onCloseSlipModal={() => setShowSlipModal(false)}
+            showVerifyModal={showVerifyModal}
+            onCloseVerifyModal={() => setShowVerifyModal(false)}
+            showDetailsModal={showDetailsModal}
+            selectedRecord={selectedRecord}
+            onCloseDetailsModal={() => setShowDetailsModal(false)}
+            renderApprovalBadge={renderApprovalBadge}
+          />
+        </Suspense>
       )}
 
       {/* ─── 3. MODERN TABS & ADVANCED FILTER TOOLBAR ─── */}
@@ -2710,26 +1292,6 @@ export const DartaChalaniPage: React.FC = () => {
           />
         </div>
       )}
-      {/* BS Calendar Date Picker Modal */}
-      <BsCalendarModal
-        isOpen={calendarModalOpen}
-        onClose={() => setCalendarModalOpen(false)}
-        initialBsDate={
-          calendarTarget === 'entry'
-            ? formData.entryDateBs
-            : calendarTarget === 'letter'
-            ? formData.letterDateBs
-            : tokForm.deadlineDate
-        }
-        onSelectDate={handleCalendarDateSelect}
-        title={
-          calendarTarget === 'entry'
-            ? (activeTab === 'darta' ? 'दर्ता मिति छान्नुहोस् (वि.सं.)' : 'चलानी मिति छान्नुहोस् (वि.सं.)')
-            : calendarTarget === 'letter'
-            ? 'पत्रको मिति छान्नुहोस् (Letter Date BS)'
-            : 'कार्यसम्पादन म्याद मिति छान्नुहोस् (Deadline BS)'
-        }
-      />
     </div>
   );
 };

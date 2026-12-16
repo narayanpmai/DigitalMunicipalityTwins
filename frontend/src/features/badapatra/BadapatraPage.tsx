@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { badapatraApi } from '../../api/badapatra';
 import type { CitizenCharterService } from '../../types/badapatra';
 import { Pagination } from '../../components/common/Pagination';
@@ -43,7 +45,6 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
 
 const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
 const toNepaliDigits = (value: string | number): string =>
@@ -87,6 +88,7 @@ export interface BadapatraPageProps {
 export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { settings } = useTenant();
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const totalWards = Math.max(1, Number(settings?.total_wards || 8));
@@ -351,7 +353,12 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
 
   const handleDelete = async (service: CitizenCharterService, e: React.MouseEvent) => {
     e.stopPropagation();
-    const confirmed = window.confirm(`के तपाईं "${service.name}" सेवा नागरिक बडापत्रबाट हटाउन निश्चित हुनुहुन्छ?`);
+    const confirmed = await confirm({
+      title: 'सेवा हटाउने पुष्टि',
+      message: `के तपाईं "${service.name}" सेवा नागरिक बडापत्रबाट हटाउन निश्चित हुनुहुन्छ?`,
+      tone: 'danger',
+      confirmText: 'हटाउनुहोस्',
+    });
     if (!confirmed) return;
 
     try {
@@ -360,14 +367,14 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       await queryClient.invalidateQueries({ queryKey: ['badapatra-summary'] });
       showNotice(`"${service.name}" सेवा सफलतापूर्वक हटाइयो।`);
     } catch (err: any) {
-      alert(`सेवा हटाउन सकिएन: ${err.message || 'त्रुटि देखा पर्यो'}`);
+      toast.error(`सेवा हटाउन सकिएन: ${err.message || 'त्रुटि देखा पर्यो'}`);
     }
   };
 
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      alert('कृपया सेवाको नाम प्रविष्ट गर्नुहोस्।');
+      toast.error('कृपया सेवाको नाम प्रविष्ट गर्नुहोस्।');
       return;
     }
 
@@ -405,7 +412,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       await queryClient.invalidateQueries({ queryKey: ['badapatra-summary'] });
       setIsModalOpen(false);
     } catch (err: any) {
-      alert(`बडापत्र सुरक्षित गर्न सकिएन: ${err.message || 'त्रुटि देखा पर्यो'}`);
+      toast.error(`बडापत्र सुरक्षित गर्न सकिएन: ${err.message || 'त्रुटि देखा पर्यो'}`);
     } finally {
       setIsSaving(false);
     }
@@ -413,17 +420,18 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
 
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleExportToExcel = () => {
+  const handleExportToExcel = async () => {
     try {
       setIsExporting(true);
       const servicesToExport = services;
 
       if (!servicesToExport || servicesToExport.length === 0) {
-        alert('Export गर्न कुनै पनि सेवा विवरण भेटिएन।');
+        toast.error('Export गर्न कुनै पनि सेवा विवरण भेटिएन।');
         setIsExporting(false);
         return;
       }
 
+      const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new();
 
       // 1. Sheet 1: Citizen_Charter_Standard (matching D:\Project\CITIZEN_CHARTER_2026-09-24 10_55_37.784267+00_00.xlsx)
@@ -565,7 +573,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       XLSX.writeFile(wb, filename);
       setActionNotice(`सफलतापूर्वक ${servicesToExport.length} वटा नागरिक वडापत्र सेवाहरू "${filename}" मा Export भयो!`);
     } catch (err: any) {
-      alert(`Export असफल भयो: ${err.message || 'त्रुटि'}`);
+      toast.error(`Export असफल भयो: ${err.message || 'त्रुटि'}`);
     } finally {
       setIsExporting(false);
     }
@@ -2156,6 +2164,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         </div>
       )}
       </div>
+      {confirmModal}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import './ProjectLifecycle.css';
 
 // TypeScript Interfaces based on Phase 4 Project schemas
@@ -89,9 +90,9 @@ export default function ProjectLifecycle() {
             });
             if (res.ok) {
                 setProposals([...proposals, await res.json()]);
-                alert('योजना माग सफलतापूर्वक दर्ता भयो!');
+                toast.success('योजना माग सफलतापूर्वक दर्ता भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('योजना माग दर्ता गर्न सकिएन'); }
     };
 
     const submitBudget = async (e: React.FormEvent) => {
@@ -104,9 +105,9 @@ export default function ProjectLifecycle() {
             });
             if (res.ok) {
                 setBudgets([...budgets, await res.json()]);
-                alert('बजेट सफलतापूर्वक विनियोजन भयो!');
+                toast.success('बजेट सफलतापूर्वक विनियोजन भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('बजेट विनियोजन गर्न सकिएन'); }
     };
 
     const submitContract = async (e: React.FormEvent) => {
@@ -119,9 +120,9 @@ export default function ProjectLifecycle() {
             });
             if (res.ok) {
                 setContracts([...contracts, await res.json()]);
-                alert('सम्झौता सफलतापूर्वक सम्पन्न भयो!');
+                toast.success('सम्झौता सफलतापूर्वक सम्पन्न भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('सम्झौता दर्ता गर्न सकिएन'); }
     };
 
     const submitExecution = async (e: React.FormEvent) => {
@@ -134,9 +135,9 @@ export default function ProjectLifecycle() {
             });
             if (res.ok) {
                 setExecutions([...executions, await res.json()]);
-                alert('प्रगति विवरण सफलतापूर्वक अपडेट भयो!');
+                toast.success('प्रगति विवरण सफलतापूर्वक अपडेट भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('प्रगति विवरण अद्यावधिक गर्न सकिएन'); }
     };
 
     return (

@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tourismApi, type TourPackage } from '../../../api/tourism';
 import { Clock, Map, CheckCircle2, User, Package, Search, Plus } from 'lucide-react';
-import { BookingModal } from './BookingModal';
-import { AddPackageModal } from './AddPackageModal';
+const BookingModal = lazy(() =>
+  import('./BookingModal').then((m) => ({ default: m.BookingModal }))
+);
+const AddPackageModal = lazy(() =>
+  import('./AddPackageModal').then((m) => ({ default: m.AddPackageModal }))
+);
 
 export const PackagesTab: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -175,21 +179,25 @@ export const PackagesTab: React.FC = () => {
 
       {/* Booking Modal */}
       {bookingPackage && (
-        <BookingModal
-          isOpen={!!bookingPackage}
-          onClose={() => setBookingPackage(null)}
-          bookingType="package"
-          referenceId={bookingPackage.title}
-          defaultPrice={bookingPackage.costPerPerson}
-        />
+        <Suspense fallback={null}>
+          <BookingModal
+            isOpen={!!bookingPackage}
+            onClose={() => setBookingPackage(null)}
+            bookingType="package"
+            referenceId={bookingPackage.title}
+            defaultPrice={bookingPackage.costPerPerson}
+          />
+        </Suspense>
       )}
 
       {/* Add Package Modal */}
       {isAddPackageOpen && (
-        <AddPackageModal
-          isOpen={isAddPackageOpen}
-          onClose={() => setIsAddPackageOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <AddPackageModal
+            isOpen={isAddPackageOpen}
+            onClose={() => setIsAddPackageOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

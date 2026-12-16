@@ -8,9 +8,11 @@ from api.routers.auth import get_current_user, require_roles
 from models.user import User, UserRole
 from models.employee import Employee
 from schemas.employee import EmployeeSchema, EmployeeCreate, EmployeeUpdate
-import uuid, os, shutil, io, csv, re
+import logging, uuid, os, shutil, io, csv, re
 from html.parser import HTMLParser
 from pydantic import BaseModel
+
+logger = logging.getLogger(__name__)
 
 HRMS_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN, UserRole.CAO)
 
@@ -41,8 +43,8 @@ def get_employees(
     try:
         from api.routers.branch import ensure_initial_branches_seeded
         ensure_initial_branches_seeded(db, ctx.effective_tenant_id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to seed initial branches for tenant %s: %s", ctx.effective_tenant_id, exc)
 
     query = ctx.filter_query(db.query(Employee), Employee)
     if department:
@@ -474,8 +476,8 @@ def update_employee(
                 br.contact_phone = emp.contact_phone
             if emp.email is not None:
                 br.email = emp.email
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to sync updated employee %s to Branch table: %s", emp.id, exc)
 
     db.commit()
     db.refresh(emp)
@@ -496,8 +498,8 @@ def delete_employee(
         from models.branch import Branch
         for br in ctx.filter_query(db.query(Branch).filter(Branch.head_employee_id == id), Branch).all():
             br.head_employee_id = None
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to unlink branches for deleted employee %s: %s", id, exc)
 
     db.delete(emp)
     db.commit()
@@ -603,8 +605,8 @@ def sync_from_old_portal(db: Session = Depends(get_db)):
                     with open(filepath, "wb") as f:
                         f.write(data)
                     return f"/uploads/employees/{filename}"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to mirror employee photo %s for %s: %s", url, emp_id, exc)
         return url
 
     def strip_tags(html):

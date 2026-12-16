@@ -4,9 +4,12 @@ from html.parser import HTMLParser
 import csv
 import io
 import json
+import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import or_
@@ -1194,8 +1197,8 @@ def update_action_plan(
                         linked_b.source_of_fund = item.source_of_fund
                     if item.sub_head_no:
                         linked_b.sub_head_no = item.sub_head_no
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to sync action plan %s to budget %s: %s", item.id, item.budget_id, exc)
         try:
             ap_to_proj = get_action_plan_to_project_map(db, ctx)
             linked_p = ap_to_proj.get(str(item.id))
@@ -1211,8 +1214,8 @@ def update_action_plan(
                     linked_p.budget_source = item.source_of_fund
                 if item.sub_head_no:
                     linked_p.budget_sub_head = item.sub_head_no
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to sync action plan %s to linked project: %s", item.id, exc)
 
     db.commit()
     db.refresh(item)
@@ -2177,8 +2180,8 @@ async def parse_red_book_excel(
             parsed_map = json.loads(columnMapJson)
             if isinstance(parsed_map, dict):
                 custom_map = parsed_map
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Ignoring invalid columnMapJson in red-book import: %s", exc)
 
     try:
         parsed = parse_red_book_spreadsheet_bytes(raw, fname, amount_unit=amountUnit, custom_column_map=custom_map)
@@ -2807,21 +2810,21 @@ def _collect_live_proactive_disclosure_data(
     try:
         from models.employee import Employee
         employees_count = ctx.filter_query(db.query(Employee), Employee).count()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to count employees for proactive disclosure stats: %s", exc)
 
     projects_count = 0
     try:
         from models.project import Project
         projects_count = ctx.filter_query(db.query(Project), Project).count()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to count projects for proactive disclosure stats: %s", exc)
 
     procurements_count = 0
     try:
         procurements_count = ctx.filter_query(db.query(Procurement), Procurement).count()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to count procurements for proactive disclosure stats: %s", exc)
 
     complaints_total = 0
     complaints_resolved = 0
@@ -2830,8 +2833,8 @@ def _collect_live_proactive_disclosure_data(
         c_rows = ctx.filter_query(db.query(Complaint), Complaint).all()
         complaints_total = len(c_rows)
         complaints_resolved = sum(1 for c in c_rows if str(getattr(c, "status", "") or "").lower() in ("resolved", "closed", "completed"))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to aggregate complaints for proactive disclosure stats: %s", exc)
 
     rti_requests_total = 0
     rti_requests_resolved = 0
@@ -2840,16 +2843,16 @@ def _collect_live_proactive_disclosure_data(
         rti_rows = ctx.filter_query(db.query(RtiRequest), RtiRequest).all()
         rti_requests_total = len(rti_rows)
         rti_requests_resolved = sum(1 for r in rti_rows if str(getattr(r, "status", "") or "").lower() in ("provided", "resolved", "completed", "closed"))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to aggregate RTI requests for proactive disclosure stats: %s", exc)
 
     badapatra_count = 0
     try:
         from api.routers.badapatra import _load_data as _load_badapatra_data
         b_data = _load_badapatra_data() or {}
         badapatra_count = len(b_data.get("services", [])) if isinstance(b_data, dict) else 0
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to count badapatra services for proactive disclosure stats: %s", exc)
 
     notices_count = 0
     try:
@@ -2858,8 +2861,8 @@ def _collect_live_proactive_disclosure_data(
             .filter(PublicNoticeNews.publish_status == "published")
             .count()
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to count published notices for proactive disclosure stats: %s", exc)
 
     total_annual_budget = sum(_safe_float(p.annual_budget_npr) for p in plans if not getattr(p, "is_heading", False))
     total_q_target = sum(float(b["allocatedBudgetNpr"]) for b in compiled_branches)

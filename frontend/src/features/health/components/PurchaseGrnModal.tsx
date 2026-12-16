@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { X, Plus, Trash2, FileCheck2, Building2, Calendar, Truck, DollarSign } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
@@ -96,11 +97,11 @@ export const PurchaseGrnModal: React.FC<PurchaseGrnModalProps> = ({ onClose, onS
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!supplierName) {
-      alert('कृपया आपूर्तिकर्ताको नाम छनोट वा प्रविष्टि गर्नुहोस्!');
+      toast.error('कृपया आपूर्तिकर्ताको नाम छनोट वा प्रविष्टि गर्नुहोस्!');
       return;
     }
     if (items.some((it) => !it.medicineName)) {
-      alert('कृपया सबै औषधिहरूको नाम भर्नुहोस्!');
+      toast.error('कृपया सबै औषधिहरूको नाम भर्नुहोस्!');
       return;
     }
 

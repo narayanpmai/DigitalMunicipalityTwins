@@ -1,5 +1,8 @@
 from typing import Any, List, Optional
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy.orm import Session
@@ -79,7 +82,7 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Optio
     if not t:
         return None
 
-    from core.nepal_master import lookup_nepal_master
+    from core.nepal_master import load_census_summary_for_slug, lookup_nepal_master
 
     clean_np = t.name_np or canonical_sub
     clean_en = t.name_en or canonical_sub.title()
@@ -96,6 +99,34 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Optio
         if master.get("centerLon"):
             demo_init["centerLon"] = master["centerLon"]
 
+    census = load_census_summary_for_slug(canonical_sub, dist_val)
+    c_ov = (census.get("overview") or {}) if isinstance(census, dict) else {}
+    c_pop = int(c_ov.get("total_population") or 0)
+    c_hh = int(c_ov.get("total_households") or 0)
+    if c_ov:
+        if c_pop:
+            demo_init["totalPopulation"] = c_pop
+        if c_ov.get("male_population"):
+            demo_init["male"] = int(c_ov["male_population"])
+        if c_ov.get("female_population"):
+            demo_init["female"] = int(c_ov["female_population"])
+        if c_hh:
+            demo_init["households"] = c_hh
+        if c_ov.get("average_household_size"):
+            demo_init["averageFamilySize"] = c_ov["average_household_size"]
+        if c_ov.get("sex_ratio"):
+            demo_init["sexRatio"] = c_ov["sex_ratio"]
+        if c_ov.get("population_density"):
+            demo_init["density"] = c_ov["population_density"]
+        if c_ov.get("literacy_rate"):
+            demo_init["literacyRate"] = c_ov["literacy_rate"]
+        if c_ov.get("male_literacy_rate"):
+            demo_init["maleLiteracyRate"] = c_ov["male_literacy_rate"]
+        if c_ov.get("female_literacy_rate"):
+            demo_init["femaleLiteracyRate"] = c_ov["female_literacy_rate"]
+        if c_ov.get("area_sq_km") and not area_val:
+            area_val = float(c_ov["area_sq_km"])
+
     profile = MunicipalityProfile(
         id=str(uuid.uuid4()),
         tenant_id=t.subdomain.lower(),
@@ -107,14 +138,14 @@ def seed_profile_if_empty(db: Session, tenant_id: Optional[str] = None) -> Optio
         headquarters=f"{clean_np}, {dist_val}" if dist_val else clean_np,
         ward_count=wards_val,
         area_sq_km=area_val,
-        elevation_meters="",
+        elevation_meters=str(c_ov.get("elevation_meters") or ""),
         introduction=(
             f"{clean_np} नेपालको {prov_val} अन्तर्गत {dist_val} जिल्लामा अवस्थित "
             f"स्थानीय तह हो। नागरिक सेवा प्रवाहलाई द्रुत, पारदर्शी तथा प्रविधिमैत्री बनाउन "
             f"म्युनिसिपल डिजिटल ट्विन प्रणाली स्थापना गरिएको छ।"
         ),
-        total_population=0,
-        total_households=0,
+        total_population=c_pop,
+        total_households=c_hh,
         total_schools=0,
         total_health_posts=0,
         geography="",
@@ -364,7 +395,7 @@ def build_profile_response(profile: MunicipalityProfile, db: Session) -> dict:
     male_val = cur_demo.get("male") or 0
     female_val = cur_demo.get("female") or 0
     if male_val and female_val:
-        cur_demo["sexRatio"] = round((male_val / female_val) * 100, 1)
+        cur_demo["sexRatio"] = round((male_val / female_val) * 100, 2)
     if total_pop and total_hh:
         cur_demo["averageFamilySize"] = round(total_pop / total_hh, 2)
     area = (
@@ -518,7 +549,7 @@ def update_profile(
         cur_demo["households"] = profile.total_households
 
     if cur_demo.get("male") and cur_demo.get("female"):
-        cur_demo["sexRatio"] = round((cur_demo["male"] / cur_demo["female"]) * 100, 1)
+        cur_demo["sexRatio"] = round((cur_demo["male"] / cur_demo["female"]) * 100, 2)
     if profile.total_population and profile.total_households:
         cur_demo["averageFamilySize"] = round(profile.total_population / profile.total_households, 2)
     if profile.total_population and profile.area_sq_km:
@@ -582,8 +613,8 @@ def update_profile(
                         if info.get("email"):
                             cao_emp.email = info["email"]
                         db.add(cao_emp)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to sync CAO employee info for tenant %s: %s", emp_q_tenant, exc)
         elif role_type == "spokesperson":
             # Only sync into a dedicated spokesperson representative row; never overwrite Ward 3 chairperson
             target = next(

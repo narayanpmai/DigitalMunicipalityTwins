@@ -23,9 +23,12 @@ Design Principles:
 from __future__ import annotations
 
 from datetime import datetime
+import logging
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from sqlalchemy.orm import Session
 
@@ -744,8 +747,8 @@ def _refresh_fiscal_year_budget_totals(db: Session, ctx: TenantContext, fiscal_y
                 profile = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
                 if profile and hasattr(profile, "annual_budget"):
                     profile.annual_budget = total_alloc
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to sync total_allocated_budget for FY %s: %s", fiscal_year, exc)
     return total_alloc
 
 
@@ -1227,8 +1230,8 @@ def _sync_single_project_virement(
                 b_obj.allocated_amount = new_budget
                 b_obj.updated_at = datetime.utcnow()
                 updated_budget_id = str(b_obj.id)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to update linked Budget %s on virement: %s", b_id_str, exc)
 
     return {
         "projectId": project.id,

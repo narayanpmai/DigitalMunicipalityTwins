@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   Upload,
   Download,
@@ -54,7 +53,8 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
   const currentModule: ThematicModuleDef = getModuleSchema(selectedModuleKey);
 
   // ── 1. GENERATE & DOWNLOAD EXCEL TEMPLATE ─────────────────────────────────
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
+    const XLSX = await import('xlsx');
     // Standard Base Headers
     const baseHeaders = [
       'योजना/सम्पत्तिको नाम [assetName] *',
@@ -148,8 +148,9 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
     setFileName(selectedFile.name);
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const buffer = evt.target?.result;
         const wb = XLSX.read(buffer, { type: 'array' });
         const firstSheetName = wb.SheetNames[0];

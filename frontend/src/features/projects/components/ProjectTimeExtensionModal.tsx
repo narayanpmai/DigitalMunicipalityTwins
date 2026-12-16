@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import {
   X,
@@ -136,7 +137,7 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!extendedCompletionDateBs) {
-      alert('कृपया थप गरिएको नयाँ म्याद मिति छान्नुहोस्।');
+      toast.error('कृपया थप गरिएको नयाँ म्याद मिति छान्नुहोस्।');
       return;
     }
 
@@ -167,7 +168,7 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
       setSelectedRecordForPrint(newRecord as TimeExtensionRecord);
       setActiveTab('order_letter');
     } catch (err: any) {
-      alert(err?.message || 'म्याद थप सुरक्षित गर्न सकिएन।');
+      toast.error(err?.message || 'म्याद थप सुरक्षित गर्न सकिएन।');
     } finally {
       setIsSubmitting(false);
     }

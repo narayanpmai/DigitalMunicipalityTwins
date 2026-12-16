@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import './DigitalEBPS.css';
 
 interface Application {
@@ -76,9 +77,9 @@ export default function DigitalEBPS() {
             });
             if (res.ok) {
                 setApplications([...applications, await res.json()]);
-                alert('भवन निर्माण अनुमति आवेदन दर्ता भयो!');
+                toast.success('भवन निर्माण अनुमति आवेदन दर्ता भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('आवेदन दर्ता गर्न असफल भयो'); }
     };
 
     const submitInspection = async (e: React.FormEvent) => {
@@ -91,9 +92,9 @@ export default function DigitalEBPS() {
             });
             if (res.ok) {
                 setInspections([...inspections, await res.json()]);
-                alert('डिजिटल फिल्ड इन्स्पेक्सन रिपोर्ट सबमिट भयो!');
+                toast.success('डिजिटल फिल्ड इन्स्पेक्सन रिपोर्ट सबमिट भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('रिपोर्ट सबमिट गर्न असफल भयो'); }
     };
 
     const submitCertificate = async (e: React.FormEvent) => {
@@ -106,9 +107,9 @@ export default function DigitalEBPS() {
             });
             if (res.ok) {
                 setCertificates([...certificates, await res.json()]);
-                alert('निर्माण सम्पन्न प्रमाणपत्र जारी भयो!');
+                toast.success('निर्माण सम्पन्न प्रमाणपत्र जारी भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('प्रमाणपत्र जारी गर्न असफल भयो'); }
     };
 
     return (

@@ -1,6 +1,18 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import { BarChart, PieChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import type { ComposeOption } from 'echarts/core';
+import type { BarSeriesOption, PieSeriesOption } from 'echarts/charts';
+import type { GridComponentOption, TooltipComponentOption, LegendComponentOption } from 'echarts/components';
+
+echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
+
+type ECOption = ComposeOption<
+  BarSeriesOption | PieSeriesOption | GridComponentOption | TooltipComponentOption | LegendComponentOption
+>;
 import { useQuery } from '@tanstack/react-query';
 import { createApiClient } from '../../../api/client';
 import { useTenant } from '../../../context/TenantContext';
@@ -132,7 +144,7 @@ const DynamicSectorChart: React.FC<DynamicChartProps> = ({ spec, displayOverride
     const total = items.reduce((acc, it) => acc + (Number(it.value) || 0), 0);
     const hasData = items.some((it) => it.value > 0);
 
-    let option: echarts.EChartsOption;
+    let option: ECOption;
 
     if (effectiveType === 'pie') {
       option = {

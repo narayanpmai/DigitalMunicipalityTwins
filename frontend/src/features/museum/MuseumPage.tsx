@@ -38,6 +38,8 @@ import {
 } from 'lucide-react';
 import { exportMuseumAssetsData } from '../../utils/exportUtils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { sectoralApi } from '../../api/sectoral';
 import { api } from '../../api/client';
 
@@ -97,6 +99,7 @@ const STATUS_OPTIONS = [
 
 export const MuseumPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
 
   // Filters & Views
   const [searchTerm, setSearchTerm] = useState('');
@@ -213,10 +216,10 @@ export const MuseumPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['museumAssets'] });
       setShowEntryModal(false);
-      alert('नयाँ सङ्ग्रहालय सामग्री सफलतापूर्वक दर्ता भयो!');
+      toast.success('नयाँ सङ्ग्रहालय सामग्री सफलतापूर्वक दर्ता भयो!');
     },
     onError: (err: any) => {
-      alert('दर्ता त्रुटि: ' + (err?.message || 'सुरक्षित गर्न सकिएन'));
+      toast.error('दर्ता त्रुटि: ' + (err?.message || 'सुरक्षित गर्न सकिएन'));
     },
   });
 
@@ -225,10 +228,10 @@ export const MuseumPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['museumAssets'] });
       setShowEntryModal(false);
-      alert('सङ्ग्रहालय सामग्री सफलतापूर्वक अद्यावधिक गरियो!');
+      toast.success('सङ्ग्रहालय सामग्री सफलतापूर्वक अद्यावधिक गरियो!');
     },
     onError: (err: any) => {
-      alert('अद्यावधिक त्रुटि: ' + (err?.message || 'अद्यावधिक गर्न सकिएन'));
+      toast.error('अद्यावधिक त्रुटि: ' + (err?.message || 'अद्यावधिक गर्न सकिएन'));
     },
   });
 
@@ -237,10 +240,10 @@ export const MuseumPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['museumAssets'] });
       if (selectedItem) setSelectedItem(null);
-      alert('सामग्री सफलतापूर्वक हटाइयो!');
+      toast.success('सामग्री सफलतापूर्वक हटाइयो!');
     },
     onError: (err: any) => {
-      alert('डिलिट त्रुटि: ' + (err?.message || 'हटाउन सकिएन'));
+      toast.error('डिलिट त्रुटि: ' + (err?.message || 'हटाउन सकिएन'));
     },
   });
 
@@ -278,8 +281,8 @@ export const MuseumPage: React.FC = () => {
     setShowEntryModal(true);
   };
 
-  const handleDeleteItem = (item: MuseumAsset) => {
-    if (window.confirm(`के तपाईं "${item.nameNp}" (${item.assetId}) लाई संग्रहालय अभिलेखबाट हटाउन निश्चित हुनुहुन्छ?`)) {
+  const handleDeleteItem = async (item: MuseumAsset) => {
+    if (await confirm({ title: 'सङ्ग्रहालय सामग्री हटाउने पुष्टि', message: `के तपाईं "${item.nameNp}" (${item.assetId}) लाई संग्रहालय अभिलेखबाट हटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteMutation.mutate(item.id);
     }
   };
@@ -287,7 +290,7 @@ export const MuseumPage: React.FC = () => {
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nameNp.trim()) {
-      alert('कृपया सामग्रीको नाम (नेपाली) अनिवार्य उल्लेख गर्नुहोस्!');
+      toast.error('कृपया सामग्रीको नाम (नेपाली) अनिवार्य उल्लेख गर्नुहोस्!');
       return;
     }
 
@@ -2080,6 +2083,7 @@ export const MuseumPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

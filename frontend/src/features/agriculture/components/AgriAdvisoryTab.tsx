@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import {
   agricultureApi,
   AgriAdvisory,
@@ -22,6 +23,7 @@ import '../agriculture-pro.css';
 
 export const AgriAdvisoryTab: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [showAddModal, setShowAddModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -244,8 +246,8 @@ export const AgriAdvisoryTab: React.FC = () => {
                     )}
                     {advisory.id && (
                       <button
-                        onClick={() => {
-                          if (confirm('के तपाईं यो परामर्श हटाउन चाहनुहुन्छ?')) {
+                        onClick={async () => {
+                          if (await confirm({ title: 'परामर्श हटाउने पुष्टि', message: 'के तपाईं यो परामर्श हटाउन चाहनुहुन्छ?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                             deleteMutation.mutate(advisory.id!);
                           }
                         }}
@@ -351,6 +353,7 @@ export const AgriAdvisoryTab: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

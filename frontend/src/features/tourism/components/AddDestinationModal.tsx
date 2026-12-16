@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { X, CheckCircle, Upload, Mountain, MapPin } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { tourismApi } from '../../../api/tourism';
 import type { Destination } from '../../../api/tourism';
 import { api } from '../../../api/client';
@@ -61,11 +62,11 @@ export const AddDestinationModal: React.FC<Props> = ({ isOpen, onClose, destinat
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tourism-destinations'] });
       queryClient.invalidateQueries({ queryKey: ['tourism-stats'] });
-      alert(destinationToEdit ? 'गन्तव्य परिमार्जन गरियो।' : 'नयाँ गन्तव्य थपियो।');
+      toast.success(destinationToEdit ? 'गन्तव्य परिमार्जन गरियो।' : 'नयाँ गन्तव्य थपियो।');
       onClose();
     },
     onError: () => {
-      alert('सुरक्षित गर्न असफल भयो।');
+      toast.error('सुरक्षित गर्न असफल भयो।');
       setIsSubmitting(false);
     }
   });
@@ -78,7 +79,7 @@ export const AddDestinationModal: React.FC<Props> = ({ isOpen, onClose, destinat
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name) {
-      alert('गन्तव्यको नाम अनिवार्य छ।');
+      toast.error('गन्तव्यको नाम अनिवार्य छ।');
       return;
     }
     setIsSubmitting(true);
@@ -94,7 +95,7 @@ export const AddDestinationModal: React.FC<Props> = ({ isOpen, onClose, destinat
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 15 * 1024 * 1024) {
-        alert('फाइल आकार १५ MB भन्दा बढी हुन सक्दैन।');
+        toast.error('फाइल आकार १५ MB भन्दा बढी हुन सक्दैन।');
         return;
       }
       setIsUploading(true);
@@ -107,10 +108,10 @@ export const AddDestinationModal: React.FC<Props> = ({ isOpen, onClose, destinat
           if (url) {
             setFormData({ ...formData, imageUrl: url });
           } else {
-            alert('तस्बिर अपलोड गर्न असफल भयो।');
+            toast.error('तस्बिर अपलोड गर्न असफल भयो।');
           }
         } catch (err) {
-          alert('तस्बिर अपलोड गर्न असफल भयो।');
+          toast.error('तस्बिर अपलोड गर्न असफल भयो।');
         } finally {
           setIsUploading(false);
         }

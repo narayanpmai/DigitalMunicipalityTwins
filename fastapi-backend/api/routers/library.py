@@ -6,8 +6,11 @@ from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 from models.library import DigitalBook, BorrowRecord
 from datetime import datetime
+import logging
 import uuid
 from core.permissions import require_staff_access
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/library",
@@ -109,8 +112,8 @@ def get_borrows(
                 bk = ctx.filter_query(db.query(DigitalBook), DigitalBook).filter(DigitalBook.id == b.book_id).first()
                 if bk:
                     book_title = bk.title
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to resolve borrowed book %s title: %s", b.book_id, exc)
         results.append(b.to_dict(book_title=book_title))
     return results
 
@@ -350,8 +353,8 @@ def return_book(
     if borrow.book_id:
         try:
             book = ctx.filter_query(db.query(DigitalBook), DigitalBook).filter(DigitalBook.id == borrow.book_id).first()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to resolve returned book %s: %s", borrow.book_id, exc)
 
     if book:
         book.available_copies = (book.available_copies or 0) + 1

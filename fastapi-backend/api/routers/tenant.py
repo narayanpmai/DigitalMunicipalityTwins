@@ -11,9 +11,12 @@ from core.security import hash_password
 from core.permissions import require_central_super_admin
 from schemas.tenant import TenantSchema, TenantCreate, TenantUpdate, TenantResponse
 from datetime import datetime
+import logging
 import uuid
 import re
 import secrets
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/tenants",
@@ -395,8 +398,8 @@ def register_tenant(
                 wno = int(wp.get("ward_number") or wp.get("WARD") or 0)
                 if wno > 0 and wp.get("area_km2") is not None:
                     ward_areas[wno] = round(float(wp["area_km2"]), 2)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to parse ward boundary GeoJSON %s: %s", ward_path, exc)
 
     for w_num in range(1, default_wards + 1):
         cw = c_wards.get(w_num) or {}
@@ -470,15 +473,15 @@ def register_tenant(
     try:
         from core.tenant import invalidate_tenant_alias_cache
         invalidate_tenant_alias_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to invalidate tenant alias cache: %s", exc)
 
     # Seed neutral municipal branches & ward offices immediately for the new tenant
     try:
         from api.routers.branch import ensure_initial_branches_seeded
         ensure_initial_branches_seeded(db, subdomain)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to seed initial branches for tenant %s: %s", subdomain, exc)
 
     enriched = enrich_tenant_dict(db_tenant, db)
     msg = f"पालिका '{clean_name_np}' र यसको डिजिटल प्रोफाइल सफलतापूर्वक सिर्जना भयो!"
@@ -522,8 +525,8 @@ def update_tenant(
     try:
         from core.tenant import invalidate_tenant_alias_cache
         invalidate_tenant_alias_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to invalidate tenant alias cache: %s", exc)
     return enrich_tenant_dict(tenant, db)
 
 @router.post("/{id}/toggle-status", response_model=TenantSchema)
@@ -544,7 +547,7 @@ def toggle_tenant_status(
     try:
         from core.tenant import invalidate_tenant_alias_cache
         invalidate_tenant_alias_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to invalidate tenant alias cache: %s", exc)
     return enrich_tenant_dict(tenant, db)
 

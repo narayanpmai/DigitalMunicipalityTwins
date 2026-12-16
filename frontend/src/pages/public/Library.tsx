@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
@@ -311,7 +312,7 @@ export const Library: React.FC = () => {
   const handleSuggestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!suggestForm.title.trim()) {
-      alert('कृपया पुस्तकको नाम वा विषय अनिवार्य खुलाउनुहोस्।');
+      toast.error('कृपया पुस्तकको नाम वा विषय अनिवार्य खुलाउनुहोस्।');
       return;
     }
 

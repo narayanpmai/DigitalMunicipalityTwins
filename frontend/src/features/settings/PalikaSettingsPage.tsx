@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
@@ -255,7 +256,7 @@ export const PalikaSettingsPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        alert('फाइलको आकार २ MB भन्दा कम हुनुपर्छ।');
+        toast.error('फाइलको आकार २ MB भन्दा कम हुनुपर्छ।');
         e.target.value = '';
         return;
       }
@@ -892,7 +893,7 @@ export const PalikaSettingsPage: React.FC = () => {
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   required
                   style={{ height: '38px', fontSize: '0.88rem' }}
-                  placeholder="०११-६९०१२३"
+                  placeholder="९७४९३२६६०६"
                 />
               </div>
               <div>
@@ -904,7 +905,7 @@ export const PalikaSettingsPage: React.FC = () => {
                   value={form.fax}
                   onChange={(e) => setForm({ ...form, fax: e.target.value })}
                   style={{ height: '38px', fontSize: '0.88rem' }}
-                  placeholder="०११-६९०१२४"
+                  placeholder="फ्याक्स नं. (ऐच्छिक)"
                 />
               </div>
             </div>

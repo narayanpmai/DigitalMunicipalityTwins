@@ -13,9 +13,12 @@ from models.waste_management import (
     WasteAlert,
     WasteWallet,
 )
+import logging
 import uuid
 from datetime import datetime
 from core.permissions import require_staff_access
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/waste-management",
@@ -390,7 +393,8 @@ def get_dashboard_stats(db: Session = Depends(get_db), ctx: TenantContext = Depe
             "activeVehicles": active_veh if active_veh > 0 else 4,
             "totalVehicles": total_veh if total_veh > 0 else 4,
         }
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to query waste metrics; returning baseline metrics: %s", exc)
         return {
             "totalCollectedKg": 32450,
             "recycledKg": 21200,
@@ -410,8 +414,9 @@ def get_schedules(wardNo: Optional[int] = None, db: Session = Depends(get_db), c
         res = q.all()
         if res and len(res) > 0:
             return [_norm_schedule(s) for s in res]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query waste schedules: %s", exc)
+        db.rollback()
 
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
@@ -447,7 +452,9 @@ def create_schedule(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Te
         db.commit()
         db.refresh(db_sch)
         return _norm_schedule(db_sch)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist waste schedule %s; falling back to in-memory seed: %s", sch_id, exc)
+        db.rollback()
         new_item = {
             "id": sch_id,
             "wardNo": int(data.get("wardNo") or data.get("ward_no") or 1),
@@ -464,8 +471,9 @@ def get_disposal_sites(db: Session = Depends(get_db), ctx: TenantContext = Depen
         res = ctx.filter_query(db.query(DisposalSite), DisposalSite).all()
         if res and len(res) > 0:
             return [_norm_site(s) for s in res]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query disposal sites: %s", exc)
+        db.rollback()
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
     return INITIAL_DISPOSAL_SITES
@@ -496,7 +504,9 @@ def create_disposal_site(data: Dict[str, Any], db: Session = Depends(get_db), ct
         db.commit()
         db.refresh(db_site)
         return _norm_site(db_site)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist disposal site %s; falling back to in-memory seed: %s", site_id, exc)
+        db.rollback()
         new_item = {
             "id": site_id,
             "siteName": data.get("siteName") or "नयाँ केन्द्र",
@@ -519,8 +529,9 @@ def get_sanitation_workers(wardNo: Optional[int] = None, role: Optional[str] = N
         res = q.all()
         if res and len(res) > 0:
             return [_norm_worker(w) for w in res]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query sanitation workers: %s", exc)
+        db.rollback()
 
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
@@ -558,7 +569,9 @@ def create_sanitation_worker(data: Dict[str, Any], db: Session = Depends(get_db)
         db.commit()
         db.refresh(db_wrk)
         return _norm_worker(db_wrk)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist sanitation worker %s; falling back to in-memory seed: %s", wrk_id, exc)
+        db.rollback()
         new_item = {
             "id": wrk_id,
             "fullName": data.get("fullName") or "सरसफाइ कर्मचारी",
@@ -577,8 +590,9 @@ def get_waste_wallets(db: Session = Depends(get_db), ctx: TenantContext = Depend
         if res and len(res) > 0:
             names = ["दावा लामा", "सुमित्रा श्रेष्ठ", "रामेश्वर खतिवडा", "पेम्बा शेर्पा", "हरि माया दनुवार"]
             return [w.to_dict(household_name=names[idx % len(names)], ward=(idx % 7) + 1) for idx, w in enumerate(res)]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query waste wallets: %s", exc)
+        db.rollback()
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
     return INITIAL_WALLETS
@@ -591,8 +605,9 @@ def get_waste_rates(db: Session = Depends(get_db), ctx: TenantContext = Depends(
         rates = ctx.filter_query(db.query(WasteRate), WasteRate).filter(WasteRate.is_active == True).all()
         if rates and len(rates) > 0:
             return [r.to_dict() for r in rates]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query waste rates: %s", exc)
+        db.rollback()
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
     return INITIAL_RATES
@@ -608,8 +623,9 @@ def get_waste_alerts(status_filter: Optional[str] = Query(None, alias="status"),
         res = q.order_by(WasteAlert.created_at.desc()).all()
         if res and len(res) > 0:
             return [a.to_dict() for a in res]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query waste alerts: %s", exc)
+        db.rollback()
 
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
@@ -639,7 +655,9 @@ def create_waste_alert(data: Dict[str, Any], db: Session = Depends(get_db), ctx:
         db.commit()
         db.refresh(db_alert)
         return db_alert.to_dict()
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist waste alert %s; falling back to in-memory list: %s", alert_uuid, exc)
+        db.rollback()
         new_item = {
             "id": f"TKT-{int(datetime.utcnow().timestamp()) % 10000}",
             "issue": data.get("issue") or "फोहोर गुनासो",
@@ -669,8 +687,9 @@ def update_alert_status(id: str, payload: Dict[str, Any] = Body(...), db: Sessio
                 db_alert.status = new_status
                 db.commit()
                 return {"id": id, "status": new_status, "message": "Updated successfully"}
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to update waste alert %s status: %s", id, exc)
+        db.rollback()
 
     for a in INITIAL_ALERTS:
         if a["id"] == id:
@@ -688,8 +707,9 @@ def get_live_vehicles(db: Session = Depends(get_db), ctx: TenantContext = Depend
         vehicles = ctx.filter_query(db.query(WasteVehicle), WasteVehicle).all()
         if vehicles and len(vehicles) > 0:
             return [v.to_dict() for v in vehicles]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query live waste vehicles: %s", exc)
+        db.rollback()
     if not ("panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all):
         return []
     return INITIAL_VEHICLES
@@ -711,8 +731,9 @@ def get_waste_transactions(db: Session = Depends(get_db), ctx: TenantContext = D
                 "transaction_type": t.transaction_type,
                 "created_at": t.created_at.isoformat() if hasattr(t.created_at, "isoformat") else str(t.created_at),
             } for t in res]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to query waste transactions: %s", exc)
+        db.rollback()
 
     # Demo fallback transactions
     return [
@@ -747,7 +768,9 @@ def create_waste_transaction(data: Dict[str, Any], db: Session = Depends(get_db)
             "total_amount": float(db_tx.total_amount),
             "created_at": db_tx.created_at.isoformat(),
         }
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist waste transaction %s: %s", tx_id, exc)
+        db.rollback()
         return {
             "id": tx_id,
             "household_id": data.get("household_id", "P5-HH-0000"),

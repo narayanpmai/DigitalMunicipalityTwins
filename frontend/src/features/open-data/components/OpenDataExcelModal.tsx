@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   X,
   FileSpreadsheet,
@@ -58,7 +57,7 @@ export const OpenDataExcelModal: React.FC<OpenDataExcelModalProps> = ({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     let headers: string[] = [];
     let sampleData: any[][] = [];
     let filename = '';
@@ -133,6 +132,7 @@ export const OpenDataExcelModal: React.FC<OpenDataExcelModalProps> = ({
       ];
     }
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleData]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Data');
@@ -151,8 +151,9 @@ export const OpenDataExcelModal: React.FC<OpenDataExcelModalProps> = ({
   const parseExcelFile = (fileObj: File) => {
     setIsProcessing(true);
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsName = wb.SheetNames[0];

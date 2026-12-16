@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   X,
   FileSpreadsheet,
@@ -33,7 +32,7 @@ export const AgricultureExcelImportModal: React.FC<AgricultureExcelImportModalPr
 
   if (!isOpen) return null;
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     const headers = [
       'बालीको नाम (नेपाली)',
       'बालीको प्रकार (vegetable/cereal/fruit/cash/spice)',
@@ -78,6 +77,7 @@ export const AgricultureExcelImportModal: React.FC<AgricultureExcelImportModalPr
       ],
     ];
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
     ws['!cols'] = headers.map(() => ({ wch: 24 }));
     const wb = XLSX.utils.book_new();
@@ -94,8 +94,9 @@ export const AgricultureExcelImportModal: React.FC<AgricultureExcelImportModalPr
     setSuccessMsg(null);
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsName = wb.SheetNames[0];

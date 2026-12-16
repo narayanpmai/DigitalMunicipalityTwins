@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import {
   X,
   FolderGit2,
@@ -90,6 +91,7 @@ export const ProjectAgreementModal: React.FC<ProjectAgreementModalProps> = ({
   isSubmitting = false,
 }) => {
   const { fiscalYears, activeFiscalYear } = useFiscalYear();
+  const { confirm, confirmModal } = useConfirm();
   const todayBs = adToBs(new Date().toISOString().split('T')[0]) || '२०८१-०४-०१';
 
   // Fetch Employees for Technical Signatory & CAO
@@ -1657,10 +1659,10 @@ export const ProjectAgreementModal: React.FC<ProjectAgreementModalProps> = ({
                 border: formData.agreementStatus === 'approved' ? '1.5px solid #10b981' : '1px solid #cbd5e1',
                 cursor: 'pointer',
               }}
-              onClick={() => {
+              onClick={async () => {
                 const isCurrentlyApproved = formData.agreementStatus === 'approved';
                 if (!isCurrentlyApproved) {
-                  if (confirm('एक पटक स्वीकृत गरिएको योजना सम्झौता फारम सुरक्षित भएपछि सम्झौता सक्रिय हुनेछ। के तपाईं सम्झौता स्वीकृत गर्न चाहनुहुन्छ?')) {
+                  if (await confirm({ title: 'योजना सम्झौता स्वीकृति पुष्टि', message: 'एक पटक स्वीकृत गरिएको योजना सम्झौता फारम सुरक्षित भएपछि सम्झौता सक्रिय हुनेछ। के तपाईं सम्झौता स्वीकृत गर्न चाहनुहुन्छ?', tone: 'primary', confirmText: 'हो, स्वीकृत गर्नुहोस्' })) {
                     handleInputChange('agreementStatus', 'approved');
                     handleInputChange('status', 'approved');
                   }
@@ -1742,6 +1744,7 @@ export const ProjectAgreementModal: React.FC<ProjectAgreementModalProps> = ({
           </div>
         </form>
       </div>
+      {confirmModal}
     </div>
   );
 };

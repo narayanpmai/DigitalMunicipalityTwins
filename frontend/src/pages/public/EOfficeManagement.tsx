@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   FileText,
   Send,
@@ -376,13 +377,13 @@ export default function EOfficeManagement() {
         await fetchDirectoryAndFiles();
         await fetchStats();
         setDispatchForm((prev) => ({ ...prev, file_id: created.id }));
-        alert(`नयाँ डिजिटल फाइल (${created.file_no}) सफलतापूर्वक खोलियो!`);
+        toast.success(`नयाँ डिजिटल फाइल (${created.file_no}) सफलतापूर्वक खोलियो!`);
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(err?.detail || 'फाइल खोल्न सकिएन। फाइल नं. अद्वितीय हुनुपर्छ।');
+        toast.error(err?.detail || 'फाइल खोल्न सकिएन। फाइल नं. अद्वितीय हुनुपर्छ।');
       }
     } catch {
-      alert('नयाँ फाइल सिर्जना गर्दा त्रुटि भयो।');
+      toast.error('नयाँ फाइल सिर्जना गर्दा त्रुटि भयो।');
     }
   };
 
@@ -393,7 +394,7 @@ export default function EOfficeManagement() {
       let targetFileId = dispatchForm.file_id;
       if (createFileInline || !targetFileId) {
         if (!newFileForm.subject.trim()) {
-          alert('कृपया नयाँ फाइलको विषय लेख्नुहोस् वा अवस्थित फाइल छान्नुहोस्।');
+          toast.error('कृपया नयाँ फाइलको विषय लेख्नुहोस् वा अवस्थित फाइल छान्नुहोस्।');
           return;
         }
         const fRes = await fetch('/api/v1/e-office/files/', {
@@ -411,7 +412,7 @@ export default function EOfficeManagement() {
         });
         if (!fRes.ok) {
           const ferr = await fRes.json().catch(() => ({}));
-          alert(ferr?.detail || 'नयाँ फाइल सिर्जना गर्न सकिएन।');
+          toast.error(ferr?.detail || 'नयाँ फाइल सिर्जना गर्न सकिएन।');
           return;
         }
         const createdFile = await fRes.json();
@@ -434,13 +435,13 @@ export default function EOfficeManagement() {
         await fetchDirectoryAndFiles();
         await fetchData();
         await fetchStats();
-        alert(`फाइल सफलतापूर्वक ${dispatchForm.to_branch || 'सम्बन्धित शाखा'} मा चालचलन गरियो!`);
+        toast.success(`फाइल सफलतापूर्वक ${dispatchForm.to_branch || 'सम्बन्धित शाखा'} मा चालचलन गरियो!`);
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(err?.detail || 'फाइल चालचलन गर्न त्रुटि भयो।');
+        toast.error(err?.detail || 'फाइल चालचलन गर्न त्रुटि भयो।');
       }
     } catch (e) {
-      alert('फाइल चालचलन गर्न त्रुटि भयो।');
+      toast.error('फाइल चालचलन गर्न त्रुटि भयो।');
     }
   };
 
@@ -453,7 +454,7 @@ export default function EOfficeManagement() {
         await fetchData();
       }
     } catch {
-      alert('बुझिलिने स्थिति अद्यावधिक गर्न सकिएन।');
+      toast.error('बुझिलिने स्थिति अद्यावधिक गर्न सकिएन।');
     }
   };
 
@@ -474,10 +475,10 @@ export default function EOfficeManagement() {
         setShowSignModal(null);
         fetchData();
         fetchStats();
-        alert('कागजातमा डिजिटल हस्ताक्षर सफलतापूर्वक प्रमाणित गरियो!');
+        toast.success('कागजातमा डिजिटल हस्ताक्षर सफलतापूर्वक प्रमाणित गरियो!');
       }
     } catch (e) {
-      alert('डिजिटल हस्ताक्षर गर्न त्रुटि भयो।');
+      toast.error('डिजिटल हस्ताक्षर गर्न त्रुटि भयो।');
     }
   };
 
@@ -490,7 +491,7 @@ export default function EOfficeManagement() {
         setShowVerifyModal(data);
       }
     } catch (e) {
-      alert('हस्ताक्षर प्रमाणीकरण जाँच गर्न सकिएन।');
+      toast.error('हस्ताक्षर प्रमाणीकरण जाँच गर्न सकिएन।');
     }
   };
 
@@ -508,10 +509,10 @@ export default function EOfficeManagement() {
         setDartaForm({ darta_no: '', sender_name: '', subject: '', document_date: '', received_by: 'Admin' });
         fetchData();
         fetchStats();
-        alert('दर्ता सफलतापूर्वक सम्पन्न भयो!');
+        toast.success('दर्ता सफलतापूर्वक सम्पन्न भयो!');
       }
     } catch (error) {
-      alert('Error creating Darta');
+      toast.error('दर्ता गर्दा समस्या आयो।');
     }
   };
 
@@ -529,10 +530,10 @@ export default function EOfficeManagement() {
         setChalaniForm({ chalani_no: '', receiver_name: '', subject: '', dispatched_by: 'Admin' });
         fetchData();
         fetchStats();
-        alert('चलानी सफलतापूर्वक सम्पन्न भयो!');
+        toast.success('चलानी सफलतापूर्वक सम्पन्न भयो!');
       }
     } catch (error) {
-      alert('Error creating Chalani');
+      toast.error('चलानी गर्दा समस्या आयो।');
     }
   };
 
@@ -550,10 +551,10 @@ export default function EOfficeManagement() {
         setTippaniForm({ tippani_no: '', subject: '', content_text: '', initiated_by: 'प्रशासकीय अधिकृत' });
         fetchData();
         fetchStats();
-        alert('टिप्पणी सफलतापूर्वक उठाइयो!');
+        toast.success('टिप्पणी सफलतापूर्वक उठाइयो!');
       }
     } catch (error) {
-      alert('Error creating Tippani');
+      toast.error('टिप्पणी सिर्जना गर्दा समस्या आयो।');
     }
   };
 

@@ -288,7 +288,7 @@ def get_master_data_stats(db: Session = Depends(get_db), ctx: TenantContext = De
     if households_count == 0:
         households_count = sum(int(w.households or 0) for w in wards_core)
         if households_count == 0 and ctx.is_panchpokhari:
-            households_count = 5357
+            households_count = 5914
         
     citizens_count = ctx.filter_query(db.query(models.CitizenMaster), models.CitizenMaster).count()
     orgs_count = ctx.filter_query(db.query(models.OrganizationMaster).filter(models.OrganizationMaster.deleted_at.is_(None)), models.OrganizationMaster).count()

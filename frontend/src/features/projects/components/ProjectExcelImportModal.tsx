@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   X,
   FileSpreadsheet,
@@ -34,7 +33,8 @@ export const ProjectExcelImportModal: React.FC<ProjectExcelImportModalProps> = (
 
   if (!isOpen) return null;
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'आयोजनाको नाम (नेपाली)',
       'आयोजनाको नाम (अंग्रेजी)',
@@ -97,8 +97,9 @@ export const ProjectExcelImportModal: React.FC<ProjectExcelImportModalProps> = (
     setSuccessMsg(null);
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsName = wb.SheetNames[0];

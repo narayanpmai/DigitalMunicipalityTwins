@@ -57,16 +57,16 @@ def seed_open_data_transparency():
                 {"field": "literacy_rate", "type": "float", "description": "साक्षरता दर (%)"}
             ],
             sample_data=[
-                {"ward_no": 1, "ward_name": "बाँसखर्क", "total_population": 2480, "male": 1210, "female": 1270, "households": 580, "literacy_rate": 68.5},
-                {"ward_no": 2, "ward_name": "बरुवा", "total_population": 2950, "male": 1420, "female": 1530, "households": 690, "literacy_rate": 71.2},
-                {"ward_no": 3, "ward_name": "भोताङ", "total_population": 3420, "male": 1680, "female": 1740, "households": 810, "literacy_rate": 74.6},
-                {"ward_no": 4, "ward_name": "थाङपालकोट", "total_population": 2890, "male": 1390, "female": 1500, "households": 670, "literacy_rate": 76.1},
-                {"ward_no": 5, "ward_name": "गुन्सा", "total_population": 2640, "male": 1280, "female": 1360, "households": 610, "literacy_rate": 73.8},
-                {"ward_no": 6, "ward_name": "थाङपालधाप", "total_population": 3180, "male": 1550, "female": 1630, "households": 740, "literacy_rate": 82.4},
-                {"ward_no": 7, "ward_name": "तिपेनी", "total_population": 2540, "male": 1240, "female": 1300, "households": 590, "literacy_rate": 79.5},
-                {"ward_no": 8, "ward_name": "लाँगर्चे", "total_population": 2315, "male": 1120, "female": 1195, "households": 540, "literacy_rate": 70.2}
+                {"ward_no": 1, "ward_name": "बाँसखर्क", "total_population": 2092, "male": 1063, "female": 1029, "households": 589, "literacy_rate": 57.7},
+                {"ward_no": 2, "ward_name": "बरुवा", "total_population": 1696, "male": 904, "female": 792, "households": 478, "literacy_rate": 57.7},
+                {"ward_no": 3, "ward_name": "भोताङ", "total_population": 3003, "male": 1561, "female": 1442, "households": 846, "literacy_rate": 57.7},
+                {"ward_no": 4, "ward_name": "थाङपालकोट", "total_population": 2687, "male": 1372, "female": 1315, "households": 757, "literacy_rate": 57.7},
+                {"ward_no": 5, "ward_name": "गुन्सा", "total_population": 2288, "male": 1162, "female": 1126, "households": 644, "literacy_rate": 57.7},
+                {"ward_no": 6, "ward_name": "थाङपालधाप", "total_population": 3236, "male": 1622, "female": 1614, "households": 911, "literacy_rate": 57.7},
+                {"ward_no": 7, "ward_name": "भोटेनाम्लाङ", "total_population": 3640, "male": 1795, "female": 1845, "households": 1025, "literacy_rate": 57.7},
+                {"ward_no": 8, "ward_name": "लागर्चे", "total_population": 2355, "male": 1135, "female": 1220, "households": 664, "literacy_rate": 57.7}
             ],
-            key_indicators={"कुल जनसङ्ख्या": "२२,४१५", "घरधुरी": "५,८०५", "साक्षरता": "७४.६%"}
+            key_indicators={"कुल जनसङ्ख्या": "२०,९९७", "घरधुरी": "५,९१४", "साक्षरता": "५७.७%"}
         ),
 
         # 2. बजेट तथा वित्तीय खुला तथ्याङ्क
@@ -661,10 +661,10 @@ def seed_open_data_transparency():
             id=str(uuid.uuid4()),
             dataset_name="पालिका घरधुरी तथा सामाजिक-आर्थिक लगत (Household Registry 360)",
             category="demographics",
-            description="५,८०५ घरधुरीको आधिकारिक पारिवारिक, घर संरचना, पिउने पानी तथा सामाजिक सुरक्षाको खुला लगत।",
+            description="५,९१४ घरधुरीको आधिकारिक पारिवारिक, घर संरचना, पिउने पानी तथा सामाजिक सुरक्षाको खुला लगत।",
             source_table_or_query="household_registries",
             format="JSON, CSV",
-            record_count=5805,
+            record_count=5914,
             download_count=320,
             is_published=True,
             published_by="प्रमुख प्रशासकीय अधिकृत",

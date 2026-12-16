@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { municipalityApi } from '../../api/municipality';
 import { WardProfile } from '../../types/profile';
 import { Plus, Edit2, Trash2, Building2 } from 'lucide-react';
 
 export const WardsPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingWard, setEditingWard] = useState<Partial<WardProfile> | null>(null);
 
@@ -38,8 +40,8 @@ export const WardsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm('के तपाईं पक्का यो वडा विवरण हटाउन चाहनुहुन्छ?')) {
+  const handleDelete = async (id: string) => {
+    if (await confirm({ title: 'वडा विवरण हटाउने पुष्टि', message: 'के तपाईं पक्का यो वडा विवरण हटाउन चाहनुहुन्छ?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteMutation.mutate(id);
     }
   };
@@ -169,6 +171,7 @@ export const WardsPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

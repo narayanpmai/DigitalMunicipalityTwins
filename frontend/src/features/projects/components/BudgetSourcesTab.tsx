@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { projectsApi, type BudgetSourceItem } from '../../../api/projects';
 import { useTenant } from '../../../context/TenantContext';
 import {
@@ -23,6 +24,7 @@ const toNepaliNum = (num: number | string): string => {
 
 export const BudgetSourcesTab: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { settings } = useTenant();
   const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const [search, setSearch] = useState('');
@@ -404,8 +406,8 @@ export const BudgetSourcesTab: React.FC = () => {
                             <span>सम्पादन</span>
                           </button>
                           <button
-                            onClick={() => {
-                              if (confirm(`के तपाईं '${src.name}' बजेट स्रोत हटाउन निश्चित हुनुहुन्छ?`)) {
+                            onClick={async () => {
+                              if (await confirm({ title: 'बजेट स्रोत हटाउने पुष्टि', message: `के तपाईं '${src.name}' बजेट स्रोत हटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                                 deleteMutation.mutate(src.id);
                               }
                             }}
@@ -615,6 +617,7 @@ export const BudgetSourcesTab: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

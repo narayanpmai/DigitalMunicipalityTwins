@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import {
   agricultureApi,
   FertilizerDistributionRecord,
@@ -103,10 +104,10 @@ export const FertilizerQuotaTab: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['farmers-list'] });
       setIsDisburseModalOpen(false);
       setSelectedVoucher(saved);
-      alert('मलखाद कोटा सफलतापूर्वक वितरण गरियो र डिजिटल रसिद तयार भयो!');
+      toast.success('मलखाद कोटा सफलतापूर्वक वितरण गरियो र डिजिटल रसिद तयार भयो!');
     },
     onError: (err: any) => {
-      alert('त्रुटि: ' + (err.response?.data?.message || err.message));
+      toast.error('त्रुटि: ' + (err.response?.data?.message || err.message));
     },
   });
 

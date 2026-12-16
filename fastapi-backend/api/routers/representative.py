@@ -7,7 +7,9 @@ from core.permissions import is_central_admin, require_tenant_roles
 from models.user import User, UserRole
 from models.representative import Representative
 from schemas.representative import RepresentativeSchema, RepresentativeCreate, RepresentativeUpdate
-import uuid, os, shutil
+import logging, uuid, os, shutil
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/representatives",
@@ -30,8 +32,8 @@ def get_representatives(
     try:
         from api.routers.branch import ensure_initial_branches_seeded
         ensure_initial_branches_seeded(db, ctx.effective_tenant_id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to seed initial branches for tenant %s: %s", ctx.effective_tenant_id, exc)
 
     query = ctx.filter_query(db.query(Representative), Representative)
 
@@ -91,8 +93,8 @@ def create_representative(
                 ward.chairperson = db_rep.name
                 if db_rep.phone is not None:
                     ward.phone = db_rep.phone
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to sync new ward chair %s to Ward table: %s", db_rep.id, exc)
         try:
             from models.branch import Branch
             for br in ctx.filter_query(db.query(Branch), Branch).filter(Branch.type == 'ward', Branch.ward_number == db_rep.ward_no).all():
@@ -102,8 +104,8 @@ def create_representative(
                     br.contact_phone = db_rep.phone
                 if db_rep.email is not None:
                     br.email = db_rep.email
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to sync new ward chair %s to Branch table: %s", db_rep.id, exc)
     db.commit()
     db.refresh(db_rep)
     return db_rep
@@ -136,8 +138,8 @@ def update_representative(
                 ward.chairperson = rep.name
                 if rep.phone is not None:
                     ward.phone = rep.phone
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to sync updated ward chair %s to Ward table: %s", rep.id, exc)
 
     # Sync to Branch table (Ward office linked via head_employee_id or ward_number)
     try:
@@ -152,8 +154,8 @@ def update_representative(
                 br.contact_phone = rep.phone
             if rep.email is not None:
                 br.email = rep.email
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to sync updated representative %s to Branch table: %s", rep.id, exc)
 
     db.commit()
     db.refresh(rep)
@@ -175,8 +177,8 @@ def delete_representative(
         from models.branch import Branch
         for br in ctx.filter_query(db.query(Branch).filter(Branch.head_employee_id == id), Branch).all():
             br.head_employee_id = None
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to unlink branches for deleted representative %s: %s", id, exc)
 
     db.delete(rep)
     db.commit()
@@ -264,8 +266,8 @@ def sync_elected_from_website(
     ssl_ctx.verify_mode = ssl.CERT_NONE
     try:
         ssl_ctx.set_ciphers("DEFAULT@SECLEVEL=1")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Could not relax OpenSSL SECLEVEL for legacy scrape host: %s", exc)
 
     def _strip_tags(val: str) -> str:
         return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", val or "")).strip()

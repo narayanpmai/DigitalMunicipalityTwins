@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { sectoralApi } from '../../api/sectoral';
 import type {
   HealthFacility,
@@ -22,30 +23,87 @@ import type {
   HealthPosSale,
   HealthStockTransfer,
 } from '../../types/health';
-import { OpdPatientModal } from './components/OpdPatientModal';
-import { OpdTicketSlipModal } from './components/OpdTicketSlipModal';
-import { IpdAdmissionModal, IpdDischargeModal } from './components/IpdAdmissionModal';
-import { LabOrderModal, LabResultModal } from './components/LabModal';
-import { HealthExcelImportModal } from './components/HealthExcelImportModal';
-import { HealthFacilityModal } from './components/HealthFacilityModal';
-import { AmbulanceModal } from './components/AmbulanceModal';
-import { PrescriptionModal } from './components/PrescriptionModal';
-import { DischargeSummaryModal } from './components/DischargeSummaryModal';
-import { PatientEhrTimelineModal } from './components/PatientEhrTimelineModal';
-import { PatientStickerModal } from './components/PatientStickerModal';
-import { PharmacyPosModal } from './components/PharmacyPosModal';
-import { PurchaseGrnModal } from './components/PurchaseGrnModal';
-import { InsuranceClaimModal } from './components/InsuranceClaimModal';
-import { StockTransferModal } from './components/StockTransferModal';
-import { HealthSettingsTab } from './components/HealthSettingsTab';
-import { ClinicalEhrTab } from './tabs/ClinicalEhrTab';
-import { PharmacyStoreTab } from './tabs/PharmacyStoreTab';
-import { InsuranceHibTab } from './tabs/InsuranceHibTab';
-import { PublicHealthHmisTab } from './tabs/PublicHealthHmisTab';
+const ClinicalEhrTab = lazy(() =>
+  import('./tabs/ClinicalEhrTab').then((m) => ({ default: m.ClinicalEhrTab })),
+);
+const HealthDhis2Modal = lazy(() =>
+  import('./components/HealthDhis2Modal').then((m) => ({ default: m.HealthDhis2Modal })),
+);
+const HealthMedicineModal = lazy(() =>
+  import('./components/HealthMedicineModal').then((m) => ({ default: m.HealthMedicineModal })),
+);
 import { HealthKpiSummary } from './HealthKpiSummary';
-import { Dhis2ReportDetailModal } from './components/Dhis2ReportDetailModal';
-import { ReturnBillModal } from './components/ReturnBillModal';
-import { getHealthMedCategories, getHealthUnits, getHealthDepartments, loadHealthSettings } from './healthSettingsStorage';
+
+const OpdPatientModal = lazy(() =>
+  import('./components/OpdPatientModal').then((m) => ({ default: m.OpdPatientModal })),
+);
+const OpdTicketSlipModal = lazy(() =>
+  import('./components/OpdTicketSlipModal').then((m) => ({ default: m.OpdTicketSlipModal })),
+);
+const IpdAdmissionModal = lazy(() =>
+  import('./components/IpdAdmissionModal').then((m) => ({ default: m.IpdAdmissionModal })),
+);
+const IpdDischargeModal = lazy(() =>
+  import('./components/IpdAdmissionModal').then((m) => ({ default: m.IpdDischargeModal })),
+);
+const LabOrderModal = lazy(() =>
+  import('./components/LabModal').then((m) => ({ default: m.LabOrderModal })),
+);
+const LabResultModal = lazy(() =>
+  import('./components/LabModal').then((m) => ({ default: m.LabResultModal })),
+);
+const HealthExcelImportModal = lazy(() =>
+  import('./components/HealthExcelImportModal').then((m) => ({ default: m.HealthExcelImportModal })),
+);
+const HealthFacilityModal = lazy(() =>
+  import('./components/HealthFacilityModal').then((m) => ({ default: m.HealthFacilityModal })),
+);
+const AmbulanceModal = lazy(() =>
+  import('./components/AmbulanceModal').then((m) => ({ default: m.AmbulanceModal })),
+);
+const PrescriptionModal = lazy(() =>
+  import('./components/PrescriptionModal').then((m) => ({ default: m.PrescriptionModal })),
+);
+const DischargeSummaryModal = lazy(() =>
+  import('./components/DischargeSummaryModal').then((m) => ({ default: m.DischargeSummaryModal })),
+);
+const PatientEhrTimelineModal = lazy(() =>
+  import('./components/PatientEhrTimelineModal').then((m) => ({ default: m.PatientEhrTimelineModal })),
+);
+const PatientStickerModal = lazy(() =>
+  import('./components/PatientStickerModal').then((m) => ({ default: m.PatientStickerModal })),
+);
+const PharmacyPosModal = lazy(() =>
+  import('./components/PharmacyPosModal').then((m) => ({ default: m.PharmacyPosModal })),
+);
+const PurchaseGrnModal = lazy(() =>
+  import('./components/PurchaseGrnModal').then((m) => ({ default: m.PurchaseGrnModal })),
+);
+const InsuranceClaimModal = lazy(() =>
+  import('./components/InsuranceClaimModal').then((m) => ({ default: m.InsuranceClaimModal })),
+);
+const StockTransferModal = lazy(() =>
+  import('./components/StockTransferModal').then((m) => ({ default: m.StockTransferModal })),
+);
+const HealthSettingsTab = lazy(() =>
+  import('./components/HealthSettingsTab').then((m) => ({ default: m.HealthSettingsTab })),
+);
+const PharmacyStoreTab = lazy(() =>
+  import('./tabs/PharmacyStoreTab').then((m) => ({ default: m.PharmacyStoreTab })),
+);
+const InsuranceHibTab = lazy(() =>
+  import('./tabs/InsuranceHibTab').then((m) => ({ default: m.InsuranceHibTab })),
+);
+const PublicHealthHmisTab = lazy(() =>
+  import('./tabs/PublicHealthHmisTab').then((m) => ({ default: m.PublicHealthHmisTab })),
+);
+const Dhis2ReportDetailModal = lazy(() =>
+  import('./components/Dhis2ReportDetailModal').then((m) => ({ default: m.Dhis2ReportDetailModal })),
+);
+const ReturnBillModal = lazy(() =>
+  import('./components/ReturnBillModal').then((m) => ({ default: m.ReturnBillModal })),
+);
+import { getHealthDepartments, loadHealthSettings } from './healthSettingsStorage';
 import { MONTHS_NEPALI, toNepaliNumber } from './healthDisplay';
 import { useHealthTenant } from './healthTenant';
 import './health.css';
@@ -85,7 +143,6 @@ import {
   Repeat,
   Edit3,
   Trash2,
-  Sparkles,
   Tag,
   TestTube,
   ShoppingBag,
@@ -188,7 +245,6 @@ export const HealthPage: React.FC = () => {
   const [rxStatusFilter, setRxStatusFilter] = useState<'all' | 'pending' | 'dispensed'>('all');
   const [transferTypeFilter, setTransferTypeFilter] = useState('all');
   const [transferStatusFilter, setTransferStatusFilter] = useState('all');
-  const [isAutoCalculatingDhis2, setIsAutoCalculatingDhis2] = useState(false);
 
   // Modals
   const [showFacilityModal, setShowFacilityModal] = useState(false);
@@ -216,48 +272,6 @@ export const HealthPage: React.FC = () => {
   const [healthExcelInitialTab, setHealthExcelInitialTab] = useState<'facilities' | 'dhis2' | 'opd' | 'medicines'>('facilities');
   const [showAmbulanceModal, setShowAmbulanceModal] = useState(false);
   const [ambulanceToEdit, setAmbulanceToEdit] = useState<AmbulanceContact | null>(null);
-
-  // Form State for DHIS2 Report
-  const initialDhis2Form = {
-    fiscalYear: tenant.activeFiscalYear || '',
-    monthNepali: MONTHS_NEPALI[new Date().getMonth() % 12] || '',
-    healthFacilityName: tenant.hospitalName,
-    wardNumber: 0,
-    dhis2OrgUnitId: tenant.dhis2OrgUnitId,
-    totalOpdVisits: 0,
-    maleOpdVisits: 0,
-    femaleOpdVisits: 0,
-    emergencyVisits: 0,
-    firstAncVisits: 0,
-    fourAncProtocolVisits: 0,
-    institutionalDeliveries: 0,
-    pncVisits: 0,
-    fullyImmunizedChildren: 0,
-    growthMonitoredChildren: 0,
-    diarrheaCases: 0,
-    ariPneumoniaCases: 0,
-    hypertensionDiabetesCases: 0,
-    mentalHealthCases: 0,
-    reportedBy: '',
-    syncStatus: 'pending',
-  };
-  const [dhis2FormData, setDhis2FormData] = useState(initialDhis2Form);
-
-  // Form State for Medicine
-  const initialMedicineForm = {
-    medicineName: '',
-    genericName: '',
-    category: 'essential',
-    healthFacilityName: tenant.hospitalName,
-    wardNumber: 0,
-    batchNo: '',
-    unit: 'ट्याब्लेट',
-    stockQuantity: 0,
-    minimumRequiredStock: 0,
-    expiryDate: '',
-    status: 'sufficient',
-  };
-  const [medicineFormData, setMedicineFormData] = useState(initialMedicineForm);
 
   // Queries
   const { data: facilities = [], isLoading: isFacilitiesLoading } = useQuery({
@@ -347,16 +361,6 @@ export const HealthPage: React.FC = () => {
   });
 
   // Mutations
-  const createDhis2Mutation = useMutation({
-    mutationFn: (data: any) => sectoralApi.createDhis2Report(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['health-dhis2-reports'] });
-      queryClient.invalidateQueries({ queryKey: ['health-dhis2-summary'] });
-      setShowDhis2Modal(false);
-      setDhis2FormData(initialDhis2Form);
-    },
-  });
-
   const syncDhis2Mutation = useMutation({
     mutationFn: (id: string) => sectoralApi.syncDhis2Report(id),
     onSuccess: () => {
@@ -370,15 +374,6 @@ export const HealthPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['health-dhis2-reports'] });
       queryClient.invalidateQueries({ queryKey: ['health-dhis2-summary'] });
-    },
-  });
-
-  const createMedicineMutation = useMutation({
-    mutationFn: (data: any) => sectoralApi.createMedicine(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
-      setShowMedicineModal(false);
-      setMedicineFormData(initialMedicineForm);
     },
   });
 
@@ -452,11 +447,11 @@ export const HealthPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['health-facilities'] });
       setShowFacilityModal(false);
       setFacilityToEdit(null);
-      alert('स्वास्थ्य संस्थाको विवरण सफलतापूर्वक सुरक्षित भयो!');
+      toast.success('स्वास्थ्य संस्थाको विवरण सफलतापूर्वक सुरक्षित भयो!');
     },
     onError: (err: any) => {
       console.error('Failed to save health facility:', err);
-      alert('स्वास्थ्य संस्था सुरक्षित गर्न सकिएन: ' + (err?.response?.data?.message || err.message));
+      toast.error('स्वास्थ्य संस्था सुरक्षित गर्न सकिएन: ' + (err?.response?.data?.message || err.message));
     },
   });
 
@@ -509,7 +504,7 @@ export const HealthPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['health-insurance-summary'] });
       queryClient.invalidateQueries({ queryKey: ['health-prescriptions'] });
       setShowPosModal(false);
-      alert('फार्मेसी काउन्टर बिक्री बिल सफलतापूर्वक जारी भयो!');
+      toast.success('फार्मेसी काउन्टर बिक्री बिल सफलतापूर्वक जारी भयो!');
     },
   });
 
@@ -520,7 +515,7 @@ export const HealthPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['health-batches'] });
       queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
       setShowPurchaseModal(false);
-      alert('खरिद दाखिला प्रतिवेदन (GRN) सफलतापूर्वक सुरक्षित भयो!');
+      toast.success('खरिद दाखिला प्रतिवेदन (GRN) सफलतापूर्वक सुरक्षित भयो!');
     },
   });
 
@@ -530,7 +525,7 @@ export const HealthPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['health-insurance-claims'] });
       queryClient.invalidateQueries({ queryKey: ['health-insurance-summary'] });
       setShowInsuranceModal(false);
-      alert('बीमा दावी स्थिति सफलतापूर्वक अद्यावधिक भयो!');
+      toast.success('बीमा दावी स्थिति सफलतापूर्वक अद्यावधिक भयो!');
     },
   });
 
@@ -541,7 +536,7 @@ export const HealthPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['health-batches'] });
       queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
       setShowTransferModal(false);
-      alert('स्टोर निकासा/मिन्हा सफलतापूर्वक सम्पन्न भयो!');
+      toast.success('स्टोर निकासा/मिन्हा सफलतापूर्वक सम्पन्न भयो!');
     },
   });
 
@@ -725,10 +720,8 @@ export const HealthPage: React.FC = () => {
     ambulances,
     batches,
     bloodStock,
-    createDhis2Mutation,
     createDischargeSummaryMutation,
     createLabTestMutation,
-    createMedicineMutation,
     createPatientMutation,
     createPosSaleMutation,
     createPrescriptionMutation,
@@ -737,7 +730,6 @@ export const HealthPage: React.FC = () => {
     deleteDhis2Mutation,
     deleteFacilityMutation,
     departmentsList,
-    dhis2FormData,
     dhis2MonthFilter,
     dhis2PendingCount,
     dhis2Reports,
@@ -767,13 +759,10 @@ export const HealthPage: React.FC = () => {
     handleModalityChange,
     healthExcelInitialTab,
     immunization,
-    initialDhis2Form,
-    initialMedicineForm,
     insuranceClaims,
     insuranceSummary,
     ipdAdmissions,
     ipdStatusFilter,
-    isAutoCalculatingDhis2,
     isDhis2Loading,
     isFacilitiesLoading,
     isIpdLoading,
@@ -783,7 +772,6 @@ export const HealthPage: React.FC = () => {
     isPrescriptionsLoading,
     labStatusFilter,
     labTests,
-    medicineFormData,
     medicines,
     opdDepartmentFilter,
     patientModalMode,
@@ -819,16 +807,13 @@ export const HealthPage: React.FC = () => {
     setActiveTab,
     setAmbulanceToEdit,
     setDepartmentsList,
-    setDhis2FormData,
     setDhis2MonthFilter,
     setDhis2SyncFilter,
     setDischargeAdmission,
     setFacilityToEdit,
     setHealthExcelInitialTab,
     setIpdStatusFilter,
-    setIsAutoCalculatingDhis2,
     setLabStatusFilter,
-    setMedicineFormData,
     setOpdDepartmentFilter,
     setPatientModalMode,
     setRxStatusFilter,
@@ -866,7 +851,6 @@ export const HealthPage: React.FC = () => {
     setTransferTypeFilter,
     showAmbulanceModal,
     showDhis2DetailModal,
-    showDhis2Modal,
     showDischargeSummaryModal,
     showEhrModal,
     showFacilityModal,
@@ -874,7 +858,6 @@ export const HealthPage: React.FC = () => {
     showInsuranceModal,
     showIpdModal,
     showLabOrderModal,
-    showMedicineModal,
     showPatientModal,
     showPatientStickerModal,
     showPosModal,
@@ -1359,811 +1342,318 @@ export const HealthPage: React.FC = () => {
 
 
 {/* ── TAB: OPD PATIENT REGISTRATION & TICKETING ── */}
-      <ClinicalEhrTab {...tabProps} />
-      <PharmacyStoreTab {...tabProps} />
-      <InsuranceHibTab {...tabProps} />
-      <PublicHealthHmisTab {...tabProps} />
-
-      {/* ── MODAL: DHIS2 MONTHLY REPORT ENTRY ── */}
-      {showDhis2Modal && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '1rem',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '800px',
-              width: '100%',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '1.2rem 1.5rem',
-                borderBottom: '1px solid #e2e8f0',
-                backgroundColor: '#fef2f2',
-                borderTopLeftRadius: '16px',
-                borderTopRightRadius: '16px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ backgroundColor: '#fee2e2', color: '#dc2626', padding: '8px', borderRadius: '8px' }}>
-                  <FileCheck2 size={22} />
-                </div>
-                <div>
-                  <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                    नेपाल सरकार DHIS2 / HMIS मासिक स्वास्थ्य प्रतिवेदन प्रविष्टि
-                  </h2>
-                  <p style={{ fontSize: '0.78rem', color: '#475569', margin: '2px 0 0 0' }}>
-                    स्वास्थ्य चौकी तथा प्राथमिक अस्पतालको मासिक सेवा प्रवाह तथ्याङ्क
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDhis2Modal(false)}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#475569' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                createDhis2Mutation.mutate(dhis2FormData);
-              }}
-              style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.2rem' }}
-            >
-              {/* SECTION 1: FACILITY & PERIOD */}
-              <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#dc2626', marginBottom: '0.75rem' }}>
-                  १. स्वास्थ्य संस्था र प्रतिवेदन अवधि
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0.75rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                      स्वास्थ्य संस्थाको नाम
-                    </label>
-                    <select
-                      className="dt-input"
-                      value={dhis2FormData.healthFacilityName}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, healthFacilityName: e.target.value })}
-                    >
-                      {safeFacilities.map((f) => (
-                        <option key={f.id} value={f.nameNepali}>
-                          {f.nameNepali} (वडा {f.wardNumber})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                      महिना (Month)
-                    </label>
-                    <select
-                      className="dt-input"
-                      value={dhis2FormData.monthNepali}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, monthNepali: e.target.value })}
-                    >
-                      {MONTHS_NEPALI.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                      आर्थिक वर्ष
-                    </label>
-                    <input
-                      type="text"
-                      className="dt-input"
-                      value={dhis2FormData.fiscalYear}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, fiscalYear: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 1-CLICK DHIS2 INDICATORS AUTO CALCULATOR */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 16px',
-                  backgroundColor: '#ecfdf5',
-                  borderRadius: '8px',
-                  border: '1.5px solid #a7f3d0',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, color: '#065f46', fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={16} color="#059669" />
-                    <span>अस्पतालको EHR तथ्याङ्कबाट स्वचालित हिसाब (1-Click Auto Calculate)</span>
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '2px' }}>
-                    वास्तविक बिरामी दर्ता, प्रसूति, खोप र ल्याब रेकर्डबाट DHIS2 सूचकहरू स्वतः भर्नुहोस्
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={isAutoCalculatingDhis2}
-                  onClick={async () => {
-                    setIsAutoCalculatingDhis2(true);
-                    try {
-                      const calculated = await sectoralApi.autoCalculateDhis2Metrics({
-                        fiscalYear: dhis2FormData.fiscalYear,
-                        month: dhis2FormData.monthNepali,
-                        ward: selectedWard,
-                      });
-                      setDhis2FormData((prev) => ({
-                        ...prev,
-                        totalOpdVisits: calculated.totalOpdVisits,
-                        maleOpdVisits: calculated.maleOpdVisits,
-                        femaleOpdVisits: calculated.femaleOpdVisits,
-                        emergencyVisits: calculated.emergencyVisits,
-                        firstAncVisits: calculated.firstAncVisits,
-                        fourAncProtocolVisits: calculated.fourAncProtocolVisits,
-                        institutionalDeliveries: calculated.institutionalDeliveries,
-                        pncVisits: calculated.pncVisits,
-                        fullyImmunizedChildren: calculated.fullyImmunizedChildren,
-                        growthMonitoredChildren: calculated.growthMonitoredChildren,
-                      }));
-                      alert('अस्पतालको वास्तविक EHR तथ्याङ्कबाट DHIS2 सूचकहरू सफलतापूर्वक हिसाब गरी भरियो !');
-                    } catch (err) {
-                      alert('स्वचालित हिसाब गर्न सकिएन।');
-                    } finally {
-                      setIsAutoCalculatingDhis2(false);
-                    }
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 14px',
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: isAutoCalculatingDhis2 ? 'not-allowed' : 'pointer',
-                    opacity: isAutoCalculatingDhis2 ? 0.7 : 1,
-                  }}
-                >
-                  <Sparkles size={14} />
-                  <span>{isAutoCalculatingDhis2 ? 'हिसाब गर्दै...' : 'स्वचालित हिसाब भर्नुहोस्'}</span>
-                </button>
-              </div>
-
-              {/* SECTION 2: OPD SERVICES */}
-              <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.75rem' }}>
-                  २. बहिरङ्ग (OPD) तथा आकस्मिक सेवा
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.75rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      कुल OPD बिरामी
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.totalOpdVisits}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, totalOpdVisits: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      पुरुष (Male)
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.maleOpdVisits}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, maleOpdVisits: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      महिला (Female)
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.femaleOpdVisits}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, femaleOpdVisits: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      आकस्मिक (Emergency)
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.emergencyVisits}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, emergencyVisits: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 3: MCH & SAFE MOTHERHOOD */}
-              <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#15803d', marginBottom: '0.75rem' }}>
-                  ३. सुरक्षित मातृत्व तथा प्रजनन स्वास्थ्य (MCH)
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.75rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      १ पटक गर्भजाँच (1st ANC)
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.firstAncVisits}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, firstAncVisits: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      ४ पटक प्रोटोकल जाँच
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.fourAncProtocolVisits}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, fourAncProtocolVisits: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      संस्थागत सुत्केरी
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.institutionalDeliveries}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, institutionalDeliveries: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      पूर्ण खोप बालबालिका
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.fullyImmunizedChildren}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, fullyImmunizedChildren: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 4: DISEASE SURVEILLANCE */}
-              <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#b45309', marginBottom: '0.75rem' }}>
-                  ४. महामारी तथा सर्भिलेन्स रोगहरू (Disease Surveillance)
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.75rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      झाडापखाला (Diarrhea)
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.diarrheaCases}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, diarrheaCases: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      निमोनिया / ARI
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.ariPneumoniaCases}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, ariPneumoniaCases: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      उच्च रक्तचाप / मधुमेह
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.hypertensionDiabetesCases}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, hypertensionDiabetesCases: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                      मानसिक स्वास्थ्य समस्या
-                    </label>
-                    <input
-                      type="number"
-                      className="dt-input"
-                      value={dhis2FormData.mentalHealthCases}
-                      onChange={(e) => setDhis2FormData({ ...dhis2FormData, mentalHealthCases: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowDhis2Modal(false)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff',
-                    color: '#475569',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  रद्द गर्नुहोस्
-                </button>
-                <button
-                  type="submit"
-                  disabled={createDhis2Mutation.isPending}
-                  style={{
-                    padding: '8px 20px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: '#dc2626',
-                    color: '#ffffff',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {createDhis2Mutation.isPending ? 'बचत हुँदैछ...' : '✓ प्रतिवेदन प्रविष्टि गर्नुहोस्'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {['opd', 'ipd', 'lab'].includes(activeTab) && (
+        <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>क्लिनिकल EHR लोड हुँदैछ...</div>}>
+          <ClinicalEhrTab {...tabProps} />
+        </Suspense>
+      )}
+      {['medicines', 'pos', 'purchase', 'transfers'].includes(activeTab) && (
+        <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>फार्मेसी स्टोर लोड हुँदैछ...</div>}>
+          <PharmacyStoreTab {...tabProps} />
+        </Suspense>
+      )}
+      {activeTab === 'insurance' && (
+        <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>स्वास्थ्य बीमा लोड हुँदैछ...</div>}>
+          <InsuranceHibTab {...tabProps} />
+        </Suspense>
+      )}
+      {['ambulances', 'blood', 'dhis2', 'facilities', 'immunization'].includes(activeTab) && (
+        <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>जनस्वास्थ्य/HMIS मोड्युल लोड हुँदैछ...</div>}>
+          <PublicHealthHmisTab {...tabProps} />
+        </Suspense>
       )}
 
-      {/* ── MODAL: MEDICINE STOCK ENTRY ── */}
+      {showDhis2Modal && (
+        <Suspense fallback={null}>
+          <HealthDhis2Modal
+            isOpen={showDhis2Modal}
+            onClose={() => setShowDhis2Modal(false)}
+            safeFacilities={safeFacilities}
+            selectedWard={selectedWard}
+          />
+        </Suspense>
+      )}
+
       {showMedicineModal && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '1rem',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '560px',
-              width: '100%',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '1.2rem 1.5rem',
-                borderBottom: '1px solid #e2e8f0',
-                backgroundColor: '#f0f9ff',
-                borderTopLeftRadius: '16px',
-                borderTopRightRadius: '16px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '8px', borderRadius: '8px' }}>
-                  <Pill size={20} />
-                </div>
-                <div>
-                  <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                    नयाँ औषधि मौज्दात थप्नुहोस् (e-LMIS)
-                  </h2>
-                  <p style={{ fontSize: '0.78rem', color: '#475569', margin: '2px 0 0 0' }}>
-                    स्वास्थ्य चौकीका लागि निःशुल्क औषधि प्रविष्टि
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowMedicineModal(false)}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#475569' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                createMedicineMutation.mutate(medicineFormData);
-              }}
-              style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}
-            >
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                  औषधिको ब्रान्ड / नाम *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="उदा: Paracetamol 500mg, Amoxicillin 500mg"
-                  className="dt-input"
-                  value={medicineFormData.medicineName}
-                  onChange={(e) => setMedicineFormData({ ...medicineFormData, medicineName: e.target.value })}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    जेनेरिक नाम
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="उदा: Paracetamol"
-                    className="dt-input"
-                    value={medicineFormData.genericName}
-                    onChange={(e) => setMedicineFormData({ ...medicineFormData, genericName: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    वर्ग (Category)
-                  </label>
-                  <select
-                    className="dt-input"
-                    value={medicineFormData.category}
-                    onChange={(e) => setMedicineFormData({ ...medicineFormData, category: e.target.value })}
-                  >
-                    {getHealthMedCategories().map((cat) => (
-                      <option key={cat.id} value={(cat.name || cat.id || '').toLowerCase()}>
-                        {cat.nameNepali}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.85rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    स्वास्थ्य संस्था
-                  </label>
-                  <select
-                    className="dt-input"
-                    value={medicineFormData.healthFacilityName}
-                    onChange={(e) => setMedicineFormData({ ...medicineFormData, healthFacilityName: e.target.value })}
-                  >
-                    {safeFacilities.map((f) => (
-                      <option key={f.id} value={f.nameNepali}>
-                        {f.nameNepali} (वडा {f.wardNumber})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    एकाइ (Unit)
-                  </label>
-                  <select
-                    className="dt-input"
-                    value={medicineFormData.unit}
-                    onChange={(e) => setMedicineFormData({ ...medicineFormData, unit: e.target.value })}
-                  >
-                    {getHealthUnits().map((u) => (
-                      <option key={u.id} value={u.nameNepali}>
-                        {u.nameNepali} ({u.name})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    मौज्दात संख्या (Quantity)
-                  </label>
-                  <input
-                    type="number"
-                    className="dt-input"
-                    value={medicineFormData.stockQuantity}
-                    onChange={(e) => setMedicineFormData({ ...medicineFormData, stockQuantity: parseInt(e.target.value) || 0 })}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    म्याद सकिने मिति (Expiry)
-                  </label>
-                  <input
-                    type="text"
-                    className="dt-input"
-                    placeholder="२०८३/०४/१५"
-                    value={medicineFormData.expiryDate}
-                    onChange={(e) => setMedicineFormData({ ...medicineFormData, expiryDate: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowMedicineModal(false)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff',
-                    color: '#475569',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  रद्द गर्नुहोस्
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMedicineMutation.isPending}
-                  style={{
-                    padding: '8px 20px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {createMedicineMutation.isPending ? 'बचत हुँदैछ...' : '✓ मौज्दात सुरक्षित गर्नुहोस्'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <HealthMedicineModal
+            isOpen={showMedicineModal}
+            onClose={() => setShowMedicineModal(false)}
+            safeFacilities={safeFacilities}
+          />
+        </Suspense>
       )}
 
       {/* ── TAB: HOSPITAL MASTER SETTINGS (ONE-TIME SETTINGS) ── */}
-      {activeTab === 'settings' && <HealthSettingsTab />}
+      {activeTab === 'settings' && (
+        <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>अस्पताल सेटिङ्स लोड हुँदैछ...</div>}>
+          <HealthSettingsTab />
+        </Suspense>
+      )}
 
       {/* ── HOSPITAL MODALS ── */}
       {/* 1. New Patient Registration & OPD Ticketing Modal */}
-      <OpdPatientModal
-        isOpen={showPatientModal}
-        onClose={() => setShowPatientModal(false)}
-        onSubmit={(data) => createPatientMutation.mutateAsync(data)}
-        onUpdatePatient={(id, data) => updatePatientMutation.mutateAsync({ id, data })}
-        existingPatients={safePatients}
-        initialMode={patientModalMode}
-      />
+      {showPatientModal && (
+        <Suspense fallback={null}>
+          <OpdPatientModal
+            isOpen={showPatientModal}
+            onClose={() => setShowPatientModal(false)}
+            onSubmit={(data) => createPatientMutation.mutateAsync(data)}
+            onUpdatePatient={(id, data) => updatePatientMutation.mutateAsync({ id, data })}
+            existingPatients={safePatients}
+            initialMode={patientModalMode}
+          />
+        </Suspense>
+      )}
 
       {/* 2. Official Printable OPD Ticket Slip Modal */}
-      <OpdTicketSlipModal
-        patient={selectedTicketPatient}
-        onClose={() => setSelectedTicketPatient(null)}
-      />
+      {selectedTicketPatient && (
+        <Suspense fallback={null}>
+          <OpdTicketSlipModal
+            patient={selectedTicketPatient}
+            onClose={() => setSelectedTicketPatient(null)}
+          />
+        </Suspense>
+      )}
 
       {/* 3. 15-Bed IPD Ward Admission Modal */}
-      <IpdAdmissionModal
-        isOpen={showIpdModal}
-        onClose={() => setShowIpdModal(false)}
-        preSelectedBed={selectedIpdBed}
-        admissions={safeIpdAdmissions}
-        onSubmit={(data) => admitPatientMutation.mutateAsync(data)}
-      />
+      {showIpdModal && (
+        <Suspense fallback={null}>
+          <IpdAdmissionModal
+            isOpen={showIpdModal}
+            onClose={() => setShowIpdModal(false)}
+            preSelectedBed={selectedIpdBed}
+            admissions={safeIpdAdmissions}
+            onSubmit={(data) => admitPatientMutation.mutateAsync(data)}
+          />
+        </Suspense>
+      )}
 
       {/* 4. IPD Discharge Modal */}
-      <IpdDischargeModal
-        admission={dischargeAdmission}
-        onClose={() => setDischargeAdmission(null)}
-        onSubmit={(id, data) => dischargePatientMutation.mutateAsync({ id, data })}
-      />
+      {dischargeAdmission && (
+        <Suspense fallback={null}>
+          <IpdDischargeModal
+            admission={dischargeAdmission}
+            onClose={() => setDischargeAdmission(null)}
+            onSubmit={(id, data) => dischargePatientMutation.mutateAsync({ id, data })}
+          />
+        </Suspense>
+      )}
 
       {/* 5. Laboratory Test Order Modal */}
-      <LabOrderModal
-        isOpen={showLabOrderModal}
-        onClose={() => setShowLabOrderModal(false)}
-        onSubmit={(data) => createLabTestMutation.mutateAsync(data)}
-      />
+      {showLabOrderModal && (
+        <Suspense fallback={null}>
+          <LabOrderModal
+            isOpen={showLabOrderModal}
+            onClose={() => setShowLabOrderModal(false)}
+            onSubmit={(data) => createLabTestMutation.mutateAsync(data)}
+          />
+        </Suspense>
+      )}
 
       {/* 6. Laboratory Test Results Entry Modal */}
-      <LabResultModal
-        test={selectedLabForResults}
-        onClose={() => setSelectedLabForResults(null)}
-        onSubmit={(id, data) => updateLabTestMutation.mutateAsync({ id, data })}
-      />
+      {selectedLabForResults && (
+        <Suspense fallback={null}>
+          <LabResultModal
+            test={selectedLabForResults}
+            onClose={() => setSelectedLabForResults(null)}
+            onSubmit={(id, data) => updateLabTestMutation.mutateAsync({ id, data })}
+          />
+        </Suspense>
+      )}
 
       {/* 7. Health Excel Bulk Import Modal (DHIS2, OPD, Medicines, Facilities) */}
-      <HealthExcelImportModal
-        isOpen={showHealthExcelModal}
-        onClose={() => setShowHealthExcelModal(false)}
-        initialTab={healthExcelInitialTab}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['health-facilities'] });
-          queryClient.invalidateQueries({ queryKey: ['health-dhis2-reports'] });
-          queryClient.invalidateQueries({ queryKey: ['health-dhis2-summary'] });
-          queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
-          queryClient.invalidateQueries({ queryKey: ['health-patients'] });
-        }}
-      />
+      {showHealthExcelModal && (
+        <Suspense fallback={null}>
+          <HealthExcelImportModal
+            isOpen={showHealthExcelModal}
+            onClose={() => setShowHealthExcelModal(false)}
+            initialTab={healthExcelInitialTab}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['health-facilities'] });
+              queryClient.invalidateQueries({ queryKey: ['health-dhis2-reports'] });
+              queryClient.invalidateQueries({ queryKey: ['health-dhis2-summary'] });
+              queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
+              queryClient.invalidateQueries({ queryKey: ['health-patients'] });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* 8. Health Facility Add / Edit Modal */}
-      <HealthFacilityModal
-        isOpen={showFacilityModal}
-        onClose={() => {
-          setShowFacilityModal(false);
-          setFacilityToEdit(null);
-        }}
-        facilityToEdit={facilityToEdit}
-        onSave={(data) => saveFacilityMutation.mutateAsync(data)}
-        isSubmitting={saveFacilityMutation.isPending}
-      />
+      {showFacilityModal && (
+        <Suspense fallback={null}>
+          <HealthFacilityModal
+            isOpen={showFacilityModal}
+            onClose={() => {
+              setShowFacilityModal(false);
+              setFacilityToEdit(null);
+            }}
+            facilityToEdit={facilityToEdit}
+            onSave={(data) => saveFacilityMutation.mutateAsync(data)}
+            isSubmitting={saveFacilityMutation.isPending}
+          />
+        </Suspense>
+      )}
 
       {/* 9. Ambulance Add / Edit Modal */}
-      <AmbulanceModal
-        isOpen={showAmbulanceModal}
-        onClose={() => {
-          setShowAmbulanceModal(false);
-          setAmbulanceToEdit(null);
-        }}
-        ambulanceToEdit={ambulanceToEdit}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['ambulance-contacts'] });
-        }}
-      />
+      {showAmbulanceModal && (
+        <Suspense fallback={null}>
+          <AmbulanceModal
+            isOpen={showAmbulanceModal}
+            onClose={() => {
+              setShowAmbulanceModal(false);
+              setAmbulanceToEdit(null);
+            }}
+            ambulanceToEdit={ambulanceToEdit}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['ambulance-contacts'] });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* 10. Doctor E-Prescription Modal */}
-      <PrescriptionModal
-        isOpen={showPrescriptionModal}
-        onClose={() => {
-          setShowPrescriptionModal(false);
-          setSelectedRxPatient(null);
-        }}
-        patient={selectedRxPatient}
-        availableMedicines={safeMedicines}
-        onSubmit={(data) => createPrescriptionMutation.mutateAsync(data)}
-      />
+      {showPrescriptionModal && (
+        <Suspense fallback={null}>
+          <PrescriptionModal
+            isOpen={showPrescriptionModal}
+            onClose={() => {
+              setShowPrescriptionModal(false);
+              setSelectedRxPatient(null);
+            }}
+            patient={selectedRxPatient}
+            availableMedicines={safeMedicines}
+            onSubmit={(data) => createPrescriptionMutation.mutateAsync(data)}
+          />
+        </Suspense>
+      )}
 
       {/* 11. 15-Bed IPD Clinical Discharge Summary Slip Modal */}
-      <DischargeSummaryModal
-        isOpen={showDischargeSummaryModal}
-        onClose={() => {
-          setShowDischargeSummaryModal(false);
-          setSelectedDischargeAdmission(null);
-        }}
-        admission={selectedDischargeAdmission}
-        onSubmit={(data) => createDischargeSummaryMutation.mutateAsync(data)}
-      />
+      {showDischargeSummaryModal && (
+        <Suspense fallback={null}>
+          <DischargeSummaryModal
+            isOpen={showDischargeSummaryModal}
+            onClose={() => {
+              setShowDischargeSummaryModal(false);
+              setSelectedDischargeAdmission(null);
+            }}
+            admission={selectedDischargeAdmission}
+            onSubmit={(data) => createDischargeSummaryMutation.mutateAsync(data)}
+          />
+        </Suspense>
+      )}
 
       {/* 12. Patient Unified EHR History Timeline Modal */}
-      <PatientEhrTimelineModal
-        isOpen={showEhrModal}
-        onClose={() => {
-          setShowEhrModal(false);
-          setSelectedEhrPatientNo('');
-        }}
-        patientNo={selectedEhrPatientNo}
-      />
+      {showEhrModal && (
+        <Suspense fallback={null}>
+          <PatientEhrTimelineModal
+            isOpen={showEhrModal}
+            onClose={() => {
+              setShowEhrModal(false);
+              setSelectedEhrPatientNo('');
+            }}
+            patientNo={selectedEhrPatientNo}
+          />
+        </Suspense>
+      )}
 
       {/* 13. Patient Registration & Lab Tube Thermal Barcode/QR Sticker Modal */}
       {showPatientStickerModal && (
-        <PatientStickerModal
-          patient={selectedStickerPatient}
-          labTest={selectedStickerLabTest}
-          initialSize={selectedStickerLabTest ? '30x20' : '50x30'}
-          onClose={() => {
-            setShowPatientStickerModal(false);
-            setSelectedStickerPatient(null);
-            setSelectedStickerLabTest(null);
-          }}
-        />
+        <Suspense fallback={null}>
+          <PatientStickerModal
+            patient={selectedStickerPatient}
+            labTest={selectedStickerLabTest}
+            initialSize={selectedStickerLabTest ? '30x20' : '50x30'}
+            onClose={() => {
+              setShowPatientStickerModal(false);
+              setSelectedStickerPatient(null);
+              setSelectedStickerLabTest(null);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* 14. Pharmacy Point-of-Sale (POS) Billing Modal */}
       {showPosModal && (
-        <PharmacyPosModal
-          onClose={() => setShowPosModal(false)}
-          onSuccess={(saleData) => createPosSaleMutation.mutate(saleData)}
-        />
+        <Suspense fallback={null}>
+          <PharmacyPosModal
+            onClose={() => setShowPosModal(false)}
+            onSuccess={(saleData) => createPosSaleMutation.mutate(saleData)}
+          />
+        </Suspense>
       )}
 
       {/* 14b. Pharmacy Returns Bill / Sales Refund Modal */}
-      <ReturnBillModal
-        isOpen={showReturnBillModal}
-        onClose={() => setShowReturnBillModal(false)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['health-pos-sales'] });
-          queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
-          queryClient.invalidateQueries({ queryKey: ['health-batches'] });
-          queryClient.invalidateQueries({ queryKey: ['health-pos-returns'] });
-        }}
-      />
+      {showReturnBillModal && (
+        <Suspense fallback={null}>
+          <ReturnBillModal
+            isOpen={showReturnBillModal}
+            onClose={() => setShowReturnBillModal(false)}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['health-pos-sales'] });
+              queryClient.invalidateQueries({ queryKey: ['health-medicines'] });
+              queryClient.invalidateQueries({ queryKey: ['health-batches'] });
+              queryClient.invalidateQueries({ queryKey: ['health-pos-returns'] });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* 15. Purchase Management & Goods Receipt Note (GRN) Modal */}
       {showPurchaseModal && (
-        <PurchaseGrnModal
-          onClose={() => setShowPurchaseModal(false)}
-          onSuccess={(data) => createPurchaseMutation.mutate(data)}
-        />
+        <Suspense fallback={null}>
+          <PurchaseGrnModal
+            onClose={() => setShowPurchaseModal(false)}
+            onSuccess={(data) => createPurchaseMutation.mutate(data)}
+          />
+        </Suspense>
       )}
 
       {/* 16. Health Insurance Board (HIB) Claim & Referral Slip Modal */}
-      <InsuranceClaimModal
-        claim={selectedInsuranceClaim}
-        onClose={() => {
-          setShowInsuranceModal(false);
-          setSelectedInsuranceClaim(null);
-        }}
-        onUpdateStatus={(claimId, status, reimbursedAmt) =>
-          updateInsuranceClaimMutation.mutate({
-            id: claimId,
-            data: { claimStatus: status, reimbursedAmount: reimbursedAmt },
-          })
-        }
-      />
+      {(Boolean(selectedInsuranceClaim) || showInsuranceModal) && (
+        <Suspense fallback={null}>
+          <InsuranceClaimModal
+            claim={selectedInsuranceClaim}
+            onClose={() => {
+              setShowInsuranceModal(false);
+              setSelectedInsuranceClaim(null);
+            }}
+            onUpdateStatus={(claimId, status, reimbursedAmt) =>
+              updateInsuranceClaimMutation.mutate({
+                id: claimId,
+                data: { claimStatus: status, reimbursedAmount: reimbursedAmt },
+              })
+            }
+          />
+        </Suspense>
+      )}
 
       {/* 17. Hospital Store Internal Issue & Expired Stock Disposal Modal */}
       {showTransferModal && (
-        <StockTransferModal
-          onClose={() => setShowTransferModal(false)}
-          onSuccess={(data) => createStockTransferMutation.mutate(data)}
-        />
+        <Suspense fallback={null}>
+          <StockTransferModal
+            onClose={() => setShowTransferModal(false)}
+            onSuccess={(data) => createStockTransferMutation.mutate(data)}
+          />
+        </Suspense>
       )}
 
       {/* 18. Nepal MoHP HMIS 9.3 Monthly Health Reporting Sheet Modal */}
-      <Dhis2ReportDetailModal
-        isOpen={showDhis2DetailModal}
-        onClose={() => {
-          setShowDhis2DetailModal(false);
-          setSelectedDhis2Report(null);
-        }}
-        report={selectedDhis2Report}
-        onSync={(id) => syncDhis2Mutation.mutate(id)}
-        isSyncing={syncDhis2Mutation.isPending}
-      />
+      {showDhis2DetailModal && (
+        <Suspense fallback={null}>
+          <Dhis2ReportDetailModal
+            isOpen={showDhis2DetailModal}
+            onClose={() => {
+              setShowDhis2DetailModal(false);
+              setSelectedDhis2Report(null);
+            }}
+            report={selectedDhis2Report}
+            onSync={(id) => syncDhis2Mutation.mutate(id)}
+            isSyncing={syncDhis2Mutation.isPending}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

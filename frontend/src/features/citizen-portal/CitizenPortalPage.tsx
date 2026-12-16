@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useTenant } from '../../context/TenantContext';
 import { citizensApi, type CitizenRecord } from '../../api/citizens';
 
@@ -60,6 +62,7 @@ import {
 
 export const CitizenPortalPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { settings, tenantId } = useTenant();
   const palikaName = settings?.palika_name || 'स्थानीय तह';
   const palikaDistrict = settings?.district || '';
@@ -166,7 +169,7 @@ export const CitizenPortalPage: React.FC = () => {
       setVerifyRemarks('');
     },
     onError: (err: any) => {
-      alert('प्रमाणीकरण गर्न असफल भयो: ' + (err?.response?.data?.message || err.message));
+      toast.error('प्रमाणीकरण गर्न असफल भयो: ' + (err?.response?.data?.message || err.message));
     },
   });
 
@@ -181,7 +184,7 @@ export const CitizenPortalPage: React.FC = () => {
       setIsProfileSlipOpen(true);
     },
     onError: (err: any) => {
-      alert('नागरिक दर्ता गर्न असफल भयो: ' + (err?.response?.data?.message || err.message));
+      toast.error('नागरिक दर्ता गर्न असफल भयो: ' + (err?.response?.data?.message || err.message));
     },
   });
 
@@ -194,7 +197,7 @@ export const CitizenPortalPage: React.FC = () => {
       setEditingCitizen(null);
     },
     onError: (err: any) => {
-      alert('नागरिक विवरण सम्पादन गर्न असफल भयो: ' + (err?.response?.data?.message || err.message));
+      toast.error('नागरिक विवरण सम्पादन गर्न असफल भयो: ' + (err?.response?.data?.message || err.message));
     },
   });
 
@@ -205,7 +208,7 @@ export const CitizenPortalPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['citizen-stats'] });
     },
     onError: (err: any) => {
-      alert('नागरिक हटाउन असफल भयो: ' + (err?.response?.data?.message || err.message));
+      toast.error('नागरिक हटाउन असफल भयो: ' + (err?.response?.data?.message || err.message));
     },
   });
 
@@ -252,7 +255,7 @@ export const CitizenPortalPage: React.FC = () => {
   const handleSaveCitizen = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.fullName || !formData.fullName.trim()) {
-      alert('कृपया नागरिकको पूरा नाम अनिवार्य लेख्नुहोस्।');
+      toast.error('कृपया नागरिकको पूरा नाम अनिवार्य लेख्नुहोस्।');
       return;
     }
     const payload = { ...formData };
@@ -268,15 +271,15 @@ export const CitizenPortalPage: React.FC = () => {
     }
   };
 
-  const handleDeleteCitizen = (citizen: CitizenRecord) => {
-    if (window.confirm(`के तपाईं निश्चित हुनुहुन्छ? "${citizen.fullName}" को अभिलेख पालिका प्रणालीबाट हटाइनेछ।`)) {
+  const handleDeleteCitizen = async (citizen: CitizenRecord) => {
+    if (await confirm({ title: 'नागरिक अभिलेख हटाउने पुष्टि', message: `के तपाईं निश्चित हुनुहुन्छ? "${citizen.fullName}" को अभिलेख पालिका प्रणालीबाट हटाइनेछ।`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteMutation.mutate(citizen.id);
     }
   };
 
   const handleExportCsv = () => {
     if (!filteredCitizens.length) {
-      alert('निर्यात गर्न कुनै डेटा छैन।');
+      toast.error('निर्यात गर्न कुनै डेटा छैन।');
       return;
     }
     const headers = ['CitizenCode', 'FullName', 'NID', 'CitizenshipNo', 'Gender', 'DOB_BS', 'Ward', 'Tole', 'Phone', 'TargetedGroup', 'InsuranceNo', 'Purpose'];
@@ -1053,8 +1056,8 @@ export const CitizenPortalPage: React.FC = () => {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm('के तपाईं यो दर्ता अस्वीकृत गर्न निश्चित हुनुहुन्छ?')) {
+                  onClick={async () => {
+                    if (await confirm({ title: 'दर्ता अस्वीकृत पुष्टि', message: 'के तपाईं यो दर्ता अस्वीकृत गर्न निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'हो, अस्वीकृत गर्नुहोस्' })) {
                       verifyMutation.mutate({
                         id: verifyingCitizen.id,
                         status: 'REJECTED',
@@ -1801,7 +1804,7 @@ export const CitizenPortalPage: React.FC = () => {
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                 <button onClick={() => setIsWasteModalOpen(false)} style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}>रद्द गर्नुहोस्</button>
                 <button onClick={() => {
-                  alert('फोहोर संकलन अनुरोध सफलतापूर्वक दर्ता भयो!');
+                  toast.success('फोहोर संकलन अनुरोध सफलतापूर्वक दर्ता भयो!');
                   setIsWasteModalOpen(false);
                 }} style={{ padding: '0.6rem 1.5rem', borderRadius: '8px', border: 'none', background: '#16a34a', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>अनुरोध पठाउनुहोस्</button>
               </div>
@@ -1809,6 +1812,7 @@ export const CitizenPortalPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

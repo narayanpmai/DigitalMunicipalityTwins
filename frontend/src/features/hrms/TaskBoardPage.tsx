@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { api } from '../../api/client';
 import { Employee } from './EmployeeManagementPage';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
@@ -34,6 +35,7 @@ export interface EmployeeTask {
 
 export const TaskBoardPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { branchNames: officialBranchNames } = useOfficialBranches();
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
@@ -119,8 +121,8 @@ export const TaskBoardPage: React.FC = () => {
     setShowAddModal(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm("के तपाइँ निश्चित रूपमा यो कार्य हटाउन चाहनुहुन्छ?")) {
+  const handleDelete = async (id: string) => {
+    if (await confirm({ title: 'कार्य हटाउने पुष्टि', message: 'के तपाइँ निश्चित रूपमा यो कार्य हटाउन चाहनुहुन्छ?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteMutation.mutate(id);
     }
   };
@@ -368,6 +370,7 @@ export const TaskBoardPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

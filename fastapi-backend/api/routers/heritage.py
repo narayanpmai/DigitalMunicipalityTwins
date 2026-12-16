@@ -7,8 +7,11 @@ from core.tenant import TenantContext, get_tenant_context
 from models.heritage import HeritageSite, MuseumAsset, CulturalRecord
 from models.library import DigitalBook, BorrowRecord
 from datetime import datetime
+import logging
 import uuid
 from core.permissions import require_staff_access
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/heritage",
@@ -290,7 +293,8 @@ def get_museum_stats(
             "with3dModel": with_3d,
             "withAudio": with_audio,
         }
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to compute museum stats: %s", exc)
         return {
             "total": 0,
             "published": 0,
@@ -502,7 +506,8 @@ def get_heritage_library_stats(
             "activeBorrows": borrowed,
             "registeredMembers": 840 if "panchpokhari" in ctx.allowed_tenant_ids else 0,
         }
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to compute heritage library stats: %s", exc)
         return {
             "total": 0, "physical": 0, "ebook": 0, "audiobook": 0,
             "videobook": 0, "borrowed": 0, "totalTitles": 0,
@@ -525,8 +530,8 @@ def get_heritage_library_borrows(
                 bk = ctx.filter_query(db.query(DigitalBook), DigitalBook).filter(DigitalBook.id == b.book_id).first()
                 if bk:
                     book_title = bk.title
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to lookup borrowed book %s title: %s", b.book_id, exc)
         results.append(b.to_dict(book_title=book_title))
     return results
 
@@ -762,8 +767,8 @@ def return_heritage_library_borrow(
     if borrow.book_id:
         try:
             book = ctx.filter_query(db.query(DigitalBook), DigitalBook).filter(DigitalBook.id == borrow.book_id).first()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to lookup returned book %s: %s", borrow.book_id, exc)
 
     if book:
         book.available_copies = (book.available_copies or 0) + 1
@@ -829,7 +834,8 @@ def get_cultural_records_stats(
             "draft": draft,
             "withMedia": with_media,
         }
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to compute cultural records stats: %s", exc)
         return {"total": 0, "verified": 0, "draft": 0, "withMedia": 0}
 
 
@@ -866,8 +872,8 @@ def create_cultural_record(
     if data.get("interviewDate"):
         try:
             interview_date = datetime.fromisoformat(str(data.get("interviewDate")).replace('Z', '+00:00'))
-        except Exception:
-            pass
+        except (ValueError, TypeError) as exc:
+            logger.warning("Ignoring invalid interviewDate %r: %s", data.get("interviewDate"), exc)
 
     new_rec = CulturalRecord(
         id=uuid.uuid4(),

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -1130,7 +1131,7 @@ export const Citizen360Page: React.FC = () => {
                         <td style={{ padding: '14px 16px' }}>
                           <button
                             onClick={() => {
-                              alert(`आवेदन नं ${app.application_ref_no} को विवरण: अवस्था ${app.status}`);
+                              toast(`आवेदन नं ${app.application_ref_no} को विवरण: अवस्था ${app.status}`, { icon: '📄' });
                             }}
                             style={{
                               background: 'none',

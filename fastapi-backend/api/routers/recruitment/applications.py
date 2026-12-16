@@ -2,11 +2,14 @@
 
 import datetime
 import json
+import logging
 import os
 import re
 import time
 from typing import List, Optional
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import desc, or_
@@ -444,8 +447,8 @@ def resubmit_candidate_document(
         docs_dict = json.loads(app.documents_json) if app.documents_json else {}
         docs_dict[dt] = payload.new_doc_url
         app.documents_json = json.dumps(docs_dict, ensure_ascii=False)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to update documents_json for application %s: %s", app.id, exc)
 
     app.status = "पुनः पेश (Resubmitted / Pending Review)"
     prev_notes = app.rejection_reason or ""

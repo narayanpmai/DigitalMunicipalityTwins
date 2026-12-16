@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { X, Building2, HeartPulse, Printer, CheckCircle2, ShieldCheck, FileText, Sparkles } from 'lucide-react';
 import type { IpdAdmission, HealthDischargeSummary } from '../../../types/health';
 import { useHealthTenant } from '../healthTenant';
@@ -89,7 +90,7 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!finalDiagnosis.trim()) {
-      alert('कृपया अन्तिम निदान (Final Diagnosis) प्रविष्ट गर्नुहोस्');
+      toast.error('कृपया अन्तिम निदान (Final Diagnosis) प्रविष्ट गर्नुहोस्');
       return;
     }
     if (!onSubmit) return;
@@ -120,7 +121,7 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
       setIsPrintMode(true);
     } catch (err) {
       console.error('Failed to create discharge summary', err);
-      alert('डिस्चार्ज सारांश सुरक्षित गर्न सकिएन।');
+      toast.error('डिस्चार्ज सारांश सुरक्षित गर्न सकिएन।');
     } finally {
       setIsSubmitting(false);
     }

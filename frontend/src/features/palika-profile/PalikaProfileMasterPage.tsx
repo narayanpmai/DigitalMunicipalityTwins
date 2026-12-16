@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -24,15 +24,28 @@ import {
 import { useTenant } from '../../context/TenantContext';
 import { useAuth, isPalikaAdminRole } from '../../context/AuthContext';
 import { municipalityApi } from '../../api/municipality';
+import { demographicsApi } from '../../api/demographics';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
-import { PalikaOverviewTab } from './components/PalikaOverviewTab';
-import { WardsManagementTab } from './components/WardsManagementTab';
-import { DemographicsInfographicsTab } from './components/DemographicsInfographicsTab';
-import { HouseholdMatrixTab } from './components/HouseholdMatrixTab';
-import { SectoralInfographicsTab } from './components/SectoralInfographicsTab';
-import { PalikaFactsheetModal } from './components/PalikaFactsheetModal';
-import { PalikaProfileEditModal } from './components/PalikaProfileEditModal';
 import './palika-profile.css';
+
+const PalikaOverviewTab = lazy(() =>
+  import('./components/PalikaOverviewTab').then((m) => ({ default: m.PalikaOverviewTab })),
+);
+const WardsManagementTab = lazy(() =>
+  import('./components/WardsManagementTab').then((m) => ({ default: m.WardsManagementTab })),
+);
+const DemographicsInfographicsTab = lazy(() =>
+  import('./components/DemographicsInfographicsTab').then((m) => ({ default: m.DemographicsInfographicsTab })),
+);
+const SectoralInfographicsTab = lazy(() =>
+  import('./components/SectoralInfographicsTab').then((m) => ({ default: m.SectoralInfographicsTab })),
+);
+const PalikaFactsheetModal = lazy(() =>
+  import('./components/PalikaFactsheetModal').then((m) => ({ default: m.PalikaFactsheetModal })),
+);
+const PalikaProfileEditModal = lazy(() =>
+  import('./components/PalikaProfileEditModal').then((m) => ({ default: m.PalikaProfileEditModal })),
+);
 
 export const PalikaProfileMasterPage: React.FC = () => {
   const { settings, tenantId } = useTenant();
@@ -58,16 +71,23 @@ export const PalikaProfileMasterPage: React.FC = () => {
     queryFn: () => municipalityApi.getProfile(),
   });
 
+  // Official NSO Nepal Census 2021 (जनगणना २०७८) Dataset — Unified Source for KPIs & Tab
+  const { data: censusData } = useQuery({
+    queryKey: ['census-2021', tenantId],
+    queryFn: () => demographicsApi.getCensus2021().catch(() => null),
+  });
+
   const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
   const district = profile?.district || settings?.district || '';
   const province = profile?.province || settings?.province || 'बागमती प्रदेश';
   const totalWards = profile?.totalWards || Number(settings?.total_wards || 8);
-  const areaSqKm = profile?.totalAreaSqKm || 0;
+  const areaSqKm = censusData?.overview?.area_sq_km || profile?.totalAreaSqKm || 0;
   const headquarters = profile?.headquarters || settings?.headquarters || '';
-  const totalPopVal = profile?.totalPopulation || profile?.demographics?.totalPopulation || 0;
-  const malePopVal = profile?.demographics?.male || profile?.malePopulation || 0;
-  const femalePopVal = profile?.demographics?.female || profile?.femalePopulation || 0;
-  const totalHhVal = profile?.totalHouseholds || profile?.demographics?.households || 0;
+  const censusOv = censusData?.overview;
+  const totalPopVal = censusOv?.total_population ?? profile?.totalPopulation ?? profile?.demographics?.totalPopulation ?? 0;
+  const malePopVal = censusOv?.male_population ?? profile?.demographics?.male ?? profile?.malePopulation ?? 0;
+  const femalePopVal = censusOv?.female_population ?? profile?.demographics?.female ?? profile?.femalePopulation ?? 0;
+  const totalHhVal = censusOv?.total_households ?? profile?.totalHouseholds ?? profile?.demographics?.households ?? 0;
   const totalPopulation = toNepaliDigits(totalPopVal);
   const malePopulation = toNepaliDigits(malePopVal);
   const femalePopulation = toNepaliDigits(femalePopVal);
@@ -339,24 +359,32 @@ export const PalikaProfileMasterPage: React.FC = () => {
       </div>
 
       {/* ── ACTIVE TAB CONTENT ──────────────────────────────────────────────── */}
-      {activeTab === 'overview' && <PalikaOverviewTab />}
-      {activeTab === 'wards' && <WardsManagementTab />}
-      {activeTab === 'demographics' && <DemographicsInfographicsTab profile={profile} />}
-      {activeTab === 'sectoral' && <SectoralInfographicsTab />}
+      <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</div>}>
+        {activeTab === 'overview' && <PalikaOverviewTab />}
+        {activeTab === 'wards' && <WardsManagementTab />}
+        {activeTab === 'demographics' && <DemographicsInfographicsTab profile={profile} />}
+        {activeTab === 'sectoral' && <SectoralInfographicsTab />}
+      </Suspense>
 
       {/* ── FACTSHEET PRINT MODAL ──────────────────────────────────────────── */}
-      <PalikaFactsheetModal
-        isOpen={showFactsheetModal}
-        onClose={() => setShowFactsheetModal(false)}
-      />
+      {showFactsheetModal && (
+        <Suspense fallback={null}>
+          <PalikaFactsheetModal
+            isOpen={showFactsheetModal}
+            onClose={() => setShowFactsheetModal(false)}
+          />
+        </Suspense>
+      )}
 
       {/* ── PALIKA PROFILE EDIT MODAL ──────────────────────────────────────── */}
-      {isAdmin && (
-        <PalikaProfileEditModal
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-          initialData={profile}
-        />
+      {isAdmin && isEditModalOpen && (
+        <Suspense fallback={null}>
+          <PalikaProfileEditModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            initialData={profile}
+          />
+        </Suspense>
       )}
     </div>
   );

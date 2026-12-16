@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { complaintsApi } from '../../api/complaints';
 import type { Complaint, ComplaintStatus, CreateComplaintDto } from '../../types/complaint';
 import {
@@ -90,10 +91,10 @@ export const ComplaintsPage: React.FC = () => {
         wardNumber: 1,
         isAnonymous: false,
       });
-      alert('गुनासो सफलतापूर्वक दर्ता भयो!');
+      toast.success('गुनासो सफलतापूर्वक दर्ता भयो!');
     },
     onError: () => {
-      alert('गुनासो दर्ता गर्दा समस्या आयो। कृपया पुन: प्रयास गर्नुहोस्।');
+      toast.error('गुनासो दर्ता गर्दा समस्या आयो। कृपया पुन: प्रयास गर्नुहोस्।');
     },
   });
 
@@ -102,10 +103,10 @@ export const ComplaintsPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['complaints'] });
       setSelectedComplaint(null);
-      alert('गुनासोको सम्बोधन/कारबाही सफलतापूर्वक अद्यावधिक भयो!');
+      toast.success('गुनासोको सम्बोधन/कारबाही सफलतापूर्वक अद्यावधिक भयो!');
     },
     onError: () => {
-      alert('अद्यावधिक गर्दा समस्या आयो।');
+      toast.error('अद्यावधिक गर्दा समस्या आयो।');
     },
   });
 
@@ -162,7 +163,7 @@ export const ComplaintsPage: React.FC = () => {
       setSimResult(res);
       queryClient.invalidateQueries({ queryKey: ['complaints'] });
     } catch {
-      alert('WhatsApp सिमुलेशन गर्दा समस्या आयो।');
+      toast.error('WhatsApp सिमुलेशन गर्दा समस्या आयो।');
     } finally {
       setIsSimulating(false);
     }
@@ -346,7 +347,7 @@ export const ComplaintsPage: React.FC = () => {
               श्री कुमार बस्नेत (WhatsApp: ९८५१२७८५३०)
             </div>
             <div style={{ fontSize: '0.75rem', color: '#ecfdf5', marginTop: '2px' }}>
-              विपद् फोकल: श्री नारायण क्षेत्री (९८६४११२९५५) | फोन: ०११-६९०१२३
+              विपद् फोकल: श्री नारायण क्षेत्री (९८६४११२९५५) | फोन: ९७४९३२६६०६
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSensorsSocket } from '../../api/socket';
@@ -1021,7 +1022,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       setTimeout(() => setSaveSuccessMessage(null), 6000);
     },
     onError: () => {
-      alert('स्थान अद्यावधिक गर्दा प्राविधिक त्रुटि भयो।');
+      toast.error('स्थान अद्यावधिक गर्दा प्राविधिक त्रुटि भयो।');
     },
   });
 

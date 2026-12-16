@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   QrCode, Search, CheckCircle2, XCircle, Shield, FileText,
   Calendar, User, Hash, Building2, Download, RefreshCw,
@@ -94,6 +95,7 @@ const MOCK_CERTS: CertificateRecord[] = [
 
 export const CertificateVerification: React.FC = () => {
   const location = useLocation();
+  const { confirm, confirmModal } = useConfirm();
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
   const [certs, setCerts] = useState<CertificateRecord[]>([]);
@@ -174,8 +176,8 @@ export const CertificateVerification: React.FC = () => {
     setCerts(certs.map(c => c.qrCode === qrCode ? { ...c, [field]: value } : c));
   };
 
-  const handleDelete = (qrCode: string) => {
-    if(window.confirm("के तपाईं यो प्रमाणपत्र हटाउन निश्चित हुनुहुन्छ?")) {
+  const handleDelete = async (qrCode: string) => {
+    if (await confirm({ title: 'प्रमाणपत्र हटाउने पुष्टि', message: 'के तपाईं यो प्रमाणपत्र हटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       setCerts(certs.filter(c => c.qrCode !== qrCode));
     }
   };
@@ -378,6 +380,7 @@ export const CertificateVerification: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

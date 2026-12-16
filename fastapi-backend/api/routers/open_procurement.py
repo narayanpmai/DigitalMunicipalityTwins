@@ -1,9 +1,12 @@
 """Integrated Public e-Procurement, Consultancy Roster & Comparative Evaluation Router."""
 from datetime import datetime
+import logging
 import os
 import time
 from typing import Any, Dict, List, Optional
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from sqlalchemy.orm import Session
@@ -660,8 +663,8 @@ def award_notice_winner(
                 proc.awarded_amount = winner.quoted_amount_npr
                 proc.awarded_date = datetime.utcnow()
                 proc.bidders_count = len(subs)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to sync awarded tender %s back to Procurement %s: %s", notice.id, notice.linked_procurement_id, exc)
 
     db.commit()
     db.refresh(notice)

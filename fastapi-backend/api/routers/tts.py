@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import os
 import re
+
+logger = logging.getLogger(__name__)
 from collections import OrderedDict
 from typing import Optional
 
@@ -203,8 +206,8 @@ async def generate_nepali_tts(payload: TtsRequest):
     try:
         with open(cache_file, "wb") as f:
             f.write(audio_bytes)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to write TTS audio cache %s: %s", cache_file, exc)
     _MEMORY_CACHE[cache_key] = audio_bytes
     if len(_MEMORY_CACHE) > _MAX_MEM_ITEMS:
         _MEMORY_CACHE.popitem(last=False)

@@ -201,7 +201,7 @@ async def import_ssis_report(
         content_bytes = await file.read()
         try:
             content_str = content_bytes.decode("utf-8")
-        except:
+        except UnicodeDecodeError:
             content_str = content_bytes.decode("latin1", errors="ignore")
 
         wards, summary = parse_ssis_html(content_str)

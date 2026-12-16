@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import L from 'leaflet';
@@ -70,6 +72,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
     : (!location.pathname.startsWith('/app') || !user);
 
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [activeTab, setActiveTab] = useState<'directory' | 'financials' | 'gis' | 'inspections' | 'crosscheck' | 'notices' | 'copomis'>('directory');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedWard, setSelectedWard] = useState<string>('all');
@@ -290,7 +293,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
       queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
       setShowRegisterModal(false);
       setEditingCoopId(null);
-      alert('नयाँ सहकारी संस्था सफलतापूर्वक दर्ता भयो!');
+      toast.success('नयाँ सहकारी संस्था सफलतापूर्वक दर्ता भयो!');
     }
   });
 
@@ -300,10 +303,10 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
       queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
       setShowRegisterModal(false);
       setEditingCoopId(null);
-      alert('सहकारी संस्थाको विवरण सफलतापूर्वक अद्यावधिक गरियो!');
+      toast.success('सहकारी संस्थाको विवरण सफलतापूर्वक अद्यावधिक गरियो!');
     },
     onError: (err: any) => {
-      alert(err?.response?.data?.detail || 'विवरण अद्यावधिक गर्दा त्रुटि भयो।');
+      toast.error(err?.response?.data?.detail || 'विवरण अद्यावधिक गर्दा त्रुटि भयो।');
     }
   });
 
@@ -313,7 +316,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
       queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
     },
     onError: (err: any) => {
-      alert(err?.response?.data?.detail || 'विवरण हटाउँदा त्रुटि भयो।');
+      toast.error(err?.response?.data?.detail || 'विवरण हटाउँदा त्रुटि भयो।');
     }
   });
 
@@ -325,7 +328,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
     onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['cooperatives'] });
       setShowFinancialModal(false);
-      alert(`वित्तीय विवरण प्रविष्ट भयो! PEARLS विश्लेषण: तरलता: ${res?.pearls_metrics?.liquidity_ratio}, खराब कर्जा: ${res?.pearls_metrics?.npl_ratio}`);
+      toast.success(`वित्तीय विवरण प्रविष्ट भयो! PEARLS विश्लेषण: तरलता: ${res?.pearls_metrics?.liquidity_ratio}, खराब कर्जा: ${res?.pearls_metrics?.npl_ratio}`);
     }
   });
 
@@ -336,7 +339,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
     },
     onSuccess: () => {
       setShowInspectionModal(false);
-      alert('स्थलगत निरीक्षण प्रतिवेदन सफलतापूर्वक दर्ता भयो!');
+      toast.success('स्थलगत निरीक्षण प्रतिवेदन सफलतापूर्वक दर्ता भयो!');
     }
   });
 
@@ -349,7 +352,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
       refetchNotices();
       setShowNoticeModal(false);
       setSelectedNoticeForPrint(createdNotice);
-      alert(`आधिकारिक ताकेता पत्र (चलानी नं ${createdNotice.notice_no}) जारी भयो र अध्यक्षको मोबाइलमा SMS प्रेषित गरियो!`);
+      toast.success(`आधिकारिक ताकेता पत्र (चलानी नं ${createdNotice.notice_no}) जारी भयो र अध्यक्षको मोबाइलमा SMS प्रेषित गरियो!`);
     }
   });
 
@@ -889,8 +892,8 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                                 <Edit size={14} />
                               </button>
                               <button
-                                onClick={() => {
-                                  if (window.confirm(`के तपाईं "${c.name}" मेटाउन निश्चित हुनुहुन्छ?`)) {
+                                onClick={async () => {
+                                  if (await confirm({ title: 'सहकारी संस्था हटाउने पुष्टि', message: `के तपाईं "${c.name}" मेटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                                     deleteMutation.mutate(c.id);
                                   }
                                 }}
@@ -1978,6 +1981,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

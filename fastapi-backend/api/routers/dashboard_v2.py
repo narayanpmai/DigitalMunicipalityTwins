@@ -5,8 +5,11 @@ from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
 import models.dashboard_analytics as models
 import schemas.dashboard_analytics as schemas
+import logging
 import json
 from core.permissions import require_admin_access
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/dashboard-v2",
@@ -112,8 +115,8 @@ def get_kpis(db: Session = Depends(get_db), ctx: TenantContext = Depends(get_ten
                             item["trend_percentage"] = c.trend_percentage
                         if getattr(c, "updated_at", None):
                             item["last_updated"] = c.updated_at.strftime("%Y-%m-%d")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to load cached dashboard_v2 KPIs: %s", exc)
     return default_kpis
 
 @router.post("/kpis/", dependencies=[Depends(require_admin_access)])

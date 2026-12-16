@@ -15,7 +15,10 @@ from models.demographics import Household
 from typing import Optional, List, Dict, Any
 from fastapi import Body
 from sqlalchemy import func, or_
+import logging
 import math
+
+logger = logging.getLogger(__name__)
 import uuid
 from datetime import datetime
 
@@ -76,8 +79,8 @@ def get_tenant_boundary(
                 "palika_name": tenant.name_np or tenant.name_en,
                 "features": [outer_feat]
             }
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to load GIS outer boundary GeoJSON %s: %s", outer_path, exc)
 
     # Resolve district hint so duplicate palika names (e.g., Sunkoshi, Tribeni, Madi, Kalika) isolate accurately
     prof = db.query(MunicipalityProfile).filter(
@@ -244,8 +247,8 @@ def get_facilities(
                 ctr = p.get("center")
                 if wno and isinstance(ctr, list) and len(ctr) >= 2:
                     geo_centers[int(wno)] = [float(ctr[0]), float(ctr[1])]
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to extract ward centers from GeoJSON for tenant %s: %s", ctx.effective_tenant_id, exc)
 
         for wno, w_dict in sorted(ward_map.items()):
             if ward_no is not None and wno != ward_no:

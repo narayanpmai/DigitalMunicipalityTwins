@@ -2,7 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from typing import Any, Dict, List, Optional
+import logging
 from core.database import get_db
+
+logger = logging.getLogger(__name__)
 from core.tenant import TenantContext, get_tenant_context
 from api.routers.auth import require_roles
 from models.user import User, UserRole
@@ -52,8 +55,8 @@ def get_eoffice_directory(
     try:
         from api.routers.branch import ensure_initial_branches_seeded
         ensure_initial_branches_seeded(db, ctx.effective_tenant_id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to seed initial branches for tenant %s: %s", ctx.effective_tenant_id, exc)
 
     branches = (
         ctx.filter_query(db.query(Branch), Branch)
@@ -139,8 +142,8 @@ def get_eoffice_branch_summary(
     try:
         from api.routers.branch import ensure_initial_branches_seeded
         ensure_initial_branches_seeded(db, ctx.effective_tenant_id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to seed initial branches for tenant %s: %s", ctx.effective_tenant_id, exc)
 
     branches = (
         ctx.filter_query(db.query(Branch), Branch)

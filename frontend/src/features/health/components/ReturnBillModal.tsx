@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import {
   X,
   RotateCcw,
@@ -104,7 +105,7 @@ export const ReturnBillModal: React.FC<ReturnBillModalProps> = ({
   const handleSubmitReturn = async () => {
     if (!foundSale) return;
     if (totalReturnQty <= 0) {
-      alert('कृपया फिर्ता गर्न कम्तीमा १ औषधिको संख्या राख्नुहोस्।');
+      toast.error('कृपया फिर्ता गर्न कम्तीमा १ औषधिको संख्या राख्नुहोस्।');
       return;
     }
 
@@ -141,7 +142,7 @@ export const ReturnBillModal: React.FC<ReturnBillModalProps> = ({
       onSuccess();
     } catch (err: any) {
       console.error('Error submitting return bill:', err);
-      alert('बिल फिर्ता गर्दा त्रुटि भयो। कृपया पुनः प्रयास गर्नुहोस्।');
+      toast.error('बिल फिर्ता गर्दा त्रुटि भयो। कृपया पुनः प्रयास गर्नुहोस्।');
     } finally {
       setIsSubmitting(false);
     }

@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import toast from 'react-hot-toast';
 import { getTenantId } from '../api/client';
 
 const getExportPrefix = () => {
@@ -28,16 +28,18 @@ export interface ExportOptions<T = any> {
 /**
  * Generates an Excel (.xlsx) file and triggers download
  */
-export function exportToExcel<T = any>({
+export async function exportToExcel<T = any>({
   filename,
   sheetName = 'डाटा_अभिलेख',
   columns,
   data,
-}: ExportOptions<T>): void {
+}: ExportOptions<T>): Promise<void> {
   if (!data || data.length === 0) {
-    alert('निर्यात गर्नका लागि कुनै तथ्याङ्क (Data) उपलब्ध छैन।');
+    toast.error('निर्यात गर्नका लागि कुनै तथ्याङ्क (Data) उपलब्ध छैन।');
     return;
   }
+
+  const XLSX = await import('xlsx');
 
   // 1. Build Rows
   const headers = columns.map((col) => col.header);
@@ -84,7 +86,7 @@ export function exportToCsv<T = any>({
   data,
 }: ExportOptions<T>): void {
   if (!data || data.length === 0) {
-    alert('निर्यात गर्नका लागि कुनै तथ्याङ्क (Data) उपलब्ध छैन।');
+    toast.error('निर्यात गर्नका लागि कुनै तथ्याङ्क (Data) उपलब्ध छैन।');
     return;
   }
 

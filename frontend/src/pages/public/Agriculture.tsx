@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import {
   Sprout,
@@ -144,7 +145,7 @@ export const Agriculture: React.FC = () => {
       setIsPlaying(true);
     } catch (error) {
       console.error('TTS Error:', error);
-      alert('अडियो बनाउन समस्या भयो, कृपया केही बेरपछि प्रयास गर्नुहोस्।');
+      toast.error('अडियो बनाउन समस्या भयो, कृपया केही बेरपछि प्रयास गर्नुहोस्।');
     } finally {
       setIsGeneratingAudio(false);
     }

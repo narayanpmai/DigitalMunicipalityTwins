@@ -6,6 +6,7 @@
  * original inline JSX while keeping the page file maintainable.
  */
 import { ShoppingCart, RotateCcw, Pill, Plus, CheckCircle2, FileSpreadsheet, ArrowRightLeft, Boxes, RefreshCw } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { MONTHS_NEPALI, toNepaliNumber } from '../healthDisplay';
 import { useHealthTenant } from '../healthTenant';
 
@@ -375,9 +376,9 @@ export const PharmacyStoreTab = (props: any) => {
                                   onClick={async () => {
                                     try {
                                       await dispensePrescriptionMutation.mutateAsync({ id: rx.id, pharmacistName: 'फार्मेसी अधिकृत रामशरण कार्की' });
-                                      alert(`औषधि वितरण सम्पन्न भयो र ${rx.rxNumber} को मौज्दात e-LMIS बाट घटाइयो !`);
+                                      toast.success(`औषधि वितरण सम्पन्न भयो र ${rx.rxNumber} को मौज्दात e-LMIS बाट घटाइयो !`);
                                     } catch {
-                                      alert('औषधि वितरण गर्दा त्रुटि भयो।');
+                                      toast.error('औषधि वितरण गर्दा त्रुटि भयो।');
                                     }
                                   }}
                                   style={{

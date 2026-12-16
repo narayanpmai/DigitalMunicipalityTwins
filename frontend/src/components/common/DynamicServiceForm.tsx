@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { createApiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -224,7 +225,7 @@ export const DynamicServiceForm: React.FC = () => {
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!declarationChecked) {
-      alert('कृपया विवरण सत्य-तथ्य भएको स्वघोषणा बाकसमा टिक लगाउनुहोस्।');
+      toast.error('कृपया विवरण सत्य-तथ्य भएको स्वघोषणा बाकसमा टिक लगाउनुहोस्।');
       return;
     }
 
@@ -606,7 +607,7 @@ export const DynamicServiceForm: React.FC = () => {
                 className="btn-wizard-next"
                 onClick={() => {
                   if (!formData.fullName || !formData.contactPhone) {
-                    alert('कृपया पूरा नाम र सम्पर्क नम्बर अनिवार्य रूपमा भर्नुहोस्।');
+                    toast.error('कृपया पूरा नाम र सम्पर्क नम्बर अनिवार्य रूपमा भर्नुहोस्।');
                     return;
                   }
                   setCurrentStep(3);

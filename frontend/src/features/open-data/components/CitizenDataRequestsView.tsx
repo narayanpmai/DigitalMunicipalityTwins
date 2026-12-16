@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralApi } from '../../../api/sectoral';
 import {
@@ -67,7 +68,7 @@ export const CitizenDataRequestsView: React.FC<CitizenDataRequestsViewProps> = (
         purpose: '',
         ward_number: 0,
       });
-      alert('तपाइँको खुला तथ्याङ्क माग सफलतापूर्वक दर्ता भयो!');
+      toast.success('तपाइँको खुला तथ्याङ्क माग सफलतापूर्वक दर्ता भयो!');
     },
   });
 

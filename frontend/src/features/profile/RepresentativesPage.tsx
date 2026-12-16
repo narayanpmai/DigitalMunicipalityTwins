@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { representativesApi, Representative } from '../../api/representatives';
 import { Plus, Edit2, Trash2, Users, X, Camera, Mail, Phone, Flag, Search } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -37,6 +39,7 @@ export const RepresentativesPage: React.FC<RepresentativesPageProps> = ({ isRead
   const location = useLocation();
   const isAdmin = !isReadOnly && location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRep, setEditingRep] = useState<Partial<Representative> | null>(null);
   const [selectedDesignation, setSelectedDesignation] = useState<string>('अध्यक्ष');
@@ -87,7 +90,7 @@ export const RepresentativesPage: React.FC<RepresentativesPageProps> = ({ isRead
     },
     onError: (err: any) => {
       setUploadingPhoto(false);
-      alert('तथ्याङ्क सुरक्षित गर्न सकिएन: ' + (err?.response?.data?.detail || err?.message || 'अज्ञात त्रुटि'));
+      toast.error('तथ्याङ्क सुरक्षित गर्न सकिएन: ' + (err?.response?.data?.detail || err?.message || 'अज्ञात त्रुटि'));
     }
   });
 
@@ -102,7 +105,7 @@ export const RepresentativesPage: React.FC<RepresentativesPageProps> = ({ isRead
       queryClient.invalidateQueries({ queryKey: ['municipality-profile'] });
     },
     onError: (err: any) => {
-      alert('जनप्रतिनिधि विवरण हटाउन सकिएन: ' + (err?.response?.data?.detail || err?.message || 'अज्ञात त्रुटि'));
+      toast.error('जनप्रतिनिधि विवरण हटाउन सकिएन: ' + (err?.response?.data?.detail || err?.message || 'अज्ञात त्रुटि'));
     }
   });
 
@@ -129,8 +132,8 @@ export const RepresentativesPage: React.FC<RepresentativesPageProps> = ({ isRead
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm('के तपाईं यो जनप्रतिनिधि विवरण हटाउन निश्चित हुनुहुन्छ?')) {
+  const handleDelete = async (id: string) => {
+    if (await confirm({ title: 'जनप्रतिनिधि हटाउने पुष्टि', message: 'के तपाईं यो जनप्रतिनिधि विवरण हटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
       deleteMutation.mutate(id);
     }
   };
@@ -150,7 +153,7 @@ export const RepresentativesPage: React.FC<RepresentativesPageProps> = ({ isRead
     const finalDesignation = selectedDesignation === 'अन्य' ? customDesignation.trim() : selectedDesignation;
 
     if (!finalDesignation) {
-      alert('कृपया पद छान्नुहोस् वा लेख्नुहोस्');
+      toast.error('कृपया पद छान्नुहोस् वा लेख्नुहोस्');
       return;
     }
 
@@ -576,6 +579,7 @@ export const RepresentativesPage: React.FC<RepresentativesPageProps> = ({ isRead
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

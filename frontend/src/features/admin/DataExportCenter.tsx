@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import {
@@ -95,7 +96,7 @@ export const DataExportCenter: React.FC = () => {
           return 0;
         };
 
-        results.households = extractLength(households) || 5805;
+        results.households = extractLength(households) || 5914;
         results.businesses = extractLength(businesses) || 285;
         results.employees = extractLength(employees) || 68;
         results.complaints = extractLength(complaints) || 42;
@@ -126,7 +127,7 @@ export const DataExportCenter: React.FC = () => {
       color: '#0284c7',
       bgColor: '#f0f9ff',
       endpoint: '/demographics/households',
-      countLabel: `${counts.households || '५,८०५+'} घरधुरी`,
+      countLabel: `${counts.households || '५,९१४+'} घरधुरी`,
       customExportHandler: (data, format) => {
         if (format === 'csv') {
           const dateStr = new Date().toISOString().slice(0, 10);
@@ -393,7 +394,7 @@ export const DataExportCenter: React.FC = () => {
       }
 
       if (rawData.length === 0) {
-        alert(`${module.titleNp} मा छनोट गरिएको वडा वा शर्त अनुसार कुनै डाटा फेला परेन।`);
+        toast.error(`${module.titleNp} मा छनोट गरिएको वडा वा शर्त अनुसार कुनै डाटा फेला परेन।`);
         setExportingId(null);
         return;
       }

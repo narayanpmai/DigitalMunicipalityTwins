@@ -3,8 +3,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date, timedelta
+import logging
 import uuid
 import json
+
+logger = logging.getLogger(__name__)
 
 from core.database import get_db
 from core.tenant import get_tenant_context, TenantContext
@@ -262,8 +265,8 @@ def get_farmer_summary(
                 if isinstance(hist, list):
                     for item in hist:
                         total_subsidy += float(item.get("subsidyAmount") or 0)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to parse subsidies_history for farmer %s: %s", f.id, exc)
 
     # by category
     cats = {}
@@ -527,8 +530,8 @@ def get_all_subsidies(
                             "dateBs": sub.get("dateBs", ""),
                             "item": sub.get("item", "")
                         })
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to parse subsidy disbursement row for farmer %s: %s", f.id, exc)
 
     # 2. From AgricultureProfile
     profiles = ctx.filter_query(db.query(AgricultureProfile), AgricultureProfile).all()

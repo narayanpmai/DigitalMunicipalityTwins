@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -38,15 +38,32 @@ import {
 } from 'lucide-react';
 import type { OpenDataRecord, OpenDataCategory, OpenDataStats } from '../../types/open-data';
 import { useTenant } from '../../context/TenantContext';
-import { OpenDataModal } from './components/OpenDataModal';
-import { OpenDataExcelModal } from './components/OpenDataExcelModal';
-import { DatasetPreviewModal } from './components/DatasetPreviewModal';
-import { MunicipalIndicatorsView } from './components/MunicipalIndicatorsView';
-import { PublicTransparencyView } from './components/PublicTransparencyView';
-import { SystemPublicationsView } from './components/SystemPublicationsView';
-import { CitizenDataRequestsView } from './components/CitizenDataRequestsView';
-import { DeveloperApiView } from './components/DeveloperApiView';
 import './OpenDataReportsPage.css';
+
+const OpenDataModal = lazy(() =>
+  import('./components/OpenDataModal').then((m) => ({ default: m.OpenDataModal })),
+);
+const OpenDataExcelModal = lazy(() =>
+  import('./components/OpenDataExcelModal').then((m) => ({ default: m.OpenDataExcelModal })),
+);
+const DatasetPreviewModal = lazy(() =>
+  import('./components/DatasetPreviewModal').then((m) => ({ default: m.DatasetPreviewModal })),
+);
+const MunicipalIndicatorsView = lazy(() =>
+  import('./components/MunicipalIndicatorsView').then((m) => ({ default: m.MunicipalIndicatorsView })),
+);
+const PublicTransparencyView = lazy(() =>
+  import('./components/PublicTransparencyView').then((m) => ({ default: m.PublicTransparencyView })),
+);
+const SystemPublicationsView = lazy(() =>
+  import('./components/SystemPublicationsView').then((m) => ({ default: m.SystemPublicationsView })),
+);
+const CitizenDataRequestsView = lazy(() =>
+  import('./components/CitizenDataRequestsView').then((m) => ({ default: m.CitizenDataRequestsView })),
+);
+const DeveloperApiView = lazy(() =>
+  import('./components/DeveloperApiView').then((m) => ({ default: m.DeveloperApiView })),
+);
 
 export interface OpenDataReportsPageProps {
   isReadOnly?: boolean;
@@ -804,67 +821,73 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          TAB 2: MUNICIPAL INDICATORS & SDGs
-      ───────────────────────────────────────────────────────────────────────────── */}
-      {primaryTab === 'indicators' && (
-        <MunicipalIndicatorsView isAdmin={isAdmin} />
-      )}
+      <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</div>}>
+        {/* ─────────────────────────────────────────────────────────────────────────────
+            TAB 2: MUNICIPAL INDICATORS & SDGs
+        ───────────────────────────────────────────────────────────────────────────── */}
+        {primaryTab === 'indicators' && (
+          <MunicipalIndicatorsView isAdmin={isAdmin} />
+        )}
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          TAB 3: CITIZEN DASHBOARD & PUBLIC TRANSPARENCY
-      ───────────────────────────────────────────────────────────────────────────── */}
-      {primaryTab === 'transparency' && (
-        <PublicTransparencyView />
-      )}
+        {/* ─────────────────────────────────────────────────────────────────────────────
+            TAB 3: CITIZEN DASHBOARD & PUBLIC TRANSPARENCY
+        ───────────────────────────────────────────────────────────────────────────── */}
+        {primaryTab === 'transparency' && (
+          <PublicTransparencyView />
+        )}
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          TAB 4: CITIZEN DATA REQUESTS & DEVELOPER REST API (INTEGRATED)
-      ───────────────────────────────────────────────────────────────────────────── */}
-      {primaryTab === 'developer_and_requests' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div className="od-sub-view-toggle">
-            <button
-              onClick={() => setDevSubTab('requests')}
-              className={`od-sub-view-btn ${devSubTab === 'requests' ? 'active' : ''}`}
-            >
-              <FileQuestion size={16} />
-              <span>नागरिक डेटा माग तथा अनुरोध</span>
-              {stats?.pendingRequestsCount ? <span className="od-pill-count">{stats.pendingRequestsCount}</span> : null}
-            </button>
-            <button
-              onClick={() => setDevSubTab('api')}
-              className={`od-sub-view-btn ${devSubTab === 'api' ? 'active' : ''}`}
-            >
-              <Terminal size={16} />
-              <span>खुला डाटा REST API पोर्टल</span>
-            </button>
-            <button
-              onClick={() => setDevSubTab('publications')}
-              className={`od-sub-view-btn ${devSubTab === 'publications' ? 'active' : ''}`}
-            >
-              <Layers size={16} />
-              <span>प्रणालीगत खुला डाटा तालिकाहरू</span>
-            </button>
+        {/* ─────────────────────────────────────────────────────────────────────────────
+            TAB 4: CITIZEN DATA REQUESTS & DEVELOPER REST API (INTEGRATED)
+        ───────────────────────────────────────────────────────────────────────────── */}
+        {primaryTab === 'developer_and_requests' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div className="od-sub-view-toggle">
+              <button
+                onClick={() => setDevSubTab('requests')}
+                className={`od-sub-view-btn ${devSubTab === 'requests' ? 'active' : ''}`}
+              >
+                <FileQuestion size={16} />
+                <span>नागरिक डेटा माग तथा अनुरोध</span>
+                {stats?.pendingRequestsCount ? <span className="od-pill-count">{stats.pendingRequestsCount}</span> : null}
+              </button>
+              <button
+                onClick={() => setDevSubTab('api')}
+                className={`od-sub-view-btn ${devSubTab === 'api' ? 'active' : ''}`}
+              >
+                <Terminal size={16} />
+                <span>खुला डाटा REST API पोर्टल</span>
+              </button>
+              <button
+                onClick={() => setDevSubTab('publications')}
+                className={`od-sub-view-btn ${devSubTab === 'publications' ? 'active' : ''}`}
+              >
+                <Layers size={16} />
+                <span>प्रणालीगत खुला डाटा तालिकाहरू</span>
+              </button>
+            </div>
+
+            {devSubTab === 'requests' && <CitizenDataRequestsView isAdmin={isAdmin} />}
+            {devSubTab === 'api' && <DeveloperApiView />}
+            {devSubTab === 'publications' && <SystemPublicationsView isAdmin={isAdmin} />}
           </div>
-
-          {devSubTab === 'requests' && <CitizenDataRequestsView isAdmin={isAdmin} />}
-          {devSubTab === 'api' && <DeveloperApiView />}
-          {devSubTab === 'publications' && <SystemPublicationsView isAdmin={isAdmin} />}
-        </div>
-      )}
+        )}
+      </Suspense>
 
       {/* ─────────────────────────────────────────────────────────────────────────────
           MODALS
       ───────────────────────────────────────────────────────────────────────────── */}
 
       {/* Interactive Dataset Preview Modal */}
-      <DatasetPreviewModal
-        isOpen={!!selectedPreviewRecord}
-        onClose={() => setSelectedPreviewRecord(null)}
-        record={selectedPreviewRecord}
-        onDownload={(item, fmt) => handleDownloadAction(item, fmt)}
-      />
+      {selectedPreviewRecord && (
+        <Suspense fallback={null}>
+          <DatasetPreviewModal
+            isOpen={!!selectedPreviewRecord}
+            onClose={() => setSelectedPreviewRecord(null)}
+            record={selectedPreviewRecord}
+            onDownload={(item, fmt) => handleDownloadAction(item, fmt)}
+          />
+        </Suspense>
+      )}
 
       {/* Delete Confirmation Modal */}
       {recordToDelete && (
@@ -940,29 +963,37 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
       )}
 
       {/* Add / Edit Modal */}
-      <OpenDataModal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setRecordToEdit(null);
-        }}
-        onSave={(record) => saveMutation.mutate(record)}
-        recordToEdit={recordToEdit}
-        defaultCategory={(activeCategory === 'all' ? 'datasets' : activeCategory) as OpenDataCategory}
-        isSubmitting={saveMutation.isPending}
-      />
+      {isModalOpen && (
+        <Suspense fallback={null}>
+          <OpenDataModal
+            isOpen={isModalOpen}
+            onClose={() => {
+              setIsModalOpen(false);
+              setRecordToEdit(null);
+            }}
+            onSave={(record) => saveMutation.mutate(record)}
+            recordToEdit={recordToEdit}
+            defaultCategory={(activeCategory === 'all' ? 'datasets' : activeCategory) as OpenDataCategory}
+            isSubmitting={saveMutation.isPending}
+          />
+        </Suspense>
+      )}
 
       {/* Excel Bulk Import Modal */}
-      <OpenDataExcelModal
-        isOpen={isExcelModalOpen}
-        onClose={() => setIsExcelModalOpen(false)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['open-data-records'] });
-          queryClient.invalidateQueries({ queryKey: ['open-data-stats'] });
-          showToast('एक्सेलबाट रेकर्डहरू सफलतापूर्वक आयात गरियो!');
-        }}
-        defaultCategory={(activeCategory === 'all' ? 'datasets' : activeCategory) as OpenDataCategory}
-      />
+      {isExcelModalOpen && (
+        <Suspense fallback={null}>
+          <OpenDataExcelModal
+            isOpen={isExcelModalOpen}
+            onClose={() => setIsExcelModalOpen(false)}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['open-data-records'] });
+              queryClient.invalidateQueries({ queryKey: ['open-data-stats'] });
+              showToast('एक्सेलबाट रेकर्डहरू सफलतापूर्वक आयात गरियो!');
+            }}
+            defaultCategory={(activeCategory === 'all' ? 'datasets' : activeCategory) as OpenDataCategory}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

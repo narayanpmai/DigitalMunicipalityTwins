@@ -24,7 +24,10 @@ from schemas.building_permit import (
 )
 import uuid
 import json
+import logging
 from datetime import datetime, timedelta
+
+logger = logging.getLogger("uvicorn.error")
 
 router = APIRouter(
     prefix="/api/v1/building-permits",
@@ -478,68 +481,38 @@ def _get_permits(db: Session, ctx: TenantContext) -> List[dict]:
         results = q.limit(500).all()
         if results:
             return [_model_to_dict(r) for r in results]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to fetch building permits from DB: %s", exc)
     if "panchpokhari" in ctx.allowed_tenant_ids:
         return SEED_PERMITS
     return []
+
+
+def _safe_json_loads(val: Any, default: Any) -> Any:
+    """Safely parse a JSON string field, returning default on decode or type errors."""
+    if not isinstance(val, str):
+        return val
+    try:
+        return json.loads(val)
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        logger.warning("Failed to parse JSON field in BuildingPermit: %s", exc)
+        return default
 
 
 def _model_to_dict(p: BuildingPermit) -> dict:
     def safe_float(v):
         try:
             return float(v) if v is not None else None
-        except:
+        except (TypeError, ValueError):
             return None
 
-    docs = p.documents
-    if isinstance(docs, str):
-        try:
-            docs = json.loads(docs)
-        except:
-            docs = []
-
-    approvals = p.approvals
-    if isinstance(approvals, str):
-        try:
-            approvals = json.loads(approvals)
-        except:
-            approvals = []
-
-    scrutiny = p.scrutiny_results
-    if isinstance(scrutiny, str):
-        try:
-            scrutiny = json.loads(scrutiny)
-        except:
-            scrutiny = None
-
-    objections = p.objections
-    if isinstance(objections, str):
-        try:
-            objections = json.loads(objections)
-        except:
-            objections = []
-
-    four_boundaries = p.four_boundaries
-    if isinstance(four_boundaries, str):
-        try:
-            four_boundaries = json.loads(four_boundaries)
-        except:
-            four_boundaries = {}
-
-    partial_details = getattr(p, 'partial_completion_details', None)
-    if isinstance(partial_details, str):
-        try:
-            partial_details = json.loads(partial_details)
-        except:
-            partial_details = None
-
-    etabs_checks = getattr(p, 'etabs_checks', None)
-    if isinstance(etabs_checks, str):
-        try:
-            etabs_checks = json.loads(etabs_checks)
-        except:
-            etabs_checks = None
+    docs = _safe_json_loads(p.documents, [])
+    approvals = _safe_json_loads(p.approvals, [])
+    scrutiny = _safe_json_loads(p.scrutiny_results, None)
+    objections = _safe_json_loads(p.objections, [])
+    four_boundaries = _safe_json_loads(p.four_boundaries, {})
+    partial_details = _safe_json_loads(getattr(p, 'partial_completion_details', None), None)
+    etabs_checks = _safe_json_loads(getattr(p, 'etabs_checks', None), None)
 
     return {
         "id": p.id,
@@ -852,8 +825,8 @@ def get_building_permit(
         permit = ctx.filter_query(q, BuildingPermit).first()
         if permit:
             return _model_to_dict(permit)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to lookup building permit %s from DB: %s", id, exc)
     raise HTTPException(status_code=404, detail=f"भवन अनुमति '{id}' फेला परेन।")
 
 
@@ -892,12 +865,7 @@ def advance_permit_stage(
         permit = ctx.filter_query(q, BuildingPermit).first()
         if permit:
             permit.status = next_status
-            existing_approvals = permit.approvals or []
-            if isinstance(existing_approvals, str):
-                try:
-                    existing_approvals = json.loads(existing_approvals)
-                except:
-                    existing_approvals = []
+            existing_approvals = _safe_json_loads(permit.approvals or [], [])
             permit.approvals = json.dumps([*existing_approvals, approval_entry])
             db.commit()
             db.refresh(permit)
@@ -1015,12 +983,7 @@ def issue_partial_completion(
         if permit:
             permit.status = 'आंशिक निर्माण सम्पन्न प्रमाणपत्र जारी'
             permit.partial_completion_details = json.dumps(partial_data)
-            existing_approvals = permit.approvals or []
-            if isinstance(existing_approvals, str):
-                try:
-                    existing_approvals = json.loads(existing_approvals)
-                except:
-                    existing_approvals = []
+            existing_approvals = _safe_json_loads(permit.approvals or [], [])
             permit.approvals = json.dumps([*existing_approvals, approval_entry])
             db.commit()
             db.refresh(permit)
@@ -1062,12 +1025,7 @@ def add_permit_document(
     try:
         permit = db.query(BuildingPermit).filter(BuildingPermit.id == id).first()
         if permit:
-            existing = permit.documents or []
-            if isinstance(existing, str):
-                try:
-                    existing = json.loads(existing)
-                except:
-                    existing = []
+            existing = _safe_json_loads(permit.documents or [], [])
             permit.documents = json.dumps([*existing, new_doc])
             db.commit()
             db.refresh(permit)

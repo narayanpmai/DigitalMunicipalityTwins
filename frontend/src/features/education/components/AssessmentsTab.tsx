@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import {
   Award,
   GraduationCap,
@@ -25,6 +26,7 @@ interface AssessmentsTabProps {
 
 export const AssessmentsTab: React.FC<AssessmentsTabProps> = ({ schools }) => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSchool, setSelectedSchool] = useState<string>('all');
   const [selectedClass, setSelectedClass] = useState<string>('all');
@@ -332,8 +334,8 @@ export const AssessmentsTab: React.FC<AssessmentsTabProps> = ({ schools }) => {
                           <span>मार्क-सिट</span>
                         </button>
                         <button
-                          onClick={() => {
-                            if (window.confirm(`के तपाईं ${item.studentName} को नतिजा हटाउन निश्चित हुनुहुन्छ?`)) {
+                          onClick={async () => {
+                            if (await confirm({ title: 'नतिजा हटाउने पुष्टि', message: `के तपाईं ${item.studentName} को नतिजा हटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                               deleteMutation.mutate(item.id);
                             }
                           }}
@@ -372,6 +374,7 @@ export const AssessmentsTab: React.FC<AssessmentsTabProps> = ({ schools }) => {
         }}
         schools={schools}
       />
+      {confirmModal}
     </div>
   );
 };

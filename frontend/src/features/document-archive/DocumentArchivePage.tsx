@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   FileText,
   BookOpen,
@@ -25,6 +26,7 @@ import { ExtractionDetailModal } from './components/ExtractionDetailModal';
 
 export const DocumentArchivePage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [activeTab, setActiveTab] = useState<'documents' | 'extractions' | 'indicators'>('documents');
 
   // Filters for Tab 1 (Documents)
@@ -110,8 +112,8 @@ export const DocumentArchivePage: React.FC = () => {
     },
   });
 
-  const handleDeleteDoc = (id: string, title: string) => {
-    if (window.confirm(`के तपाईं निश्चित रूपमा "${title}" र यसका सबै OCR निष्कर्षणहरू मेटाउन चाहनुहुन्छ?`)) {
+  const handleDeleteDoc = async (id: string, title: string) => {
+    if (await confirm({ title: 'दस्तावेज मेटाउने पुष्टि', message: `के तपाईं निश्चित रूपमा "${title}" र यसका सबै OCR निष्कर्षणहरू मेटाउन चाहनुहुन्छ?`, tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
       deleteDocMutation.mutate(id);
     }
   };
@@ -944,6 +946,7 @@ export const DocumentArchivePage: React.FC = () => {
           }}
         />
       )}
+      {confirmModal}
     </div>
   );
 };

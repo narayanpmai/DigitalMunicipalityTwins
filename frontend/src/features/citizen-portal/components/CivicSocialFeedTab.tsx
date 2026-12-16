@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../../api/client';
@@ -985,7 +986,7 @@ export const CivicSocialFeedTab: React.FC = () => {
                         navigator.share({ title: post.title, text: post.content, url: window.location.href });
                       } else {
                         navigator.clipboard.writeText(window.location.href);
-                        alert('लिङ्क कपी गरियो!');
+                        toast.success('लिङ्क कपी गरियो!');
                       }
                     }}
                     style={{

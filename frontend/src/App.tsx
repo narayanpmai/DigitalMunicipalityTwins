@@ -52,8 +52,34 @@ function lazyNamed<T, K extends keyof T>(
 }
 
 const PageLoader: React.FC = () => (
-  <div style={{ padding: '3rem', textAlign: 'center', color: '#475569', fontWeight: 600 }}>
-    लोड हुँदैछ...
+  <div
+    role="status"
+    aria-live="polite"
+    style={{
+      minHeight: '50vh',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '0.85rem',
+      padding: '3rem 1.5rem',
+      color: '#475569',
+    }}
+  >
+    <div
+      style={{
+        width: '38px',
+        height: '38px',
+        borderRadius: '50%',
+        border: '3px solid #e2e8f0',
+        borderTopColor: '#0f4c81',
+        animation: 'spin 0.8s linear infinite',
+      }}
+    />
+    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#334155' }}>
+      पृष्ठ लोड हुँदैछ, कृपया प्रतीक्षा गर्नुहोस्...
+    </span>
+    <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
   </div>
 );
 

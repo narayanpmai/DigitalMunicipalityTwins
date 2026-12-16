@@ -298,6 +298,14 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...(remoteData?.active_fiscal_year ? { active_fiscal_year: remoteData.active_fiscal_year } : {}),
       } as PublicSettings;
 
+      // Replace legacy placeholder phone/fax values if persisted in DB or localStorage
+      if (merged.phone === '०११-६९०१२३' || merged.phone === '011-690123') {
+        merged.phone = '९७४९३२६६०६';
+      }
+      if (merged.fax === '०११-६९०१२४' || merged.fax === '011-690124') {
+        delete merged.fax;
+      }
+
       // Ensure Municipalities don't accidentally display "गाउँकार्यपालिकाको कार्यालय"
       if (
         merged.palika_name &&

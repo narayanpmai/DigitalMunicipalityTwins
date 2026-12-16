@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { HouseholdRecord } from '../../../api/demographics';
 
 export interface ParsedHouseholdSummary {
@@ -197,7 +196,8 @@ export const SAMPLE_HOUSEHOLD_ROWS = [
 /**
  * Downloads official blank/sample Excel template for Panchpokhari Household Master Registry
  */
-export function downloadHouseholdExcelTemplate(): void {
+export async function downloadHouseholdExcelTemplate(): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
   // Sheet 1: Master Form
@@ -268,7 +268,8 @@ export function downloadHouseholdExcelTemplate(): void {
 /**
  * Exports current loaded household records to Excel
  */
-export function exportHouseholdsToExcel(records: HouseholdRecord[], filename?: string): void {
+export async function exportHouseholdsToExcel(records: HouseholdRecord[], filename?: string): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
   const rows = records.map((h, idx) => {
@@ -345,8 +346,9 @@ export async function parseHouseholdExcelFile(file: File): Promise<ParsedHouseho
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
+        const XLSX = await import('xlsx');
         const data = e.target?.result;
         const wb = XLSX.read(data, { type: 'binary' });
 

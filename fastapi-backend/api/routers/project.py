@@ -10,10 +10,13 @@ from core.budget_cascade import (
     sync_works_action_plans_to_projects,
 )
 from models.project import Project
+import logging
 import uuid
 import re
 from datetime import datetime
 from core.permissions import require_staff_access
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/projects",
@@ -528,7 +531,8 @@ def _get_projects_dataset(db: Session, ctx: TenantContext) -> List[Dict[str, Any
         query = ctx.filter_query(query, Project)
         results = query.order_by(Project.created_at.desc()).all()
         return [_to_camel_project(p) for p in results]
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to fetch projects dataset for tenant %s: %s", ctx.effective_tenant_id, exc)
         db.rollback()
         return []
 
@@ -672,7 +676,8 @@ def get_project_by_id(id: str, db: Session = Depends(get_db), ctx: TenantContext
         p = query.first()
         if p:
             return _to_camel_project(p)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to load project %s: %s", id, exc)
         db.rollback()
 
     raise HTTPException(status_code=404, detail="Project not found (आयोजना फेला परेन)")
@@ -757,7 +762,9 @@ def create_project(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
         db.commit()
         db.refresh(db_p)
         return _to_camel_project(db_p)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist new project %s; using fallback payload: %s", proj_code, exc)
+        db.rollback()
         new_item = {
             "id": proj_id,
             "projectCode": proj_code,
@@ -921,8 +928,9 @@ def update_project(
             if "completionDateBs" in data: p.completion_date_bs = data["completionDateBs"]
             db.commit()
             return _to_camel_project(p)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to update project %s: %s", id, exc)
+        db.rollback()
 
     if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
         for p in INITIAL_PROJECTS:
@@ -978,8 +986,9 @@ def add_project_time_extension(
             p.completion_date_bs = new_date
             db.commit()
             return _to_camel_project(p)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to add time extension to project %s: %s", id, exc)
+        db.rollback()
 
     if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
         for p in INITIAL_PROJECTS:
@@ -1056,7 +1065,8 @@ def send_project_sms(
             db.commit()
             db.refresh(p)
             return _to_camel_project(p)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to append SMS log to project %s: %s", id, exc)
         db.rollback()
 
     if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
@@ -1078,7 +1088,8 @@ def _find_project_or_seed(id: str, db: Session, ctx: TenantContext):
         p = query.first()
         if p:
             return p, None
-    except Exception:
+    except Exception as exc:
+        logger.warning("Database lookup failed for project %s: %s", id, exc)
         db.rollback()
     raise HTTPException(status_code=404, detail="Project not found")
 
@@ -1504,8 +1515,9 @@ def delete_project(
             db.delete(p)
             db.commit()
             return {"success": True, "message": "Project deleted successfully"}
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to delete project %s: %s", id, exc)
+        db.rollback()
 
     if "panchpokhari" in ctx.allowed_tenant_ids or ctx.is_all:
         global INITIAL_PROJECTS

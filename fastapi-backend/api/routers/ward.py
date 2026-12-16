@@ -2,7 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Header, Request
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import datetime
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
@@ -76,8 +79,8 @@ def get_wards(
                     wno = int(wp.get("ward_number") or wp.get("WARD") or 0)
                     if wno > 0:
                         ward_geo_meta[wno] = wp
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to parse ward GeoJSON metadata %s: %s", ward_geo_path, exc)
 
         ward_cnt = (
             (int(tw_row.value) if tw_row and str(tw_row.value).isdigit() else 0)

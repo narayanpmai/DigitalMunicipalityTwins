@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as XLSX from 'xlsx';
 import {
   AlertTriangle,
   ArrowRight,
@@ -584,7 +583,8 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
   };
 
   // Official 4-Sheet Excel Export matching user's exact workbook structure (100% dynamic per tenant!)
-  const handleExportFourSheetExcel = () => {
+  const handleExportFourSheetExcel = async () => {
+    const XLSX = await import('xlsx');
     const branchLabel = selectedBranch !== 'all' ? selectedBranch : 'सबै शाखाहरू';
     const wb = XLSX.utils.book_new();
 

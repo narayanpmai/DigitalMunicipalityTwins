@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import {
   Award,
   BadgeCheck,
@@ -82,6 +83,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
   onClearPreselectedEmployee,
 }) => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const { user } = useAuth();
   const { settings } = useTenant();
   const { activeFiscalYear, currentFiscalYear, fiscalYears } = useFiscalYear();
@@ -763,8 +765,8 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
                           {canCaoScore && (
                             <button
                               type="button"
-                              onClick={() => {
-                                if (window.confirm(`${item.employeeName} को यो मूल्याङ्कन अभिलेख हटाउनुहुन्छ?`)) {
+                              onClick={async () => {
+                                if (await confirm({ title: 'मूल्याङ्कन अभिलेख हटाउने पुष्टि', message: `${item.employeeName} को यो मूल्याङ्कन अभिलेख हटाउनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                                   deleteMutation.mutate(item.id);
                                 }
                               }}
@@ -1300,6 +1302,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

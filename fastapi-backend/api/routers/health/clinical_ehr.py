@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+import logging
 from typing import Any, Dict, Optional
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
@@ -254,8 +257,8 @@ def admit_patient(
         )
         if bed:
             bed.status = "occupied"
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to mark bed %s occupied on admission %s: %s", admission.bed_number, admission.id, exc)
 
     db.commit()
     db.refresh(admission)
@@ -291,8 +294,8 @@ def discharge_patient(
         )
         if bed:
             bed.status = "available"
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to mark bed %s available on discharge %s: %s", admission.bed_number, admission.id, exc)
 
     db.commit()
     db.refresh(admission)

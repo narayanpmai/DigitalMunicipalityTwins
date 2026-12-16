@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import {
   Plus,
   Edit3,
@@ -51,6 +52,7 @@ export const VetRegistrationTab: React.FC<Props> = ({
   onOpenBilling,
   onToast,
 }) => {
+  const { confirm, confirmModal } = useConfirm();
   const queryClient = useQueryClient();
   const [speciesFilter, setSpeciesFilter] = useState<string>('all');
   const [showModal, setShowModal] = useState(false);
@@ -217,8 +219,8 @@ export const VetRegistrationTab: React.FC<Props> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (window.confirm(`"${a.ownerName}" को पशु रेकर्ड (${a.registrationNo}) हटाउने हो?`)) {
+                        onClick={async () => {
+                          if (await confirm({ title: 'पशु रेकर्ड हटाउने पुष्टि', message: `"${a.ownerName}" को पशु रेकर्ड (${a.registrationNo}) हटाउने हो?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
                             deleteMutation.mutate(a.id);
                           }
                         }}
@@ -351,6 +353,7 @@ export const VetRegistrationTab: React.FC<Props> = ({
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { aiApi, type AiChatMessage } from '../../api/ai';
@@ -142,7 +143,7 @@ export const AiAssistantPage: React.FC = () => {
 
   const handleSpeak = (text: string) => {
     if (!('speechSynthesis' in window)) {
-      alert('तपाईंको ब्राउजरमा आवाज सुविधा उपलब्ध छैन।');
+      toast.error('तपाईंको ब्राउजरमा आवाज सुविधा उपलब्ध छैन।');
       return;
     }
     window.speechSynthesis.cancel();

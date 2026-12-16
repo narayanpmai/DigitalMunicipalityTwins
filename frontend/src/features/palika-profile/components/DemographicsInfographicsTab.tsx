@@ -67,8 +67,8 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
 
   // Fetch official NSO Nepal Census 2021 dataset (multi-tenant aware via X-Tenant-Id header)
   const { data: censusData } = useQuery({
-    queryKey: ['census-2021', tenantId, profile?.nameNp],
-    queryFn: () => demographicsApi.getCensus2021(),
+    queryKey: ['census-2021', tenantId],
+    queryFn: () => demographicsApi.getCensus2021().catch(() => null),
   });
 
   const isPanchpokhari = isPanchpokhariTenant(tenantId);

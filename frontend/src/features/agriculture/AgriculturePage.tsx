@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
+import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectoralApi } from '../../api/sectoral';
@@ -32,15 +33,32 @@ import {
   Radio
 } from 'lucide-react';
 import { agricultureApi } from '../../api/agriculture';
-import { CropModal } from './components/CropModal';
-import { AgricultureExcelImportModal } from './components/AgricultureExcelImportModal';
-import { FarmerRegistryTab } from './components/FarmerRegistryTab';
-import { MarketPricesTab } from './components/MarketPricesTab';
-import { VetMedicineTab } from './components/VetMedicineTab';
-import { AgriAdvisoryTab } from './components/AgriAdvisoryTab';
-import { FertilizerQuotaTab } from './components/FertilizerQuotaTab';
-import { SubsidyManagementTab } from './components/SubsidyManagementTab';
 import './agriculture-pro.css';
+
+const CropModal = lazy(() =>
+  import('./components/CropModal').then((m) => ({ default: m.CropModal })),
+);
+const AgricultureExcelImportModal = lazy(() =>
+  import('./components/AgricultureExcelImportModal').then((m) => ({ default: m.AgricultureExcelImportModal })),
+);
+const FarmerRegistryTab = lazy(() =>
+  import('./components/FarmerRegistryTab').then((m) => ({ default: m.FarmerRegistryTab })),
+);
+const MarketPricesTab = lazy(() =>
+  import('./components/MarketPricesTab').then((m) => ({ default: m.MarketPricesTab })),
+);
+const VetMedicineTab = lazy(() =>
+  import('./components/VetMedicineTab').then((m) => ({ default: m.VetMedicineTab })),
+);
+const AgriAdvisoryTab = lazy(() =>
+  import('./components/AgriAdvisoryTab').then((m) => ({ default: m.AgriAdvisoryTab })),
+);
+const FertilizerQuotaTab = lazy(() =>
+  import('./components/FertilizerQuotaTab').then((m) => ({ default: m.FertilizerQuotaTab })),
+);
+const SubsidyManagementTab = lazy(() =>
+  import('./components/SubsidyManagementTab').then((m) => ({ default: m.SubsidyManagementTab })),
+);
 
 interface ForecastResult {
   crop_name: string;
@@ -112,7 +130,7 @@ export const AgriculturePage: React.FC = () => {
       setIsPlaying(true);
     } catch (error) {
       console.error('TTS Error:', error);
-      alert('अडियो बनाउन समस्या भयो, कृपया पछि प्रयास गर्नुहोस्।');
+      toast.error('अडियो बनाउन समस्या भयो, कृपया पछि प्रयास गर्नुहोस्।');
     } finally {
       setIsGeneratingAudio(false);
     }
@@ -742,41 +760,51 @@ export const AgriculturePage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 4: Digital Farmer Registry & Soil Health */}
-      {activeTab === 'farmers' && <FarmerRegistryTab />}
+      <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</div>}>
+        {/* TAB 4: Digital Farmer Registry & Soil Health */}
+        {activeTab === 'farmers' && <FarmerRegistryTab />}
 
-      {/* TAB 4.1: Subsidy Management */}
-      {activeTab === 'subsidies' && <SubsidyManagementTab />}
+        {/* TAB 4.1: Subsidy Management */}
+        {activeTab === 'subsidies' && <SubsidyManagementTab />}
 
-      {/* TAB 4.5: Subsidized Fertilizer Quota & Depots */}
-      {activeTab === 'fertilizer' && <FertilizerQuotaTab />}
+        {/* TAB 4.5: Subsidized Fertilizer Quota & Depots */}
+        {activeTab === 'fertilizer' && <FertilizerQuotaTab />}
 
-      {/* TAB 5: Daily Agri Market Prices */}
-      {activeTab === 'market' && <MarketPricesTab />}
+        {/* TAB 5: Daily Agri Market Prices */}
+        {activeTab === 'market' && <MarketPricesTab />}
 
-      {/* TAB 6: Vet Medicine & Free Distribution */}
-      {activeTab === 'vet' && <VetMedicineTab />}
+        {/* TAB 6: Vet Medicine & Free Distribution */}
+        {activeTab === 'vet' && <VetMedicineTab />}
 
-      {/* TAB 7: Agro-Met Advisories & Pest Alerts */}
-      {activeTab === 'advisories' && <AgriAdvisoryTab />}
+        {/* TAB 7: Agro-Met Advisories & Pest Alerts */}
+        {activeTab === 'advisories' && <AgriAdvisoryTab />}
+      </Suspense>
 
       {/* Crop Registration Modal */}
-      <CropModal
-        isOpen={isCropModalOpen}
-        onClose={() => setIsCropModalOpen(false)}
-        onSave={async (cropData) => {
-          await createCropMutation.mutateAsync(cropData);
-        }}
-      />
+      {isCropModalOpen && (
+        <Suspense fallback={null}>
+          <CropModal
+            isOpen={isCropModalOpen}
+            onClose={() => setIsCropModalOpen(false)}
+            onSave={async (cropData) => {
+              await createCropMutation.mutateAsync(cropData);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Agriculture Excel Bulk Import Modal */}
-      <AgricultureExcelImportModal
-        isOpen={isExcelModalOpen}
-        onClose={() => setIsExcelModalOpen(false)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['agriculture-crops'] });
-        }}
-      />
+      {isExcelModalOpen && (
+        <Suspense fallback={null}>
+          <AgricultureExcelImportModal
+            isOpen={isExcelModalOpen}
+            onClose={() => setIsExcelModalOpen(false)}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['agriculture-crops'] });
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

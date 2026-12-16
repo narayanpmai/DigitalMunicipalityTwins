@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Body, Header, Uplo
 from sqlalchemy.orm import Session
 from sqlalchemy import func, text, or_
 from typing import List, Optional, Any, Dict
+import logging
 import uuid
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
@@ -22,6 +23,7 @@ from utils.household_sync import (
 
 ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.ADMIN)
 WARD_AND_ADMIN_ROLES = (*ADMIN_ROLES, UserRole.WARD_USER, UserRole.DATA_ENTRY)
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/demographics",
@@ -57,7 +59,7 @@ def get_summary(
     wards_cnt = int(profile.ward_count) if (profile and profile.ward_count is not None) else 0
 
     avg_fam = demo.get("averageFamilySize") or (round(total_pop / total_hh, 2) if total_hh else 0.0)
-    sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 1) if female_sum else 0.0)
+    sex_ratio = demo.get("sexRatio") or (round((male_sum / female_sum * 100), 2) if female_sum else 0.0)
     density = demo.get("density") or (round(total_pop / area, 1) if area else 0.0)
 
     return {
@@ -1249,8 +1251,8 @@ def _get_tenant_district_hint(db: Optional[Session], ctx: TenantContext, slug: s
             m = lookup_nepal_master(t.subdomain or "") or (lookup_nepal_master(t.name_np) if t.name_np else None)
             if m:
                 return m.get("districtEn") or m.get("district") or ""
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to resolve district hint for tenant %s: %s", slug, exc)
     return ""
 
 
@@ -1458,8 +1460,8 @@ def _load_tenant_ward_geojson(
             with open(ward_path, "r", encoding="utf-8") as f:
                 raw_geo = _filter_ward_geojson_by_district(json.load(f), dist_hint)
                 return _normalize_ward_geojson(raw_geo, slug, db=db, ctx=ctx, explicit_tenant=explicit_tenant)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to load ward GeoJSON %s: %s", ward_path, exc)
 
     clean_slug = re.sub(r"[^a-z0-9]+", "", slug.lower())
     nepal_ward_path = os.path.join(DATA_DIR, "nepal_wards", f"{clean_slug}_wards.json")
@@ -1468,8 +1470,8 @@ def _load_tenant_ward_geojson(
             with open(nepal_ward_path, "r", encoding="utf-8") as f:
                 raw_geo = _filter_ward_geojson_by_district(json.load(f), dist_hint)
                 return _normalize_ward_geojson(raw_geo, slug, db=db, ctx=ctx, explicit_tenant=explicit_tenant)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to load Nepal ward GeoJSON %s: %s", nepal_ward_path, exc)
 
     feat_753 = _lookup_753_municipality(slug, dist_hint)
     if feat_753:
@@ -1517,8 +1519,8 @@ def get_municipality_boundary(
                     "tenant_id": slug,
                     "features": [feat]
                 }
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to load outer boundary GeoJSON %s: %s", outer_path, exc)
 
     feat_753 = _lookup_753_municipality(slug, dist_hint)
     if feat_753:

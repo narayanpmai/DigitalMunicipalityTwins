@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import {
   FileText,
   MapPin,
@@ -54,7 +55,7 @@ export const PublicProcurement: React.FC = () => {
 
   React.useEffect(() => {
     if (activeTab === 'apply' && !isAuthenticated) {
-      alert('तपाईंले ई-बोलपत्रमा आवेदन दिनको लागि पहिले दर्ता (Register) गर्नुपर्दछ।');
+      toast.error('तपाईंले ई-बोलपत्रमा आवेदन दिनको लागि पहिले दर्ता (Register) गर्नुपर्दछ।');
       navigate('/register');
     }
   }, [activeTab, isAuthenticated, navigate]);
@@ -100,7 +101,7 @@ export const PublicProcurement: React.FC = () => {
       return new Promise((resolve) => setTimeout(resolve, 800));
     },
     onSuccess: () => {
-      alert('तपाईंको प्रश्न वा जिज्ञासा सफलतापूर्वक दर्ता भयो। पालिकाको खरिद शाखाले चाँडै जवाफ प्रकाशित गर्नेछ।');
+      toast.success('तपाईंको प्रश्न वा जिज्ञासा सफलतापूर्वक दर्ता भयो। पालिकाको खरिद शाखाले चाँडै जवाफ प्रकाशित गर्नेछ।', { duration: 5000 });
       setShowQueryModal(null);
       setQueryText('');
     },
@@ -172,7 +173,7 @@ export const PublicProcurement: React.FC = () => {
       setApplySuccessData(data);
     },
     onError: () => {
-      alert('ई-बोलपत्र दर्ता गर्न असफल भयो। कृपया सबै अनिवार्य विवरणहरू रुजु गर्नुहोस्।');
+      toast.error('ई-बोलपत्र दर्ता गर्न असफल भयो। कृपया सबै अनिवार्य विवरणहरू रुजु गर्नुहोस्।');
     },
   });
 
@@ -548,7 +549,7 @@ export const PublicProcurement: React.FC = () => {
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                           <button
                             onClick={() => {
-                              alert(`बोलपत्र आह्वान सूचना डाउनलोड हुँदैछ:\nNotice_${t.procurementNo || 'tender'}.pdf`);
+                              toast(`बोलपत्र आह्वान सूचना डाउनलोड हुँदैछ: Notice_${t.procurementNo || 'tender'}.pdf`, { icon: '📄' });
                             }}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', padding: '0.55rem', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '0.76rem' }}
                             title="बोलपत्र आह्वान सूचना (Notice)"
@@ -557,7 +558,7 @@ export const PublicProcurement: React.FC = () => {
                           </button>
                           <button
                             onClick={() => {
-                              alert(`बिल अफ क्वान्टिटी (BOQ) डाउनलोड हुँदैछ:\nBOQ_${t.procurementNo || 'tender'}.xlsx`);
+                              toast(`बिल अफ क्वान्टिटी (BOQ) डाउनलोड हुँदैछ: BOQ_${t.procurementNo || 'tender'}.xlsx`, { icon: '📊' });
                             }}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', padding: '0.55rem', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '0.76rem' }}
                             title="परिमाण विवरण (BOQ) डाउनलोड"

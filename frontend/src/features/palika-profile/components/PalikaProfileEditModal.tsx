@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
@@ -281,11 +282,11 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.invalidateQueries({ queryKey: ['branches'] });
       queryClient.invalidateQueries({ queryKey: ['wards-profile'] });
-      alert('सफलतापूर्वक पालिका डिजिटल प्रोफाइल, जनसांख्यिकी र घरधुरी विवरण अद्यावधिक (Sync) भयो!');
+      toast.success('सफलतापूर्वक पालिका डिजिटल प्रोफाइल, जनसांख्यिकी र घरधुरी विवरण अद्यावधिक (Sync) भयो!');
       onClose();
     },
     onError: (err: any) => {
-      alert(`प्रोफाइल अद्यावधिक असफल भयो: ${err.message || 'त्रुटि'}`);
+      toast.error(`प्रोफाइल अद्यावधिक असफल भयो: ${err.message || 'त्रुटि'}`);
     },
   });
 

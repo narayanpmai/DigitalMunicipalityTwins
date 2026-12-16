@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { api } from '../../api/client';
 import { NepaliDatePicker } from '../../components/common/NepaliDatePicker';
-import * as XLSX from 'xlsx';
 import { exportVitalEventsData } from '../../utils/exportUtils';
 import { useTenant } from '../../context/TenantContext';
 import { Pagination } from '../../components/common/Pagination';
@@ -128,6 +128,7 @@ const EVENT_TYPES = [
 
 export const VitalRegistrationPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings, tenantId } = useTenant();
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
@@ -404,7 +405,7 @@ export const VitalRegistrationPage: React.FC = () => {
   };
 
   // Export SSIS Report to Excel
-  const handleExportSSISExcel = () => {
+  const handleExportSSISExcel = async () => {
     const wards: WardVitalData[] = ssisReport?.wards || [];
     const summary = ssisReport?.summary || {};
 
@@ -454,6 +455,7 @@ export const VitalRegistrationPage: React.FC = () => {
       });
     }
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'SSIS_घटना_दर्ता_प्रतिवेदन');
@@ -461,7 +463,8 @@ export const VitalRegistrationPage: React.FC = () => {
   };
 
   // Export Beneficiaries to Excel
-  const handleExportBeneficiariesExcel = () => {
+  const handleExportBeneficiariesExcel = async () => {
+    const XLSX = await import('xlsx');
     const rows = filteredBeneficiaries.map((b, idx) => ({
       'क्र.सं.': idx + 1,
       'लाभग्राही परिचय नं.': b.beneficiary_id,
@@ -1352,8 +1355,8 @@ export const VitalRegistrationPage: React.FC = () => {
                               <Eye size={14} />
                             </button>
                             <button
-                              onClick={() => {
-                                if (window.confirm(`${b.full_name} को लाभग्राही लगत मेटाउन निश्चित हुनुहुन्छ?`)) {
+                              onClick={async () => {
+                                if (await confirm({ title: 'लाभग्राही लगत मेटाउने पुष्टि', message: `${b.full_name} को लाभग्राही लगत मेटाउन निश्चित हुनुहुन्छ?`, tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
                                   deleteBeneficiaryMutation.mutate(b.id);
                                 }
                               }}
@@ -2666,6 +2669,7 @@ export const VitalRegistrationPage: React.FC = () => {
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

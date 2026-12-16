@@ -2,7 +2,10 @@ from fastapi import APIRouter, Depends, Body
 from sqlalchemy.orm import Session
 from typing import Dict, Any
 import json
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
@@ -98,8 +101,8 @@ def get_lgoa_compliance_summary(
     if setting and setting.value:
         try:
             checklist.update(json.loads(setting.value))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to parse lgoa_2074_checklist setting for tenant %s: %s", ctx.effective_tenant_id, exc)
 
     completed = sum(1 for v in checklist.values() if v)
     total_items = len(checklist)
@@ -145,8 +148,8 @@ def update_lgoa_checklist(
     if setting and setting.value:
         try:
             checklist.update(json.loads(setting.value))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to parse lgoa_2074_checklist setting for tenant %s: %s", ctx.effective_tenant_id, exc)
 
     updates = payload.get("checklist") if isinstance(payload.get("checklist"), dict) else payload
     for k, v in updates.items():

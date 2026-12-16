@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { sectoralModulesApi } from '../../api/sectoralModules';
@@ -133,6 +134,7 @@ const STATUS_CONFIG: Record<DocStatus, { label: string; bg: string; color: strin
 
 export const LegalRepository: React.FC = () => {
   const location = useLocation();
+  const { confirm, confirmModal } = useConfirm();
   const { tenantId, settings } = useTenant();
   const queryClient = useQueryClient();
   const palikaName = settings?.palika_name || 'स्थानीय तह';
@@ -221,8 +223,8 @@ export const LegalRepository: React.FC = () => {
     }
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm("के तपाईं यो डकुमेन्ट मेटाउन निश्चित हुनुहुन्छ?")) {
+  const handleDelete = async (id: string) => {
+    if (await confirm({ title: 'डकुमेन्ट मेटाउने पुष्टि', message: 'के तपाईं यो डकुमेन्ट मेटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
       deleteDocMutation.mutate(id);
     }
   };
@@ -408,6 +410,7 @@ export const LegalRepository: React.FC = () => {
           );
         })}
       </div>
+      {confirmModal}
     </div>
   );
 };

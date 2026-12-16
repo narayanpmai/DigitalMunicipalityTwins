@@ -13,9 +13,12 @@ from schemas.notification import (
     BroadcastStatsResponse,
     DirectSmsPayload
 )
+import logging
 import os
 import re
 import uuid
+
+logger = logging.getLogger(__name__)
 from datetime import datetime
 
 router = APIRouter(
@@ -159,8 +162,8 @@ def get_broadcast_history(db: Session = Depends(get_db), ctx: TenantContext = De
                 )
                 for r in db_records
             ]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to load emergency broadcast records from DB: %s", exc)
     return [BroadcastRecord(**rec) for rec in SEED_RECORDS] if ctx.is_panchpokhari else []
 
 @router.get("/stats", response_model=BroadcastStatsResponse)

@@ -7,7 +7,10 @@ from schemas.branch import BranchSchema, BranchCreate, BranchUpdate
 from core.tenant import TenantContext, get_tenant_context
 from models.user import User, UserRole
 from api.routers.auth import require_roles
+import logging
 import uuid
+
+logger = logging.getLogger(__name__)
 from core.permissions import require_admin_access
 from core.branch_ssot import cascade_rename_branch, sync_tenant_module_branches
 
@@ -631,8 +634,8 @@ def auto_seed_branches_if_needed(
                         ward.chairperson = clean_name
                         if b_data.get("contact_phone"):
                             ward.phone = b_data.get("contact_phone")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to sync ward %s info from branch seed: %s", w_no, exc)
 
         if not existing:
             new_branch = Branch(
@@ -830,8 +833,8 @@ def update_branch(
                         rep.phone = db_branch.contact_phone
                     if db_branch.email is not None:
                         rep.email = db_branch.email
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to sync branch %s head details to employee/representative: %s", db_branch.id, exc)
 
     db.commit()
     db.refresh(db_branch)

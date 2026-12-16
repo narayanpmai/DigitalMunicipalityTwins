@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { useTenant } from '../../context/TenantContext';
 import { municipalityApi } from '../../api/municipality';
 import { demographicsApi } from '../../api/demographics';
@@ -301,17 +302,17 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       
       const result = await res.json();
       if (result.success) {
-        alert(result.message || 'XLSForm सफलतापूर्वक अपलोड र रूपान्तरण भयो!');
+        toast.success(result.message || 'XLSForm सफलतापूर्वक अपलोड र रूपान्तरण भयो!');
         const xmlRes = await fetch('/api/v1/odk/survey.xml');
         const xmlText = await xmlRes.text();
         const parser = new XFormParser();
         setSurveyFields(parser.parse(xmlText));
       } else {
-        alert('XLSForm रूपान्तरण त्रुटि: ' + (result.detail || result.error || 'Unknown error'));
+        toast.error('XLSForm रूपान्तरण त्रुटि: ' + (result.detail || result.error || 'Unknown error'));
       }
     } catch (err) {
       console.error(err);
-      alert('Upload failed');
+      toast.error('XLSForm अपलोड असफल भयो');
     }
   };
 
@@ -330,17 +331,17 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       });
       const result = await res.json();
       if (result.success) {
-        alert('सर्भे तथ्याङ्क सफलतापूर्वक सुरक्षित भयो!');
+        toast.success('सर्भे तथ्याङ्क सफलतापूर्वक सुरक्षित भयो!');
         queryClient.invalidateQueries({ queryKey: ['demographics-analytics'] });
         queryClient.invalidateQueries({ queryKey: ['raw-survey-households'] });
         queryClient.invalidateQueries({ queryKey: ['households'] });
         queryClient.invalidateQueries({ queryKey: ['demographics-summary'] });
         setActiveTab('households');
       } else {
-        alert('त्रुटि: ' + (result.message || 'डाटा सेभ हुन सकेन'));
+        toast.error('त्रुटि: ' + (result.message || 'डाटा सेभ हुन सकेन'));
       }
     } catch (err: any) {
-      alert('सर्भरसँग सम्पर्क हुन सकेन: ' + (err.message || 'Error'));
+      toast.error('सर्भरसँग सम्पर्क हुन सकेन: ' + (err.message || 'Error'));
     }
   };
 

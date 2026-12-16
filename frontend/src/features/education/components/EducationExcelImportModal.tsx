@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import * as XLSX from 'xlsx';
 import {
   X,
   FileSpreadsheet,
@@ -49,7 +48,8 @@ export const EducationExcelImportModal: React.FC<EducationExcelImportModalProps>
   if (!isOpen) return null;
 
   // ── 1. TEMPLATE DOWNLOAD ─────────────────────────────────────────────────
-  const handleDownloadSchoolTemplate = () => {
+  const handleDownloadSchoolTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'विद्यालयको नाम (नेपाली)',
       'विद्यालयको नाम (अंग्रेजी)',
@@ -115,7 +115,8 @@ export const EducationExcelImportModal: React.FC<EducationExcelImportModalProps>
     XLSX.writeFile(wb, 'Schools_Registry_Template.xlsx');
   };
 
-  const handleDownloadStudentTemplate = () => {
+  const handleDownloadStudentTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'विद्यार्थीको पूरा नाम',
       'विद्यालयको नाम',
@@ -163,7 +164,8 @@ export const EducationExcelImportModal: React.FC<EducationExcelImportModalProps>
     XLSX.writeFile(wb, 'Students_Registry_Template.xlsx');
   };
 
-  const handleDownloadTeacherTemplate = () => {
+  const handleDownloadTeacherTemplate = async () => {
+    const XLSX = await import('xlsx');
     const headers = [
       'शिक्षकको पूरा नाम',
       'विद्यालयको नाम',
@@ -215,8 +217,9 @@ export const EducationExcelImportModal: React.FC<EducationExcelImportModalProps>
     setSuccessMsg(null);
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
+        const XLSX = await import('xlsx');
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsName = wb.SheetNames[0];

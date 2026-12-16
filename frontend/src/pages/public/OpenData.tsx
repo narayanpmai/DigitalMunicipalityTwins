@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import {
   Database,
@@ -674,7 +675,7 @@ export const OpenData: React.FC = () => {
                       if (rep.fileUrl) {
                         window.open(rep.fileUrl, '_blank', 'noopener,noreferrer');
                       } else {
-                        alert(`📄 '${rep.title}' (${rep.format}, ${rep.size})\nप्रकाशक: ${palikaName}`);
+                        toast(`${rep.title} (${rep.format}, ${rep.size}) — प्रकाशक: ${palikaName}`, { icon: '📄', duration: 5000 });
                       }
                     }}
                     style={{

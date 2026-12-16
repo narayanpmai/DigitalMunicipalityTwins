@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import {
   X,
   QrCode,
@@ -50,6 +52,7 @@ export const HouseholdMembersDrawer: React.FC<HouseholdMembersDrawerProps> = ({
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [memberForm, setMemberForm] = useState<Partial<HouseholdMember>>(EMPTY_MEMBER_FORM);
   const [saving, setSaving] = useState(false);
+  const { confirm, confirmModal } = useConfirm();
 
   if (!household) return null;
 
@@ -120,23 +123,24 @@ export const HouseholdMembersDrawer: React.FC<HouseholdMembersDrawerProps> = ({
       setShowMemberForm(false);
       setEditingMemberId(null);
     } catch (err: any) {
-      alert(err?.response?.data?.detail || 'परिवार सदस्य सुरक्षित गर्न सकिएन।');
+      toast.error(err?.response?.data?.detail || 'परिवार सदस्य सुरक्षित गर्न सकिएन।');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteMember = async (m: HouseholdMember, idx: number) => {
-    if (!window.confirm(`के तपाईं "${m.name}" लाई परिवार सूचीबाट हटाउन चाहनुहुन्छ?`)) return;
+    if (!(await confirm({ title: 'परिवार सदस्य हटाउने पुष्टि', message: `के तपाईं "${m.name}" लाई परिवार सूचीबाट हटाउन चाहनुहुन्छ?`, tone: 'danger', confirmText: 'हटाउनुहोस्' }))) return;
     try {
       const updated = await demographicsApi.deleteHouseholdMember(household.id, String(m.id || idx));
       onHouseholdUpdated(updated);
     } catch (err: any) {
-      alert(err?.response?.data?.detail || 'सदस्य हटाउन सकिएन।');
+      toast.error(err?.response?.data?.detail || 'सदस्य हटाउन सकिएन।');
     }
   };
 
   return (
+    <>
     <div
       style={{
         position: 'fixed',
@@ -591,5 +595,7 @@ export const HouseholdMembersDrawer: React.FC<HouseholdMembersDrawerProps> = ({
         </div>
       </div>
     </div>
+    {confirmModal}
+    </>
   );
 };

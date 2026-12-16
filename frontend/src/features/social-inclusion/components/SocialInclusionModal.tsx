@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import {
   X,
   HeartHandshake,
@@ -179,10 +180,10 @@ export const SocialInclusionModal: React.FC<SocialInclusionModalProps> = ({
           setPasteInput('');
         }, 1200);
       } else {
-        alert('कृपया मान्य कोर्डिनेट प्रविष्ट गर्नुहोस् (उदा: 27.9450, 85.6130)');
+        toast.error('कृपया मान्य कोर्डिनेट प्रविष्ट गर्नुहोस् (उदा: 27.9450, 85.6130)');
       }
     } else {
-      alert('कोर्डिनेट छुट्याउन सकिएन। ढाँचा: 27.9450, 85.6130');
+      toast.error('कोर्डिनेट छुट्याउन सकिएन। ढाँचा: 27.9450, 85.6130');
     }
   };
 
@@ -193,7 +194,7 @@ export const SocialInclusionModal: React.FC<SocialInclusionModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title?.trim()) {
-      alert('कृपया कार्यक्रम / संस्था / समूहको नाम भर्नुहोस्');
+      toast.error('कृपया कार्यक्रम / संस्था / समूहको नाम भर्नुहोस्');
       return;
     }
 

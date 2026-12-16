@@ -160,3 +160,49 @@ export interface OfficialReceipt {
   paidAt: string;
   verificationQr: string;
 }
+
+export interface ApplyFormState {
+  vacancyId: string;
+  vacancyNo: string;
+  postTitle: string;
+  baseFee: number;
+  inclusiveGroupFee: number;
+  selectedInclusive: string[];
+  fullNameNp: string;
+  fullNameEn: string;
+  dobBs: string;
+  gender: string;
+  citizenshipNo: string;
+  citizenshipDistrict: string;
+  contactPhone: string;
+  email: string;
+  permanentAddress: string;
+  temporaryAddress: string;
+  qualificationTitle: string;
+  boardUniversity: string;
+  passedYearBs: string;
+  divisionGpa: string;
+  councilRegNo: string;
+  teachingLicenseNo: string;
+  experienceYears: number;
+  photoUrl: string;
+  signatureUrl: string;
+  citizenshipDocUrl: string;
+  qualificationDocUrl: string;
+  applicationLetterDocUrl: string;
+  teachingLicenseDocUrl: string;
+  councilDocUrl: string;
+  experienceDocUrl: string;
+  paymentVoucherNo: string;
+  paymentVoucherDocUrl: string;
+  agreeTerms: boolean;
+}
+
+export interface VerifyFormState {
+  status: string;
+  rejectionReason: string;
+  admitCardRollNo: string;
+  examCenter: string;
+  examDateTime: string;
+  confirmPayment: boolean;
+}

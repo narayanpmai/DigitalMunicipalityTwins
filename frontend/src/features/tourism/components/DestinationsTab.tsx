@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { tourismApi } from '../../../api/tourism';
 import type { Destination } from '../../../api/tourism';
 import { Mountain, Calendar, Clock, Sparkles, Search, Edit, Trash2, Plus } from 'lucide-react';
-import { AddDestinationModal } from './AddDestinationModal';
+const AddDestinationModal = lazy(() =>
+  import('./AddDestinationModal').then((m) => ({ default: m.AddDestinationModal }))
+);
 
 export const DestinationsTab: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -11,16 +15,17 @@ export const DestinationsTab: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [destinationToEdit, setDestinationToEdit] = useState<Destination | null>(null);
   const queryClient = useQueryClient();
+  const { confirm, confirmModal } = useConfirm();
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => tourismApi.deleteDestination(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tourism-destinations'] });
       queryClient.invalidateQueries({ queryKey: ['tourism-stats'] });
-      alert('गन्तव्य सफलतापूर्वक हटाइयो।');
+      toast.success('गन्तव्य सफलतापूर्वक हटाइयो।');
     },
     onError: () => {
-      alert('गन्तव्य हटाउन सकिएन।');
+      toast.error('गन्तव्य हटाउन सकिएन।');
     }
   });
 
@@ -156,8 +161,8 @@ export const DestinationsTab: React.FC = () => {
                     <Edit size={16} />
                   </button>
                   <button
-                    onClick={() => {
-                      if (window.confirm('के तपाईं यो गन्तव्य मेटाउन निश्चित हुनुहुन्छ?')) {
+                    onClick={async () => {
+                      if (await confirm({ title: 'गन्तव्य हटाउने पुष्टि', message: 'के तपाईं यो गन्तव्य मेटाउन निश्चित हुनुहुन्छ?', tone: 'danger', confirmText: 'मेटाउनुहोस्' })) {
                         if (dest.id) {
                           deleteMutation.mutate(dest.id);
                         }
@@ -176,11 +181,16 @@ export const DestinationsTab: React.FC = () => {
         </div>
       )}
       
-      <AddDestinationModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        destinationToEdit={destinationToEdit}
-      />
+      {isModalOpen && (
+        <Suspense fallback={null}>
+          <AddDestinationModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            destinationToEdit={destinationToEdit}
+          />
+        </Suspense>
+      )}
+      {confirmModal}
     </div>
   );
 };

@@ -3,6 +3,15 @@ from core.database import Base
 from datetime import datetime
 import json
 
+
+def _parse_json_list(val):
+    if isinstance(val, str):
+        try:
+            return json.loads(val)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return [val]
+    return val
+
 class Destination(Base):
     __tablename__ = 'tourism_destinations'
     __table_args__ = {'extend_existing': True}
@@ -25,10 +34,7 @@ class Destination(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
 
     def to_dict(self):
-        h = self.highlights
-        if isinstance(h, str):
-            try: h = json.loads(h)
-            except: h = [h]
+        h = _parse_json_list(self.highlights)
         return {
             "id": self.id,
             "name": self.name,
@@ -75,10 +81,7 @@ class Hotel(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, name='updatedAt')
 
     def to_dict(self):
-        a = self.amenities
-        if isinstance(a, str):
-            try: a = json.loads(a)
-            except: a = [a]
+        a = _parse_json_list(self.amenities)
         return {
             "id": self.id,
             "name": self.name,
@@ -169,14 +172,8 @@ class TourPackage(Base):
     created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
 
     def to_dict(self):
-        d = self.destinations
-        if isinstance(d, str):
-            try: d = json.loads(d)
-            except: d = [d]
-        inc = self.inclusions
-        if isinstance(inc, str):
-            try: inc = json.loads(inc)
-            except: inc = [inc]
+        d = _parse_json_list(self.destinations)
+        inc = _parse_json_list(self.inclusions)
         return {
             "id": self.id,
             "title": self.title,

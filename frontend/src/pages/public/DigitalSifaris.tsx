@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import './DigitalSifaris.css';
 
 interface Template {
@@ -91,9 +92,9 @@ export default function DigitalSifaris() {
             });
             if (res.ok) {
                 setTemplates([...templates, await res.json()]);
-                alert('नयाँ सिफारिस टेम्प्लेट थपियो!');
+                toast.success('नयाँ सिफारिस टेम्प्लेट थपियो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('टेम्प्लेट थप्न असफल भयो'); }
     };
 
     const submitApplication = async (e: React.FormEvent) => {
@@ -106,9 +107,9 @@ export default function DigitalSifaris() {
             });
             if (res.ok) {
                 setApplications([...applications, await res.json()]);
-                alert('सिफारिसको आवेदन दर्ता भयो!');
+                toast.success('सिफारिसको आवेदन दर्ता भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('आवेदन दर्ता गर्न असफल भयो'); }
     };
 
     const submitPayment = async (e: React.FormEvent) => {
@@ -121,9 +122,9 @@ export default function DigitalSifaris() {
             });
             if (res.ok) {
                 setPayments([...payments, await res.json()]);
-                alert('राजस्व भुक्तानी सम्पन्न भयो!');
+                toast.success('राजस्व भुक्तानी सम्पन्न भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('भुक्तानी प्रक्रिया असफल भयो'); }
     };
 
     const submitCertificate = async (e: React.FormEvent) => {
@@ -136,9 +137,9 @@ export default function DigitalSifaris() {
             });
             if (res.ok) {
                 setCertificates([...certificates, await res.json()]);
-                alert('डिजिटल सिफारिस पत्र जारी भयो!');
+                toast.success('डिजिटल सिफारिस पत्र जारी भयो!');
             }
-        } catch (error) { alert('Error'); }
+        } catch (error) { toast.error('प्रमाणपत्र जारी गर्न असफल भयो'); }
     };
 
     return (

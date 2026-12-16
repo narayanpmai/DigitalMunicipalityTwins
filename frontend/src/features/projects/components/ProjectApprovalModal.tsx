@@ -23,49 +23,8 @@ export interface ProjectApprovalModalProps {
   }) => Promise<void>;
 }
 
-export const APPROVAL_PIPELINE_STAGES: Array<{
-  key: string;
-  labelNp: string;
-  roleLabel: string;
-  allowedRoles: string[];
-}> = [
-  {
-    key: 'draft',
-    labelNp: '१. योजना दर्ता (Draft)',
-    roleLabel: 'योजना शाखा / वडा',
-    allowedRoles: ['super_admin', 'admin', 'cao', 'it_admin', 'planning_officer', 'engineer', 'accountant', 'ward_user', 'data_entry'],
-  },
-  {
-    key: 'technical_verified',
-    labelNp: '२. प्राविधिक प्रमाणिकरण',
-    roleLabel: 'इन्जिनियर / प्राविधिक शाखा',
-    allowedRoles: ['super_admin', 'admin', 'cao', 'engineer', 'planning_officer'],
-  },
-  {
-    key: 'monitoring_recommended',
-    labelNp: '३. अनुगमन समिति सिफारिस',
-    roleLabel: 'अनुगमन / योजना शाखा',
-    allowedRoles: ['super_admin', 'admin', 'cao', 'planning_officer'],
-  },
-  {
-    key: 'accounts_verified',
-    labelNp: '४. आर्थिक प्रशासन (लेखा) जाँच',
-    roleLabel: 'लेखा अधिकृत / लेखा शाखा',
-    allowedRoles: ['super_admin', 'admin', 'cao', 'accountant'],
-  },
-  {
-    key: 'cao_approved',
-    labelNp: '५. प्र.प्र.अ. अन्तिम स्वीकृति',
-    roleLabel: 'प्रमुख प्रशासकीय अधिकृत (CAO)',
-    allowedRoles: ['super_admin', 'admin', 'cao'],
-  },
-  {
-    key: 'completed',
-    labelNp: '६. योजना सम्पन्न तथा फरफारक',
-    roleLabel: 'प्र.प्र.अ. / योजना शाखा',
-    allowedRoles: ['super_admin', 'admin', 'cao', 'planning_officer'],
-  },
-];
+import { APPROVAL_PIPELINE_STAGES } from '../projectApprovalConstants';
+export { APPROVAL_PIPELINE_STAGES };
 
 const STAGE_LABEL_MAP: Record<string, string> = APPROVAL_PIPELINE_STAGES.reduce(
   (acc, s) => ({ ...acc, [s.key]: s.labelNp }),
