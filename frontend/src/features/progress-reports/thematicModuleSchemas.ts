@@ -6,6 +6,8 @@
  * plus 1-Year Annual, 5-Year Term (जनप्रतिनिधि कार्यकाल), 10-Year Perspective, and Best Practices tracking.
  */
 
+import { isPanchpokhariTenant } from '../../api/client';
+
 export type LgoaDomainId = 'economic' | 'social' | 'infrastructure' | 'environment' | 'governance';
 
 export interface LgoaDomainDef {
@@ -113,9 +115,51 @@ export const TEN_YEAR_FISCAL_YEARS = [
 export const PERIOD_TYPES = [
   { value: '1_year', label: '१ वर्षे (वार्षिक प्रगति)', badgeColor: '#0F4C81' },
   { value: '5_year', label: '५ वर्षे (जनप्रतिनिधि आवधिक)', badgeColor: '#7C3AED' },
+  { value: '10_year', label: '१० वर्षे (निरन्तर दोहोरो कार्यकाल: २०७४–२०८४)', badgeColor: '#D97706' },
   { value: 'best_practice', label: 'असल अभ्यास / उल्लेखनीय कार्य', badgeColor: '#059669' },
-  { value: '10_year', label: '१० वर्षे (दीर्घकालीन परिदृश्य)', badgeColor: '#D97706' },
 ];
+
+export interface TenantTenureConfig {
+  tenureYears: 5 | 10;
+  isTenYear: boolean;
+  defaultPeriodType: '10_year' | '5_year';
+  termRangeLabel: string;
+  shortTermLabel: string;
+  achievementTabLabel: string;
+}
+
+/**
+ * Resolves whether a municipality tracks a 10-year continuous leadership term (e.g. Panchpokhari Thangpal 2074-2084)
+ * or a standard 5-year term (2079-2084).
+ */
+export function getTenantTenureConfig(
+  tenantId?: string,
+  settings?: Record<string, any> | null,
+): TenantTenureConfig {
+  const configuredYears = Number(settings?.leadership_tenure_years ?? settings?.tenure_years ?? 0);
+  const isTenYear =
+    configuredYears >= 10 || (configuredYears === 0 && isPanchpokhariTenant(tenantId));
+
+  if (isTenYear) {
+    return {
+      tenureYears: 10,
+      isTenYear: true,
+      defaultPeriodType: '10_year',
+      termRangeLabel: '१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)',
+      shortTermLabel: '१० वर्षे दोहोरो कार्यकाल',
+      achievementTabLabel: '१० वर्षे गौरव र असल अभ्यास',
+    };
+  }
+
+  return {
+    tenureYears: 5,
+    isTenYear: false,
+    defaultPeriodType: '5_year',
+    termRangeLabel: '५ वर्षे जनप्रतिनिधि कार्यकाल (२०७९–२०८४)',
+    shortTermLabel: '५ वर्षे आवधिक',
+    achievementTabLabel: '५ वर्षे गौरव र असल अभ्यास',
+  };
+}
 
 const IMPACT_COMMON_FIELDS: ThematicFieldDef[] = [
   {
@@ -123,6 +167,12 @@ const IMPACT_COMMON_FIELDS: ThematicFieldDef[] = [
     label: 'आधारभूत अवस्था (कार्यकाल/वर्ष सुरु)',
     type: 'text',
     placeholder: 'उदा: ४५% पहुँच / कच्ची संरचना',
+  },
+  {
+    id: 'midterm2079Status',
+    label: 'प्रथम कार्यकाल उपलब्धि (२०७४–२०७९)',
+    type: 'text',
+    placeholder: 'उदा: २०७९ सम्म ७०% वडामा ग्राभेल / सेवा सुरु',
   },
   {
     id: 'fiveYearTarget',
@@ -683,6 +733,16 @@ export function getModuleSchema(moduleKey: number): ThematicModuleDef {
     THEMATIC_MODULE_SCHEMAS.find((m) => m.key === canonical) ||
     THEMATIC_MODULE_SCHEMAS[THEMATIC_MODULE_SCHEMAS.length - 1]
   );
+}
+
+export function getImpactFieldLabel(
+  field: Pick<ThematicFieldDef, 'id' | 'label'>,
+  isTenYearContext: boolean,
+): string {
+  if (!isTenYearContext) return field.label;
+  if (field.id === 'baselineStatus') return 'आधारभूत अवस्था (२०७४ / सुरुवात)';
+  if (field.id === 'fiveYearTarget') return '१० वर्षे प्रतिबद्धता / दीर्घकालीन लक्ष्य (२०८४ सम्म)';
+  return field.label;
 }
 
 export function getLgoaDomain(domainId: LgoaDomainId): LgoaDomainDef {

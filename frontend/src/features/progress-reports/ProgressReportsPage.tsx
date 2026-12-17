@@ -24,6 +24,7 @@ import {
   Landmark,
   Globe,
   Eye,
+  Edit2,
   Trash2,
   ExternalLink,
   FileSpreadsheet,
@@ -44,6 +45,7 @@ import {
   PERIOD_TYPES,
   getLgoaDomain,
   getModuleSchema,
+  getTenantTenureConfig,
   resolveCanonicalModuleKey,
   type LgoaDomainId,
   type ThematicModuleDef,
@@ -128,6 +130,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     settings?.slogan || 'स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रगति अभिलेख';
   const activeFyDefault = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
   const wardCount = Number(settings?.ward_count || 0);
+  const tenureConfig = getTenantTenureConfig(tenantId, settings);
 
   const { data: dbWards = [] } = useQuery({
     queryKey: ['wards', tenantId],
@@ -159,10 +162,13 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     }
   }, [location.state]);
 
-  const [reportType, setReportType] = useState<'1_year' | '5_year' | '10_year' | 'best_practice'>('5_year');
+  const [reportType, setReportType] = useState<'1_year' | '5_year' | '10_year' | 'best_practice'>(
+    () => tenureConfig.defaultPeriodType,
+  );
   const [reportFiscalYear, setReportFiscalYear] = useState<string>(activeFyDefault);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<ThematicRecordItem | null>(null);
   const [modalInitialPeriod, setModalInitialPeriod] = useState<string>('1_year');
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   const [selectedRecordForDetail, setSelectedRecordForDetail] = useState<ThematicRecordItem | null>(null);
@@ -248,10 +254,25 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     mutationFn: (data: any) => reportsApi.createThematicRecord(data),
     onSuccess: () => {
       invalidateAll();
+      setEditingRecord(null);
       setIsModalOpen(false);
+      toast.success('प्रगति अभिलेख डेटाबेसमा सुरक्षित भयो!');
     },
     onError: (err: any) => {
       toast.error('त्रुटि: ' + (err?.response?.data?.detail || err?.response?.data?.message || err.message));
+    },
+  });
+
+  const updateRecordMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => reportsApi.updateThematicRecord(id, data),
+    onSuccess: () => {
+      invalidateAll();
+      setEditingRecord(null);
+      setIsModalOpen(false);
+      toast.success('प्रगति अभिलेख सफलतापूर्वक अद्यावधिक भयो!');
+    },
+    onError: (err: any) => {
+      toast.error('संशोधन असफल: ' + (err?.response?.data?.detail || err?.response?.data?.message || err.message));
     },
   });
 
@@ -304,7 +325,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     document.body.removeChild(link);
   };
 
-  const onePagerUrl = `${window.location.origin}/progress-reports?type=${reportType === 'best_practice' ? '5_year' : reportType}`;
+  const onePagerUrl = `${window.location.origin}/progress-reports?type=${reportType === 'best_practice' ? tenureConfig.defaultPeriodType : reportType}`;
 
   const renderConditionBadge = (cond: string) => {
     const c = CONDITION_BADGES[cond] || CONDITION_BADGES.good;
@@ -334,7 +355,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     },
     {
       id: 'best_practices',
-      label: '५ वर्षे गौरव र असल अभ्यास',
+      label: tenureConfig.achievementTabLabel,
       badge: kpiData?.bestPracticesCount ?? reportStats?.bestPracticesCount ?? 0,
       icon: Award,
     },
@@ -418,10 +439,23 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               >
                 चालु आ.व. {activeFyDefault} • ५ क्षेत्र, {THEMATIC_MODULE_SCHEMAS.length} विषयगत एकाइ
               </span>
+              <span
+                style={{
+                  backgroundColor: tenureConfig.isTenYear ? 'rgba(245, 158, 11, 0.25)' : 'rgba(139, 92, 246, 0.25)',
+                  border: tenureConfig.isTenYear ? '1px solid rgba(251, 191, 36, 0.55)' : '1px solid rgba(196, 181, 253, 0.5)',
+                  color: tenureConfig.isTenYear ? '#FDE68A' : '#EDE9FE',
+                  padding: '0.18rem 0.65rem',
+                  borderRadius: '999px',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                }}
+              >
+                {tenureConfig.termRangeLabel}
+              </span>
             </div>
 
             <h1 style={{ fontSize: '1.55rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.3 }}>
-              प्रगति प्रतिवेदन, जनप्रतिनिधि ५ वर्षे उपलब्धि र असल अभ्यास प्रणाली
+              प्रगति प्रतिवेदन, जनप्रतिनिधि {tenureConfig.tenureYears} वर्षे उपलब्धि र असल अभ्यास प्रणाली
             </h1>
             <p style={{ fontSize: '0.86rem', color: '#CBD5E1', margin: '0.3rem 0 0' }}>
               {palikaName}
@@ -481,7 +515,10 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 <button
                   type="button"
                   onClick={() => {
-                    setModalInitialPeriod(activeTab === 'best_practices' ? 'best_practice' : '1_year');
+                    setEditingRecord(null);
+                    setModalInitialPeriod(
+                      activeTab === 'best_practices' ? 'best_practice' : tenureConfig.defaultPeriodType,
+                    );
                     if (activeTab === 'best_practices') setSelectedModuleKey(19);
                     setIsModalOpen(true);
                   }}
@@ -850,7 +887,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <button
                     type="button"
                     onClick={() => {
-                      setModalInitialPeriod('1_year');
+                      setEditingRecord(null);
+                      setModalInitialPeriod(tenureConfig.defaultPeriodType);
                       setIsModalOpen(true);
                     }}
                     style={{
@@ -897,6 +935,11 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                               {rec.periodType === '5_year' && (
                                 <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#EDE9FE', color: '#6D28D9', padding: '0.06rem 0.4rem', borderRadius: '999px' }}>
                                   ५ वर्षे आवधिक
+                                </span>
+                              )}
+                              {rec.periodType === '10_year' && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#FEF3C7', color: '#B45309', padding: '0.06rem 0.4rem', borderRadius: '999px' }}>
+                                  १० वर्षे निरन्तर कार्यकाल
                                 </span>
                               )}
                               {isBp && (
@@ -962,25 +1005,49 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                               हेर्नुहोस्
                             </button>
                             {isAdmin && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  if (await confirm({ title: 'अभिलेख हटाउने पुष्टि', message: `"${rec.assetName}" अभिलेख हटाउने हो?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
-                                    deleteRecordMutation.mutate(rec.id);
-                                  }
-                                }}
-                                title="हटाउनुहोस्"
-                                style={{
-                                  padding: '0.32rem 0.5rem',
-                                  borderRadius: '6px',
-                                  border: '1px solid #FECACA',
-                                  backgroundColor: '#FEF2F2',
-                                  color: '#DC2626',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <Trash2 size={13} style={{ verticalAlign: 'middle' }} />
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingRecord(rec);
+                                    setIsModalOpen(true);
+                                  }}
+                                  title="अभिलेख सम्पादन गर्नुहोस्"
+                                  style={{
+                                    padding: '0.32rem 0.55rem',
+                                    borderRadius: '6px',
+                                    border: '1px solid #BFDBFE',
+                                    backgroundColor: '#EFF6FF',
+                                    color: '#0F4C81',
+                                    fontWeight: 700,
+                                    fontSize: '0.74rem',
+                                    cursor: 'pointer',
+                                    marginRight: '0.35rem',
+                                  }}
+                                >
+                                  <Edit2 size={13} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
+                                  सम्पादन
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (await confirm({ title: 'अभिलेख हटाउने पुष्टि', message: `"${rec.assetName}" अभिलेख हटाउने हो?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
+                                      deleteRecordMutation.mutate(rec.id);
+                                    }
+                                  }}
+                                  title="हटाउनुहोस्"
+                                  style={{
+                                    padding: '0.32rem 0.5rem',
+                                    borderRadius: '6px',
+                                    border: '1px solid #FECACA',
+                                    backgroundColor: '#FEF2F2',
+                                    color: '#DC2626',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  <Trash2 size={13} style={{ verticalAlign: 'middle' }} />
+                                </button>
+                              </>
                             )}
                           </td>
                         </tr>
@@ -1031,11 +1098,20 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             reportFiscalYear={reportFiscalYear}
             setReportFiscalYear={setReportFiscalYear}
             handleExportCsv={handleExportCsv}
+            isTenYearTenure={tenureConfig.isTenYear}
+            termRangeLabel={tenureConfig.termRangeLabel}
             setModalInitialPeriod={setModalInitialPeriod}
             setSelectedModuleKey={setSelectedModuleKey}
-            setIsModalOpen={setIsModalOpen}
+            setIsModalOpen={(open) => {
+              if (typeof open === 'boolean' && open) setEditingRecord(null);
+              setIsModalOpen(open);
+            }}
             setActiveTab={setActiveTab}
             setSelectedRecordForDetail={setSelectedRecordForDetail}
+            onEditRecord={(rec) => {
+              setEditingRecord(rec);
+              setIsModalOpen(true);
+            }}
           />
         </Suspense>
       )}
@@ -1045,6 +1121,11 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
           <ProgressReportDetailModal
             selectedRecordForDetail={selectedRecordForDetail}
             onClose={() => setSelectedRecordForDetail(null)}
+            isAdmin={isAdmin}
+            onEdit={(rec) => {
+              setEditingRecord(rec);
+              setIsModalOpen(true);
+            }}
           />
         </Suspense>
       )}
@@ -1054,10 +1135,20 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
           <ThematicDynamicFormModal
             initialModuleKey={selectedModuleKey}
             initialPeriodType={modalInitialPeriod}
+            recordToEdit={editingRecord}
             isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onSubmit={(payload) => createRecordMutation.mutate(payload)}
-            isPending={createRecordMutation.isPending}
+            onClose={() => {
+              setEditingRecord(null);
+              setIsModalOpen(false);
+            }}
+            onSubmit={(payload) => {
+              if (editingRecord?.id) {
+                updateRecordMutation.mutate({ id: editingRecord.id, data: payload });
+              } else {
+                createRecordMutation.mutate(payload);
+              }
+            }}
+            isPending={createRecordMutation.isPending || updateRecordMutation.isPending}
           />
         </Suspense>
       )}

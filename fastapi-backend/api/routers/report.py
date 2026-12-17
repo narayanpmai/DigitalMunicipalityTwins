@@ -779,13 +779,18 @@ def generate_report(
         )
 
     best_practice_records = [r.to_dict() for r in records_list if _is_best_practice(r)]
-    five_year_records = [r.to_dict() for r in records_list if r.period_type == "5_year"]
+    five_year_records = [r.to_dict() for r in records_list if r.period_type in ("5_year", "10_year")]
+    period_label_map = {
+        "5_year": "५ वर्षे कार्यकाल",
+        "10_year": "१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)",
+        "best_practice": "असल अभ्यास तथा गौरव संग्रह",
+    }
 
     return {
         "metadata": {
             "reportType": type,
             "fiscalYear": active_fy,
-            "period": period or ("५ वर्षे कार्यकाल" if type == "5_year" else active_fy),
+            "period": period or period_label_map.get(type, active_fy),
             "wardNumber": ward or 0,
             "title": report_title,
             "subtitle": f"आ.व. {active_fy} — स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रगति अभिलेख",
@@ -802,7 +807,7 @@ def generate_report(
         "beforeAfterData": before_after,
         "bestPractices": best_practice_records,
         "fiveYearHighlights": five_year_records,
-        "records": [r.to_dict() for r in records_list[:100]],
+        "records": [r.to_dict() for r in records_list[:2000]],
     }
 
 

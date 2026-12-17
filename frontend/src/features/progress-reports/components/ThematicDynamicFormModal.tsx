@@ -6,15 +6,19 @@ import {
   PERIOD_TYPES,
   getModuleSchema,
   getLgoaDomain,
+  getTenantTenureConfig,
+  getImpactFieldLabel,
   resolveCanonicalModuleKey,
   type ThematicModuleDef,
 } from '../thematicModuleSchemas';
+import type { ThematicRecordItem } from '../../../api/reports';
 import { useTenant } from '../../../context/TenantContext';
 import { useFiscalYear } from '../../../context/FiscalYearContext';
 
 interface ThematicDynamicFormModalProps {
   initialModuleKey: number;
   initialPeriodType?: string;
+  recordToEdit?: ThematicRecordItem | null;
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (recordData: any) => void;
@@ -42,7 +46,8 @@ const labelStyle: React.CSSProperties = {
 
 export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> = ({
   initialModuleKey,
-  initialPeriodType = '1_year',
+  initialPeriodType,
+  recordToEdit = null,
   isOpen,
   onClose,
   onSubmit,
@@ -55,6 +60,8 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
   const wardCount = Math.max(1, Number(settings?.ward_count || 9));
   const defaultFiscalYear = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
   const tenantPrefix = (tenantId || 'MUN').slice(0, 4).toUpperCase();
+  const tenureConfig = getTenantTenureConfig(tenantId, settings);
+  const resolvedDefaultPeriod = initialPeriodType || tenureConfig.defaultPeriodType;
 
   const [selectedModuleKey, setSelectedModuleKey] = useState<number>(() =>
     resolveCanonicalModuleKey(initialModuleKey || 5)
@@ -96,38 +103,122 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
 
   const currentModuleDef: ThematicModuleDef = getModuleSchema(selectedModuleKey);
   const currentDomain = getLgoaDomain(currentModuleDef.lgoaDomain);
+  const isTenYearContext = tenureConfig.isTenYear || universalData.periodType === '10_year';
 
-  useEffect(() => {
-    if (initialModuleKey) {
-      setSelectedModuleKey(resolveCanonicalModuleKey(initialModuleKey));
-    }
-  }, [initialModuleKey]);
-
-  useEffect(() => {
-    if (isOpen) {
-      setUniversalData((prev) => ({
-        ...prev,
-        fiscalYear: prev.fiscalYear || defaultFiscalYear,
-        periodType: initialPeriodType || prev.periodType || '1_year',
-        responsibleAgency: prev.responsibleAgency || palikaName,
-      }));
-    }
-  }, [isOpen, defaultFiscalYear, palikaName, initialPeriodType]);
-
-  useEffect(() => {
+  const buildDefaultsForModule = (modDef: ThematicModuleDef): Record<string, any> => {
     const defaults: Record<string, any> = {};
-    currentModuleDef.fields.forEach((f) => {
+    modDef.fields.forEach((f) => {
       defaults[f.id] = f.defaultValue !== undefined ? f.defaultValue : f.type === 'boolean' ? true : '';
     });
-    setThematicValues(defaults);
+    return defaults;
+  };
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (recordToEdit) {
+      const modKey = resolveCanonicalModuleKey(recordToEdit.moduleKey);
+      const modDef = getModuleSchema(modKey);
+      setSelectedModuleKey(modKey);
+      setAssetName(recordToEdit.assetName || '');
+      setUniversalData({
+        assetUniqueId: recordToEdit.assetUniqueId || '',
+        planCode: recordToEdit.planCode || '',
+        fiscalYear: recordToEdit.fiscalYear || defaultFiscalYear,
+        periodType: recordToEdit.periodType || resolvedDefaultPeriod,
+        wardNumber: Number(recordToEdit.wardNumber ?? 0),
+        toleBasti: recordToEdit.toleBasti || '',
+        startDate: recordToEdit.startDate || '',
+        completionDate: recordToEdit.completionDate || '',
+        contractorOrCommittee: recordToEdit.contractorOrCommittee || '',
+        constructionCost: recordToEdit.constructionCost ? String(recordToEdit.constructionCost) : '',
+        expenditureAmount: recordToEdit.expenditureAmount ? String(recordToEdit.expenditureAmount) : '',
+        physicalProgressPercent: String(recordToEdit.physicalProgressPercent ?? 100),
+        beneficiaryHouseholds: recordToEdit.beneficiaryHouseholds ? String(recordToEdit.beneficiaryHouseholds) : '',
+        beneficiaryPopulation: recordToEdit.beneficiaryPopulation ? String(recordToEdit.beneficiaryPopulation) : '',
+        condition: recordToEdit.condition || 'good',
+        lastMaintenanceDate: recordToEdit.lastMaintenanceDate || '',
+        responsibleAgency: recordToEdit.responsibleAgency || palikaName,
+        lat: recordToEdit.lat !== undefined && recordToEdit.lat !== null ? String(recordToEdit.lat) : '',
+        lng: recordToEdit.lng !== undefined && recordToEdit.lng !== null ? String(recordToEdit.lng) : '',
+        gpsAccuracy: recordToEdit.gpsAccuracy ? String(recordToEdit.gpsAccuracy) : '',
+        elevationMeters: recordToEdit.elevationMeters ? String(recordToEdit.elevationMeters) : '',
+        geomType: recordToEdit.geomType || 'point',
+        beforePhotoUrl: recordToEdit.beforePhotoUrl || '',
+        afterPhotoUrl: recordToEdit.afterPhotoUrl || '',
+        videoUrl: recordToEdit.videoUrl || '',
+        dronePhotoUrl: recordToEdit.dronePhotoUrl || '',
+        digitalSignature: recordToEdit.digitalSignature || '',
+      });
+      setThematicValues({
+        ...buildDefaultsForModule(modDef),
+        ...(recordToEdit.thematicData || {}),
+      });
+      return;
+    }
+
+    const modKey = resolveCanonicalModuleKey(initialModuleKey || 5);
+    const modDef = getModuleSchema(modKey);
     const shortCode = Date.now().toString().slice(-4);
-    setUniversalData((prev) => ({
-      ...prev,
-      assetUniqueId: `${tenantPrefix}-M${currentModuleDef.key}-W${prev.wardNumber}-${shortCode}`,
-      planCode: `${tenantPrefix}-W${prev.wardNumber}-LGOA-${currentModuleDef.key}`,
+    setSelectedModuleKey(modKey);
+    setAssetName('');
+    setUniversalData({
+      assetUniqueId: `${tenantPrefix}-M${modDef.key}-W1-${shortCode}`,
+      planCode: `${tenantPrefix}-W1-LGOA-${modDef.key}`,
+      fiscalYear: defaultFiscalYear,
+      periodType: resolvedDefaultPeriod,
+      wardNumber: 1,
+      toleBasti: '',
+      startDate: '',
+      completionDate: '',
+      contractorOrCommittee: '',
+      constructionCost: '',
+      expenditureAmount: '',
+      physicalProgressPercent: '100',
+      beneficiaryHouseholds: '',
+      beneficiaryPopulation: '',
+      condition: 'good',
+      lastMaintenanceDate: '',
+      responsibleAgency: palikaName,
+      lat: '',
+      lng: '',
+      gpsAccuracy: '',
+      elevationMeters: '',
+      geomType: 'point',
+      beforePhotoUrl: '',
+      afterPhotoUrl: '',
+      videoUrl: '',
+      dronePhotoUrl: '',
+      digitalSignature: '',
+    });
+    setThematicValues(buildDefaultsForModule(modDef));
+  }, [isOpen, recordToEdit, initialModuleKey, resolvedDefaultPeriod, defaultFiscalYear, palikaName, tenantPrefix]);
+
+  const handleModuleSelectChange = (newKey: number) => {
+    const canon = resolveCanonicalModuleKey(newKey);
+    const modDef = getModuleSchema(canon);
+    setSelectedModuleKey(canon);
+
+    const defaults = buildDefaultsForModule(modDef);
+    setThematicValues((prev) => ({
+      ...defaults,
+      baselineStatus: prev.baselineStatus || defaults.baselineStatus || '',
+      midterm2079Status: prev.midterm2079Status || defaults.midterm2079Status || '',
+      fiveYearTarget: prev.fiveYearTarget || defaults.fiveYearTarget || '',
+      achievedMilestone: prev.achievedMilestone || defaults.achievedMilestone || '',
+      isBestPractice: prev.isBestPractice || defaults.isBestPractice || 'no',
+      narrativeHighlight: prev.narrativeHighlight || defaults.narrativeHighlight || '',
     }));
-  }, [selectedModuleKey, tenantPrefix]);
+
+    if (!recordToEdit) {
+      const shortCode = Date.now().toString().slice(-4);
+      setUniversalData((prev) => ({
+        ...prev,
+        assetUniqueId: `${tenantPrefix}-M${modDef.key}-W${prev.wardNumber}-${shortCode}`,
+        planCode: `${tenantPrefix}-W${prev.wardNumber}-LGOA-${modDef.key}`,
+      }));
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -232,11 +323,11 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                 {currentDomain.titleNp} • {currentModuleDef.lgoaSectionRef}
               </span>
               <span style={{ fontSize: '0.72rem', opacity: 0.92 }}>
-                {palikaName}
+                {palikaName} • {tenureConfig.shortTermLabel}
               </span>
             </div>
             <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#FFFFFF' }}>
-              {currentModuleDef.title}
+              {recordToEdit ? `सम्पादन: ${currentModuleDef.title}` : currentModuleDef.title}
             </h2>
           </div>
           <button
@@ -269,7 +360,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
               </label>
               <select
                 value={currentModuleDef.key}
-                onChange={(e) => setSelectedModuleKey(Number(e.target.value))}
+                onChange={(e) => handleModuleSelectChange(Number(e.target.value))}
                 style={{ ...inputStyle, fontWeight: 600 }}
               >
                 {THEMATIC_MODULE_SCHEMAS.map((m) => (
@@ -452,15 +543,29 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
             <div style={{ fontSize: '0.92rem', fontWeight: 800, color: currentDomain.color, borderBottom: `1px solid ${currentDomain.borderColor}`, paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <CheckCircle2 size={17} color={currentDomain.color} />
-                <span>खण्ड २: {currentModuleDef.title} — विशिष्ट सूचक र ५ वर्षे प्रभाव</span>
+                <span>
+                  खण्ड २: {currentModuleDef.title} — विशिष्ट सूचक र{' '}
+                  {isTenYearContext ? '१० वर्षे (२०७४–२०८४) प्रभाव' : '५ वर्षे प्रभाव'}
+                </span>
               </div>
               <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
-                {currentModuleDef.fields.length} वटा सूचकहरू
+                {
+                  currentModuleDef.fields.filter(
+                    (f) => f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status),
+                  ).length
+                }{' '}
+                वटा सूचकहरू
               </span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
-              {currentModuleDef.fields.map((f) => (
+              {currentModuleDef.fields
+                .filter(
+                  (f) => f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status),
+                )
+                .map((f) => {
+                  const displayLabel = getImpactFieldLabel(f, isTenYearContext);
+                  return (
                 <div
                   key={f.id}
                   style={{
@@ -471,7 +576,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                   }}
                 >
                   <label style={labelStyle}>
-                    {f.label} {f.unit ? `(${f.unit})` : ''} {f.required ? '*' : ''}
+                    {displayLabel} {f.unit ? `(${f.unit})` : ''} {f.required ? '*' : ''}
                   </label>
 
                   {f.type === 'text' && (
@@ -558,14 +663,15 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                   {f.type === 'textarea' && (
                     <textarea
                       rows={2}
-                      placeholder={f.placeholder || f.label}
+                      placeholder={f.placeholder || displayLabel}
                       value={thematicValues[f.id] || ''}
                       onChange={(e) => handleFieldChange(f.id, e.target.value)}
                       style={inputStyle}
                     />
                   )}
                 </div>
-              ))}
+                  );
+                })}
             </div>
           </div>
 
@@ -681,7 +787,11 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                 boxShadow: '0 4px 12px rgba(15, 76, 129, 0.28)',
               }}
             >
-              {isPending ? 'सेभ हुँदैछ...' : 'डेटाबेसमा सुरक्षित गर्नुहोस्'}
+              {isPending
+                ? 'सेभ हुँदैछ...'
+                : recordToEdit
+                  ? 'संशोधन सुरक्षित गर्नुहोस् (Update)'
+                  : 'डेटाबेसमा सुरक्षित गर्नुहोस्'}
             </button>
           </div>
         </form>

@@ -1,20 +1,33 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { Edit2, X } from 'lucide-react';
 import type { ThematicRecordItem } from '../../../api/reports';
-import { getModuleSchema } from '../thematicModuleSchemas';
+import {
+  getImpactFieldLabel,
+  getModuleSchema,
+  getTenantTenureConfig,
+} from '../thematicModuleSchemas';
 import { formatNprShort } from '../progressReportsShared';
+import { useTenant } from '../../../context/TenantContext';
 
 export interface ProgressReportDetailModalProps {
   selectedRecordForDetail: ThematicRecordItem;
   onClose: () => void;
+  isAdmin?: boolean;
+  onEdit?: (record: ThematicRecordItem) => void;
 }
 
 export const ProgressReportDetailModal: React.FC<ProgressReportDetailModalProps> = ({
   selectedRecordForDetail,
   onClose,
+  isAdmin = false,
+  onEdit,
 }) => {
+  const { settings, tenantId } = useTenant();
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
   const setSelectedRecordForDetail = (_val: ThematicRecordItem | null) => onClose();
+  const tenureConfig = getTenantTenureConfig(tenantId, settings);
+  const isTenYearContext =
+    tenureConfig.isTenYear || selectedRecordForDetail.periodType === '10_year';
 
   return (
     <>
@@ -57,13 +70,40 @@ export const ProgressReportDetailModal: React.FC<ProgressReportDetailModalProps>
                   {selectedRecordForDetail.wardNumber > 0 ? `वडा नं. ${selectedRecordForDetail.wardNumber}` : 'पालिकास्तर'} • आ.व. {selectedRecordForDetail.fiscalYear}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRecordForDetail(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
-              >
-                <X size={20} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {isAdmin && onEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onEdit(selectedRecordForDetail);
+                      onClose();
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      padding: '0.35rem 0.7rem',
+                      borderRadius: '7px',
+                      border: '1px solid #BFDBFE',
+                      backgroundColor: '#EFF6FF',
+                      color: '#0F4C81',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Edit2 size={13} />
+                    <span>सम्पादन</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedRecordForDetail(null)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.7rem', backgroundColor: '#F8FAFC', padding: '0.85rem', borderRadius: '10px' }}>
@@ -80,7 +120,8 @@ export const ProgressReportDetailModal: React.FC<ProgressReportDetailModalProps>
                   {Object.entries(selectedRecordForDetail.thematicData)
                     .filter(([k, v]) => v !== '' && v !== null && v !== undefined && !['lgoaDomain', 'lgoaSectionRef'].includes(k))
                     .map(([k, v]) => {
-                      const fieldLabel = getModuleSchema(selectedRecordForDetail.moduleKey).fields.find((f) => f.id === k)?.label || k;
+                      const fieldDef = getModuleSchema(selectedRecordForDetail.moduleKey).fields.find((f) => f.id === k);
+                      const fieldLabel = fieldDef ? getImpactFieldLabel(fieldDef, isTenYearContext) : k;
                       return (
                         <div key={k} style={{ backgroundColor: '#F8FAFC', padding: '0.45rem 0.6rem', borderRadius: '6px' }}>
                           <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{fieldLabel}</div>

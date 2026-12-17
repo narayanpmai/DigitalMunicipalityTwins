@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   TrendingUp,
   Award,
@@ -7,6 +7,8 @@ import {
   Plus,
   ShieldCheck,
   Star,
+  Edit2,
+  BookOpen,
 } from 'lucide-react';
 import {
   reportsApi,
@@ -29,6 +31,10 @@ import {
   type ActiveTabType,
 } from '../progressReportsShared';
 
+const BookPublicationView = lazy(() =>
+  import('./BookPublicationView').then((m) => ({ default: m.BookPublicationView })),
+);
+
 export interface ProgressReportsSecondaryTabsProps {
   activeTab: 'best_practices' | 'kpis' | 'generator' | 'before_after';
   isAdmin: boolean;
@@ -47,11 +53,14 @@ export interface ProgressReportsSecondaryTabsProps {
   reportFiscalYear: string;
   setReportFiscalYear: React.Dispatch<React.SetStateAction<string>>;
   handleExportCsv: () => void;
+  isTenYearTenure?: boolean;
+  termRangeLabel?: string;
   setModalInitialPeriod: React.Dispatch<React.SetStateAction<string>>;
   setSelectedModuleKey: React.Dispatch<React.SetStateAction<number>>;
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTabType>>;
   setSelectedRecordForDetail: React.Dispatch<React.SetStateAction<ThematicRecordItem | null>>;
+  onEditRecord?: (record: ThematicRecordItem) => void;
 }
 
 export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabsProps> = ({
@@ -72,12 +81,30 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
   reportFiscalYear,
   setReportFiscalYear,
   handleExportCsv,
+  isTenYearTenure = false,
+  termRangeLabel = '५ वर्षे जनप्रतिनिधि कार्यकाल',
   setModalInitialPeriod,
   setSelectedModuleKey,
   setIsModalOpen,
   setActiveTab,
   setSelectedRecordForDetail,
+  onEditRecord,
 }) => {
+  const [generatorViewMode, setGeneratorViewMode] = useState<'book' | 'summary'>('book');
+  const periodOptions = isTenYearTenure
+    ? [
+        { id: '10_year', label: '१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)' },
+        { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक' },
+        { id: '1_year', label: '१ वर्षे वार्षिक प्रगति प्रतिवेदन' },
+        { id: 'best_practice', label: 'असल अभ्यास तथा गौरव संग्रह' },
+      ]
+    : [
+        { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक पुस्तिका' },
+        { id: '1_year', label: '१ वर्षे वार्षिक प्रगति प्रतिवेदन' },
+        { id: 'best_practice', label: 'असल अभ्यास तथा गौरव संग्रह' },
+        { id: '10_year', label: '१० वर्षे दीर्घकालीन परिदृश्य' },
+      ];
+
   return (
     <>
       {activeTab === 'best_practices' && (
@@ -99,11 +126,11 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem' }}>
                 <Star size={16} color="#FDE68A" />
                 <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#A7F3D0' }}>
-                  जनप्रतिनिधि कार्यकालको ५ वर्षे प्रतिबद्धता बनाम उपलब्धि र नमुना असल अभ्यास संग्रह
+                  {termRangeLabel} — प्रतिबद्धता बनाम उपलब्धि र नमुना असल अभ्यास संग्रह
                 </span>
               </div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#FFFFFF' }}>
-                उल्लेखनीय कार्य तथा असल अभ्यास प्रदर्शनी (Best Practices & Term Highlights)
+                उल्लेखनीय कार्य तथा असल अभ्यास प्रदर्शनी (Best Practices &amp; Term Highlights)
               </h2>
             </div>
 
@@ -130,7 +157,7 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                 }}
               >
                 <Plus size={16} />
-                <span>असल अभ्यास / ५ वर्षे गौरव थप्नुहोस्</span>
+                <span>असल अभ्यास / {isTenYearTenure ? '१०' : '५'} वर्षे गौरव थप्नुहोस्</span>
               </button>
             )}
           </div>
@@ -169,13 +196,16 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
 
                       <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>{bp.assetName}</h3>
 
-                      {(bp.thematicData?.baselineStatus || bp.thematicData?.achievedMilestone) && (
+                      {(bp.thematicData?.baselineStatus || bp.thematicData?.midterm2079Status || bp.thematicData?.achievedMilestone) && (
                         <div style={{ backgroundColor: '#F8FAFC', borderRadius: '8px', padding: '0.6rem 0.75rem', fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', border: '1px solid #E2E8F0' }}>
                           {bp.thematicData?.baselineStatus && (
-                            <div><strong style={{ color: '#64748B' }}>पहिले:</strong> {bp.thematicData.baselineStatus}</div>
+                            <div><strong style={{ color: '#64748B' }}>पहिले (२०७४):</strong> {bp.thematicData.baselineStatus}</div>
+                          )}
+                          {bp.thematicData?.midterm2079Status && (
+                            <div><strong style={{ color: '#B45309' }}>प्रथम कार्यकाल (२०७९):</strong> {bp.thematicData.midterm2079Status}</div>
                           )}
                           {bp.thematicData?.fiveYearTarget && (
-                            <div><strong style={{ color: '#0F4C81' }}>५ वर्षे लक्ष्य:</strong> {bp.thematicData.fiveYearTarget}</div>
+                            <div><strong style={{ color: '#0F4C81' }}>{isTenYearTenure ? '१० वर्षे लक्ष्य' : '५ वर्षे लक्ष्य'}:</strong> {bp.thematicData.fiveYearTarget}</div>
                           )}
                           {bp.thematicData?.achievedMilestone && (
                             <div style={{ color: '#065F46' }}><strong>उपलब्धि:</strong> {bp.thematicData.achievedMilestone}</div>
@@ -189,17 +219,28 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                         </p>
                       )}
 
-                      <div style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
+                      <div style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', gap: '0.5rem' }}>
                         <span style={{ color: '#475569', fontWeight: 600 }}>
                           लाभग्राही: {(bp.beneficiaryPopulation || 0).toLocaleString()} जना • खर्च: {formatNprShort(bp.expenditureAmount)}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRecordForDetail(bp)}
-                          style={{ background: 'none', border: 'none', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', fontSize: '0.76rem' }}
-                        >
-                          विवरण →
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+                          {isAdmin && onEditRecord && (
+                            <button
+                              type="button"
+                              onClick={() => onEditRecord(bp)}
+                              style={{ background: 'none', border: 'none', color: '#0284C7', fontWeight: 700, cursor: 'pointer', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                            >
+                              <Edit2 size={12} /> सम्पादन
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRecordForDetail(bp)}
+                            style={{ background: 'none', border: 'none', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', fontSize: '0.76rem' }}
+                          >
+                            विवरण →
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -369,12 +410,7 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
           {/* Report Builder Toolbar */}
           <div className="no-print" style={{ ...cardSurface, padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-              {[
-                { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक पुस्तिका' },
-                { id: '1_year', label: '१ वर्षे वार्षिक प्रगति प्रतिवेदन' },
-                { id: 'best_practice', label: 'असल अभ्यास तथा गौरव संग्रह' },
-                { id: '10_year', label: '१० वर्षे दीर्घकालीन परिदृश्य' },
-              ].map((opt) => (
+              {periodOptions.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
@@ -396,6 +432,44 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
             </div>
 
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ display: 'inline-flex', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
+                <button
+                  type="button"
+                  onClick={() => setGeneratorViewMode('book')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    padding: '0.35rem 0.7rem',
+                    borderRadius: '6px',
+                    border: 'none',
+                    backgroundColor: generatorViewMode === 'book' ? '#0F4C81' : 'transparent',
+                    color: generatorViewMode === 'book' ? '#FFFFFF' : '#334155',
+                    fontWeight: 700,
+                    fontSize: '0.76rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <BookOpen size={13} />
+                  <span>पुस्तक प्रकाशन (Book Print)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGeneratorViewMode('summary')}
+                  style={{
+                    padding: '0.35rem 0.7rem',
+                    borderRadius: '6px',
+                    border: 'none',
+                    backgroundColor: generatorViewMode === 'summary' ? '#0F4C81' : 'transparent',
+                    color: generatorViewMode === 'summary' ? '#FFFFFF' : '#334155',
+                    fontWeight: 700,
+                    fontSize: '0.76rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  संक्षिप्त सारांश
+                </button>
+              </div>
               {reportType === '1_year' && (
                 <select
                   value={reportFiscalYear}
@@ -416,110 +490,129 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
               >
                 <Download size={15} /> CSV डाउनलोड
               </button>
-              <button
-                type="button"
-                onClick={() => printElement('printable-progress-report-booklet', 'A4')}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
-              >
-                <Printer size={15} /> प्रिन्ट / PDF
-              </button>
+              {generatorViewMode === 'summary' && (
+                <button
+                  type="button"
+                  onClick={() => printElement('printable-progress-report-booklet', 'A4')}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                >
+                  <Printer size={15} /> प्रिन्ट / PDF
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Printable Official Document — Dynamic Central Letterhead */}
-          <div id="printable-progress-report-booklet" style={{ ...cardSurface, padding: '2rem', borderTop: '6px solid #0F4C81' }}>
-            {isReportLoading ? (
-              <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>प्रतिवेदन तयार हुँदैछ...</div>
-            ) : !generatedReport ? null : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                <CentralLetterheadHeader
-                  branchTitle="योजना, अनुगमन तथा प्रगति प्रतिवेदन शाखा"
-                  patraSankhya={generatedReport.metadata.fiscalYear}
-                  chalaniNo={selectedWard > 0 ? `वडा नं. ${selectedWard}` : 'समग्र पालिका'}
-                  dateBs={getNepalTodayBs()}
-                  showNepalSambat={true}
-                />
-                <div style={{ textAlign: 'center', marginTop: '-0.5rem' }}>
-                  <div style={{ display: 'inline-block', backgroundColor: '#EFF6FF', color: '#0F4C81', border: '1px solid #BFDBFE', padding: '0.3rem 1.1rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.95rem' }}>
-                    {generatedReport.metadata.title}
-                  </div>
-                </div>
-
-                {/* Live Sectoral Table */}
-                <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.65rem' }}>
-                    १. LGOA २०७४ क्षेत्रगत भौतिक तथा वित्तीय प्रगति सारांश
-                  </h3>
-                  {!generatedReport.sectorSummaries.length ? (
-                    <div style={{ padding: '1.5rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '8px', color: '#64748B' }}>
-                      यस अवधिमा विषयगत अभिलेखहरू प्रविष्ट गरिएपछि सारांश तालिका यहाँ स्वतः आउनेछ।
-                    </div>
-                  ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-                      <thead>
-                        <tr style={{ backgroundColor: '#0F4C81', color: '#FFFFFF', textAlign: 'left' }}>
-                          <th style={{ padding: '0.6rem' }}>विषयगत क्षेत्र</th>
-                          <th style={{ padding: '0.6rem', textAlign: 'center' }}>कुल अभिलेख</th>
-                          <th style={{ padding: '0.6rem', textAlign: 'center' }}>सम्पन्न / सफल</th>
-                          <th style={{ padding: '0.6rem', textAlign: 'right' }}>यथार्थ खर्च</th>
-                          <th style={{ padding: '0.6rem', textAlign: 'center' }}>प्रगति %</th>
-                          <th style={{ padding: '0.6rem' }}>मुख्य उपलब्धि</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {generatedReport.sectorSummaries.map((s) => (
-                          <tr key={s.moduleKey} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                            <td style={{ padding: '0.55rem 0.6rem', fontWeight: 700 }}>{s.title}</td>
-                            <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center' }}>{s.targetCount}</td>
-                            <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center', fontWeight: 700, color: '#059669' }}>{s.completedCount}</td>
-                            <td style={{ padding: '0.55rem 0.6rem', textAlign: 'right' }}>{s.expenditure}</td>
-                            <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center', fontWeight: 700 }}>{s.utilization}</td>
-                            <td style={{ padding: '0.55rem 0.6rem', color: '#475569' }}>{s.achievementNote || '-'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-
-                {/* Best Practices Section inside Booklet */}
-                {(generatedReport.bestPractices?.length ?? 0) > 0 && (
-                  <div>
-                    <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#065F46', marginBottom: '0.65rem' }}>
-                      २. उल्लेखनीय असल अभ्यास तथा जनप्रतिनिधिको ५ वर्षे गौरवका कार्यहरू
-                    </h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
-                      {generatedReport.bestPractices!.map((bp) => (
-                        <div key={bp.id} style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
-                          <div style={{ fontWeight: 800, color: '#065F46', fontSize: '0.88rem' }}>★ {bp.assetName}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#334155', marginTop: '0.25rem' }}>
-                            {bp.thematicData?.achievedMilestone || bp.thematicData?.narrativeHighlight || `प्रगति: ${bp.physicalProgressPercent}%`}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Official Signature Footer */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', paddingTop: '2rem', marginTop: '0.5rem', borderTop: '1px dashed #CBD5E1', textAlign: 'center', fontSize: '0.8rem', color: '#334155' }}>
-                  <div>
-                    <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>योजना / प्राविधिक शाखा प्रमुख</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B' }}>तयार गर्ने</div>
-                  </div>
-                  <div>
-                    <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>प्रमुख प्रशासकीय अधिकृत</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B' }}>सिफारिस तथा प्रमाणित</div>
-                  </div>
-                  <div>
-                    <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>नगर प्रमुख / गाउँपालिका अध्यक्ष</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B' }}>स्वीकृत गर्ने</div>
-                  </div>
-                </div>
-                <CentralLetterheadFooter />
+          {generatorViewMode === 'book' ? (
+            isReportLoading ? (
+              <div style={{ ...cardSurface, padding: '3rem', textAlign: 'center', color: '#64748B' }}>
+                पुस्तक प्रकाशन प्रतिवेदन तयार हुँदैछ...
               </div>
-            )}
-          </div>
+            ) : !generatedReport ? null : (
+              <Suspense fallback={<div style={{ ...cardSurface, padding: '2.5rem', textAlign: 'center', color: '#64748B' }}>पुस्तक लेआउट लोड हुँदैछ...</div>}>
+                <BookPublicationView
+                  report={generatedReport}
+                  reportType={reportType}
+                  selectedWard={selectedWard}
+                  isTenYearTenure={isTenYearTenure}
+                  termRangeLabel={termRangeLabel}
+                />
+              </Suspense>
+            )
+          ) : (
+            <div id="printable-progress-report-booklet" style={{ ...cardSurface, padding: '2rem', borderTop: '6px solid #0F4C81' }}>
+              {isReportLoading ? (
+                <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>प्रतिवेदन तयार हुँदैछ...</div>
+              ) : !generatedReport ? null : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                  <CentralLetterheadHeader
+                    branchTitle="योजना, अनुगमन तथा प्रगति प्रतिवेदन शाखा"
+                    patraSankhya={generatedReport.metadata.fiscalYear}
+                    chalaniNo={selectedWard > 0 ? `वडा नं. ${selectedWard}` : 'समग्र पालिका'}
+                    dateBs={getNepalTodayBs()}
+                    showNepalSambat={true}
+                  />
+                  <div style={{ textAlign: 'center', marginTop: '-0.5rem' }}>
+                    <div style={{ display: 'inline-block', backgroundColor: '#EFF6FF', color: '#0F4C81', border: '1px solid #BFDBFE', padding: '0.3rem 1.1rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.95rem' }}>
+                      {generatedReport.metadata.title}
+                    </div>
+                  </div>
+
+                  {/* Live Sectoral Table */}
+                  <div>
+                    <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.65rem' }}>
+                      १. LGOA २०७४ क्षेत्रगत भौतिक तथा वित्तीय प्रगति सारांश
+                    </h3>
+                    {!generatedReport.sectorSummaries.length ? (
+                      <div style={{ padding: '1.5rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '8px', color: '#64748B' }}>
+                        यस अवधिमा विषयगत अभिलेखहरू प्रविष्ट गरिएपछि सारांश तालिका यहाँ स्वतः आउनेछ।
+                      </div>
+                    ) : (
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                        <thead>
+                          <tr style={{ backgroundColor: '#0F4C81', color: '#FFFFFF', textAlign: 'left' }}>
+                            <th style={{ padding: '0.6rem' }}>विषयगत क्षेत्र</th>
+                            <th style={{ padding: '0.6rem', textAlign: 'center' }}>कुल अभिलेख</th>
+                            <th style={{ padding: '0.6rem', textAlign: 'center' }}>सम्पन्न / सफल</th>
+                            <th style={{ padding: '0.6rem', textAlign: 'right' }}>यथार्थ खर्च</th>
+                            <th style={{ padding: '0.6rem', textAlign: 'center' }}>प्रगति %</th>
+                            <th style={{ padding: '0.6rem' }}>मुख्य उपलब्धि</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {generatedReport.sectorSummaries.map((s) => (
+                            <tr key={s.moduleKey} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                              <td style={{ padding: '0.55rem 0.6rem', fontWeight: 700 }}>{s.title}</td>
+                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center' }}>{s.targetCount}</td>
+                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center', fontWeight: 700, color: '#059669' }}>{s.completedCount}</td>
+                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'right' }}>{s.expenditure}</td>
+                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center', fontWeight: 700 }}>{s.utilization}</td>
+                              <td style={{ padding: '0.55rem 0.6rem', color: '#475569' }}>{s.achievementNote || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+
+                  {/* Best Practices Section inside Booklet */}
+                  {(generatedReport.bestPractices?.length ?? 0) > 0 && (
+                    <div>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#065F46', marginBottom: '0.65rem' }}>
+                        २. उल्लेखनीय असल अभ्यास तथा {isTenYearTenure ? '१० वर्षे' : '५ वर्षे'} गौरवका कार्यहरू
+                      </h3>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
+                        {generatedReport.bestPractices!.map((bp) => (
+                          <div key={bp.id} style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                            <div style={{ fontWeight: 800, color: '#065F46', fontSize: '0.88rem' }}>★ {bp.assetName}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#334155', marginTop: '0.25rem' }}>
+                              {bp.thematicData?.achievedMilestone || bp.thematicData?.narrativeHighlight || `प्रगति: ${bp.physicalProgressPercent}%`}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Official Signature Footer */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', paddingTop: '2rem', marginTop: '0.5rem', borderTop: '1px dashed #CBD5E1', textAlign: 'center', fontSize: '0.8rem', color: '#334155' }}>
+                    <div>
+                      <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>योजना / प्राविधिक शाखा प्रमुख</div>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B' }}>तयार गर्ने</div>
+                    </div>
+                    <div>
+                      <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>प्रमुख प्रशासकीय अधिकृत</div>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B' }}>सिफारिस तथा प्रमाणित</div>
+                    </div>
+                    <div>
+                      <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>नगर प्रमुख / गाउँपालिका अध्यक्ष</div>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B' }}>स्वीकृत गर्ने</div>
+                    </div>
+                  </div>
+                  <CentralLetterheadFooter />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
