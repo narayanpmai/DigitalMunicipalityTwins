@@ -1,14 +1,19 @@
 from datetime import datetime
+import io
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.fiscal_year import fy_to_english_code, get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.permissions import require_staff_access
 from core.tenant import TenantContext, get_tenant_context
+from services.report_presentation import build_progress_presentation_pptx
 from models.asset import PublicAsset
 from models.budget import Budget
 from models.business import Business
@@ -123,21 +128,37 @@ def _is_best_practice(rec: ProgressIndicatorRecord) -> bool:
 
 
 def _active_fiscal_year(db: Session, ctx: TenantContext) -> str:
+    ssot_fy = get_tenant_active_fiscal_year(db, ctx)
+    if ssot_fy:
+        return ssot_fy
     curr = (
         ctx.filter_query(db.query(FiscalYear), FiscalYear)
         .filter(FiscalYear.is_current.is_(True))
         .first()
     )
     if curr and curr.year_np:
-        return curr.year_np
+        return normalize_nepali_fy(curr.year_np)
     latest = (
         ctx.filter_query(db.query(FiscalYear), FiscalYear)
         .order_by(FiscalYear.id.desc())
         .first()
     )
     if latest and latest.year_np:
-        return latest.year_np
+        return normalize_nepali_fy(latest.year_np)
     return ""
+
+
+def _fy_match_variants(raw_fy: Optional[str]) -> List[str]:
+    if not raw_fy or str(raw_fy).strip().lower() == "all":
+        return []
+    raw = str(raw_fy).strip()
+    norm = normalize_nepali_fy(raw)
+    en = fy_to_english_code(norm or raw)
+    variants: List[str] = []
+    for cand in (raw, norm, en):
+        if cand and cand not in variants:
+            variants.append(cand)
+    return variants
 
 
 def query_records(
@@ -155,8 +176,9 @@ def query_records(
     limit: int = 100,
 ) -> Dict[str, Any]:
     q = ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
-    if fiscalYear and fiscalYear != "all":
-        q = q.filter(ProgressIndicatorRecord.fiscal_year == fiscalYear)
+    fy_variants = _fy_match_variants(fiscalYear)
+    if fy_variants:
+        q = q.filter(ProgressIndicatorRecord.fiscal_year.in_(fy_variants))
     if periodType and periodType != "all":
         q = q.filter(ProgressIndicatorRecord.period_type == periodType)
     if moduleKey is not None and moduleKey > 0:
@@ -285,9 +307,11 @@ def get_report_stats(
 @router.get("/kpis")
 def get_dashboard_kpis(
     ward: Optional[int] = None,
+    fiscalYear: Optional[str] = None,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
+    fy_variants = _fy_match_variants(fiscalYear)
     # Strictly DB-driven aggregations scoped to TenantContext. Never emit hardcoded dummy counts.
     profile = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
 
@@ -341,6 +365,8 @@ def get_dashboard_kpis(
     proj_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
     if ward and ward > 0:
         proj_q = proj_q.filter(Project.ward_number == ward)
+    if fy_variants:
+        proj_q = proj_q.filter(Project.fiscal_year.in_(fy_variants))
     projects = proj_q.all()
     completed_projects = sum(
         1 for p in projects if str(p.status or "").lower() in ("completed", "सम्पन्न")
@@ -353,15 +379,17 @@ def get_dashboard_kpis(
     budget_q = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
     if ward and ward > 0:
         budget_q = budget_q.filter(Budget.ward_number == ward)
+    if fy_variants:
+        budget_q = budget_q.filter(Budget.fiscal_year.in_(fy_variants))
     budgets = budget_q.all()
     total_alloc = sum(_safe_float(b.allocated_amount) for b in budgets)
     total_spent = sum(_safe_float(b.spent_amount) for b in budgets)
     if total_alloc == 0 and not (ward and ward > 0):
-        fy_curr = (
-            ctx.filter_query(db.query(FiscalYear), FiscalYear)
-            .filter(FiscalYear.is_current.is_(True))
-            .first()
-        )
+        fy_q = ctx.filter_query(db.query(FiscalYear), FiscalYear)
+        if fy_variants:
+            fy_curr = fy_q.filter(FiscalYear.year_np.in_(fy_variants)).first()
+        else:
+            fy_curr = fy_q.filter(FiscalYear.is_current.is_(True)).first()
         if fy_curr:
             total_alloc = _safe_float(fy_curr.approved_budget_npr)
             total_spent = _safe_float(fy_curr.expenditure_so_far_npr)
@@ -389,6 +417,8 @@ def get_dashboard_kpis(
     rev_q = ctx.filter_query(db.query(Revenue), Revenue)
     if ward and ward > 0:
         rev_q = rev_q.filter(Revenue.ward_number == ward)
+    if fy_variants:
+        rev_q = rev_q.filter(Revenue.fiscal_year.in_(fy_variants))
     total_revenue_collected = sum(_safe_float(r.amount) for r in rev_q.all())
 
     # Infrastructure & Thematic Indicators
@@ -400,6 +430,8 @@ def get_dashboard_kpis(
     thematic_q = ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
     if ward and ward > 0:
         thematic_q = thematic_q.filter(ProgressIndicatorRecord.ward_number == ward)
+    if fy_variants:
+        thematic_q = thematic_q.filter(ProgressIndicatorRecord.fiscal_year.in_(fy_variants))
     thematic_rows = thematic_q.all()
 
     road_length_km = round(
@@ -697,25 +729,44 @@ def generate_report(
     fiscalYear: Optional[str] = None,
     period: Optional[str] = None,
     ward: Optional[int] = None,
+    includeAllRecords: bool = True,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     profile = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
-    kpis = get_dashboard_kpis(ward=ward, db=db, ctx=ctx)
-    before_after = get_before_after(db=db, ctx=ctx)
-    active_fy = fiscalYear or _active_fiscal_year(db, ctx) or "चालु आ.व."
+    resolved_active_fy = _active_fiscal_year(db, ctx) or "२०८३/०८४"
+    target_fy = normalize_nepali_fy(fiscalYear) if fiscalYear and fiscalYear != "all" else resolved_active_fy
+    is_one_year = type == "1_year"
+
+    kpis = get_dashboard_kpis(
+        ward=ward,
+        fiscalYear=target_fy if is_one_year else None,
+        db=db,
+        ctx=ctx,
+    )
+    before_after = [] if is_one_year else get_before_after(db=db, ctx=ctx)
 
     rec_q = ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
     if ward and ward > 0:
         rec_q = rec_q.filter(ProgressIndicatorRecord.ward_number == ward)
-    if type == "1_year" and fiscalYear:
-        rec_q = rec_q.filter(ProgressIndicatorRecord.fiscal_year == fiscalYear)
+    if is_one_year:
+        rec_q = rec_q.filter(ProgressIndicatorRecord.fiscal_year.in_(_fy_match_variants(target_fy)))
     elif type == "best_practice":
         pass
     records_list = rec_q.order_by(ProgressIndicatorRecord.created_at.desc()).all()
 
+    # For 1-year Current FY reports, also check live Current FY Projects so 1-year output stays rich & dynamic
+    current_fy_projects: List[Project] = []
+    if is_one_year:
+        proj_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project).filter(
+            Project.fiscal_year.in_(_fy_match_variants(target_fy))
+        )
+        if ward and ward > 0:
+            proj_q = proj_q.filter(Project.ward_number == ward)
+        current_fy_projects = proj_q.order_by(Project.budget.desc()).limit(250).all()
+
     title_map = {
-        "1_year": "वार्षिक प्रगति तथा कार्यसम्पादन प्रतिवेदन",
+        "1_year": f"वार्षिक प्रगति तथा कार्यसम्पादन प्रतिवेदन (आ.व. {target_fy})",
         "5_year": "५ वर्षे जनप्रतिनिधि आवधिक प्रगति तथा उपलब्धि पुस्तिका",
         "10_year": "१० वर्षे दीर्घकालीन विकास परिदृश्य प्रतिवेदन",
         "best_practice": "स्थानीय तहका उल्लेखनीय असल अभ्यास तथा गौरवका कार्यहरू",
@@ -778,37 +829,176 @@ def generate_report(
             }
         )
 
+    if is_one_year and not sector_summaries and current_fy_projects:
+        def _infer_mod_key(sec_text: str) -> int:
+            s = (sec_text or "").lower()
+            if any(k in s for k in ("शिक्षा", "खेल", "educ", "school")):
+                return 3
+            if any(k in s for k in ("स्वास्थ्य", "अस्पताल", "health")):
+                return 4
+            if any(k in s for k in ("कृषि", "सिँचाइ", "agri")):
+                return 5
+            if any(k in s for k in ("पशु", "livestock", "vet")):
+                return 6
+            if any(k in s for k in ("पर्यटन", "संस्कृति", "tourism")):
+                return 7
+            if any(k in s for k in ("खानेपानी", "सरसफाइ", "water", "wash")):
+                return 9
+            if any(k in s for k in ("वन", "वातावरण", "forest", "env")):
+                return 11
+            if any(k in s for k in ("विपद्", "disaster")):
+                return 12
+            if any(k in s for k in ("भवन", "सहरी", "building")):
+                return 33
+            if any(k in s for k in ("सुशासन", "प्रशासन", "gov", "न्याय")):
+                return 15
+            return 8
+
+        proj_by_mod: Dict[int, List[Project]] = {}
+        for p in current_fy_projects:
+            proj_by_mod.setdefault(_infer_mod_key(str(p.sector or "")), []).append(p)
+        for mod in LGOA_CANONICAL_MODULES:
+            mkey = mod["key"]
+            mprojs = proj_by_mod.get(mkey, [])
+            if not mprojs:
+                continue
+            target_cnt = len(mprojs)
+            completed_cnt = sum(1 for p in mprojs if str(p.status or "").lower() in ("completed", "सम्पन्न") or _safe_float(p.progress_percentage) >= 95.0)
+            total_cost = sum(_safe_float(p.budget or p.total_agreement_amount) for p in mprojs)
+            total_exp = sum(_safe_float(p.paid_amount) for p in mprojs)
+            util_pct = round((total_exp / total_cost) * 100.0, 1) if total_cost > 0 else round(
+                sum(_safe_float(p.progress_percentage) for p in mprojs) / target_cnt, 1
+            )
+            exp_str = (
+                f"रु. {round(total_exp / 100000.0, 2)} लाख"
+                if total_exp < 10000000
+                else f"रु. {round(total_exp / 10000000.0, 2)} करोड"
+            )
+            notes = [str(p.name) for p in mprojs[:2] if p.name]
+            sector_summaries.append(
+                {
+                    "moduleKey": mkey,
+                    "domain": mod["domain"],
+                    "title": mod["title"],
+                    "targetCount": target_cnt,
+                    "completedCount": completed_cnt,
+                    "expenditure": exp_str,
+                    "utilization": f"{util_pct}%",
+                    "achievementNote": " • ".join(notes),
+                }
+            )
+
+    # Top Achievements / Featured Items (for concise Presentation & Executive Summary)
+    scored_records = sorted(
+        records_list,
+        key=lambda r: (
+            1 if _is_best_practice(r) else 0,
+            _safe_float(r.expenditure_amount) or _safe_float(r.construction_cost),
+            _safe_float(r.physical_progress_percent),
+        ),
+        reverse=True,
+    )
+    top_achievements: List[Dict[str, Any]] = [r.to_dict() for r in scored_records[:18]]
+    if is_one_year and len(top_achievements) < 12 and current_fy_projects:
+        existing_names = {normalize_nepali_fy(a.get("assetName", "")) or str(a.get("assetName", "")).strip() for a in top_achievements}
+        for p in current_fy_projects:
+            if len(top_achievements) >= 18:
+                break
+            pname = str(p.name or "").strip()
+            if not pname or pname in existing_names:
+                continue
+            existing_names.add(pname)
+            prog = float(p.progress_percentage or (100 if str(p.status or "").lower() in ("completed", "सम्पन्न") else 35))
+            budget_amt = float(p.budget or p.total_agreement_amount or 0)
+            spent_amt = float(p.paid_amount or 0)
+            top_achievements.append(
+                {
+                    "id": str(p.id),
+                    "assetUniqueId": p.project_code or f"PRJ-{str(p.id)[:6]}",
+                    "fiscalYear": p.fiscal_year or target_fy,
+                    "periodType": "1_year",
+                    "moduleKey": 8,
+                    "moduleTitleNepali": p.sector or "वार्षिक विकास आयोजना",
+                    "assetName": pname,
+                    "wardNumber": _safe_int(p.ward_number or 0),
+                    "toleBasti": p.location or "गाउँपालिकास्तरीय",
+                    "constructionCost": budget_amt,
+                    "expenditureAmount": spent_amt,
+                    "physicalProgressPercent": round(prog, 1),
+                    "condition": "excellent" if prog >= 90 else ("good" if prog >= 50 else "fair"),
+                    "responsibleAgency": p.marfat or p.execution_method or office_name,
+                    "thematicData": {
+                        "achievedMilestone": f"स्थिति: {p.agreement_status or p.status or 'कार्यान्वयनमा'}",
+                    },
+                }
+            )
+
     best_practice_records = [r.to_dict() for r in records_list if _is_best_practice(r)]
     five_year_records = [r.to_dict() for r in records_list if r.period_type in ("5_year", "10_year")]
     period_label_map = {
+        "1_year": f"चालु आ.व. {target_fy} (१ वर्षे वार्षिक)",
         "5_year": "५ वर्षे कार्यकाल",
         "10_year": "१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)",
         "best_practice": "असल अभ्यास तथा गौरव संग्रह",
     }
 
+    records_cap = (500 if is_one_year else 1500) if includeAllRecords else 60
+
     return {
         "metadata": {
             "reportType": type,
-            "fiscalYear": active_fy,
-            "period": period or period_label_map.get(type, active_fy),
+            "fiscalYear": target_fy,
+            "activeFiscalYear": resolved_active_fy,
+            "isCurrentFiscalYearOnly": is_one_year,
+            "period": period or period_label_map.get(type, target_fy),
             "wardNumber": ward or 0,
             "title": report_title,
-            "subtitle": f"आ.व. {active_fy} — स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रगति अभिलेख",
+            "subtitle": f"आ.व. {target_fy} — स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रगति अभिलेख",
             "municipalityName": muni_name,
             "officeName": office_name,
             "district": district_name,
             "province": province_name,
             "generatedAt": datetime.utcnow().isoformat() + "Z",
-            "publishedDateNepali": f"आ.व. {active_fy}",
+            "publishedDateNepali": f"आ.व. {target_fy}",
             "motto": motto_val,
         },
         "kpis": kpis,
         "sectorSummaries": sector_summaries,
         "beforeAfterData": before_after,
+        "topAchievements": top_achievements,
         "bestPractices": best_practice_records,
         "fiveYearHighlights": five_year_records,
-        "records": [r.to_dict() for r in records_list[:2000]],
+        "records": [r.to_dict() for r in records_list[:records_cap]],
     }
+
+
+@router.get("/export-pptx")
+def export_report_pptx(
+    type: str = "1_year",
+    fiscalYear: Optional[str] = None,
+    ward: Optional[int] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    report_data = generate_report(
+        type=type,
+        fiscalYear=fiscalYear,
+        ward=ward,
+        includeAllRecords=False,
+        db=db,
+        ctx=ctx,
+    )
+    pptx_bytes = build_progress_presentation_pptx(report_data)
+    fy_safe = fy_to_english_code(report_data["metadata"]["fiscalYear"]).replace("/", "-") or "current"
+    filename = f"Progress_Presentation_{type}_{fy_safe}.pptx"
+    encoded_name = quote(filename)
+    return StreamingResponse(
+        io.BytesIO(pptx_bytes),
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"{filename}\"; filename*=UTF-8''{encoded_name}"
+        },
+    )
 
 
 def _apply_record_fields(rec: ProgressIndicatorRecord, data: Dict[str, Any]) -> None:
@@ -941,6 +1131,49 @@ def update_report(
         raise HTTPException(status_code=404, detail="Progress record not found")
 
     _apply_record_fields(rec, data)
+    db.commit()
+    db.refresh(rec)
+    return rec.to_dict()
+
+
+@router.patch("/{id}/quick-update", dependencies=[Depends(require_staff_access)])
+@router.patch("/thematic-records/{id}/quick-update", dependencies=[Depends(require_staff_access)])
+def quick_update_report(
+    id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    rec = (
+        ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
+        .filter(ProgressIndicatorRecord.id == id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=404, detail="Progress record not found")
+
+    if "assetName" in data and str(data["assetName"]).strip():
+        rec.asset_name = str(data["assetName"]).strip()[:250]
+    if "wardNumber" in data:
+        rec.ward_number = _safe_int(data["wardNumber"])
+    if "fiscalYear" in data and str(data["fiscalYear"]).strip():
+        rec.fiscal_year = normalize_nepali_fy(str(data["fiscalYear"]))
+    if "constructionCost" in data:
+        rec.construction_cost = _safe_float(data["constructionCost"])
+    if "expenditureAmount" in data:
+        rec.expenditure_amount = _safe_float(data["expenditureAmount"])
+    if "physicalProgressPercent" in data:
+        rec.physical_progress_percent = max(0.0, min(100.0, _safe_float(data["physicalProgressPercent"])))
+    if "condition" in data and str(data["condition"]).strip():
+        rec.condition = str(data["condition"]).strip()
+
+    td = dict(rec.thematic_data) if isinstance(rec.thematic_data, dict) else {}
+    if "achievedMilestone" in data:
+        td["achievedMilestone"] = str(data["achievedMilestone"] or "").strip()
+    if "isBestPractice" in data:
+        td["isBestPractice"] = "yes" if str(data["isBestPractice"]).lower() in ("yes", "true", "1") else "no"
+    rec.thematic_data = td
+
     db.commit()
     db.refresh(rec)
     return rec.to_dict()

@@ -9,6 +9,8 @@ import {
   Star,
   Edit2,
   BookOpen,
+  Presentation,
+  Calendar,
 } from 'lucide-react';
 import {
   reportsApi,
@@ -24,7 +26,7 @@ import {
   getLgoaDomain,
   getModuleSchema,
 } from '../thematicModuleSchemas';
-import { getNepalTodayBs } from '../../../utils/nepaliCalendar';
+import { getNepalTodayBs, toNepaliDigits } from '../../../utils/nepaliCalendar';
 import {
   cardSurface,
   formatNprShort,
@@ -33,6 +35,9 @@ import {
 
 const BookPublicationView = lazy(() =>
   import('./BookPublicationView').then((m) => ({ default: m.BookPublicationView })),
+);
+const PresentationDeckView = lazy(() =>
+  import('./PresentationDeckView').then((m) => ({ default: m.PresentationDeckView })),
 );
 
 export interface ProgressReportsSecondaryTabsProps {
@@ -90,20 +95,15 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
   setSelectedRecordForDetail,
   onEditRecord,
 }) => {
-  const [generatorViewMode, setGeneratorViewMode] = useState<'book' | 'summary'>('book');
-  const periodOptions = isTenYearTenure
-    ? [
-        { id: '10_year', label: '१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)' },
-        { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक' },
-        { id: '1_year', label: '१ वर्षे वार्षिक प्रगति प्रतिवेदन' },
-        { id: 'best_practice', label: 'असल अभ्यास तथा गौरव संग्रह' },
-      ]
-    : [
-        { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक पुस्तिका' },
-        { id: '1_year', label: '१ वर्षे वार्षिक प्रगति प्रतिवेदन' },
-        { id: 'best_practice', label: 'असल अभ्यास तथा गौरव संग्रह' },
-        { id: '10_year', label: '१० वर्षे दीर्घकालीन परिदृश्य' },
-      ];
+  const [generatorViewMode, setGeneratorViewMode] = useState<'presentation' | 'summary' | 'book'>(
+    reportType === '1_year' ? 'presentation' : 'book'
+  );
+  const periodOptions = [
+    { id: '1_year', label: `१ वर्षे वार्षिक प्रगति (${activeFyDefault})` },
+    { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक' },
+    { id: '10_year', label: isTenYearTenure ? '१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)' : '१० वर्षे दीर्घकालीन परिदृश्य' },
+    { id: 'best_practice', label: 'असल अभ्यास तथा गौरव संग्रह' },
+  ];
 
   return (
     <>
@@ -414,7 +414,15 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setReportType(opt.id as any)}
+                  onClick={() => {
+                    setReportType(opt.id as any);
+                    if (opt.id === '1_year') {
+                      setReportFiscalYear(activeFyDefault);
+                      setGeneratorViewMode('presentation');
+                    } else if (generatorViewMode === 'presentation') {
+                      setGeneratorViewMode('book');
+                    }
+                  }}
                   style={{
                     padding: '0.48rem 0.85rem',
                     borderRadius: '8px',
@@ -435,23 +443,23 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
               <div style={{ display: 'inline-flex', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
                 <button
                   type="button"
-                  onClick={() => setGeneratorViewMode('book')}
+                  onClick={() => setGeneratorViewMode('presentation')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.3rem',
-                    padding: '0.35rem 0.7rem',
+                    padding: '0.35rem 0.75rem',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor: generatorViewMode === 'book' ? '#0F4C81' : 'transparent',
-                    color: generatorViewMode === 'book' ? '#FFFFFF' : '#334155',
+                    backgroundColor: generatorViewMode === 'presentation' ? '#D97706' : 'transparent',
+                    color: generatorViewMode === 'presentation' ? '#FFFFFF' : '#334155',
                     fontWeight: 700,
                     fontSize: '0.76rem',
                     cursor: 'pointer',
                   }}
                 >
-                  <BookOpen size={13} />
-                  <span>पुस्तक प्रकाशन (Book Print)</span>
+                  <Presentation size={13} />
+                  <span>१६:९ प्रेजेन्टेसन (Slides)</span>
                 </button>
                 <button
                   type="button"
@@ -469,19 +477,42 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                 >
                   संक्षिप्त सारांश
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setGeneratorViewMode('book')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    padding: '0.35rem 0.7rem',
+                    borderRadius: '6px',
+                    border: 'none',
+                    backgroundColor: generatorViewMode === 'book' ? '#0F4C81' : 'transparent',
+                    color: generatorViewMode === 'book' ? '#FFFFFF' : '#334155',
+                    fontWeight: 700,
+                    fontSize: '0.76rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <BookOpen size={13} />
+                  <span>पुस्तक प्रकाशन</span>
+                </button>
               </div>
               {reportType === '1_year' && (
-                <select
-                  value={reportFiscalYear}
-                  onChange={(e) => setReportFiscalYear(e.target.value)}
-                  style={{ padding: '0.45rem 0.7rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', fontWeight: 600 }}
-                >
-                  {Array.from(new Set([activeFyDefault, ...TEN_YEAR_FISCAL_YEARS])).map((fy) => (
-                    <option key={fy} value={fy}>
-                      आ.व. {fy}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '8px', padding: '0.25rem 0.55rem' }}>
+                  <Calendar size={14} color="#0F4C81" />
+                  <select
+                    value={reportFiscalYear}
+                    onChange={(e) => setReportFiscalYear(e.target.value)}
+                    style={{ border: 'none', backgroundColor: 'transparent', fontSize: '0.8rem', fontWeight: 800, color: '#0F4C81', outline: 'none', cursor: 'pointer' }}
+                  >
+                    {Array.from(new Set([activeFyDefault, ...TEN_YEAR_FISCAL_YEARS])).map((fy) => (
+                      <option key={fy} value={fy}>
+                        आ.व. {fy} {fy === activeFyDefault ? '(चालु)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               )}
               <button
                 type="button"
@@ -502,7 +533,23 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
             </div>
           </div>
 
-          {generatorViewMode === 'book' ? (
+          {generatorViewMode === 'presentation' ? (
+            isReportLoading ? (
+              <div style={{ ...cardSurface, padding: '3rem', textAlign: 'center', color: '#64748B' }}>
+                आ.व. {reportFiscalYear || activeFyDefault} को प्रस्तुतीकरण स्लाइड डेक तयार हुँदैछ...
+              </div>
+            ) : !generatedReport ? null : (
+              <Suspense fallback={<div style={{ ...cardSurface, padding: '2.5rem', textAlign: 'center', color: '#64748B' }}>प्रस्तुतीकरण मोड लोड हुँदैछ...</div>}>
+                <PresentationDeckView
+                  report={generatedReport}
+                  reportType={reportType}
+                  selectedWard={selectedWard}
+                  isTenYearTenure={isTenYearTenure}
+                  termRangeLabel={termRangeLabel}
+                />
+              </Suspense>
+            )
+          ) : generatorViewMode === 'book' ? (
             isReportLoading ? (
               <div style={{ ...cardSurface, padding: '3rem', textAlign: 'center', color: '#64748B' }}>
                 पुस्तक प्रकाशन प्रतिवेदन तयार हुँदैछ...
@@ -534,6 +581,34 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                   <div style={{ textAlign: 'center', marginTop: '-0.5rem' }}>
                     <div style={{ display: 'inline-block', backgroundColor: '#EFF6FF', color: '#0F4C81', border: '1px solid #BFDBFE', padding: '0.3rem 1.1rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.95rem' }}>
                       {generatedReport.metadata.title}
+                    </div>
+                  </div>
+
+                  {/* Current FY / Report KPI Snapshot */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.75rem' }}>
+                    <div style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px solid #CBD5E1' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700 }}>विनियोजित बजेट</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#0F4C81' }}>
+                        {formatNprShort(generatedReport.kpis?.allocatedBudgetTotal || 0)}
+                      </div>
+                    </div>
+                    <div style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#065F46', fontWeight: 700 }}>यथार्थ खर्च र प्रगति</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#059669' }}>
+                        {generatedReport.kpis?.budgetUtilizationPercent ?? 0}% ({formatNprShort(generatedReport.kpis?.spentBudgetTotal || 0)})
+                      </div>
+                    </div>
+                    <div style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#92400E', fontWeight: 700 }}>आयोजना (सम्पन्न / चालु)</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#B45309' }}>
+                        {toNepaliDigits(generatedReport.kpis?.completedProjectsCount ?? 0)} / {toNepaliDigits(generatedReport.kpis?.ongoingProjectsCount ?? 0)}
+                      </div>
+                    </div>
+                    <div style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#1E40AF', fontWeight: 700 }}>आन्तरिक राजस्व</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1D4ED8' }}>
+                        {formatNprShort(generatedReport.kpis?.totalRevenueCollected || 0)}
+                      </div>
                     </div>
                   </div>
 

@@ -353,9 +353,10 @@ const DynamicSectorChart: React.FC<DynamicChartProps> = ({ spec, displayOverride
 
 export interface DemographicsAnalyticsProps {
   onRiskClick?: (riskLevel: string) => void;
+  isPublicMode?: boolean;
 }
 
-export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ onRiskClick }) => {
+export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ onRiskClick, isPublicMode = false }) => {
   const { tenantId } = useTenant();
   const { assignedWard, isWardScopedUser } = useWardScope();
 
@@ -503,27 +504,29 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
               <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
               रिफ्रेस
             </button>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.48rem 0.95rem',
-                borderRadius: '8px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                boxShadow: '0 3px 10px rgba(36, 96, 185, 0.22)',
-              }}
-            >
-              <Download size={14} />
-              CSV / Excel डाउनलोड
-            </button>
+            {!isPublicMode && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.48rem 0.95rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 3px 10px rgba(36, 96, 185, 0.22)',
+                }}
+              >
+                <Download size={14} />
+                CSV / Excel डाउनलोड
+              </button>
+            )}
           </div>
         </div>
 

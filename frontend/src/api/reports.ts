@@ -131,6 +131,8 @@ export interface GeneratedReportData {
   metadata: {
     reportType: '1_year' | '5_year' | '10_year' | 'best_practice';
     fiscalYear: string;
+    activeFiscalYear?: string;
+    isCurrentFiscalYearOnly?: boolean;
     period: string;
     wardNumber: number;
     title: string;
@@ -163,14 +165,15 @@ export interface GeneratedReportData {
     growthPercent: number;
     status: string;
   }>;
+  topAchievements?: ThematicRecordItem[];
   bestPractices?: ThematicRecordItem[];
   fiveYearHighlights?: ThematicRecordItem[];
   records: ThematicRecordItem[];
 }
 
 export const reportsApi = {
-  getDashboardKpis: (ward?: number): Promise<ProgressKpiData> =>
-    api.get('/reports/kpis', { params: { ward } }),
+  getDashboardKpis: (ward?: number, fiscalYear?: string): Promise<ProgressKpiData> =>
+    api.get('/reports/kpis', { params: { ward, fiscalYear } }),
 
   getStats: (): Promise<{
     totalIndicators: number;
@@ -202,6 +205,21 @@ export const reportsApi = {
   updateThematicRecord: (id: string, data: Partial<ThematicRecordItem>): Promise<ThematicRecordItem> =>
     api.put(`/reports/thematic-records/${id}`, data),
 
+  quickUpdateThematicRecord: (
+    id: string,
+    data: {
+      assetName?: string;
+      wardNumber?: number;
+      fiscalYear?: string;
+      constructionCost?: number;
+      expenditureAmount?: number;
+      physicalProgressPercent?: number;
+      condition?: string;
+      achievedMilestone?: string;
+      isBestPractice?: string;
+    }
+  ): Promise<ThematicRecordItem> => api.patch(`/reports/thematic-records/${id}/quick-update`, data),
+
   deleteThematicRecord: (id: string): Promise<{ success: boolean; message: string }> =>
     api.delete(`/reports/thematic-records/${id}`),
 
@@ -210,6 +228,7 @@ export const reportsApi = {
     fiscalYear?: string;
     period?: string;
     ward?: number;
+    includeAllRecords?: boolean;
   }): Promise<GeneratedReportData> =>
     api.get('/reports/generate', { params }),
 

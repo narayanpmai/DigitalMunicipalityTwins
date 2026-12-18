@@ -141,6 +141,71 @@ def test_reports_lgoa_crud_legacy_mapping_and_5year_generation(client):
         assert any(s["moduleKey"] == 37 for s in gen_data["sectorSummaries"])
         assert any(b["id"] == d1["id"] for b in gen_data["bestPractices"])
         assert any(h["id"] == d1["id"] for h in gen_data["fiveYearHighlights"])
+
+        # 6. Current FY 1-year report strictly filters to requested fiscalYear
+        r_old_fy = client.post(
+            "/api/v1/reports/thematic-records",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "moduleKey": 5,
+                "periodType": "1_year",
+                "fiscalYear": "२०७९/०८०",
+                "assetName": f"पुरानो आ.व. सिँचाइ {tag}",
+                "wardNumber": 3,
+                "constructionCost": 300000,
+                "expenditureAmount": 280000,
+                "physicalProgressPercent": 100,
+                "condition": "good",
+            },
+        )
+        assert r_old_fy.status_code == 201
+        created_ids.append(r_old_fy.json()["id"])
+
+        gen_1yr = client.get(
+            "/api/v1/reports/generate?type=1_year&fiscalYear=२०८१/०८२",
+            headers={"X-Tenant-Id": tenant},
+        )
+        assert gen_1yr.status_code == 200
+        g1 = gen_1yr.json()
+        assert g1["metadata"]["isCurrentFiscalYearOnly"] is True
+        assert g1["metadata"]["fiscalYear"] == "२०८१/०८२"
+        g1_names = [r["assetName"] for r in g1["records"]]
+        assert f"नमुना झोलुङ्गे पुल {tag}" in g1_names
+        assert f"पुरानो आ.व. सिँचाइ {tag}" not in g1_names
+
+        # 7. Inline Quick Update preserves thematicData keys while updating progress & milestone
+        q_res = client.patch(
+            f"/api/v1/reports/thematic-records/{d1['id']}/quick-update",
+            headers={"X-Tenant-Id": tenant},
+            json={
+                "physicalProgressPercent": 96,
+                "expenditureAmount": 495000,
+                "achievedMilestone": "अद्यावधिक ९६% उपलब्धि",
+            },
+        )
+        assert q_res.status_code == 200, q_res.text
+        q_data = q_res.json()
+        assert q_data["physicalProgressPercent"] == 96.0
+        assert q_data["expenditureAmount"] == 495000.0
+        assert q_data["thematicData"]["casesRegistered"] == 64
+        assert q_data["thematicData"]["achievedMilestone"] == "अद्यावधिक ९६% उपलब्धि"
+
+        # 8. Editable PowerPoint (.pptx) presentation export (also tested with empty-record Current FY projects)
+        pptx_res = client.get(
+            "/api/v1/reports/export-pptx?type=1_year&fiscalYear=२०८१/०८२",
+            headers={"X-Tenant-Id": tenant},
+        )
+        assert pptx_res.status_code == 200
+        assert "presentationml.presentation" in pptx_res.headers.get("content-type", "")
+        assert pptx_res.content[:2] == b"PK"
+
+        # Test Current FY synthesis with Panchpokhari live active FY (where current_fy_projects exists)
+        live_1yr = client.get(
+            "/api/v1/reports/generate?type=1_year",
+            headers={"X-Tenant-Id": "panchpokhari"},
+        )
+        assert live_1yr.status_code == 200, live_1yr.text
+        assert live_1yr.json()["metadata"]["isCurrentFiscalYearOnly"] is True
     finally:
         for rid in created_ids:
             client.delete(f"/api/v1/reports/thematic-records/{rid}", headers={"X-Tenant-Id": tenant})
