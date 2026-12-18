@@ -64,7 +64,9 @@ def _dispatch_sms_batch(
     circular_id: Optional[str] = None,
     chat_message_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Logs and dispatches SMS notifications to subordinate units / staff."""
+    """Logs and dispatches SMS notifications via Sparrow/Aakash SMS gateway when configured."""
+    from services.sms_gateway import send_nepal_sms
+
     _ensure_comm_tables(db)
     sent_count = 0
     skipped_no_phone = 0
@@ -77,8 +79,12 @@ def _dispatch_sms_batch(
             continue
         if phone:
             seen_phones.add(phone)
-            status = "sent"
-            sent_count += 1
+            gw_res = send_nepal_sms(phone, message_text)
+            status = gw_res.get("status", "sent")
+            if status in ("sent", "queued"):
+                sent_count += 1
+            else:
+                skipped_no_phone += 1
         else:
             status = "skipped_no_phone"
             skipped_no_phone += 1
