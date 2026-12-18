@@ -20,8 +20,11 @@ import {
   Eye,
   RefreshCw,
   FolderTree,
+  Printer,
+  QrCode,
   X,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import './EOfficeManagement.css';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
@@ -185,6 +188,20 @@ export default function EOfficeManagement() {
   const [showTippaniModal, setShowTippaniModal] = useState(false);
   const [showDartaModal, setShowDartaModal] = useState(false);
   const [showChalaniModal, setShowChalaniModal] = useState(false);
+  const [printTippani, setPrintTippani] = useState<Tippani | null>(null);
+  const [printQrUrl, setPrintQrUrl] = useState<string>('');
+
+  const handleOpenTippaniPrint = async (t: Tippani) => {
+    setPrintTippani(t);
+    setPrintQrUrl('');
+    try {
+      const verifyUrl = `${window.location.origin}/verify-certificate?code=${encodeURIComponent(t.tippani_no)}`;
+      const dataUrl = await QRCode.toDataURL(verifyUrl, { width: 132, margin: 1 });
+      setPrintQrUrl(dataUrl);
+    } catch {
+      setPrintQrUrl('');
+    }
+  };
 
   // Forms (populated dynamically from real Branches & HRMS Employees)
   const [createFileInline, setCreateFileInline] = useState(false);
@@ -1505,45 +1522,67 @@ export default function EOfficeManagement() {
                         </span>
                       </td>
                       <td style={{ padding: '12px 16px' }}>
-                        {t.status !== 'Approved' ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          {t.status !== 'Approved' ? (
+                            <button
+                              onClick={() => handleSignDocument(t.id, 'TIPPANI')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '5px 12px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: '#2460B9',
+                                color: '#fff',
+                                fontSize: '12px',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <KeyRound size={12} /> डिजिटल सहि गर्नुहोस्
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleVerify(t.id)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid #10b981',
+                                background: '#ecfdf5',
+                                color: '#059669',
+                                fontSize: '12px',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <CheckCircle2 size={12} /> प्रमाणित सहि हेर्नुहोस्
+                            </button>
+                          )}
                           <button
-                            onClick={() => handleSignDocument(t.id, 'TIPPANI')}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '5px 12px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              background: '#2460B9',
-                              color: '#fff',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <KeyRound size={12} /> डिजिटल सहि गर्नुहोस्
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleVerify(t.id)}
+                            type="button"
+                            onClick={() => handleOpenTippaniPrint(t)}
+                            title="QR कोड सहितको आधिकारिक टिप्पणी–आदेश प्रिन्ट गर्नुहोस्"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '4px',
                               padding: '4px 10px',
                               borderRadius: '6px',
-                              border: '1px solid #10b981',
-                              background: '#ecfdf5',
-                              color: '#059669',
+                              border: '1px solid #cbd5e1',
+                              background: '#ffffff',
+                              color: '#0f172a',
                               fontSize: '12px',
                               fontWeight: '600',
                               cursor: 'pointer',
                             }}
                           >
-                            <CheckCircle2 size={12} /> प्रमाणित सहि हेर्नुहोस्
+                            <QrCode size={12} /> QR प्रिन्ट
                           </button>
-                        )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -2350,6 +2389,99 @@ export default function EOfficeManagement() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* QR-Verified Printable Tippani-Aadesh Sheet Modal */}
+      {printTippani && (
+        <div
+          onClick={() => setPrintTippani(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1100,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '760px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              background: '#ffffff',
+              borderRadius: '14px',
+              boxShadow: '0 24px 60px rgba(15, 23, 42, 0.28)',
+              padding: '1.75rem',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #0f4c81', paddingBottom: '1rem', marginBottom: '1.25rem', gap: '1rem' }}>
+              <div>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#dc2626' }}>स्थानीय सरकार • डिजिटल ई-अफिस प्रणाली</div>
+                <h2 style={{ margin: '2px 0', fontSize: '1.25rem', fontWeight: 900, color: '#0f4c81' }}>
+                  {settings?.palika_name || 'स्थानीय तह'} — टिप्पणी तथा आदेश
+                </h2>
+                <div style={{ fontSize: '0.8rem', color: '#475569' }}>
+                  टिप्पणी नं.: <strong>{printTippani.tippani_no}</strong> • अवस्था: <strong>{printTippani.status === 'Approved' ? 'स्वीकृत (Approved)' : printTippani.status}</strong>
+                </div>
+              </div>
+              {printQrUrl && (
+                <div style={{ textAlign: 'center', flexShrink: 0 }}>
+                  <img src={printQrUrl} alt={`QR ${printTippani.tippani_no}`} style={{ width: '96px', height: '96px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '4px' }} />
+                  <div style={{ fontSize: '0.66rem', color: '#475569', fontWeight: 700, marginTop: '2px' }}>QR प्रमाणीकरण</div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ marginBottom: '1rem', padding: '0.75rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 700 }}>विषय:</div>
+              <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{printTippani.subject}</div>
+              <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '6px' }}>
+                पेश गर्ने: <strong>{printTippani.initiated_by}</strong>
+              </div>
+            </div>
+
+            <div
+              style={{
+                minHeight: '160px',
+                padding: '1rem',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                fontSize: '0.92rem',
+                lineHeight: 1.75,
+                color: '#1e293b',
+                whiteSpace: 'pre-wrap',
+                marginBottom: '1.25rem',
+              }}
+              dangerouslySetInnerHTML={{ __html: printTippani.content_html || '' }}
+            />
+
+            <div style={{ fontSize: '0.74rem', color: '#64748b', background: '#f0f9ff', padding: '0.6rem 0.85rem', borderRadius: '8px', border: '1px solid #bae6fd', marginBottom: '1rem' }}>
+              यो टिप्पणीको आधिकारिकता अनलाइन जाँच गर्न QR स्क्यान गर्नुहोस् वा <strong>/verify-certificate?code={printTippani.tippani_no}</strong> खोल्नुहोस्।
+            </div>
+
+            <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
+              <button
+                type="button"
+                onClick={() => setPrintTippani(null)}
+                style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 700, cursor: 'pointer' }}
+              >
+                बन्द गर्नुहोस्
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 18px', borderRadius: '8px', border: 'none', background: '#0f4c81', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+              >
+                <Printer size={15} /> प्रिन्ट / PDF
+              </button>
+            </div>
           </div>
         </div>
       )}

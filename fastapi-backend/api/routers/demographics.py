@@ -736,28 +736,23 @@ def get_ward_analytics(db: Session = Depends(get_db), ctx: TenantContext = Depen
                 bank_access = sum(1 for p in se_profiles if p.has_bank_account)
                 health_insurance = sum(1 for p in se_profiles if p.has_health_insurance)
         
-        # Fallback to official Census 2078 data strictly for Panchpokhari when live MDM rows are incomplete
-        if ctx.is_panchpokhari and hh_count < 50:
-            census_fallback = {
-                1: {"hh": 525, "pop": 2110, "m": 1010, "f": 1100, "vuln": 42, "bank": 315, "ins": 120},
-                2: {"hh": 515, "pop": 2070, "m": 990, "f": 1080, "vuln": 38, "bank": 300, "ins": 110},
-                3: {"hh": 529, "pop": 2126, "m": 1020, "f": 1106, "vuln": 50, "bank": 320, "ins": 130},
-                4: {"hh": 550, "pop": 2211, "m": 1060, "f": 1151, "vuln": 45, "bank": 350, "ins": 140},
-                5: {"hh": 516, "pop": 2074, "m": 994, "f": 1080, "vuln": 40, "bank": 310, "ins": 115},
-                6: {"hh": 961, "pop": 3863, "m": 1850, "f": 2013, "vuln": 85, "bank": 600, "ins": 250},
-                7: {"hh": 1010, "pop": 4060, "m": 1950, "f": 2110, "vuln": 90, "bank": 650, "ins": 300},
-                8: {"hh": 751, "pop": 3018, "m": 1450, "f": 1568, "vuln": 70, "bank": 480, "ins": 200},
-            }
-            wn = w.ward_number
-            if wn in census_fallback:
-                fb = census_fallback[wn]
-                hh_count = fb["hh"]
-                pop_count = fb["pop"]
-                male_count = fb["m"]
-                female_count = fb["f"]
-                vulnerable_hh = fb["vuln"]
-                bank_access = fb["bank"]
-                health_insurance = fb["ins"]
+        # Fallback to Ward / Household tables when MDM household master rows are not yet populated
+        if hh_count == 0:
+            from models.ward import Ward
+            ward_rec = ctx.filter_query(db.query(Ward), Ward).filter(Ward.ward_number == w.ward_number).first()
+            if ward_rec:
+                hh_count = int(getattr(ward_rec, "households", 0) or 0)
+                pop_count = int(getattr(ward_rec, "population", 0) or 0)
+                male_count = int(getattr(ward_rec, "male_population", 0) or 0)
+                female_count = int(getattr(ward_rec, "female_population", 0) or 0)
+            if hh_count == 0:
+                hh_rows = ctx.filter_query(db.query(Household), Household).filter(Household.ward_number == w.ward_number).all()
+                if hh_rows:
+                    hh_count = len(hh_rows)
+                    pop_count = sum(int(h.total_members or 0) for h in hh_rows)
+                    male_count = sum(int(h.male_count or 0) for h in hh_rows)
+                    female_count = sum(int(h.female_count or 0) for h in hh_rows)
+                    vulnerable_hh = sum(1 for h in hh_rows if h.is_at_risk)
 
         results.append({
             "ward_number": w.ward_number,
@@ -874,6 +869,10 @@ def verify_house_plate_public(
     if not hh:
         raise HTTPException(status_code=404, detail="उल्लेखित QR कोड वा घर नम्बर फेला परेन।")
 
+    from models.municipality import MunicipalityProfile
+    prof = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
+    palika_addr_fallback = (prof.name_np if prof and prof.name_np else None) or "स्थानीय तह"
+
     if lookup_mode == "qr_token":
         raw_name = (hh.household_name or "").strip()
         masked_name = (raw_name[:1] + "***") if len(raw_name) >= 1 else "प्रमाणित घरमूली"
@@ -883,13 +882,13 @@ def verify_house_plate_public(
             float(hh.gps_lon) if hh.gps_lon is not None else None,
         )
         tole_val = hh.tole or ""
-        addr_val = hh.address or "पाँचपोखरी थाङपाल गाउँपालिका"
+        addr_val = hh.address or palika_addr_fallback
     else:
         # Anti-enumeration: sequential matrixHouseNo lookups do not expose GPS Plus Code, tole, or owner name
         masked_name = "गोपनीयताका लागि लुकाइएको (QR स्क्यान गर्नुहोस्)"
         plus_code = ""
         tole_val = ""
-        addr_val = "पाँचपोखरी थाङपाल गाउँपालिका"
+        addr_val = palika_addr_fallback
 
     return {
         "verified": True,

@@ -1,6 +1,20 @@
 import type React from 'react';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 
-export type ActiveTabType = 'forms' | 'best_practices' | 'kpis' | 'generator' | 'before_after';
+export type ActiveTabType = 'forms' | 'best_practices' | 'kpis' | 'generator';
+
+export const npNum = (val: number | string | null | undefined): string => {
+  if (val === null || val === undefined || val === '') return '०';
+  if (typeof val === 'number') {
+    return toNepaliDigits(val.toLocaleString('en-IN'));
+  }
+  return toNepaliDigits(val);
+};
+
+export const npText = (val: string | number | null | undefined): string => {
+  if (val === null || val === undefined) return '';
+  return toNepaliDigits(String(val));
+};
 
 export const cardSurface: React.CSSProperties = {
   backgroundColor: '#FFFFFF',
@@ -20,7 +34,7 @@ export const CONDITION_BADGES: Record<string, { label: string; bg: string; text:
 export const formatNprShort = (amount: number): string => {
   const val = Number(amount || 0);
   if (val <= 0) return 'रु. ०';
-  if (val >= 10000000) return `रु. ${(val / 10000000).toFixed(2)} करोड`;
-  if (val >= 100000) return `रु. ${(val / 100000).toFixed(2)} लाख`;
-  return `रु. ${val.toLocaleString()}`;
+  if (val >= 10000000) return `रु. ${toNepaliDigits((val / 10000000).toFixed(2))} करोड`;
+  if (val >= 100000) return `रु. ${toNepaliDigits((val / 100000).toFixed(2))} लाख`;
+  return `रु. ${toNepaliDigits(val.toLocaleString('en-IN'))}`;
 };

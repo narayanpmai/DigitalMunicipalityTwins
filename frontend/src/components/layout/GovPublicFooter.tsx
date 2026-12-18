@@ -105,6 +105,7 @@ export const GovPublicFooter: React.FC = () => {
               { to: '/procurement', label: 'ई-बोलपत्र तथा सार्वजनिक खरिद' },
               { to: '/open-data', label: 'खुला तथ्याङ्क पोर्टल (Open Data)' },
               { to: '/progress-reports', label: '३३ विषयगत प्रगति प्रतिवेदन' },
+              { to: '/public-report', label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)' },
             ].map((l) => (
               <li key={l.to}>
                 <Link to={l.to} style={{ color: '#cbd5e1', textDecoration: 'none', fontSize: '0.82rem' }}>

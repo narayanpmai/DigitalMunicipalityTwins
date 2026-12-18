@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -19,14 +19,37 @@ import {
   TrendingUp,
   Landmark,
   ShieldCheck,
-  Edit3
+  Edit3,
+  X
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth, isPalikaAdminRole } from '../../context/AuthContext';
+import { useFiscalYear, normalizeNepaliFy } from '../../context/FiscalYearContext';
+import { api } from '../../api/client';
 import { municipalityApi } from '../../api/municipality';
 import { demographicsApi } from '../../api/demographics';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import './palika-profile.css';
+
+interface FiscalYearBudgetRow {
+  fiscalYear: string;
+  fiscalYearCode?: string;
+  totalAllocated: number;
+  totalReleased: number;
+  totalSpent: number;
+  budgetCount: number;
+  internalRevenue: number;
+  burnRate: number;
+  isActive?: boolean;
+}
+
+const formatNprBudget = (amount: number): string => {
+  const val = Number(amount || 0);
+  if (val <= 0) return 'रु. ०';
+  if (val >= 10_000_000) return `रु. ${toNepaliDigits((val / 10_000_000).toFixed(2))} करोड`;
+  if (val >= 100_000) return `रु. ${toNepaliDigits((val / 100_000).toFixed(2))} लाख`;
+  return `रु. ${toNepaliDigits(Math.round(val).toLocaleString('en-IN'))}`;
+};
 
 const PalikaOverviewTab = lazy(() =>
   import('./components/PalikaOverviewTab').then((m) => ({ default: m.PalikaOverviewTab })),
@@ -50,6 +73,7 @@ const PalikaProfileEditModal = lazy(() =>
 export const PalikaProfileMasterPage: React.FC = () => {
   const { settings, tenantId } = useTenant();
   const { isAuthenticated, user } = useAuth();
+  const { activeFiscalYear } = useFiscalYear();
   const location = useLocation();
   const isAdmin =
     location.pathname.startsWith('/app') &&
@@ -63,6 +87,7 @@ export const PalikaProfileMasterPage: React.FC = () => {
   >('overview');
 
   const [showFactsheetModal, setShowFactsheetModal] = useState(false);
+  const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // Central Profile Query - Single Source of Truth
@@ -76,6 +101,50 @@ export const PalikaProfileMasterPage: React.FC = () => {
     queryKey: ['census-2021', tenantId],
     queryFn: () => demographicsApi.getCensus2021().catch(() => null),
   });
+
+  // Per-Fiscal-Year Total Budget & Internal Revenue Summary
+  const { data: budgetFySummary } = useQuery<{
+    activeFiscalYear?: string;
+    items: FiscalYearBudgetRow[];
+  }>({
+    queryKey: ['budgets-by-fiscal-year', tenantId],
+    queryFn: () =>
+      api
+        .get<{ activeFiscalYear?: string; items: FiscalYearBudgetRow[] }>('/budgets/by-fiscal-year')
+        .catch(() => ({ items: [] as FiscalYearBudgetRow[] })),
+    staleTime: 60 * 1000,
+  });
+
+  const fyBudgetRows = useMemo(() => {
+    const raw = Array.isArray(budgetFySummary?.items) ? budgetFySummary.items : [];
+    return raw.filter((row) => Number(row.totalAllocated || 0) > 0 || Number(row.internalRevenue || 0) > 0);
+  }, [budgetFySummary]);
+
+  const normalizedActiveFy = normalizeNepaliFy(activeFiscalYear || budgetFySummary?.activeFiscalYear || '');
+  const [selectedBudgetFy, setSelectedBudgetFy] = useState<string>('');
+
+  useEffect(() => {
+    if (!fyBudgetRows.length) {
+      setSelectedBudgetFy(normalizedActiveFy);
+      return;
+    }
+    const activeMatch = fyBudgetRows.find((r) => normalizeNepaliFy(r.fiscalYear) === normalizedActiveFy);
+    if (activeMatch) {
+      setSelectedBudgetFy(activeMatch.fiscalYear);
+    } else {
+      const firstWithBudget = fyBudgetRows.find((r) => Number(r.totalAllocated || 0) > 0) || fyBudgetRows[0];
+      setSelectedBudgetFy(firstWithBudget.fiscalYear);
+    }
+  }, [normalizedActiveFy, fyBudgetRows]);
+
+  const selectedBudgetRow = useMemo(() => {
+    if (!fyBudgetRows.length) return null;
+    return (
+      fyBudgetRows.find((r) => r.fiscalYear === selectedBudgetFy) ||
+      fyBudgetRows.find((r) => normalizeNepaliFy(r.fiscalYear) === normalizedActiveFy) ||
+      fyBudgetRows[0]
+    );
+  }, [fyBudgetRows, selectedBudgetFy, normalizedActiveFy]);
 
   const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
   const district = profile?.district || settings?.district || '';
@@ -92,8 +161,15 @@ export const PalikaProfileMasterPage: React.FC = () => {
   const malePopulation = toNepaliDigits(malePopVal);
   const femalePopulation = toNepaliDigits(femalePopVal);
   const totalHouseholds = toNepaliDigits(totalHhVal);
-  const annualBudget = profile?.annualBudget || 'रु. ५८.४५ करोड';
-  const internalRevenue = profile?.internalRevenue || 'रु. २.८ करोड';
+  const displayBudgetFy = selectedBudgetRow?.fiscalYear || normalizedActiveFy || '२०८१/०८२';
+  const annualBudget =
+    selectedBudgetRow && Number(selectedBudgetRow.totalAllocated || 0) > 0
+      ? formatNprBudget(selectedBudgetRow.totalAllocated)
+      : profile?.annualBudget || 'रु. ०';
+  const internalRevenue =
+    selectedBudgetRow && Number(selectedBudgetRow.internalRevenue || 0) > 0
+      ? formatNprBudget(selectedBudgetRow.internalRevenue)
+      : profile?.internalRevenue || '';
 
   // Sync tab with URL query parameter or path
   useEffect(() => {
@@ -314,11 +390,11 @@ export const PalikaProfileMasterPage: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI 4 */}
+        {/* KPI 4: Per-Fiscal-Year Total Budget (Compact card + विस्तृत modal) */}
         <div className="palika-kpi-card" style={{ '--kpi-accent': '#f59e0b' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>वार्षिक बजेट तथा राजस्व</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>वार्षिक कुल बजेट (आ.व. अनुसार)</div>
               <div className="palika-kpi-val" style={{ marginTop: '4px', color: '#b45309' }}>
                 {annualBudget}
               </div>
@@ -327,9 +403,30 @@ export const PalikaProfileMasterPage: React.FC = () => {
               <TrendingUp size={24} />
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-warning">आ.व. २०८१/८२</span>
-            <span style={{ color: '#64748b' }}>आन्तरिक: {internalRevenue}</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span className="agri-badge agri-badge-warning">आ.व. {displayBudgetFy}</span>
+              {internalRevenue && <span style={{ color: '#64748b' }}>आन्तरिक: {internalRevenue}</span>}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowBudgetModal(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                padding: '3px 9px',
+                borderRadius: '999px',
+                border: '1px solid #fcd34d',
+                backgroundColor: '#fffbeb',
+                color: '#b45309',
+                fontWeight: 800,
+                fontSize: '0.74rem',
+                cursor: 'pointer',
+              }}
+            >
+              विस्तृत →
+            </button>
           </div>
         </div>
       </div>
@@ -365,6 +462,202 @@ export const PalikaProfileMasterPage: React.FC = () => {
         {activeTab === 'demographics' && <DemographicsInfographicsTab profile={profile} />}
         {activeTab === 'sectoral' && <SectoralInfographicsTab />}
       </Suspense>
+
+      {/* ── PER-FISCAL-YEAR BUDGET SUMMARY MODAL ───────────────────────────── */}
+      {showBudgetModal && (
+        <div
+          onClick={() => setShowBudgetModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '720px',
+              maxHeight: '85vh',
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              boxShadow: '0 24px 50px rgba(15, 23, 42, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                padding: '1rem 1.35rem',
+                background: 'linear-gradient(135deg, #92400e 0%, #d97706 100%)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <TrendingUp size={20} />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>
+                    आर्थिक वर्ष अनुसार कुल बजेट विवरण
+                  </h3>
+                  <div style={{ fontSize: '0.76rem', color: '#fef3c7' }}>
+                    {palikaName} • जम्मा {toNepaliDigits(fyBudgetRows.length)} आर्थिक वर्षको अभिलेख
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBudgetModal(false)}
+                aria-label="बन्द गर्नुहोस्"
+                style={{
+                  background: 'rgba(255,255,255,0.18)',
+                  border: 'none',
+                  color: '#ffffff',
+                  borderRadius: '8px',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: '1rem 1.35rem', overflowY: 'auto' }}>
+              {fyBudgetRows.length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+                  हाल कुनै आर्थिक वर्षको बजेट विवरण उपलब्ध छैन।
+                </div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
+                        <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700 }}>आर्थिक वर्ष</th>
+                        <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700, textAlign: 'right' }}>कुल विनियोजित बजेट</th>
+                        <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700, textAlign: 'right' }}>कुल खर्च</th>
+                        <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700, textAlign: 'right' }}>आन्तरिक राजस्व</th>
+                        <th style={{ padding: '0.65rem 0.75rem', color: '#475569', fontWeight: 700, textAlign: 'center' }}>शीर्षक</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fyBudgetRows.map((row) => {
+                        const isSelected = row.fiscalYear === displayBudgetFy;
+                        return (
+                          <tr
+                            key={row.fiscalYear}
+                            onClick={() => {
+                              setSelectedBudgetFy(row.fiscalYear);
+                              setShowBudgetModal(false);
+                            }}
+                            style={{
+                              borderBottom: '1px solid #f1f5f9',
+                              backgroundColor: isSelected ? '#fffbeb' : 'transparent',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <td style={{ padding: '0.7rem 0.75rem', fontWeight: 800, color: '#0f172a' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>आ.व. {row.fiscalYear}</span>
+                                {row.isActive && (
+                                  <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#dcfce7', color: '#166534', fontWeight: 700 }}>
+                                    चालु
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', fontWeight: 800, color: '#b45309' }}>
+                              {formatNprBudget(row.totalAllocated)}
+                            </td>
+                            <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', color: '#334155', fontWeight: 600 }}>
+                              {formatNprBudget(row.totalSpent)}
+                              {row.burnRate > 0 && (
+                                <span style={{ marginLeft: '5px', fontSize: '0.72rem', color: '#059669' }}>
+                                  ({toNepaliDigits(row.burnRate)}%)
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ padding: '0.7rem 0.75rem', textAlign: 'right', color: '#0369a1', fontWeight: 600 }}>
+                              {row.internalRevenue > 0 ? formatNprBudget(row.internalRevenue) : '—'}
+                            </td>
+                            <td style={{ padding: '0.7rem 0.75rem', textAlign: 'center', color: '#64748b', fontWeight: 600 }}>
+                              {toNepaliDigits(row.budgetCount)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: '#64748b' }}>
+                * कुनै पनि आर्थिक वर्षको हरफमा क्लिक गर्दा प्रोफाइल कार्डमा त्यही वर्षको कुल बजेट देखिन्छ।
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '0.85rem 1.35rem',
+                borderTop: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+              }}
+            >
+              <Link
+                to="/budget-tracker"
+                onClick={() => setShowBudgetModal(false)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '8px',
+                  backgroundColor: '#d97706',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                  textDecoration: 'none',
+                }}
+              >
+                पूर्ण बजेट ट्र्याकर हेर्नुहोस् →
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowBudgetModal(false)}
+                style={{
+                  padding: '0.5rem 1rem',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  backgroundColor: '#ffffff',
+                  color: '#334155',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                बन्द गर्नुहोस्
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── FACTSHEET PRINT MODAL ──────────────────────────────────────────── */}
       {showFactsheetModal && (

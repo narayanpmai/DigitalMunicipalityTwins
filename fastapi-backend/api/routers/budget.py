@@ -6,7 +6,7 @@ from datetime import datetime
 import uuid
 
 from core.database import get_db
-from core.fiscal_year import get_tenant_active_fiscal_year, normalize_nepali_fy
+from core.fiscal_year import fy_to_english_code, get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.tenant import get_tenant_context, TenantContext
 from core.budget_cascade import (
     resolve_active_fy,
@@ -152,6 +152,91 @@ def get_budget_stats(
         "capitalBudget": by_type.get("capital", 0),
         "recurrentBudget": by_type.get("recurrent", 0),
         "conditionalBudget": by_type.get("conditional", 0)
+    }
+
+
+@router.get("/by-fiscal-year")
+def get_budgets_by_fiscal_year(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context)
+):
+    """
+    Aggregates total allocated/released/spent municipal budget and internal revenue
+    for each fiscal year (आर्थिक वर्ष अनुसार कुल बजेट र आन्तरिक राजस्व सारांश).
+    """
+    from models.revenue import Revenue
+
+    active_fy = normalize_nepali_fy(get_tenant_active_fiscal_year(db, ctx))
+    budgets = ctx.filter_query(
+        db.query(Budget).filter(Budget.deleted_at.is_(None)),
+        Budget,
+    ).all()
+
+    by_fy: Dict[str, Dict[str, Any]] = {}
+    for b in budgets:
+        fy = normalize_nepali_fy(b.fiscal_year) or active_fy
+        if not fy:
+            continue
+        bucket = by_fy.setdefault(
+            fy,
+            {
+                "fiscalYear": fy,
+                "fiscalYearCode": fy_to_english_code(fy),
+                "totalAllocated": 0.0,
+                "totalReleased": 0.0,
+                "totalSpent": 0.0,
+                "budgetCount": 0,
+                "internalRevenue": 0.0,
+                "isActive": fy == active_fy,
+            },
+        )
+        bucket["totalAllocated"] += float(b.allocated_amount or 0)
+        bucket["totalReleased"] += float(b.released_amount or 0)
+        bucket["totalSpent"] += float(b.spent_amount or 0)
+        bucket["budgetCount"] += 1
+
+    try:
+        revenues = ctx.filter_query(db.query(Revenue), Revenue).all()
+        for r in revenues:
+            fy = normalize_nepali_fy(r.fiscal_year)
+            if not fy:
+                continue
+            bucket = by_fy.setdefault(
+                fy,
+                {
+                    "fiscalYear": fy,
+                    "fiscalYearCode": fy_to_english_code(fy),
+                    "totalAllocated": 0.0,
+                    "totalReleased": 0.0,
+                    "totalSpent": 0.0,
+                    "budgetCount": 0,
+                    "internalRevenue": 0.0,
+                    "isActive": fy == active_fy,
+                },
+            )
+            bucket["internalRevenue"] += float(r.amount or 0)
+    except Exception:
+        pass
+
+    items = sorted(
+        by_fy.values(),
+        key=lambda row: row["fiscalYearCode"] or row["fiscalYear"],
+        reverse=True,
+    )
+    for row in items:
+        row["totalAllocated"] = round(row["totalAllocated"], 2)
+        row["totalReleased"] = round(row["totalReleased"], 2)
+        row["totalSpent"] = round(row["totalSpent"], 2)
+        row["internalRevenue"] = round(row["internalRevenue"], 2)
+        row["burnRate"] = (
+            round((row["totalSpent"] / row["totalAllocated"]) * 100, 1)
+            if row["totalAllocated"] > 0
+            else 0.0
+        )
+
+    return {
+        "activeFiscalYear": active_fy,
+        "items": items,
     }
 
 

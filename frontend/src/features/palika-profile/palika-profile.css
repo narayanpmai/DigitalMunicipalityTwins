@@ -429,6 +429,20 @@
   border-bottom: 1px solid #f1f5f9;
 }
 
+/* ── OVERVIEW 2:1 SPLIT LAYOUT (GEOGRAPHIC 2-PART + SIDEBAR 1-PART) ────── */
+.palika-overview-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .palika-overview-split {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── OFFICIAL BULLETIN / FACTSHEET PRINT SHEET ─────────────────────────── */
 @media print {
   body * {

@@ -119,6 +119,26 @@ export const PERIOD_TYPES = [
   { value: 'best_practice', label: 'असल अभ्यास / उल्लेखनीय कार्य', badgeColor: '#059669' },
 ];
 
+export const BEST_PRACTICE_CATEGORIES = [
+  { value: 'digital_governance', label: 'डिजिटल सुशासन, ई-सेवा र प्रविधि नवप्रवर्तन', color: '#0F4C81', bg: '#EFF6FF' },
+  { value: 'policy_legal', label: 'नीति, ऐन, कार्यविधि तथा संस्थागत सुधार', color: '#6D28D9', bg: '#F5F3FF' },
+  { value: 'service_delivery', label: 'नागरिकमैत्री सेवा प्रवाह र कार्यप्रक्रिया सरलीकरण', color: '#0284C7', bg: '#F0F9FF' },
+  { value: 'infrastructure_flagship', label: 'गौरवको पूर्वाधार तथा दिगो इन्जिनियरिङ', color: '#B45309', bg: '#FFFBEB' },
+  { value: 'socio_economic', label: 'कृषि, पर्यटन, शिक्षा/स्वास्थ्य र सामाजिक-आर्थिक रूपान्तरण', color: '#059669', bg: '#ECFDF5' },
+  { value: 'environment_drrm', label: 'वातावरण, सम्पदा संरक्षण र विपद् उत्थानशीलता', color: '#0D9488', bg: '#F0FDFA' },
+];
+
+export function getBestPracticeCategoryMeta(catValue?: string) {
+  return (
+    BEST_PRACTICE_CATEGORIES.find((c) => c.value === catValue) || {
+      value: 'general',
+      label: 'स्थानीय तह नमुना असल अभ्यास',
+      color: '#059669',
+      bg: '#ECFDF5',
+    }
+  );
+}
+
 export interface TenantTenureConfig {
   tenureYears: 5 | 10;
   isTenYear: boolean;

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { api } from '../../api/client';
 import {
   QrCode, Search, CheckCircle2, XCircle, Shield, FileText,
-  Calendar, User, Hash, Building2, Download, RefreshCw,
+  Calendar, User, Hash, Building2, Printer, RefreshCw,
   AlertTriangle, ShieldCheck, ScanLine, Loader2, Copy, Check, Edit2, Plus, Save, X, Trash2,
 } from 'lucide-react';
 
@@ -13,12 +14,13 @@ import {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type CertType = 'citizenship_recommendation' | 'birth' | 'death' | 'marriage' |
-  'relationship' | 'income' | 'land' | 'business' | 'residence';
+  'relationship' | 'income' | 'land' | 'business' | 'residence' | 'tippani' | 'darta_chalani' | string;
 
 interface CertificateRecord {
   qrCode: string;
   certNo: string;
   type: CertType;
+  serviceName?: string;
   issuedTo: string;
   issuedDate: string;      // BS
   issuedBy: string;
@@ -30,77 +32,31 @@ interface CertificateRecord {
   details: Record<string, string>;
 }
 
-const CERT_TYPE_CONFIG: Record<CertType, { label: string; icon: React.ReactNode; color: string; bg: string }> = {
-  citizenship_recommendation: { label: 'नागरिकता सिफारिस',    icon: <Shield size={18} />,    color: '#0F4C81', bg: '#EBF3FA' },
-  birth:      { label: 'जन्म दर्ता प्रमाण',       icon: <FileText size={18} />,   color: '#047857', bg: '#ECFDF5' },
-  death:      { label: 'मृत्यु दर्ता प्रमाण',     icon: <FileText size={18} />,   color: '#374151', bg: '#F9FAFB' },
-  marriage:   { label: 'विवाह दर्ता प्रमाण',      icon: <FileText size={18} />,   color: '#7C3AED', bg: '#F5F3FF' },
-  relationship: { label: 'नाता प्रमाणित',          icon: <User size={18} />,       color: '#B45309', bg: '#FFFBEB' },
-  income:     { label: 'आय प्रमाण',               icon: <FileText size={18} />,   color: '#0369A1', bg: '#F0F9FF' },
-  land:       { label: 'घर-जग्गा सम्बन्धी',       icon: <Building2 size={18} />,  color: '#DC2626', bg: '#FEF2F2' },
-  business:   { label: 'व्यवसाय दर्ता प्रमाण',    icon: <Building2 size={18} />,  color: '#BE185D', bg: '#FDF2F8' },
-  residence:  { label: 'बसोबास सिफारिस',           icon: <Shield size={18} />,    color: '#6B7280', bg: '#F3F4F6' },
-};
+const DEFAULT_CERT_TYPE = { label: 'आधिकारिक प्रमाणपत्र', icon: <ShieldCheck size={18} />, color: '#0F4C81', bg: '#EBF3FA' };
 
-const MOCK_CERTS: CertificateRecord[] = [
-  {
-    qrCode: 'PTGP-2081-NR-001245',
-    certNo: 'गापा/ना/२०८१/१२४५',
-    type: 'citizenship_recommendation',
-    issuedTo: 'राम बहादुर थापा',
-    issuedDate: '२०८१ भाद्र ०५',
-    issuedBy: 'वडा सचिव, वडा नं. ३',
-    ward: 3,
-    purpose: 'नागरिकताको लागि',
-    expiryDate: '२०८१ कार्तिक ०५',
-    isValid: true,
-    details: {
-      'नाम':           'राम बहादुर थापा',
-      'बुबाको नाम':    'कृष्ण बहादुर थापा',
-      'आमाको नाम':    'सीता थापा',
-      'जन्म मिति (BS)': '२०३५ असार १५',
-      'वडा नं.':        '३',
-    },
-  },
-  {
-    qrCode: 'PTGP-2081-BR-004512',
-    certNo: 'गापा/ज/२०८१/४५१२',
-    type: 'birth',
-    issuedTo: 'सुमन कुमार श्रेष्ठ',
-    issuedDate: '२०८१ श्रावण १२',
-    issuedBy: 'दर्ता अधिकृत, गाउँपालिका',
-    ward: 5,
-    isValid: true,
-    details: {
-      'बच्चाको नाम':   'सुमन कुमार श्रेष्ठ',
-      'बुबाको नाम':    'मनोज श्रेष्ठ',
-    },
-  },
-  {
-    qrCode: 'PTGP-2080-NR-007823',
-    certNo: 'गापा/ना/२०८०/७८२३',
-    type: 'citizenship_recommendation',
-    issuedTo: 'सरिता देवी गुरुङ',
-    issuedDate: '२०८० चैत्र २०',
-    issuedBy: 'वडा सचिव, वडा नं. १',
-    ward: 1,
-    expiryDate: '२०८१ जेठ २०',
-    isValid: false,
-    invalidReason: 'म्याद समाप्त — पुनः सिफारिस लिनुहोस्।',
-    details: {
-      'नाम':        'सरिता देवी गुरुङ',
-    },
-  },
-];
+const CERT_TYPE_CONFIG: Record<string, { label: string; icon: React.ReactNode; color: string; bg: string }> = {
+  citizenship_recommendation: { label: 'नागरिकता सिफारिस',    icon: <Shield size={18} />,      color: '#0F4C81', bg: '#EBF3FA' },
+  birth:                      { label: 'जन्म दर्ता प्रमाण',   icon: <FileText size={18} />,    color: '#047857', bg: '#ECFDF5' },
+  death:                      { label: 'मृत्यु दर्ता प्रमाण', icon: <FileText size={18} />,    color: '#374151', bg: '#F9FAFB' },
+  marriage:                   { label: 'विवाह दर्ता प्रमाण',  icon: <FileText size={18} />,    color: '#7C3AED', bg: '#F5F3FF' },
+  relationship:               { label: 'नाता प्रमाणित',       icon: <User size={18} />,        color: '#B45309', bg: '#FFFBEB' },
+  income:                     { label: 'आय प्रमाण',           icon: <FileText size={18} />,    color: '#0369A1', bg: '#F0F9FF' },
+  land:                       { label: 'घर-जग्गा सम्बन्धी',   icon: <Building2 size={18} />,   color: '#DC2626', bg: '#FEF2F2' },
+  business:                   { label: 'व्यवसाय दर्ता प्रमाण', icon: <Building2 size={18} />,  color: '#BE185D', bg: '#FDF2F8' },
+  residence:                  { label: 'बसोबास सिफारिस',      icon: <Shield size={18} />,      color: '#6B7280', bg: '#F3F4F6' },
+  tippani:                    { label: 'डिजिटल टिप्पणी–आदेश', icon: <ShieldCheck size={18} />, color: '#1E40AF', bg: '#EFF6FF' },
+  darta_chalani:              { label: 'दर्ता / चलानी पत्र',  icon: <FileText size={18} />,    color: '#0F766E', bg: '#F0FDFA' },
+};
 
 export const CertificateVerification: React.FC = () => {
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { confirm, confirmModal } = useConfirm();
   const isAdmin = location.pathname.startsWith('/app');
   const [isEditing, setIsEditing] = useState(false);
   const [certs, setCerts] = useState<CertificateRecord[]>([]);
 
-  const [inputCode, setInputCode]     = useState('');
+  const [inputCode, setInputCode]     = useState(() => searchParams.get('code') || '');
   const [result, setResult]           = useState<CertificateRecord | 'not_found' | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [copied, setCopied]           = useState(false);
@@ -109,36 +65,33 @@ export const CertificateVerification: React.FC = () => {
   const [manageView, setManageView] = useState(false);
 
   // Load certificates from backend API
-  React.useEffect(() => {
+  useEffect(() => {
     async function loadCerts() {
       try {
-        const res = await fetch('/api/v1/e-services/certificates/');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setCerts(data);
-          }
+        const data = await api.get<CertificateRecord[]>('/e-services/certificates/');
+        if (Array.isArray(data) && data.length > 0) {
+          setCerts(data);
         }
       } catch (err) {
-        console.warn('Using local certificates cache:', err);
+        console.warn('Could not load issued certificates list:', err);
       }
     }
     loadCerts();
   }, []);
 
-  const handleVerify = async (code?: string) => {
-    const query = (code || inputCode).trim();
+  const handleVerify = useCallback(async (code?: string) => {
+    const query = (code ?? inputCode).trim();
     if (!query) return;
 
     setIsSearching(true);
     setResult(null);
     setManageView(false);
     if (code) setInputCode(code);
+    setSearchParams({ code: query }, { replace: true });
 
     try {
-      const res = await fetch(`/api/v1/e-services/certificates/verify/${encodeURIComponent(query)}`);
-      if (res.ok) {
-        const data = await res.json();
+      const data = await api.get<CertificateRecord>(`/e-services/certificates/verify/${encodeURIComponent(query)}`);
+      if (data && data.certNo) {
         setResult(data);
         setIsSearching(false);
         return;
@@ -149,7 +102,16 @@ export const CertificateVerification: React.FC = () => {
 
     setResult('not_found');
     setIsSearching(false);
-  };
+  }, [inputCode, setSearchParams]);
+
+  // Auto-verify when opened via QR scan URL (?code=...)
+  useEffect(() => {
+    const urlCode = searchParams.get('code');
+    if (urlCode && !result && !isSearching) {
+      handleVerify(urlCode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -284,44 +246,55 @@ export const CertificateVerification: React.FC = () => {
 
               {/* Details */}
               <div style={{ padding: '24px' }}>
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 12px', borderRadius: '9999px', background: CERT_TYPE_CONFIG[result.type].bg, color: CERT_TYPE_CONFIG[result.type].color, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    {CERT_TYPE_CONFIG[result.type].icon}
-                    {CERT_TYPE_CONFIG[result.type].label}
-                  </span>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 12px', borderRadius: '9999px', background: '#F1F5F9', color: '#475569' }}>
-                    वडा नं. {result.ward}
-                  </span>
-                </div>
+                {(() => {
+                  const cfg = CERT_TYPE_CONFIG[result.type] || DEFAULT_CERT_TYPE;
+                  return (
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 12px', borderRadius: '9999px', background: cfg.bg, color: cfg.color, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        {cfg.icon}
+                        {result.serviceName || cfg.label}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 12px', borderRadius: '9999px', background: '#F1F5F9', color: '#475569' }}>
+                        {typeof result.ward === 'number' ? `वडा नं. ${result.ward}` : result.ward}
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
                   <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: '10px' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, marginBottom: '2px' }}>नाम / जारी गरिएको व्यक्ति</div>
+                    <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, marginBottom: '2px' }}>नाम / विषय</div>
                     <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>{result.issuedTo}</div>
                   </div>
                   <div style={{ background: '#F8FAFC', padding: '12px 16px', borderRadius: '10px' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, marginBottom: '2px' }}>दर्ता नम्बर</div>
+                    <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600, marginBottom: '2px' }}>दर्ता / प्रमाणपत्र नं.</div>
                     <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>{result.certNo}</div>
                   </div>
                 </div>
 
                 {/* Additional Details */}
                 <div style={{ borderTop: '1.5px dashed #E2E8F0', paddingTop: '20px' }}>
-                  <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0F172A', margin: '0 0 12px 0' }}>थप विवरण</h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'y-12px x-20px', rowGap: '12px', columnGap: '20px' }}>
+                  <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0F172A', margin: '0 0 12px 0' }}>थप प्रमाणित विवरण</h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', rowGap: '12px', columnGap: '20px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                       <span style={{ fontSize: '0.75rem', color: '#64748B' }}>जारी मिति</span>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A' }}>{result.issuedDate}</span>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A' }}>{result.issuedDate || '-'}</span>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#64748B' }}>जारी गर्ने अधिकारी</span>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A' }}>{result.issuedBy}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#64748B' }}>जारी गर्ने निकाय / अधिकारी</span>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A' }}>{result.issuedBy || '-'}</span>
                     </div>
+                    {result.details && Object.entries(result.details).map(([k, v]) => (
+                      <div key={k} style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: '0.75rem', color: '#64748B' }}>{k}</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A' }}>{String(v ?? '-')}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
                 <button onClick={() => window.print()} style={{ marginTop: '24px', width: '100%', padding: '12px', background: '#0F4C81', color: '#fff', border: 'none', borderRadius: '10px', fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
-                  <Download size={16} /> विवरण प्रिन्ट गर्नुहोस्
+                  <Printer size={16} /> प्रमाणित विवरण प्रिन्ट / PDF गर्नुहोस्
                 </button>
               </div>
             </div>

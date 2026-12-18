@@ -89,12 +89,9 @@ const BadapatraPage = lazyNamed(() => import('./features/badapatra/BadapatraPage
 const BadapatraTvPage = lazyNamed(() => import('./features/badapatra/BadapatraTvPage'), 'BadapatraTvPage');
 const TvBoardPage = lazyNamed(() => import('./features/open-portal/TvBoardPage'), 'TvBoardPage');
 const ComplaintsPage = lazyNamed(() => import('./features/complaints/ComplaintsPage'), 'ComplaintsPage');
-const AIDemoPage = lazyNamed(() => import('./pages/public/AIDemoPage'), 'AIDemoPage');
 const Agriculture = lazyNamed(() => import('./pages/public/Agriculture'), 'Agriculture');
 const Education = lazyNamed(() => import('./pages/public/Education'), 'Education');
 const Health = lazyNamed(() => import('./pages/public/Health'), 'Health');
-const Profile = lazyNamed(() => import('./pages/public/Profile'), 'Profile');
-const Demographics = lazyNamed(() => import('./pages/public/Demographics'), 'Demographics');
 const Geography = lazyNamed(() => import('./pages/public/Geography'), 'Geography');
 const CitizenServices = lazyNamed(() => import('./pages/public/CitizenServices'), 'CitizenServices');
 const CitizenPortal = lazyNamed(() => import('./pages/public/CitizenPortal'), 'CitizenPortal');
@@ -102,16 +99,13 @@ const Complaints = lazyNamed(() => import('./pages/public/Complaints'), 'Complai
 const Tourism = lazyNamed(() => import('./pages/public/Tourism'), 'Tourism');
 const Disaster = lazyNamed(() => import('./pages/public/Disaster'), 'Disaster');
 const Projects = lazyNamed(() => import('./pages/public/Projects'), 'Projects');
-const OpenData = lazyNamed(() => import('./pages/public/OpenData'), 'OpenData');
 const CitizenPwa = lazyNamed(() => import('./pages/public/CitizenPwa'), 'CitizenPwa');
 const HouseQrVerifyPage = lazyNamed(() => import('./pages/public/HouseQrVerifyPage'), 'HouseQrVerifyPage');
 const AnnualReport = lazyNamed(() => import('./pages/public/AnnualReport'), 'AnnualReport');
-const BusinessRegistration = lazyNamed(() => import('./pages/public/BusinessRegistration'), 'BusinessRegistration');
 const ChallengesAchievements = lazyNamed(() => import('./pages/public/ChallengesAchievements'), 'ChallengesAchievements');
 const CultureInfo = lazyNamed(() => import('./pages/public/CultureInfo'), 'CultureInfo');
 const DigitalGovernance = lazyNamed(() => import('./pages/public/DigitalGovernance'), 'DigitalGovernance');
 const DigitalReport = lazyNamed(() => import('./pages/public/DigitalReport'), 'DigitalReport');
-const Disability = lazyNamed(() => import('./pages/public/Disability'), 'Disability');
 const EconomicDev = lazyNamed(() => import('./pages/public/EconomicDev'), 'EconomicDev');
 const Enterprise = lazyNamed(() => import('./pages/public/Enterprise'), 'Enterprise');
 const GoodPractices = lazyNamed(() => import('./pages/public/GoodPractices'), 'GoodPractices');
@@ -124,7 +118,6 @@ const FacilityDetailPage = lazyNamed(() => import('./pages/public/FacilityDetail
 const Organizations = lazyNamed(() => import('./pages/public/Organizations'), 'Organizations');
 const SocialDev = lazyNamed(() => import('./pages/public/SocialDev'), 'SocialDev');
 const StrategicPriorities = lazyNamed(() => import('./pages/public/StrategicPriorities'), 'StrategicPriorities');
-const WomenChildrenSenior = lazyNamed(() => import('./pages/public/WomenChildrenSenior'), 'WomenChildrenSenior');
 const ProjectAgreement = lazyNamed(() => import('./pages/public/ProjectAgreement'), 'ProjectAgreement');
 const PublicProcurement = lazyNamed(() => import('./pages/public/PublicProcurement'), 'PublicProcurement');
 const PrivacyPolicy = lazyNamed(() => import('./pages/PrivacyPolicy'), 'PrivacyPolicy');
@@ -135,10 +128,8 @@ const MeetingDecisionPage = lazyNamed(() => import('./pages/public/MeetingDecisi
 const EventCalendarPage = lazyNamed(() => import('./pages/public/EventCalendar'), 'EventCalendarPage');
 const CertificateVerification = lazyNamed(() => import('./pages/public/CertificateVerification'), 'CertificateVerification');
 const DartaChalaniPage = lazyNamed(() => import('./features/darta-chalani/DartaChalaniPage'), 'DartaChalaniPage');
-const ProfilePage = lazyNamed(() => import('./features/profile/ProfilePage'), 'ProfilePage');
 const PalikaProfileMasterPage = lazyNamed(() => import('./features/palika-profile/PalikaProfileMasterPage'), 'PalikaProfileMasterPage');
 const RepresentativesPage = lazyNamed(() => import('./features/profile/RepresentativesPage'), 'RepresentativesPage');
-const WardsPage = lazyNamed(() => import('./features/profile/WardsPage'), 'WardsPage');
 const DemographicsPage = lazyNamed(() => import('./features/demographics/DemographicsPage'), 'DemographicsPage');
 const HouseholdMasterPage = lazyNamed(() => import('./features/demographics/HouseholdMasterPage'), 'HouseholdMasterPage');
 const TourismPage = lazyNamed(() => import('./features/tourism/TourismPage'), 'TourismPage');
@@ -171,7 +162,6 @@ const PalikaSettingsPage = lazyNamed(() => import('./features/settings/PalikaSet
 const FaqHelpPage = lazyNamed(() => import('./features/help/FaqHelpPage'), 'FaqHelpPage');
 const ProgressReportsPage = lazyNamed(() => import('./features/progress-reports/ProgressReportsPage'), 'ProgressReportsPage');
 const OnePagerPublicReportPage = lazyNamed(() => import('./features/progress-reports/OnePagerPublicReportPage'), 'OnePagerPublicReportPage');
-const SocialSecurityPage = lazyNamed(() => import('./features/social-security/SocialSecurityPage'), 'SocialSecurityPage');
 const EmploymentPage = lazyNamed(() => import('./features/employment/EmploymentPage'), 'EmploymentPage');
 const RecruitmentPage = lazyNamed(() => import('./features/recruitment/RecruitmentPage'), 'RecruitmentPage');
 const BuildingPermitPage = lazyNamed(() => import('./features/building-permit/BuildingPermitPage'), 'BuildingPermitPage');
@@ -189,11 +179,8 @@ const CooperativesPage = lazyNamed(() => import('./features/cooperatives/Coopera
 const MasterDataManagement = lazyDefault(() => import('./pages/public/MasterDataManagement'));
 const EOfficeManagement = lazyDefault(() => import('./pages/public/EOfficeManagement'));
 const ProjectLifecycle = lazyDefault(() => import('./pages/public/ProjectLifecycle'));
-const DigitalSifaris = lazyDefault(() => import('./pages/public/DigitalSifaris'));
-const DigitalEBPS = lazyDefault(() => import('./pages/public/DigitalEBPS'));
 const AssetGisTwin = lazyDefault(() => import('./pages/public/AssetGisTwin'));
 const AiAssistantPortal = lazyDefault(() => import('./pages/public/AiAssistantPortal'));
-const ExecutiveDashboard = lazyDefault(() => import('./pages/public/ExecutiveDashboard'));
 const LandClassificationPage = lazyNamed(() => import('./features/land-classification/LandClassificationPage'), 'LandClassificationPage');
 const SecurityAuditPage = lazyNamed(() => import('./features/security-audit/SecurityAuditPage'), 'SecurityAuditPage');
 const DocumentArchivePage = lazyNamed(() => import('./features/document-archive/DocumentArchivePage'), 'DocumentArchivePage');
@@ -380,7 +367,7 @@ export const App: React.FC = () => {
         {/* PUBLIC PORTAL ROUTES */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/ai-demo" element={<AIDemoPage />} />
+          <Route path="/ai-demo" element={<Navigate to="/ai-assistant" replace />} />
           <Route path="/register" element={<PublicRegistrationPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/agriculture" element={<Agriculture />} />
@@ -531,7 +518,6 @@ export const App: React.FC = () => {
           {/* .html redirects */}
           <Route path="/progress-reports.html" element={<Navigate to="/progress-reports" replace />} />
           <Route path="/ai-assistant.html" element={<Navigate to="/ai-assistant" replace />} />
-          <Route path="/vital-events.html" element={<Navigate to="/vital-events" replace />} />
           <Route path="/businesses.html" element={<Navigate to="/businesses" replace />} />
           <Route path="/representatives.html" element={<Navigate to="/representatives" replace />} />
           <Route path="/employees.html" element={<Navigate to="/employees" replace />} />
@@ -600,7 +586,6 @@ export const App: React.FC = () => {
           <Route path="/admin" element={<Navigate to="/app/admin" replace />} />
           <Route path="/admin.html" element={<Navigate to="/app" replace />} />
           <Route path="/app.html" element={<Navigate to="/app" replace />} />
-          <Route path="/households" element={<Navigate to="/app/households" replace />} />
 
           {/* Admin Feature Routes under /app/... (Matrix-driven featureId + System requiredRoles) */}
           <Route path="/app/progress-reports" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ProgressReportsPage /></ErrorBoundary></PrivateRoute>} />
@@ -610,11 +595,11 @@ export const App: React.FC = () => {
           <Route path="/app/mdm" element={<PrivateRoute featureId="f_mdm"><ErrorBoundary><MasterDataManagement /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/e-office" element={<PrivateRoute featureId="f_eoffice"><ErrorBoundary><EOfficeManagement /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/project-lifecycle" element={<PrivateRoute featureId="f_project_lifecycle"><ErrorBoundary><ProjectLifecycle /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/sifaris" element={<PrivateRoute featureId="f_digital_sifaris"><ErrorBoundary><DigitalSifaris /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/sifaris" element={<Navigate to="/app/citizen-services" replace />} />
           <Route path="/app/engineers" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><EngineersDirectoryPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/ebps-admin" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/ebps" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/executive-dashboard" element={<PrivateRoute featureId="f_executive"><ErrorBoundary><ExecutiveDashboard /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/executive-dashboard" element={<Navigate to="/app" replace />} />
           <Route path="/app/asset-twin" element={<PrivateRoute featureId="f_asset_twin"><ErrorBoundary><AssetGisTwin /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/ai-portal" element={<PrivateRoute featureId="f_ai"><ErrorBoundary><AiAssistantPortal /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/badapatra" element={<PrivateRoute featureId="f_charter"><ErrorBoundary><BadapatraPage /></ErrorBoundary></PrivateRoute>} />
@@ -637,7 +622,6 @@ export const App: React.FC = () => {
           <Route path="/app/social-inclusion" element={<PrivateRoute featureId="f_vital"><ErrorBoundary><SocialInclusionPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/open-data" element={<PrivateRoute featureId="f_master"><ErrorBoundary><OpenDataReportsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/tourism" element={<PrivateRoute featureId="f_tourism"><ErrorBoundary><TourismPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/tourism" element={<ErrorBoundary><TourismPage /></ErrorBoundary>} />
           <Route path="/app/waste-management" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><WasteManagementDashboard /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/gis-map" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><GisMapPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/land-classification" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><LandClassificationPage /></ErrorBoundary></PrivateRoute>} />

@@ -4,7 +4,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
-  TrendingUp,
   Award,
   Layers,
   FileText,
@@ -54,6 +53,8 @@ import {
   cardSurface,
   CONDITION_BADGES,
   formatNprShort,
+  npNum,
+  npText,
   type ActiveTabType,
 } from './progressReportsShared';
 import { useTenant } from '../../context/TenantContext';
@@ -139,10 +140,13 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
 
   const locationState = location.state as {
     selectedModuleKey?: number;
-    activeTab?: ActiveTabType;
+    activeTab?: ActiveTabType | 'before_after';
   } | null;
 
-  const [activeTab, setActiveTab] = useState<ActiveTabType>(locationState?.activeTab || 'forms');
+  const normalizeTab = (t?: ActiveTabType | 'before_after'): ActiveTabType =>
+    t === 'before_after' ? 'kpis' : t || 'forms';
+
+  const [activeTab, setActiveTab] = useState<ActiveTabType>(normalizeTab(locationState?.activeTab));
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [selectedDomain, setSelectedDomain] = useState<LgoaDomainId | 'all'>('all');
   const [selectedModuleKey, setSelectedModuleKey] = useState<number>(
@@ -152,13 +156,14 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
   const [selectedFiscalYear, setSelectedFiscalYear] = useState<string>('all');
   const [selectedPeriodFilter, setSelectedPeriodFilter] = useState<string>('all');
+  const [tableBestPracticeOnly, setTableBestPracticeOnly] = useState<boolean>(false);
 
   React.useEffect(() => {
     if (locationState?.selectedModuleKey) {
       setSelectedModuleKey(resolveCanonicalModuleKey(locationState.selectedModuleKey));
     }
     if (locationState?.activeTab) {
-      setActiveTab(locationState.activeTab);
+      setActiveTab(normalizeTab(locationState.activeTab));
     }
   }, [location.state]);
 
@@ -194,6 +199,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       selectedPeriodFilter,
       searchTerm,
       selectedCondition,
+      tableBestPracticeOnly,
     ],
     queryFn: () =>
       reportsApi.getThematicRecords({
@@ -202,8 +208,9 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
         fiscalYear: selectedFiscalYear !== 'all' ? selectedFiscalYear : undefined,
         periodType: selectedPeriodFilter !== 'all' ? selectedPeriodFilter : undefined,
         condition: selectedCondition !== 'all' ? selectedCondition : undefined,
+        bestPracticeOnly: tableBestPracticeOnly || undefined,
         search: searchTerm || undefined,
-        limit: 100,
+        limit: 2000,
       }),
   });
 
@@ -213,7 +220,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       reportsApi.getThematicRecords({
         bestPracticeOnly: true,
         ward: selectedWard || undefined,
-        limit: 100,
+        limit: 500,
       }),
     enabled: activeTab === 'best_practices',
   });
@@ -221,7 +228,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const recordsPagination = usePagination(
     recordsData?.items || [],
     20,
-    `${selectedModuleKey}-${selectedWard}-${selectedFiscalYear}-${selectedPeriodFilter}-${searchTerm}-${selectedCondition}`
+    `${selectedModuleKey}-${selectedWard}-${selectedFiscalYear}-${selectedPeriodFilter}-${searchTerm}-${selectedCondition}-${tableBestPracticeOnly}`
   );
 
   const { data: generatedReport, isLoading: isReportLoading } = useQuery({
@@ -238,7 +245,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const { data: beforeAfterData = [] } = useQuery({
     queryKey: ['before-after-metrics', tenantId],
     queryFn: () => reportsApi.getBeforeAfter(),
-    enabled: activeTab === 'before_after',
+    enabled: activeTab === 'kpis',
   });
 
   const invalidateAll = () => {
@@ -248,6 +255,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     queryClient.invalidateQueries({ queryKey: ['progress-kpis'] });
     queryClient.invalidateQueries({ queryKey: ['generated-report'] });
     queryClient.invalidateQueries({ queryKey: ['before-after-metrics'] });
+    queryClient.invalidateQueries({ queryKey: ['progress-foundation-context'] });
   };
 
   const createRecordMutation = useMutation({
@@ -325,7 +333,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     document.body.removeChild(link);
   };
 
-  const onePagerUrl = `${window.location.origin}/progress-reports?type=${reportType === 'best_practice' ? tenureConfig.defaultPeriodType : reportType}`;
+  const onePagerUrl = `${window.location.origin}/public-report?type=${reportType === 'best_practice' ? tenureConfig.defaultPeriodType : reportType}`;
 
   const renderConditionBadge = (cond: string) => {
     const c = CONDITION_BADGES[cond] || CONDITION_BADGES.good;
@@ -349,30 +357,25 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const tabItems: Array<{ id: ActiveTabType; label: string; badge?: string | number; icon: React.FC<any> }> = [
     {
       id: 'forms',
-      label: `विषयगत LGOA क्षेत्र (${THEMATIC_MODULE_SCHEMAS.length})`,
-      badge: reportStats?.totalIndicators ?? 0,
+      label: `विषयगत अभिलेख (${npNum(THEMATIC_MODULE_SCHEMAS.length)})`,
+      badge: npNum(reportStats?.totalIndicators ?? 0),
       icon: Layers,
     },
     {
       id: 'best_practices',
       label: tenureConfig.achievementTabLabel,
-      badge: kpiData?.bestPracticesCount ?? reportStats?.bestPracticesCount ?? 0,
+      badge: npNum(kpiData?.bestPracticesCount ?? reportStats?.bestPracticesCount ?? 0),
       icon: Award,
     },
     {
       id: 'kpis',
-      label: 'समग्र ड्यासबोर्ड तथा सूचकाङ्क',
+      label: 'समग्र सूचकाङ्क र तुलना',
       icon: PieChart,
     },
     {
       id: 'generator',
-      label: '१, ५ र १० वर्षे प्रतिवेदन बुकलेट',
+      label: 'पुस्तक प्रकाशन (बुकलेट)',
       icon: FileText,
-    },
-    {
-      id: 'before_after',
-      label: 'तुलनात्मक प्रगति (Before vs After)',
-      icon: TrendingUp,
     },
   ];
 
@@ -437,7 +440,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   fontWeight: 600,
                 }}
               >
-                चालु आ.व. {activeFyDefault} • ५ क्षेत्र, {THEMATIC_MODULE_SCHEMAS.length} विषयगत एकाइ
+                चालु आ.व. {npText(activeFyDefault)} • ५ क्षेत्र, {npNum(THEMATIC_MODULE_SCHEMAS.length)} विषयगत एकाइ
               </span>
               <span
                 style={{
@@ -455,7 +458,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             </div>
 
             <h1 style={{ fontSize: '1.55rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.3 }}>
-              प्रगति प्रतिवेदन, जनप्रतिनिधि {tenureConfig.tenureYears} वर्षे उपलब्धि र असल अभ्यास प्रणाली
+              प्रगति प्रतिवेदन, जनप्रतिनिधि {npNum(tenureConfig.tenureYears)} वर्षे उपलब्धि र असल अभ्यास प्रणाली
             </h1>
             <p style={{ fontSize: '0.86rem', color: '#CBD5E1', margin: '0.3rem 0 0' }}>
               {palikaName}
@@ -488,6 +491,28 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 </option>
               ))}
             </select>
+
+            <a
+              href={onePagerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.52rem 0.85rem',
+                borderRadius: '9px',
+                border: '1px solid rgba(253, 186, 116, 0.55)',
+                backgroundColor: 'rgba(255, 247, 237, 0.14)',
+                color: '#FFEDD5',
+                fontWeight: 700,
+                fontSize: '0.8rem',
+                textDecoration: 'none',
+              }}
+            >
+              <ExternalLink size={15} />
+              <span>सार्वजनिक पोष्टर</span>
+            </a>
 
             {isAdmin && (
               <>
@@ -561,40 +586,49 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>कुल जनसंख्या / घरधुरी</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {(kpiData?.totalPopulation ?? 0).toLocaleString()} जना • {(kpiData?.totalHouseholds ?? 0).toLocaleString()} घर
+              {npNum(kpiData?.totalPopulation ?? 0)} जना • {npNum(kpiData?.totalHouseholds ?? 0)} घर
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>योजना (सम्पन्न / चालु)</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {kpiData?.completedProjectsCount ?? 0} सम्पन्न / {kpiData?.ongoingProjectsCount ?? 0} चालु
+              {npNum(kpiData?.completedProjectsCount ?? 0)} सम्पन्न / {npNum(kpiData?.ongoingProjectsCount ?? 0)} चालु
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>वित्तीय प्रगति (बजेट उपयोग)</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#6EE7B7' }}>
-              {kpiData?.budgetUtilizationPercent ?? 0}% ({formatNprShort(kpiData?.spentBudgetTotal ?? 0)})
+              {npText(kpiData?.budgetUtilizationPercent ?? 0)}% ({formatNprShort(kpiData?.spentBudgetTotal ?? 0)})
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>न्यायिक मेलमिलाप / ई-सेवा</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {kpiData?.judicialCasesResolved ?? 0}/{kpiData?.judicialCasesTotal ?? 0} मुद्दा • {kpiData?.eServicesIssuedCount ?? 0} प्रमाणपत्र
+              {npNum(kpiData?.judicialCasesResolved ?? 0)}/{npNum(kpiData?.judicialCasesTotal ?? 0)} मुद्दा • {npNum(kpiData?.eServicesIssuedCount ?? 0)} प्रमाणपत्र
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>विषयगत अभिलेख / असल अभ्यास</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FDE68A' }}>
-              {kpiData?.thematicRecordsCount ?? reportStats?.totalIndicators ?? 0} अभिलेख • {kpiData?.bestPracticesCount ?? 0} असल अभ्यास
+              {npNum(kpiData?.thematicRecordsCount ?? reportStats?.totalIndicators ?? 0)} अभिलेख • {npNum(kpiData?.bestPracticesCount ?? 0)} असल अभ्यास
             </div>
           </div>
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* BALANCED TWO-ROW EXECUTIVE TAB DOCK (Official Nepal Gov 3×2 GRID)      */}
+      {/* CLEAN 4-TAB NAVIGATION BAR (NO REDUNDANT STRIPS OR EXTRA TABS)         */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      <div className="no-print gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="प्रगति प्रतिवेदन खण्डहरू">
+      <div
+        className="no-print"
+        role="tablist"
+        aria-label="प्रगति प्रतिवेदन खण्डहरू"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+          gap: '0.6rem',
+        }}
+      >
         {tabItems.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -615,29 +649,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             </button>
           );
         })}
-
-        <a
-          href={onePagerUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            padding: '0.68rem 0.85rem',
-            borderRadius: '10px',
-            border: '1px solid #FDBA74',
-            backgroundColor: '#FFF7ED',
-            color: '#C2410C',
-            fontWeight: 700,
-            fontSize: '0.82rem',
-            textDecoration: 'none',
-          }}
-        >
-          <ExternalLink size={16} />
-          <span>सार्वजनिक One-Pager पोष्टर खोल्नुहोस्</span>
-        </a>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
@@ -650,7 +661,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                  स्थानीय सरकार सञ्चालन ऐन, २०७४ — ५ मुख्य क्षेत्र र {THEMATIC_MODULE_SCHEMAS.length} विषयगत एकाइ
+                  स्थानीय सरकार सञ्चालन ऐन, २०७४ — ५ मुख्य क्षेत्र र {npNum(THEMATIC_MODULE_SCHEMAS.length)} विषयगत एकाइ
                 </h2>
                 <p style={{ fontSize: '0.78rem', color: '#64748B', margin: '0.2rem 0 0' }}>
                   पहिले क्षेत्र छनोट गरी सम्बन्धित विषयगत फाराम वा अभिलेख हेर्नुहोस् र प्रविष्ट गर्नुहोस्
@@ -670,7 +681,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   cursor: 'pointer',
                 }}
               >
-                सबै क्षेत्र ({THEMATIC_MODULE_SCHEMAS.length})
+                सबै क्षेत्र ({npNum(THEMATIC_MODULE_SCHEMAS.length)})
               </button>
             </div>
 
@@ -714,7 +725,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                           color: isSel ? '#FFFFFF' : dom.color,
                         }}
                       >
-                        {domainCount}
+                        {npNum(domainCount)}
                       </span>
                     </div>
                     <span style={{ fontSize: '0.7rem', color: isSel ? 'rgba(255,255,255,0.9)' : '#475569' }}>
@@ -779,7 +790,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                           borderRadius: '999px',
                         }}
                       >
-                        {recCount} अभिलेख
+                        {npNum(recCount)} अभिलेख
                       </span>
                     </div>
 
@@ -813,7 +824,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <span style={{ fontSize: '0.74rem', color: '#64748B' }}>{currentModuleDef.lgoaSectionRef}</span>
                 </div>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0.25rem 0 0', color: '#0F172A' }}>
-                  {currentModuleDef.title} — प्रगति अभिलेख सूची ({recordsData?.total ?? 0})
+                  {currentModuleDef.title} — प्रगति अभिलेख सूची ({npNum(recordsData?.total ?? 0)})
                 </h3>
               </div>
 
@@ -873,6 +884,23 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <option value="fair">सामान्य</option>
                   <option value="needs_repair">मर्मत / सुधार आवश्यक</option>
                 </select>
+
+                <button
+                  type="button"
+                  onClick={() => setTableBestPracticeOnly((v) => !v)}
+                  style={{
+                    padding: '0.45rem 0.75rem',
+                    borderRadius: '8px',
+                    border: tableBestPracticeOnly ? '1.5px solid #059669' : '1px solid #CBD5E1',
+                    backgroundColor: tableBestPracticeOnly ? '#ECFDF5' : '#FFFFFF',
+                    color: tableBestPracticeOnly ? '#065F46' : '#334155',
+                    fontWeight: 800,
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ★ असल अभ्यास मात्र
+                </button>
               </div>
             </div>
 
@@ -883,7 +911,29 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 <p style={{ margin: '0 0 0.75rem', color: '#475569', fontWeight: 600 }}>
                   यस क्षेत्र ({currentModuleDef.title}) मा हालसम्म कुनै प्रगति अभिलेख प्रविष्ट गरिएको छैन।
                 </p>
-                {isAdmin && (
+                <a
+              href={onePagerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.52rem 0.85rem',
+                borderRadius: '9px',
+                border: '1px solid rgba(253, 186, 116, 0.55)',
+                backgroundColor: 'rgba(255, 247, 237, 0.14)',
+                color: '#FFEDD5',
+                fontWeight: 700,
+                fontSize: '0.8rem',
+                textDecoration: 'none',
+              }}
+            >
+              <ExternalLink size={15} />
+              <span>सार्वजनिक पोष्टर</span>
+            </a>
+
+            {isAdmin && (
                   <button
                     type="button"
                     onClick={() => {
@@ -951,12 +1001,12 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
                             <div style={{ fontWeight: 600 }}>
-                              {rec.wardNumber > 0 ? `वडा नं. ${rec.wardNumber}` : 'पालिकास्तर'}
+                              {rec.wardNumber > 0 ? `वडा नं. ${npNum(rec.wardNumber)}` : 'पालिकास्तर'}
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{rec.toleBasti || '-'}</div>
+                            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{rec.toleBasti ? npText(rec.toleBasti) : '-'}</div>
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
-                            <div style={{ fontWeight: 700, color: '#0F4C81' }}>आ.व. {rec.fiscalYear}</div>
+                            <div style={{ fontWeight: 700, color: '#0F4C81' }}>आ.व. {npText(rec.fiscalYear)}</div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.2rem' }}>
                               <div style={{ width: '58px', height: '6px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
                                 <div
@@ -967,7 +1017,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                                   }}
                                 />
                               </div>
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>{rec.physicalProgressPercent}%</span>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>{npText(rec.physicalProgressPercent)}%</span>
                             </div>
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
@@ -980,7 +1030,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                             {renderConditionBadge(rec.condition)}
                             {rec.thematicData?.achievedMilestone && (
                               <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '0.25rem', maxWidth: '220px' }}>
-                                {rec.thematicData.achievedMilestone}
+                                {npText(rec.thematicData.achievedMilestone)}
                               </div>
                             )}
                           </td>
@@ -1077,8 +1127,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
 
       {(activeTab === 'best_practices' ||
         activeTab === 'kpis' ||
-        activeTab === 'generator' ||
-        activeTab === 'before_after') && (
+        activeTab === 'generator') && (
         <Suspense fallback={null}>
           <ProgressReportsSecondaryTabs
             activeTab={activeTab}

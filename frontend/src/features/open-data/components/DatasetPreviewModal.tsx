@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Download, FileSpreadsheet, FileJson, CheckCircle2, ShieldCheck, Database, Calendar, Building, Layers } from 'lucide-react';
+import { X, Download, Printer, FileSpreadsheet, FileJson, CheckCircle2, ShieldCheck, Database, Calendar, Building, Layers } from 'lucide-react';
 import type { OpenDataRecord } from '../../../types/open-data';
 
 interface DatasetPreviewModalProps {
@@ -7,6 +7,7 @@ interface DatasetPreviewModalProps {
   onClose: () => void;
   record: OpenDataRecord | null;
   onDownload: (record: OpenDataRecord, format: 'csv' | 'json') => void;
+  isReadOnly?: boolean;
 }
 
 export const DatasetPreviewModal: React.FC<DatasetPreviewModalProps> = ({
@@ -14,6 +15,7 @@ export const DatasetPreviewModal: React.FC<DatasetPreviewModalProps> = ({
   onClose,
   record,
   onDownload,
+  isReadOnly = false,
 }) => {
   if (!isOpen || !record) return null;
 
@@ -258,46 +260,72 @@ export const DatasetPreviewModal: React.FC<DatasetPreviewModalProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '0.6rem' }}>
-            <button
-              onClick={() => onDownload(record, 'json')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-                color: '#334155',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <FileJson size={16} color="#0284c7" />
-              <span>JSON डाउनलोड</span>
-            </button>
+            {isReadOnly ? (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.55rem 1.15rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#0284c7',
+                  color: '#ffffff',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
+                }}
+              >
+                <Printer size={16} />
+                <span>प्रिन्ट / PDF</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => onDownload(record, 'json')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.55rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
+                    color: '#334155',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <FileJson size={16} color="#0284c7" />
+                  <span>JSON डाउनलोड</span>
+                </button>
 
-            <button
-              onClick={() => onDownload(record, 'csv')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1.15rem',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-              }}
-            >
-              <FileSpreadsheet size={16} />
-              <span>CSV डाउनलोड</span>
-            </button>
+                <button
+                  onClick={() => onDownload(record, 'csv')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.55rem 1.15rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: '#0284c7',
+                    color: '#ffffff',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
+                  }}
+                >
+                  <FileSpreadsheet size={16} />
+                  <span>CSV डाउनलोड</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

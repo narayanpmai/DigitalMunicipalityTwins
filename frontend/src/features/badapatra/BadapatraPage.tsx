@@ -868,29 +868,31 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             <span>{audioEnabled ? '०९:०५ अटो-प्ले: सक्रिय' : '०९:०५ अटो-प्ले: बन्द'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportToExcel}
-            disabled={isExporting}
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.14)',
-              color: '#FFFFFF',
-              border: '1px solid rgba(255, 255, 255, 0.3)',
-              borderRadius: '9px',
-              padding: '9px 13px',
-              fontWeight: 700,
-              fontSize: '13px',
-              cursor: isExporting ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              opacity: isExporting ? 0.7 : 1,
-            }}
-            title="डिजिटल नागरिक वडापत्रलाई Excel (.xlsx) मा Export गर्नुहोस्"
-          >
-            <Download size={15} />
-            <span>{isExporting ? 'Export हुँदैछ...' : 'एक्सेल'}</span>
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={handleExportToExcel}
+              disabled={isExporting}
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                borderRadius: '9px',
+                padding: '9px 13px',
+                fontWeight: 700,
+                fontSize: '13px',
+                cursor: isExporting ? 'not-allowed' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                opacity: isExporting ? 0.7 : 1,
+              }}
+              title="डिजिटल नागरिक वडापत्रलाई Excel (.xlsx) मा Export गर्नुहोस्"
+            >
+              <Download size={15} />
+              <span>{isExporting ? 'Export हुँदैछ...' : 'एक्सेल'}</span>
+            </button>
+          )}
 
           {!readOnly ? (
             <button

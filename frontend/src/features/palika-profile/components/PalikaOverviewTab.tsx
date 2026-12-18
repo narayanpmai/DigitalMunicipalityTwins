@@ -29,6 +29,7 @@ import { api } from '../../../api/client';
 import { municipalityApi } from '../../../api/municipality';
 import { representativesApi, Representative } from '../../../api/representatives';
 import { PalikaProfileEditModal } from './PalikaProfileEditModal';
+import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 
 const HERO_ICON_MAP: Record<string, string> = {
   waves: '🌊',
@@ -69,13 +70,12 @@ export const PalikaOverviewTab: React.FC = () => {
   });
 
   const palikaName = profile?.nameNp || profile?.name || settings?.palika_name || 'स्थानीय तह';
-  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari' || tenantId === 'f07c2bcc-81ad-4e27-aeff-1a65f04e9f06' || palikaName.includes('पाँचपोखरी');
   const isMun = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
   const district = profile?.district || settings?.district || '';
   const province = profile?.province || settings?.province || '';
   const headquarters = profile?.headquarters || settings?.headquarters || '';
-  const areaSqKm = profile?.totalAreaSqKm ?? (isPanchpokhari ? 187.29 : 0);
-  const wardCount = profile?.totalWards ?? (isPanchpokhari ? 8 : 0);
+  const areaSqKm = profile?.totalAreaSqKm ?? 0;
+  const wardCount = profile?.totalWards ?? Number(settings?.total_wards || 0);
   const elevationMeters = profile?.elevationMeters || '';
   const introduction = profile?.introduction || `${palikaName} नेपालको ${province} अन्तर्गत ${district} जिल्लामा अवस्थित स्थानीय तह हो।`;
 
@@ -323,10 +323,10 @@ export const PalikaOverviewTab: React.FC = () => {
         </div>
       </div>
 
-      {/* ── 1. GEOGRAPHIC & ADMINISTRATIVE PROFILE CARDS ────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+      {/* ── 1. GEOGRAPHIC & ADMINISTRATIVE PROFILE (2:1 SPLIT LAYOUT) ───────── */}
+      <div className="palika-overview-split">
         
-        {/* Card 1: चिनारी तथा अवस्थिति */}
+        {/* Left 2/3 Column: भौगोलिक तथा प्रशासनिक अवस्थिति (2 भागलाई 1 भाग) */}
         <div className="palika-glass-card" style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.65rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -358,11 +358,11 @@ export const PalikaOverviewTab: React.FC = () => {
             )}
           </div>
 
-          <p style={{ fontSize: '0.88rem', color: '#475569', lineHeight: 1.7, margin: '0 0 1.25rem' }}>
+          <p style={{ fontSize: '0.9rem', color: '#475569', lineHeight: 1.8, margin: '0 0 1.25rem', textAlign: 'justify' }}>
             {introduction}
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem' }}>
             <div style={{ padding: '0.75rem', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>कुल क्षेत्रफल</div>
               <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a', marginTop: '2px' }}>
@@ -390,8 +390,10 @@ export const PalikaOverviewTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 2: भौगोलिक चौहद्दी (Boundaries) */}
-        <div className="palika-glass-card" style={{ padding: '1.5rem' }}>
+        {/* Right 1/3 Column: चार किल्ला सिमाना + प्राकृतिक तथा ऐतिहासिक पहिचान (एउटै भागमा) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {/* Card 2: भौगोलिक चौहद्दी (Boundaries) */}
+          <div className="palika-glass-card" style={{ padding: '1.35rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.65rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#fef3c7', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -424,10 +426,10 @@ export const PalikaOverviewTab: React.FC = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
             {[
-              { dir: 'पूर्व (East)', target: boundaries.east || (isPanchpokhari ? 'जुगल गाउँपालिका' : 'प्रविष्ट गर्न बाँकी'), badge: 'पूर्वी सिमाना', color: '#0284c7' },
-              { dir: 'पश्चिम (West)', target: boundaries.west || (isPanchpokhari ? 'हेलम्बु गाउँपालिका' : 'प्रविष्ट गर्न बाँकी'), badge: 'पश्चिमी सिमाना', color: '#059669' },
-              { dir: 'उत्तर (North)', target: boundaries.north || (isPanchpokhari ? 'रसुवा जिल्ला तथा चीनको तिब्बत स्वायत्त क्षेत्र' : 'प्रविष्ट गर्न बाँकी'), badge: 'उत्तरी सिमाना', color: '#7c3aed' },
-              { dir: 'दक्षिण (South)', target: boundaries.south || (isPanchpokhari ? 'मेलम्ची नगरपालिका' : 'प्रविष्ट गर्न बाँकी'), badge: 'दक्षिणी सिमाना', color: '#ea580c' },
+              { dir: 'पूर्व (East)', target: boundaries.east && boundaries.east !== '-' ? boundaries.east : 'प्रविष्ट गर्न बाँकी', badge: 'पूर्वी सिमाना', color: '#0284c7' },
+              { dir: 'पश्चिम (West)', target: boundaries.west && boundaries.west !== '-' ? boundaries.west : 'प्रविष्ट गर्न बाँकी', badge: 'पश्चिमी सिमाना', color: '#059669' },
+              { dir: 'उत्तर (North)', target: boundaries.north && boundaries.north !== '-' ? boundaries.north : 'प्रविष्ट गर्न बाँकी', badge: 'उत्तरी सिमाना', color: '#7c3aed' },
+              { dir: 'दक्षिण (South)', target: boundaries.south && boundaries.south !== '-' ? boundaries.south : 'प्रविष्ट गर्न बाँकी', badge: 'दक्षिणी सिमाना', color: '#ea580c' },
             ].map((b, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 0.95rem', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
@@ -445,8 +447,8 @@ export const PalikaOverviewTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 3: प्राकृतिक तथा सांस्कृतिक धरोहर */}
-        <div className="palika-glass-card" style={{ padding: '1.5rem' }}>
+          {/* Card 3: प्राकृतिक तथा सांस्कृतिक धरोहर */}
+          <div className="palika-glass-card" style={{ padding: '1.35rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.65rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -455,7 +457,7 @@ export const PalikaOverviewTab: React.FC = () => {
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>प्राकृतिक तथा ऐतिहासिक पहिचान</h3>
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  {isPanchpokhari ? 'विश्व प्रसिद्ध पाँचपोखरी कुण्ड तथा सम्पदा' : `${palikaName} का प्राकृतिक, धार्मिक तथा पर्यटकीय सम्पदा`}
+                  {`${palikaName} का प्राकृतिक, धार्मिक तथा पर्यटकीय सम्पदा`}
                 </span>
               </div>
             </div>
@@ -497,6 +499,7 @@ export const PalikaOverviewTab: React.FC = () => {
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       </div>
@@ -656,7 +659,7 @@ export const PalikaOverviewTab: React.FC = () => {
             to="/app/representatives"
             style={{ color: '#0284c7', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
           >
-            <span>८ वटै वडाका सम्पूर्ण प्रतिनिधि हेर्नुहोस्</span>
+            <span>{wardCount ? `${toNepaliDigits(wardCount)} वटै वडाका सम्पूर्ण प्रतिनिधि हेर्नुहोस्` : 'सम्पूर्ण वडा प्रतिनिधि हेर्नुहोस्'}</span>
             <ExternalLink size={12} />
           </Link>
         </div>

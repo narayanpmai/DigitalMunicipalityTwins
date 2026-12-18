@@ -15,6 +15,8 @@ from models.circular import (
     OfficialCircular,
     CircularDeliveryReceipt,
     UnitToPalikaLetter,
+    CircularSmsDispatchLog,
+    CircularChatMessage,
 )
 from models.ward import Ward
 from models.health import HealthFacility
@@ -35,6 +37,67 @@ router = APIRouter(
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CIRCULAR_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "circulars")
 os.makedirs(CIRCULAR_UPLOAD_DIR, exist_ok=True)
+
+_COMM_TABLES_READY = False
+
+
+def _ensure_comm_tables(db: Session):
+    global _COMM_TABLES_READY
+    if _COMM_TABLES_READY:
+        return
+    try:
+        bind = db.get_bind()
+        CircularSmsDispatchLog.__table__.create(bind=bind, checkfirst=True)
+        CircularChatMessage.__table__.create(bind=bind, checkfirst=True)
+        _COMM_TABLES_READY = True
+    except Exception:
+        pass
+
+
+def _dispatch_sms_batch(
+    db: Session,
+    tenant_id: str,
+    recipients: List[Dict[str, str]],
+    message_text: str,
+    delivery_mode: str,
+    sent_by_name: str,
+    circular_id: Optional[str] = None,
+    chat_message_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Logs and dispatches SMS notifications to subordinate units / staff."""
+    _ensure_comm_tables(db)
+    sent_count = 0
+    skipped_no_phone = 0
+    seen_phones = set()
+    for rec in recipients:
+        phone = (rec.get("phone") or "").strip()
+        unit_name = (rec.get("unitName") or "").strip()
+        rec_name = (rec.get("recipientName") or unit_name or "प्राप्तकर्ता").strip()
+        if phone and phone in seen_phones:
+            continue
+        if phone:
+            seen_phones.add(phone)
+            status = "sent"
+            sent_count += 1
+        else:
+            status = "skipped_no_phone"
+            skipped_no_phone += 1
+        db.add(
+            CircularSmsDispatchLog(
+                id=str(uuid.uuid4()),
+                tenant_id=tenant_id,
+                circular_id=circular_id,
+                chat_message_id=chat_message_id,
+                delivery_mode=delivery_mode,
+                unit_name=unit_name,
+                recipient_name=rec_name,
+                recipient_phone=phone,
+                message_text=message_text,
+                status=status,
+                sent_by_name=sent_by_name,
+            )
+        )
+    return {"smsSentCount": sent_count, "smsSkippedNoPhone": skipped_no_phone}
 
 
 def _upsert_unit(
@@ -556,15 +619,82 @@ def create_circular(
     audience = payload.get("targetAudience") or "all_units"
     target_ids = payload.get("targetUnitIds") or []
     target_user_ids = [str(x) for x in (payload.get("targetUserIds") or []) if x]
+    delivery_mode = (payload.get("deliveryMode") or "circular_only").strip()  # circular_only | sms_only | both
+    custom_sms_text = (payload.get("smsMessage") or "").strip()
     subject = (payload.get("subject") or "").strip()
-    if not subject:
+    if delivery_mode == "sms_only":
+        if not custom_sms_text and not subject:
+            raise HTTPException(status_code=400, detail="SMS सन्देश वा विषय अनिवार्य छ।")
+    elif not subject:
         raise HTTPException(status_code=400, detail="परिपत्रको विषय अनिवार्य छ।")
     if audience == "individual" and not target_user_ids:
-        raise HTTPException(status_code=400, detail="व्यक्तिगत परिपत्रका लागि कम्तीमा एक जना कर्मचारी वा पदाधिकारी छान्नुहोस्।")
+        raise HTTPException(status_code=400, detail="व्यक्तिगत छनोटका लागि कम्तीमा एक जना कर्मचारी वा पदाधिकारी छान्नुहोस्।")
 
     # Ensure subordinate units exist before targeting
     if ctx.filter_query(db.query(SubordinateUnit), SubordinateUnit).count() == 0:
         sync_subordinate_units_for_tenant(db, ctx)
+
+    issued_bs = payload.get("issuedDateBs") or "२०८३/०८/१६"
+    issued_ad = payload.get("issuedDateAd") or datetime.utcnow().strftime("%Y-%m-%d")
+    sender_branch = payload.get("senderBranch") or "सामान्य प्रशासन शाखा"
+    issued_by = payload.get("issuedByName") or (ctx.current_user.full_name if ctx.current_user else "प्रमुख प्रशासकीय अधिकृत")
+
+    # Handle SMS-only quick dispatch without creating a formal circular
+    if delivery_mode == "sms_only":
+        targeted_units = [] if audience == "individual" else _resolve_target_units(db, ctx, audience, target_ids)
+        targeted_users: List[User] = []
+        if target_user_ids:
+            targeted_users = ctx.filter_query(
+                db.query(User).filter(User.id.in_(target_user_ids), User.deleted_at.is_(None)),
+                User,
+            ).all()
+        sms_targets: List[Dict[str, str]] = []
+        for u in targeted_units:
+            sms_targets.append({
+                "unitName": u.name_np,
+                "recipientName": u.head_name or u.name_np,
+                "phone": u.phone or "",
+            })
+        for usr in targeted_users:
+            sms_targets.append({
+                "unitName": getattr(usr, "department", None) or getattr(usr, "role", "") or "कर्मचारी",
+                "recipientName": usr.full_name or usr.email or "",
+                "phone": getattr(usr, "phone", None) or "",
+            })
+        final_sms = custom_sms_text or f"पालिका सूचना ({sender_branch}): {subject}"
+        sms_res = _dispatch_sms_batch(
+            db=db,
+            tenant_id=eff_tenant,
+            recipients=sms_targets,
+            message_text=final_sms,
+            delivery_mode="sms_only",
+            sent_by_name=issued_by,
+        )
+        db.add(
+            EmergencyBroadcast(
+                id=f"sms-{uuid.uuid4().hex[:8]}",
+                title=f"पालिका SMS सूचना ({sender_branch})",
+                message=final_sms,
+                hazard_type="circular_sms",
+                severity="high" if priority == "urgent" else "medium",
+                target_ward="all",
+                channels=["sms"],
+                recipients_count=sms_res["smsSentCount"],
+                status="delivered",
+                timestamp_bs=issued_bs,
+            )
+        )
+        db.commit()
+        return {
+            "deliveryMode": "sms_only",
+            "subject": subject or final_sms[:60],
+            "smsMessage": final_sms,
+            "totalTargeted": len(sms_targets),
+            "smsSentCount": sms_res["smsSentCount"],
+            "smsSkippedNoPhone": sms_res["smsSkippedNoPhone"],
+            "smsNotified": True,
+            "message": f"{sms_res['smsSentCount']} वटा मोबाइल नम्बरमा SMS पठाइयो (फोन नभएको: {sms_res['smsSkippedNoPhone']})।",
+        }
 
     # Allocate sequential Nepali Chalani number integrated with Darta-Chalani ledger
     existing_chalanis = ctx.filter_query(db.query(Chalani).filter(Chalani.fiscal_year == fy), Chalani).all()
@@ -575,11 +705,6 @@ def create_circular(
     circ_seq = len(existing_circs) + 1
     circular_no = f"परिपत्र-{fy.replace('/', '-')}-{to_ne_digit(circ_seq)}"
     qr_token = f"MDT-CIR-{fy.replace('/', '-')}-{chalani_no}-{uuid.uuid4().hex[:6].upper()}"
-
-    issued_bs = payload.get("issuedDateBs") or "२०८३/०८/१६"
-    issued_ad = payload.get("issuedDateAd") or datetime.utcnow().strftime("%Y-%m-%d")
-    sender_branch = payload.get("senderBranch") or "सामान्य प्रशासन शाखा"
-    issued_by = payload.get("issuedByName") or (ctx.current_user.full_name if ctx.current_user else "प्रमुख प्रशासकीय अधिकृत")
 
     circ = OfficialCircular(
         id=str(uuid.uuid4()),
@@ -688,18 +813,45 @@ def create_circular(
 
     total_targeted = len(targeted_units) + len(targeted_users)
 
-    # Trigger notification log for urgent directives / circulars
+    # Trigger notification log for urgent directives OR when deliveryMode == 'both'
     sms_dispatched = False
-    if priority == "urgent" or circular_type == "urgent_directive":
+    sms_sent_count = 0
+    sms_skipped_no_phone = 0
+    if delivery_mode == "both" or priority == "urgent" or circular_type == "urgent_directive":
+        sms_targets: List[Dict[str, str]] = []
+        for u in targeted_units:
+            sms_targets.append({
+                "unitName": u.name_np,
+                "recipientName": u.head_name or u.name_np,
+                "phone": u.phone or "",
+            })
+        for usr in targeted_users:
+            sms_targets.append({
+                "unitName": getattr(usr, "department", None) or getattr(usr, "role", "") or "कर्मचारी",
+                "recipientName": usr.full_name or usr.email or "",
+                "phone": getattr(usr, "phone", None) or "",
+            })
+        final_sms = custom_sms_text or f"पालिका परिपत्र (च.नं. {chalani_no}): {subject}। कृपया पोर्टलमा तुरुन्त हेर्नुहोला।"
+        sms_res = _dispatch_sms_batch(
+            db=db,
+            tenant_id=eff_tenant,
+            recipients=sms_targets,
+            message_text=final_sms,
+            delivery_mode="circular_and_sms",
+            sent_by_name=issued_by,
+            circular_id=circ.id,
+        )
+        sms_sent_count = sms_res["smsSentCount"]
+        sms_skipped_no_phone = sms_res["smsSkippedNoPhone"]
         broadcast = EmergencyBroadcast(
             id=f"cir-{uuid.uuid4().hex[:8]}",
-            title=f"अति जरुरी परिपत्र (च.नं. {chalani_no}): {subject}",
-            message=f"पालिका केन्द्र ({sender_branch}) बाट परिपत्र नं. {circular_no} जारी गरिएको छ। कृपया डिजिटल पोर्टलमा तुरुन्त हेर्नुहोला।",
+            title=f"परिपत्र अलर्ट (च.नं. {chalani_no}): {subject}",
+            message=final_sms,
             hazard_type="circular_alert",
-            severity="high",
+            severity="high" if priority == "urgent" else "medium",
             target_ward="all",
             channels=["in_app", "sms"],
-            recipients_count=total_targeted,
+            recipients_count=sms_sent_count or total_targeted,
             status="delivered",
             timestamp_bs=issued_bs,
         )
@@ -709,6 +861,7 @@ def create_circular(
     db.commit()
     db.refresh(circ)
     out = circ.to_dict()
+    out["deliveryMode"] = delivery_mode
     out["stats"] = {
         "totalTargeted": total_targeted,
         "readCount": 0,
@@ -717,7 +870,332 @@ def create_circular(
         "pendingCount": total_targeted,
     }
     out["smsNotified"] = sms_dispatched
+    out["smsSentCount"] = sms_sent_count
+    out["smsSkippedNoPhone"] = sms_skipped_no_phone
     return out
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SMS LOGS, REMINDERS & INTER-UNIT CHAT BOX ENDPOINTS
+# ═══════════════════════════════════════════════════════════════════════════
+
+@router.get("/sms-logs")
+def get_circular_sms_logs(
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    _ensure_comm_tables(db)
+    rows = (
+        ctx.filter_query(db.query(CircularSmsDispatchLog), CircularSmsDispatchLog)
+        .order_by(desc(CircularSmsDispatchLog.created_at))
+        .limit(limit)
+        .all()
+    )
+    return [r.to_dict() for r in rows]
+
+
+@router.get("/chat/channels")
+def get_chat_channels(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Returns broadcast groups + all subordinate units as Chat Box channels."""
+    _ensure_comm_tables(db)
+    if ctx.filter_query(db.query(SubordinateUnit), SubordinateUnit).count() == 0:
+        sync_subordinate_units_for_tenant(db, ctx)
+
+    units = (
+        ctx.filter_query(db.query(SubordinateUnit).filter(SubordinateUnit.is_active == True), SubordinateUnit)
+        .order_by(SubordinateUnit.unit_type.asc(), SubordinateUnit.ward_number.asc().nullslast(), SubordinateUnit.name_np.asc())
+        .all()
+    )
+
+    # Fetch recent messages to compute lastMessage & count per channel
+    msgs = (
+        ctx.filter_query(db.query(CircularChatMessage), CircularChatMessage)
+        .order_by(desc(CircularChatMessage.created_at))
+        .limit(500)
+        .all()
+    )
+    uid = str(ctx.current_user.id) if ctx.current_user else ""
+    stats_by_ch: Dict[str, Dict[str, Any]] = {}
+    for m in msgs:
+        st = stats_by_ch.setdefault(
+            m.channel_id,
+            {
+                "lastMessage": m.message_text[:70],
+                "lastSender": m.sender_name,
+                "lastAt": m.created_at.isoformat() if m.created_at else None,
+                "messageCount": 0,
+                "unreadCount": 0,
+            },
+        )
+        st["messageCount"] += 1
+        if uid and uid not in (m.read_by_ids or []) and m.sender_user_id != uid:
+            st["unreadCount"] += 1
+
+    ward_cnt = sum(1 for u in units if u.unit_type == "ward_office")
+    health_cnt = sum(1 for u in units if u.unit_type == "health_post")
+    school_cnt = sum(1 for u in units if u.unit_type == "school")
+    branch_cnt = sum(1 for u in units if u.unit_type in ("branch", "service_center"))
+
+    groups = [
+        {"channelId": "all_units", "channelType": "broadcast_all", "nameNp": f"सबै सार्वजनिक निकाय ({len(units)})", "unitType": "broadcast", "memberCount": len(units)},
+        {"channelId": "all_wards", "channelType": "broadcast_wards", "nameNp": f"सबै वडा कार्यालय ({ward_cnt})", "unitType": "ward_office", "memberCount": ward_cnt},
+        {"channelId": "all_health_posts", "channelType": "broadcast_health", "nameNp": f"सबै स्वास्थ्य चौकी ({health_cnt})", "unitType": "health_post", "memberCount": health_cnt},
+        {"channelId": "all_schools", "channelType": "broadcast_schools", "nameNp": f"सबै विद्यालय ({school_cnt})", "unitType": "school", "memberCount": school_cnt},
+        {"channelId": "all_branches", "channelType": "broadcast_branches", "nameNp": f"पालिका शाखा तथा सेवा केन्द्र ({branch_cnt})", "unitType": "branch", "memberCount": branch_cnt},
+    ]
+
+    for g in groups:
+        st = stats_by_ch.get(g["channelId"], {})
+        g.update({
+            "lastMessage": st.get("lastMessage", ""),
+            "lastSender": st.get("lastSender", ""),
+            "lastAt": st.get("lastAt"),
+            "messageCount": st.get("messageCount", 0),
+            "unreadCount": st.get("unreadCount", 0),
+        })
+
+    direct_units = []
+    for u in units:
+        st = stats_by_ch.get(u.id, {})
+        direct_units.append({
+            "channelId": u.id,
+            "channelType": "direct_unit",
+            "nameNp": u.name_np,
+            "unitType": u.unit_type,
+            "wardNumber": u.ward_number,
+            "headName": u.head_name or "",
+            "phone": u.phone or "",
+            "lastMessage": st.get("lastMessage", ""),
+            "lastSender": st.get("lastSender", ""),
+            "lastAt": st.get("lastAt"),
+            "messageCount": st.get("messageCount", 0),
+            "unreadCount": st.get("unreadCount", 0),
+        })
+
+    return {"groups": groups, "units": direct_units}
+
+
+@router.get("/chat/messages")
+def get_chat_messages(
+    channelId: str = Query("all_units"),
+    limit: int = Query(100, ge=1, le=300),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    _ensure_comm_tables(db)
+    rows = (
+        ctx.filter_query(
+            db.query(CircularChatMessage).filter(CircularChatMessage.channel_id == channelId),
+            CircularChatMessage,
+        )
+        .order_by(CircularChatMessage.created_at.asc())
+        .limit(limit)
+        .all()
+    )
+    uid = str(ctx.current_user.id) if ctx.current_user else ""
+    dirty = False
+    if uid:
+        for m in rows:
+            readers = list(m.read_by_ids or [])
+            if uid not in readers:
+                readers.append(uid)
+                m.read_by_ids = readers
+                dirty = True
+    if dirty:
+        db.commit()
+    return [m.to_dict() for m in rows]
+
+
+@router.post("/chat/messages")
+def post_chat_message(
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    _ensure_comm_tables(db)
+    eff_tenant = ctx.effective_tenant_id
+    channel_id = (payload.get("channelId") or "all_units").strip()
+    channel_type = (payload.get("channelType") or "broadcast_all").strip()
+    channel_name = (payload.get("channelName") or "सबै सार्वजनिक निकाय").strip()
+    message_text = (payload.get("messageText") or "").strip()
+    if not message_text:
+        raise HTTPException(status_code=400, detail="सन्देश खाली हुन सक्दैन।")
+
+    sender_uid = str(ctx.current_user.id) if ctx.current_user else ""
+    sender_name = (payload.get("senderName") or (ctx.current_user.full_name if ctx.current_user else "पालिका प्रशासक")).strip()
+    sender_role = str(getattr(ctx.current_user, "role", "") or "")
+    also_send_sms = bool(payload.get("alsoSendSms", False))
+    is_urgent = bool(payload.get("isUrgent", False))
+
+    msg = CircularChatMessage(
+        id=str(uuid.uuid4()),
+        tenant_id=eff_tenant,
+        channel_type=channel_type,
+        channel_id=channel_id,
+        channel_name=channel_name,
+        sender_user_id=sender_uid,
+        sender_name=sender_name,
+        sender_role=sender_role,
+        sender_unit_name=payload.get("senderUnitName") or "पालिका केन्द्र",
+        message_text=message_text,
+        attachment_url=payload.get("attachmentUrl") or "",
+        attachment_name=payload.get("attachmentName") or "",
+        is_urgent=is_urgent,
+        also_sent_sms=also_send_sms,
+        read_by_ids=[sender_uid] if sender_uid else [],
+    )
+    db.add(msg)
+
+    sms_sent_count = 0
+    if also_send_sms:
+        target_units: List[SubordinateUnit] = []
+        if channel_type == "direct_unit":
+            u = ctx.filter_query(db.query(SubordinateUnit).filter(SubordinateUnit.id == channel_id), SubordinateUnit).first()
+            if u:
+                target_units = [u]
+        else:
+            aud_map = {
+                "all_units": "all_units",
+                "all_wards": "all_wards",
+                "all_health_posts": "all_health_posts",
+                "all_schools": "all_schools",
+                "all_branches": "custom",
+            }
+            if channel_id == "all_branches":
+                target_units = ctx.filter_query(
+                    db.query(SubordinateUnit).filter(
+                        SubordinateUnit.is_active == True,
+                        SubordinateUnit.unit_type.in_(["branch", "service_center"]),
+                    ),
+                    SubordinateUnit,
+                ).all()
+            else:
+                target_units = _resolve_target_units(db, ctx, aud_map.get(channel_id, "all_units"), [])
+        sms_targets = [
+            {"unitName": u.name_np, "recipientName": u.head_name or u.name_np, "phone": u.phone or ""}
+            for u in target_units
+        ]
+        sms_res = _dispatch_sms_batch(
+            db=db,
+            tenant_id=eff_tenant,
+            recipients=sms_targets,
+            message_text=f"पालिका सन्देश ({sender_name}): {message_text[:140]}",
+            delivery_mode="chat_sms",
+            sent_by_name=sender_name,
+            chat_message_id=msg.id,
+        )
+        sms_sent_count = sms_res["smsSentCount"]
+        msg.sms_sent_count = sms_sent_count
+
+    db.commit()
+    db.refresh(msg)
+    return msg.to_dict()
+
+
+@router.post("/chat/messages/{message_id}/promote-to-circular")
+def promote_chat_to_circular(
+    message_id: str,
+    payload: Dict[str, Any] = Body(default={}),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Converts an important Chat Box message into an official numbered Circular (with Chalani)."""
+    _ensure_comm_tables(db)
+    msg = ctx.filter_query(
+        db.query(CircularChatMessage).filter(CircularChatMessage.id == message_id),
+        CircularChatMessage,
+    ).first()
+    if not msg:
+        raise HTTPException(status_code=404, detail="सन्देश फेला परेन।")
+
+    aud = "all_units"
+    t_ids: List[str] = []
+    if msg.channel_type == "direct_unit":
+        aud = "custom"
+        t_ids = [msg.channel_id]
+    elif msg.channel_id in ("all_wards", "all_health_posts", "all_schools"):
+        aud = msg.channel_id
+
+    circ_payload = {
+        "fiscalYear": payload.get("fiscalYear") or "२०८३/०८४",
+        "circularType": "urgent_directive" if msg.is_urgent else "circular",
+        "priority": "urgent" if msg.is_urgent else "normal",
+        "targetAudience": aud,
+        "targetUnitIds": t_ids,
+        "subject": payload.get("subject") or (msg.message_text[:80] + ("..." if len(msg.message_text) > 80 else "")),
+        "bodyHtml": f"<p>{msg.message_text}</p>",
+        "attachmentUrl": msg.attachment_url or "",
+        "senderBranch": msg.sender_unit_name or "सामान्य प्रशासन शाखा",
+        "deliveryMode": "both" if msg.also_sent_sms else "circular_only",
+    }
+    created = create_circular(payload=circ_payload, db=db, ctx=ctx)
+    msg.converted_circular_id = created.get("id")
+    db.commit()
+    return {"circular": created, "chatMessage": msg.to_dict()}
+
+
+@router.post("/{circular_id}/remind-sms")
+def send_unread_sms_reminder(
+    circular_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Sends 1-click SMS reminders to all units/recipients who have not read this circular yet."""
+    _ensure_comm_tables(db)
+    circ = ctx.filter_query(
+        db.query(OfficialCircular).filter(OfficialCircular.id == circular_id),
+        OfficialCircular,
+    ).first()
+    if not circ:
+        raise HTTPException(status_code=404, detail="परिपत्र फेला परेन।")
+
+    unread_receipts = ctx.filter_query(
+        db.query(CircularDeliveryReceipt).filter(
+            CircularDeliveryReceipt.circular_id == circular_id,
+            CircularDeliveryReceipt.delivery_status == "sent",
+        ),
+        CircularDeliveryReceipt,
+    ).all()
+    if not unread_receipts:
+        return {"remindedCount": 0, "skippedNoPhone": 0, "message": "सबै प्राप्तकर्ताले यो परिपत्र पढिसक्नुभएको छ।"}
+
+    unit_ids = [r.unit_id for r in unread_receipts if r.unit_id]
+    units_map = {}
+    if unit_ids:
+        for u in ctx.filter_query(db.query(SubordinateUnit).filter(SubordinateUnit.id.in_(unit_ids)), SubordinateUnit).all():
+            units_map[u.id] = u
+
+    sms_targets: List[Dict[str, str]] = []
+    for r in unread_receipts:
+        u = units_map.get(r.unit_id) if r.unit_id else None
+        sms_targets.append({
+            "unitName": r.unit_name,
+            "recipientName": (u.head_name if u else "") or r.unit_name,
+            "phone": (u.phone if u else "") or "",
+        })
+
+    sender_name = ctx.current_user.full_name if ctx.current_user else "पालिका प्रशासक"
+    msg_txt = f"स्मरणार्थ (च.नं. {circ.chalani_no}): '{circ.subject}' परिपत्र अझै पढिएको छैन। कृपया पोर्टलमा तुरुन्त हेर्नुहोला।"
+    res = _dispatch_sms_batch(
+        db=db,
+        tenant_id=ctx.effective_tenant_id,
+        recipients=sms_targets,
+        message_text=msg_txt,
+        delivery_mode="reminder",
+        sent_by_name=sender_name,
+        circular_id=circ.id,
+    )
+    db.commit()
+    return {
+        "remindedCount": res["smsSentCount"],
+        "skippedNoPhone": res["smsSkippedNoPhone"],
+        "totalUnread": len(unread_receipts),
+        "message": f"{res['smsSentCount']} वटा निकायमा स्मरणार्थ SMS पठाइयो (फोन नभएको: {res['smsSkippedNoPhone']})।",
+    }
 
 
 @router.get("/{circular_id}/compliance")

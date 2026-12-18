@@ -9,6 +9,7 @@ import {
   Compass,
   Award,
   Download,
+  Printer,
   FileSpreadsheet,
   Layers,
   Calendar,
@@ -806,13 +807,25 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
                       <span>पूर्वावलोकन</span>
                     </button>
 
-                    <button
-                      onClick={() => handleDownloadAction(d, 'json')}
-                      className="od-btn-download"
-                    >
-                      <Download size={15} />
-                      <span>डाउनलोड</span>
-                    </button>
+                    {isReadOnly ? (
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="od-btn-download"
+                        title="विवरण प्रिन्ट वा PDF सेभ गर्नुहोस्"
+                      >
+                        <Printer size={15} />
+                        <span>प्रिन्ट / PDF</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleDownloadAction(d, 'json')}
+                        className="od-btn-download"
+                      >
+                        <Download size={15} />
+                        <span>डाउनलोड</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -885,6 +898,7 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
             onClose={() => setSelectedPreviewRecord(null)}
             record={selectedPreviewRecord}
             onDownload={(item, fmt) => handleDownloadAction(item, fmt)}
+            isReadOnly={isReadOnly}
           />
         </Suspense>
       )}

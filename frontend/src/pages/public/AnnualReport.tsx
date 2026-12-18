@@ -10,11 +10,13 @@ import { revenueApi, RevenueStats } from '../../api/revenue';
 import { municipalityApi } from '../../api/municipality';
 import { demographicsApi } from '../../api/demographics';
 import { useTenant } from '../../context/TenantContext';
-import { isPanchpokhariTenant } from '../../api/client';
+import { useFiscalYear } from '../../context/FiscalYearContext';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
+import { Link } from 'react-router-dom';
 
 type ReportType = '1_year' | '5_year' | '10_year';
 
-const FISCAL_YEARS = ['२०८१/०८२', '२०८०/०८१', '२०७९/०८०', '२०७८/०७९'];
+const DEFAULT_FISCAL_YEARS = ['२०८२/०८३', '२०८१/०८२', '२०८०/०८१', '२०७९/०८०', '२०७८/०७९'];
 const REPORT_TYPE_LABELS: Record<ReportType, string> = {
   '1_year': 'वार्षिक (१ वर्ष)',
   '5_year': 'पञ्चवर्षीय (५ वर्ष)',
@@ -46,7 +48,7 @@ const ProgressBar: React.FC<{ label: string; value: number; color?: string }> = 
   <div style={{ marginBottom: '0.85rem' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
       <span style={{ fontSize: '0.875rem', color: '#334155', fontWeight: 500 }}>{label}</span>
-      <span style={{ fontSize: '0.875rem', color, fontWeight: 700 }}>{value}%</span>
+      <span style={{ fontSize: '0.875rem', color, fontWeight: 700 }}>{toNepaliDigits(value)}%</span>
     </div>
     <div style={{ height: 8, background: '#e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
       <div style={{
@@ -88,10 +90,11 @@ const LoadingSpinner = () => (
 
 export const AnnualReport: React.FC = () => {
   const { tenantId, settings } = useTenant();
-  const isPanchpokhari = isPanchpokhariTenant(tenantId);
-  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
+  const { activeFiscalYear, currentFiscalYear, fiscalYears } = useFiscalYear();
+  const palikaName = settings?.palika_name || settings?.office_name || 'स्थानीय तह';
+  const fiscalYearOptions = fiscalYears.length > 0 ? fiscalYears.map((f) => f.name) : DEFAULT_FISCAL_YEARS;
   const [reportType, setReportType] = useState<ReportType>('1_year');
-  const [fiscalYear, setFiscalYear] = useState('२०८१/०८२');
+  const [fiscalYear, setFiscalYear] = useState(activeFiscalYear || currentFiscalYear?.name || fiscalYearOptions[0]);
   const [kpis, setKpis] = useState<ProgressKpiData | null>(null);
   const [report, setReport] = useState<GeneratedReportData | null>(null);
   const [revenue, setRevenue] = useState<RevenueStats | null>(null);
@@ -139,7 +142,7 @@ export const AnnualReport: React.FC = () => {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  const fallbackWardCount = liveFallback.wardCount || Number(settings?.total_wards || 0) || (isPanchpokhari ? 8 : 0);
+  const fallbackWardCount = liveFallback.wardCount || Number(settings?.total_wards || 0);
   const staticKpis = {
     totalPopulation: liveFallback.totalPopulation,
     totalHouseholds: liveFallback.totalHouseholds,
@@ -173,18 +176,8 @@ export const AnnualReport: React.FC = () => {
     { key: 'progress' as const, label: 'प्रगति', icon: <Target size={16} /> },
   ];
 
-  const staticBeforeAfter = [
-    { indicator: 'जनसंख्या', unit: 'जना', baseline2074: displayKpis.totalPopulation || 0, current2084: displayKpis.totalPopulation || 0, growthPercent: 0, status: 'improved' },
-  ];
-
-  const staticSectors = [
-    { title: 'पूर्वाधार', completedCount: 18, targetCount: 22, expenditure: '८.५ करोड', utilization: '86', achievementNote: 'सडक तथा पुल निर्माण' },
-    { title: 'स्वास्थ्य', completedCount: 8, targetCount: 10, expenditure: '२.३ करोड', utilization: '80', achievementNote: 'स्वास्थ्य चौकी स्तरोन्नति' },
-    { title: 'शिक्षा', completedCount: 7, targetCount: 9, expenditure: '३.१ करोड', utilization: '77', achievementNote: 'कक्षाकोठा निर्माण' },
-    { title: 'खानेपानी', completedCount: 6, targetCount: 8, expenditure: '१.८ करोड', utilization: '75', achievementNote: 'ग्रामीण खानेपानी योजना' },
-    { title: 'कृषि', completedCount: 4, targetCount: 6, expenditure: '१.२ करोड', utilization: '66', achievementNote: 'सिंचाइ तथा कृषि सामग्री' },
-    { title: 'पर्यटन', completedCount: 3, targetCount: 4, expenditure: '०.९ करोड', utilization: '75', achievementNote: 'पदमार्ग सुधार' },
-  ];
+  const beforeAfterRows = report?.beforeAfterData ?? [];
+  const sectorRows = report?.sectorSummaries ?? [];
 
   return (
     <div style={{ padding: '2rem', fontFamily: "'Inter', sans-serif", maxWidth: 1200, margin: '0 auto' }}>
@@ -219,7 +212,7 @@ export const AnnualReport: React.FC = () => {
             background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)',
             color: '#fff', padding: '0.5rem 1rem', borderRadius: 10, cursor: 'pointer', fontSize: '0.9rem',
           }}>
-            {FISCAL_YEARS.map(y => <option key={y} value={y} style={{ color: '#0f172a' }}>आ.व. {y}</option>)}
+            {fiscalYearOptions.map(y => <option key={y} value={y} style={{ color: '#0f172a' }}>आ.व. {toNepaliDigits(y)}</option>)}
           </select>
           <button onClick={fetchData} style={{
             background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.35)',
@@ -254,14 +247,14 @@ export const AnnualReport: React.FC = () => {
         <>
           {/* KPI Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem', marginBottom: '2rem' }}>
-            <KpiCard icon={<Users size={20} />} label="जनसंख्या" value={displayKpis.totalPopulation ? displayKpis.totalPopulation.toLocaleString() : '—'} color="#0284c7" sub={displayKpis.totalHouseholds ? `${displayKpis.totalHouseholds.toLocaleString()} घरधुरी` : 'घरधुरी विवरण उपलब्ध छैन'} />
-            <KpiCard icon={<Building2 size={20} />} label="वडा संख्या" value={displayKpis.wardCount || '—'} color="#7c3aed" sub="प्रशासनिक एकाइ" />
-            <KpiCard icon={<CheckCircle2 size={20} />} label="सम्पन्न आयोजना" value={displayKpis.completedProjectsCount ?? 0} color="#16a34a" sub={`${displayKpis.ongoingProjectsCount ?? 0} जारी`} />
-            <KpiCard icon={<Droplets size={20} />} label="खानेपानी पहुँच" value={`${displayKpis.waterAccessPercent ?? 0}%`} color="#0ea5e9" sub="घरधुरीहरू" />
-            <KpiCard icon={<Zap size={20} />} label="विद्युतीकरण" value={`${displayKpis.electrificationPercent ?? 0}%`} color="#d97706" sub="सौर्य/ग्रिड" />
-            <KpiCard icon={<Wifi size={20} />} label="इन्टरनेट पहुँच" value={`${displayKpis.internetAccessPercent ?? 0}%`} color="#8b5cf6" sub="ब्रोडब्यान्ड/मोबाइल" />
-            <KpiCard icon={<Globe size={20} />} label="बजेट उपयोग" value={`${displayKpis.budgetUtilizationPercent ?? 0}%`} color="#dc2626" sub="चालु आ.व." />
-            <KpiCard icon={<TrendingUp size={20} />} label="राजस्व वृद्धि" value={`${displayKpis.revenueGrowthPercent ?? 0}%`} color="#0284c7" sub="अघिल्लो वर्ष भन्दा" />
+            <KpiCard icon={<Users size={20} />} label="जनसंख्या" value={displayKpis.totalPopulation ? toNepaliDigits(displayKpis.totalPopulation.toLocaleString('en-IN')) : '—'} color="#0284c7" sub={displayKpis.totalHouseholds ? `${toNepaliDigits(displayKpis.totalHouseholds.toLocaleString('en-IN'))} घरधुरी` : 'घरधुरी विवरण उपलब्ध छैन'} />
+            <KpiCard icon={<Building2 size={20} />} label="वडा संख्या" value={displayKpis.wardCount ? toNepaliDigits(displayKpis.wardCount) : '—'} color="#7c3aed" sub="प्रशासनिक एकाइ" />
+            <KpiCard icon={<CheckCircle2 size={20} />} label="सम्पन्न आयोजना" value={toNepaliDigits(displayKpis.completedProjectsCount ?? 0)} color="#16a34a" sub={`${toNepaliDigits(displayKpis.ongoingProjectsCount ?? 0)} जारी`} />
+            <KpiCard icon={<Droplets size={20} />} label="खानेपानी पहुँच" value={`${toNepaliDigits(displayKpis.waterAccessPercent ?? 0)}%`} color="#0ea5e9" sub="घरधुरीहरू" />
+            <KpiCard icon={<Zap size={20} />} label="विद्युतीकरण" value={`${toNepaliDigits(displayKpis.electrificationPercent ?? 0)}%`} color="#d97706" sub="सौर्य/ग्रिड" />
+            <KpiCard icon={<Wifi size={20} />} label="इन्टरनेट पहुँच" value={`${toNepaliDigits(displayKpis.internetAccessPercent ?? 0)}%`} color="#8b5cf6" sub="ब्रोडब्यान्ड/मोबाइल" />
+            <KpiCard icon={<Globe size={20} />} label="बजेट उपयोग" value={`${toNepaliDigits(displayKpis.budgetUtilizationPercent ?? 0)}%`} color="#dc2626" sub="चालु आ.व." />
+            <KpiCard icon={<TrendingUp size={20} />} label="राजस्व वृद्धि" value={`${toNepaliDigits(displayKpis.revenueGrowthPercent ?? 0)}%`} color="#0284c7" sub="अघिल्लो वर्ष भन्दा" />
           </div>
 
           {/* Tabs (Official Nepal Gov Balanced Dock) */}
@@ -293,12 +286,12 @@ export const AnnualReport: React.FC = () => {
                 <SectionHeader icon={<BookOpen />} title="प्रतिवेदन विवरण" sub={report?.metadata?.title ?? 'वार्षिक कार्य प्रतिवेदन'} />
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem' }}>
                   {[
-                    { label: 'आर्थिक वर्ष', value: report?.metadata?.fiscalYear ?? fiscalYear },
+                    { label: 'आर्थिक वर्ष', value: toNepaliDigits(report?.metadata?.fiscalYear ?? fiscalYear) },
                     { label: 'प्रतिवेदन प्रकार', value: REPORT_TYPE_LABELS[reportType] },
                     { label: 'पालिका', value: report?.metadata?.municipalityName ?? palikaName },
-                    { label: 'जिल्ला', value: report?.metadata?.district ?? settings?.district ?? (isPanchpokhari ? 'सिन्धुपाल्चोक' : '—') },
+                    { label: 'जिल्ला', value: report?.metadata?.district ?? settings?.district ?? '—' },
                     { label: 'प्रदेश', value: report?.metadata?.province ?? settings?.province ?? '—' },
-                    { label: 'प्रकाशन मिति', value: report?.metadata?.publishedDateNepali ?? '—' },
+                    { label: 'प्रकाशन मिति', value: toNepaliDigits(report?.metadata?.publishedDateNepali ?? '—') },
                   ].map(({ label, value }) => (
                     <div key={label} style={{ background: '#f8fafc', borderRadius: 10, padding: '0.75rem 1rem' }}>
                       <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: 4 }}>{label}</div>
@@ -310,18 +303,22 @@ export const AnnualReport: React.FC = () => {
 
               <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
                 <SectionHeader icon={<ArrowUpRight />} title="पहिले–पछि तुलना" sub="मुख्य सूचकहरू" />
-                {(report?.beforeAfterData ?? staticBeforeAfter).slice(0, 5).map(item => (
+                {beforeAfterRows.length === 0 ? (
+                  <p style={{ margin: 0, color: '#64748b', fontSize: '0.88rem' }}>
+                    यस पालिकाको तुलनात्मक आधाररेखा (Before vs After) सूचकहरू प्रविष्ट हुन बाँकी छन्।
+                  </p>
+                ) : beforeAfterRows.slice(0, 6).map(item => (
                   <div key={item.indicator} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0', borderBottom: '1px solid #f1f5f9' }}>
                     <span style={{ fontSize: '0.875rem', color: '#334155', fontWeight: 500 }}>{item.indicator}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{item.baseline2074} {item.unit}</span>
+                      <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{toNepaliDigits(item.baseline2074)} {item.unit}</span>
                       <ChevronRight size={14} color="#cbd5e1" />
-                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>{item.current2084} {item.unit}</span>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>{toNepaliDigits(item.current2084)} {item.unit}</span>
                       <span style={{
                         fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20,
                         background: item.growthPercent >= 0 ? '#dcfce7' : '#fee2e2',
                         color: item.growthPercent >= 0 ? '#16a34a' : '#dc2626',
-                      }}>+{item.growthPercent?.toFixed(1)}%</span>
+                      }}>{item.growthPercent >= 0 ? '+' : ''}{toNepaliDigits(item.growthPercent?.toFixed(1) ?? '0')}%</span>
                     </div>
                   </div>
                 ))}
@@ -339,7 +336,7 @@ export const AnnualReport: React.FC = () => {
                     padding: '0.75rem 1rem', borderRadius: 10, background: s.bg, marginBottom: '0.5rem',
                   }}>
                     <span style={{ fontWeight: 600, color: s.color }}>{s.label}</span>
-                    <span style={{ fontSize: '1.4rem', fontWeight: 800, color: s.color }}>{s.count}</span>
+                    <span style={{ fontSize: '1.4rem', fontWeight: 800, color: s.color }}>{toNepaliDigits(s.count)}</span>
                   </div>
                 ))}
                 <div style={{ marginTop: '1rem' }}>
@@ -353,25 +350,29 @@ export const AnnualReport: React.FC = () => {
           {activeTab === 'sectors' && (
             <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
               <SectionHeader icon={<PieChart />} title="क्षेत्रगत प्रगति सारांश" sub="आर्थिक वर्षको विषयगत उपलब्धि" />
-              {(report?.sectorSummaries ?? staticSectors).map((sec, i) => (
+              {sectorRows.length === 0 ? (
+                <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem' }}>
+                  यस आर्थिक वर्षका लागि क्षेत्रगत प्रगति अभिलेख उपलब्ध छैन।
+                </p>
+              ) : sectorRows.map((sec, i) => (
                 <div key={i} style={{
                   background: '#f8fafc', borderRadius: 12, padding: '1.25rem',
                   marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap',
                 }}>
                   <div style={{ minWidth: 120 }}>
                     <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>{sec.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{sec.achievementNote}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{toNepaliDigits(sec.achievementNote || '')}</div>
                   </div>
                   <div style={{ flex: 1, minWidth: 160 }}>
                     <ProgressBar
-                      label={`${sec.completedCount}/${sec.targetCount} सम्पन्न`}
+                      label={`${toNepaliDigits(sec.completedCount)}/${toNepaliDigits(sec.targetCount)} सम्पन्न`}
                       value={Math.round((sec.completedCount / (sec.targetCount || 1)) * 100)}
                       color={i % 3 === 0 ? '#0284c7' : i % 3 === 1 ? '#16a34a' : '#7c3aed'}
                     />
                   </div>
                   <div style={{ textAlign: 'right', minWidth: 80 }}>
-                    <div style={{ fontWeight: 700, color: '#0f172a' }}>रु. {sec.expenditure}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{sec.utilization}% उपयोग</div>
+                    <div style={{ fontWeight: 700, color: '#0f172a' }}>रु. {toNepaliDigits(sec.expenditure)}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{toNepaliDigits(sec.utilization)}% उपयोग</div>
                   </div>
                 </div>
               ))}
@@ -381,13 +382,13 @@ export const AnnualReport: React.FC = () => {
           {/* Finance Tab */}
           {activeTab === 'finance' && (
             <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-              <SectionHeader icon={<Landmark />} title="आम्दानी–खर्च विवरण" sub={revenue ? `आ.व. ${fiscalYear}` : 'अनुमानित तथ्यांक'} />
+              <SectionHeader icon={<Landmark />} title="आम्दानी–खर्च विवरण" sub={`आ.व. ${toNepaliDigits(fiscalYear)}`} />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
                 {[
-                  { label: 'कुल राजस्व', value: revenue ? `रु. ${(revenue.totalRevenue / 10000000).toFixed(2)} करोड` : 'रु. ४.५ करोड', color: '#16a34a' },
-                  { label: 'रसिद संख्या', value: revenue?.totalReceipts?.toLocaleString() ?? '1,240', color: '#0284c7' },
-                  { label: 'पूँजीगत खर्च', value: `${displayKpis.capitalExpenditurePercent ?? 61}%`, color: '#7c3aed' },
-                  { label: 'चालु खर्च', value: `${displayKpis.recurrentExpenditurePercent ?? 39}%`, color: '#d97706' },
+                  { label: 'कुल राजस्व', value: revenue && revenue.totalRevenue ? `रु. ${toNepaliDigits((revenue.totalRevenue / 10000000).toFixed(2))} करोड` : '—', color: '#16a34a' },
+                  { label: 'रसिद संख्या', value: revenue?.totalReceipts ? toNepaliDigits(revenue.totalReceipts.toLocaleString('en-IN')) : '—', color: '#0284c7' },
+                  { label: 'पूँजीगत खर्च', value: `${toNepaliDigits(displayKpis.capitalExpenditurePercent ?? 0)}%`, color: '#7c3aed' },
+                  { label: 'चालु खर्च', value: `${toNepaliDigits(displayKpis.recurrentExpenditurePercent ?? 0)}%`, color: '#d97706' },
                 ].map(({ label, value, color }) => (
                   <div key={label} style={{ background: '#f8fafc', borderRadius: 12, padding: '1rem 1.25rem', borderLeft: `4px solid ${color}` }}>
                     <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 6 }}>{label}</div>
@@ -395,9 +396,9 @@ export const AnnualReport: React.FC = () => {
                   </div>
                 ))}
               </div>
-              <ProgressBar label="पूँजीगत खर्च" value={displayKpis.capitalExpenditurePercent ?? 61} color="#7c3aed" />
-              <ProgressBar label="चालु खर्च" value={displayKpis.recurrentExpenditurePercent ?? 39} color="#d97706" />
-              <ProgressBar label="बजेट उपयोग (समग्र)" value={displayKpis.budgetUtilizationPercent ?? 82} color="#0284c7" />
+              <ProgressBar label="पूँजीगत खर्च" value={displayKpis.capitalExpenditurePercent ?? 0} color="#7c3aed" />
+              <ProgressBar label="चालु खर्च" value={displayKpis.recurrentExpenditurePercent ?? 0} color="#d97706" />
+              <ProgressBar label="बजेट उपयोग (समग्र)" value={displayKpis.budgetUtilizationPercent ?? 0} color="#0284c7" />
               {revenue?.byType && revenue.byType.length > 0 && (
                 <div style={{ marginTop: '1.5rem' }}>
                   <h4 style={{ color: '#0f172a', marginBottom: '1rem', fontSize: '0.95rem' }}>राजस्व स्रोत अनुसार</h4>
@@ -405,7 +406,7 @@ export const AnnualReport: React.FC = () => {
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid #f1f5f9' }}>
                       <span style={{ color: '#334155', fontSize: '0.875rem' }}>{t.type}</span>
                       <span style={{ fontWeight: 700, color: '#0284c7', fontSize: '0.875rem' }}>
-                        रु. {typeof t.amount === 'number' ? t.amount.toLocaleString() : t.amount} ({t.count} रसिद)
+                        रु. {toNepaliDigits(typeof t.amount === 'number' ? t.amount.toLocaleString('en-IN') : t.amount)} ({toNepaliDigits(t.count)} रसिद)
                       </span>
                     </div>
                   ))}
@@ -419,22 +420,22 @@ export const AnnualReport: React.FC = () => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
               <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
                 <SectionHeader icon={<Target />} title="पूर्वाधार सूचक" sub="सेवा पहुँच प्रतिशत" />
-                <ProgressBar label="खानेपानी पहुँच" value={displayKpis.waterAccessPercent ?? 78} color="#0ea5e9" />
-                <ProgressBar label="विद्युत पहुँच" value={displayKpis.electrificationPercent ?? 91} color="#d97706" />
-                <ProgressBar label="इन्टरनेट पहुँच" value={displayKpis.internetAccessPercent ?? 64} color="#8b5cf6" />
-                <ProgressBar label="बजेट उपयोग" value={displayKpis.budgetUtilizationPercent ?? 82} color="#0284c7" />
+                <ProgressBar label="खानेपानी पहुँच" value={displayKpis.waterAccessPercent ?? 0} color="#0ea5e9" />
+                <ProgressBar label="विद्युत पहुँच" value={displayKpis.electrificationPercent ?? 0} color="#d97706" />
+                <ProgressBar label="इन्टरनेट पहुँच" value={displayKpis.internetAccessPercent ?? 0} color="#8b5cf6" />
+                <ProgressBar label="बजेट उपयोग" value={displayKpis.budgetUtilizationPercent ?? 0} color="#0284c7" />
               </div>
               <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
                 <SectionHeader icon={<Award />} title="शिक्षा तथा स्वास्थ्य" sub="सामाजिक सूचकहरू" />
                 {[
-                  { label: 'विद्यालय संख्या', value: displayKpis.schoolCount ?? 28, max: 35, unit: 'वटा' },
-                  { label: 'स्वास्थ्य संस्था', value: displayKpis.healthFacilityCount ?? 14, max: 20, unit: 'वटा' },
-                  { label: 'सडक लम्बाइ', value: displayKpis.roadLengthKm ?? 87, max: 120, unit: 'कि.मि.' },
+                  { label: 'विद्यालय संख्या', value: displayKpis.schoolCount ?? 0, max: Math.max(displayKpis.schoolCount ?? 0, 35), unit: 'वटा' },
+                  { label: 'स्वास्थ्य संस्था', value: displayKpis.healthFacilityCount ?? 0, max: Math.max(displayKpis.healthFacilityCount ?? 0, 20), unit: 'वटा' },
+                  { label: 'सडक लम्बाइ', value: displayKpis.roadLengthKm ?? 0, max: Math.max(displayKpis.roadLengthKm ?? 0, 120), unit: 'कि.मि.' },
                 ].map(s => (
                   <div key={s.label} style={{ marginBottom: '1.25rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                       <span style={{ fontSize: '0.875rem', color: '#334155', fontWeight: 500 }}>{s.label}</span>
-                      <span style={{ fontWeight: 700, color: '#0f172a' }}>{s.value} {s.unit}</span>
+                      <span style={{ fontWeight: 700, color: '#0f172a' }}>{toNepaliDigits(s.value)} {s.unit}</span>
                     </div>
                     <div style={{ height: 10, background: '#e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
                       <div style={{
@@ -471,18 +472,18 @@ export const AnnualReport: React.FC = () => {
                                 color: i < 3 ? '#fff' : '#64748b',
                                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                 fontWeight: 700, fontSize: '0.8rem',
-                              }}>{w.rank}</span>
+                              }}>{toNepaliDigits(w.rank)}</span>
                             </td>
-                            <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#0f172a' }}>{w.wardName}</td>
-                            <td style={{ padding: '0.75rem 1rem', color: '#64748b' }}>{w.wardNumber}</td>
-                            <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: '#0284c7' }}>{w.score}</td>
-                            <td style={{ padding: '0.75rem 1rem', color: '#16a34a', fontWeight: 600 }}>{w.completedProjects}</td>
+                            <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#0f172a' }}>{toNepaliDigits(w.wardName)}</td>
+                            <td style={{ padding: '0.75rem 1rem', color: '#64748b' }}>{toNepaliDigits(w.wardNumber)}</td>
+                            <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: '#0284c7' }}>{toNepaliDigits(w.score)}</td>
+                            <td style={{ padding: '0.75rem 1rem', color: '#16a34a', fontWeight: 600 }}>{toNepaliDigits(w.completedProjects)}</td>
                             <td style={{ padding: '0.75rem 1rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <div style={{ flex: 1, height: 6, background: '#e2e8f0', borderRadius: 4 }}>
                                   <div style={{ height: '100%', width: `${w.budgetUtil}%`, background: '#0284c7', borderRadius: 4 }} />
                                 </div>
-                                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{w.budgetUtil}%</span>
+                                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{toNepaliDigits(w.budgetUtil)}%</span>
                               </div>
                             </td>
                           </tr>
@@ -495,47 +496,59 @@ export const AnnualReport: React.FC = () => {
             </div>
           )}
 
-          {/* Archive */}
+          {/* Archive / Fiscal Year Quick Switch & Book Publication */}
           <div style={{ marginTop: '2rem', background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-            <SectionHeader icon={<FileBarChart2 />} title="प्रतिवेदन संग्रह" sub="पुराना वार्षिक प्रतिवेदनहरू" />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: '1rem' }}>
-              {[
-                { year: '२०८०/०८१', size: '४.२ MB' },
-                { year: '२०७९/०८०', size: '३.८ MB' },
-                { year: '२०७८/०७९', size: '३.५ MB' },
-                { year: '२०७७/०७८', size: '२.९ MB' },
-              ].map(r => (
-                <div key={r.year} style={{
-                  background: '#f8fafc', borderRadius: 12, padding: '1rem 1.25rem',
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  border: '1px solid #e2e8f0', transition: 'border-color .2s',
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+              <SectionHeader icon={<FileBarChart2 />} title="आर्थिक वर्षगत प्रतिवेदन संग्रह" sub="लाइभ डाटाबेसबाट आ.व. छनोट गरी हेर्नुहोस् वा प्रिन्ट गर्नुहोस्" />
+              <Link
+                to="/progress-reports"
+                style={{
+                  background: '#0f172a', color: '#fff', textDecoration: 'none',
+                  padding: '0.55rem 1rem', borderRadius: 10, fontSize: '0.84rem', fontWeight: 700,
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
-                  onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.borderColor = '#0284c7'}
-                  onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.borderColor = '#e2e8f0'}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <BookOpen size={18} color="#0284c7" />
+              >
+                <BookOpen size={15} /> पूर्ण प्रगति पुस्तक खोल्नुहोस्
+              </Link>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: '1rem' }}>
+              {fiscalYearOptions.slice(0, 4).map(year => {
+                const isSelected = fiscalYear === year;
+                return (
+                  <div key={year} style={{
+                    background: isSelected ? '#eff6ff' : '#f8fafc', borderRadius: 12, padding: '1rem 1.25rem',
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                    border: isSelected ? '1.5px solid #0284c7' : '1px solid #e2e8f0', transition: 'border-color .2s',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <BookOpen size={18} color="#0284c7" />
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9rem' }}>आ.व. {toNepaliDigits(year)}</div>
+                        <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                          <Clock size={11} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                          {isSelected ? 'सक्रिय प्रतिवेदन' : 'लाइभ अभिलेख'}
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9rem' }}>आ.व. {r.year}</div>
-                      <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>PDF • {r.size}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: '0.75rem', background: '#dcfce7', color: '#16a34a', padding: '2px 10px', borderRadius: 20, fontWeight: 600 }}>
-                      <Clock size={11} style={{ verticalAlign: 'middle', marginRight: 3 }} />उपलब्ध
-                    </span>
-                    <button style={{
-                      background: '#0284c7', color: '#fff', border: 'none',
-                      padding: '0.4rem 0.9rem', borderRadius: 8, cursor: 'pointer',
-                      display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.8rem', fontWeight: 600,
-                    }}>
-                      <Download size={13} /> डाउनलोड
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFiscalYear(year);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      style={{
+                        background: isSelected ? '#16a34a' : '#0284c7', color: '#fff', border: 'none',
+                        padding: '0.4rem 0.9rem', borderRadius: 8, cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.8rem', fontWeight: 600,
+                      }}
+                    >
+                      {isSelected ? 'चयनित' : 'हेर्नुहोस्'}
                     </button>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </>

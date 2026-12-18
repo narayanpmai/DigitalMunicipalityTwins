@@ -27,7 +27,12 @@ import {
   Archive,
   UserCheck,
   Mail,
+  MessageSquare,
+  Smartphone,
+  Sparkles,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { CircularChatBox } from './components/CircularChatBox';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
@@ -201,8 +206,8 @@ export const CircularCorrespondencePage: React.FC = () => {
     user?.role === 'medical_officer' ||
     user?.role === 'education_officer';
 
-  type CircularTab = 'dispatch' | 'my-inbox' | 'inbox' | 'upward' | 'units';
-  const validTabs: CircularTab[] = ['dispatch', 'my-inbox', 'inbox', 'upward', 'units'];
+  type CircularTab = 'dispatch' | 'chat' | 'my-inbox' | 'inbox' | 'upward' | 'units';
+  const validTabs: CircularTab[] = ['dispatch', 'chat', 'my-inbox', 'inbox', 'upward', 'units'];
   const urlTab = searchParams.get('tab') as CircularTab | null;
 
   const [activeTab, setActiveTabState] = useState<CircularTab>(
@@ -224,8 +229,10 @@ export const CircularCorrespondencePage: React.FC = () => {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [myInboxFilter, setMyInboxFilter] = useState<'all' | 'direct' | 'unread' | 'starred' | 'archived'>('all');
 
-  // Compose Circular Modal
+  // Compose Circular / SMS Modal
   const [showComposeModal, setShowComposeModal] = useState(false);
+  const [formDeliveryMode, setFormDeliveryMode] = useState<'circular_only' | 'sms_only' | 'both'>('both');
+  const [formSmsMessage, setFormSmsMessage] = useState('');
   const [formSubject, setFormSubject] = useState('');
   const [formBody, setFormBody] = useState('');
   const [formType, setFormType] = useState<'circular' | 'urgent_directive' | 'notice' | 'report_request'>('circular');
@@ -366,7 +373,7 @@ export const CircularCorrespondencePage: React.FC = () => {
       }
       return created;
     },
-    onSuccess: () => {
+    onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['circulars'] });
       queryClient.invalidateQueries({ queryKey: ['circular-my-inbox'] });
       queryClient.invalidateQueries({ queryKey: ['admin-navbar-alerts'] });
@@ -374,14 +381,33 @@ export const CircularCorrespondencePage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['public-notices-admin'] });
       queryClient.invalidateQueries({ queryKey: ['home-public-notices'] });
       queryClient.invalidateQueries({ queryKey: ['home-public-ticker'] });
+      if (res?.deliveryMode === 'sms_only') {
+        toast.success(res?.message || `SMS पठाइयो (${res?.smsSentCount || 0})`);
+      } else if (res?.smsNotified) {
+        toast.success(`परिपत्र जारी भयो + ${res?.smsSentCount || 0} मोबाइलमा SMS अलर्ट पठाइयो!`);
+      } else {
+        toast.success('परिपत्र सफलतापूर्वक जारी भयो!');
+      }
       setShowComposeModal(false);
       setFormSubject('');
       setFormBody('');
+      setFormSmsMessage('');
+      setFormDeliveryMode('both');
       setFormAttachment('');
       setFormPublishToPortal(false);
       setFormCustomUnits([]);
       setFormCustomUsers([]);
       setRecipientSearch('');
+    },
+  });
+
+  const remindSmsMut = useMutation({
+    mutationFn: (circularId: string) => api.post<any>(`/circulars/${circularId}/remind-sms`, {}),
+    onSuccess: (res: any) => {
+      toast.success(res?.message || 'नपढ्ने निकायहरूमा SMS रिमाइन्डर पठाइयो।');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.detail || 'SMS रिमाइन्डर पठाउन समस्या आयो।');
     },
   });
 
@@ -636,6 +662,7 @@ export const CircularCorrespondencePage: React.FC = () => {
         {[
           { id: 'my-inbox', label: 'मेरो व्यक्तिगत इनबक्स', badge: myInboxData?.summary?.unreadCount || 0, icon: <UserCheck size={16} /> },
           { id: 'dispatch', label: 'पालिका परिपत्र र अनुगमन', icon: <Send size={16} /> },
+          { id: 'chat', label: 'अन्तर-निकाय Chat Box', icon: <MessageSquare size={16} /> },
           { id: 'inbox', label: 'वडा / स्वास्थ्य चौकी इनबक्स', icon: <Inbox size={16} /> },
           { id: 'upward', label: `मातहतबाट प्राप्त पत्र (${toNepaliDigits(upwardLetters.length)})`, icon: <ArrowUpRight size={16} /> },
           { id: 'units', label: `अधीनस्थ निकाय (${toNepaliDigits(units.length)})`, icon: <Users size={16} /> },
@@ -684,6 +711,16 @@ export const CircularCorrespondencePage: React.FC = () => {
           );
         })}
       </div>
+
+      {/* INTER-UNIT CHAT BOX TAB */}
+      {activeTab === 'chat' && (
+        <CircularChatBox
+          onPromotedToCircular={() => {
+            queryClient.invalidateQueries({ queryKey: ['circulars'] });
+            setActiveTab('dispatch');
+          }}
+        />
+      )}
 
       {/* Filter Bar */}
       {(activeTab === 'dispatch' || activeTab === 'inbox' || activeTab === 'my-inbox') && (
@@ -1033,22 +1070,47 @@ export const CircularCorrespondencePage: React.FC = () => {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                     {activeTab === 'dispatch' && (
-                      <button
-                        type="button"
-                        onClick={() => setComplianceCircularId(c.id)}
-                        style={{
-                          backgroundColor: '#f0fdf4',
-                          border: '1px solid #86efac',
-                          color: '#166534',
-                          borderRadius: '7px',
-                          padding: '0.4rem 0.75rem',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        पठन {toNepaliDigits(c.stats?.readCount || 0)}/{toNepaliDigits(c.stats?.totalTargeted || 0)} ({toNepaliDigits(pct)}%) • जवाफ {toNepaliDigits(c.stats?.repliedCount || 0)}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setComplianceCircularId(c.id)}
+                          style={{
+                            backgroundColor: '#f0fdf4',
+                            border: '1px solid #86efac',
+                            color: '#166534',
+                            borderRadius: '7px',
+                            padding: '0.4rem 0.75rem',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          पठन {toNepaliDigits(c.stats?.readCount || 0)}/{toNepaliDigits(c.stats?.totalTargeted || 0)} ({toNepaliDigits(pct)}%) • जवाफ {toNepaliDigits(c.stats?.repliedCount || 0)}
+                        </button>
+                        {(c.stats?.pendingCount || 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => remindSmsMut.mutate(c.id)}
+                            disabled={remindSmsMut.isPending}
+                            title="नपढेका निकायहरूमा तुरुन्त SMS रिमाइन्डर पठाउनुहोस्"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              backgroundColor: '#fffbeb',
+                              border: '1px solid #fcd34d',
+                              color: '#b45309',
+                              borderRadius: '7px',
+                              padding: '0.4rem 0.7rem',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Smartphone size={13} /> SMS रिमाइन्डर ({toNepaliDigits(c.stats?.pendingCount || 0)})
+                          </button>
+                        )}
+                      </>
                     )}
 
                     <button
@@ -1226,10 +1288,105 @@ export const CircularCorrespondencePage: React.FC = () => {
       {showComposeModal && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.65)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', width: '100%', maxWidth: '720px', maxHeight: '92vh', overflowY: 'auto', padding: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#003893' }}>नयाँ परिपत्र / सूचना जारी गर्नुहोस्</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.6rem' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#003893' }}>नयाँ परिपत्र / SMS सूचना पठाउनुहोस्</h3>
               <button type="button" onClick={() => setShowComposeModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
+
+            {/* Delivery Mode Selector: Circular Only | SMS Only | Both */}
+            <div style={{ marginBottom: '0.9rem' }}>
+              <label style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', display: 'block', marginBottom: '6px' }}>
+                सम्प्रेषण माध्यम छान्नुहोस् (परिपत्र / SMS / दुवै):
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                {[
+                  { id: 'circular_only', title: 'परिपत्र मात्र', desc: 'चलानी + पोर्टल इनबक्स', icon: <FileText size={16} /> },
+                  { id: 'sms_only', title: 'SMS मात्र', desc: 'मोबाइलमा तुरुन्त सूचना', icon: <Smartphone size={16} /> },
+                  { id: 'both', title: 'परिपत्र + SMS दुवै', desc: 'पोर्टल र मोबाइल अलर्ट', icon: <Sparkles size={16} /> },
+                ].map((m) => {
+                  const active = formDeliveryMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setFormDeliveryMode(m.id as any)}
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.6rem 0.75rem',
+                        borderRadius: '10px',
+                        border: active ? '2px solid #003893' : '1px solid #cbd5e1',
+                        backgroundColor: active ? '#eff6ff' : '#f8fafc',
+                        color: active ? '#003893' : '#334155',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ marginTop: '2px' }}>{m.icon}</div>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.82rem' }}>{m.title}</div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{m.desc}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 1-Click Quick Templates */}
+            {formDeliveryMode !== 'sms_only' && (
+              <div style={{ marginBottom: '0.85rem', padding: '0.55rem 0.7rem', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: '5px' }}>
+                  ⚡ १-क्लिक तयार नमुना (Quick Templates):
+                </div>
+                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  {[
+                    {
+                      label: 'मासिक प्रगति माग',
+                      subject: 'मासिक/चौमासिक प्रगति विवरण उपलब्ध गराउने सम्बन्धमा।',
+                      body: 'प्रस्तुत विषयमा चालु आर्थिक वर्षको यस अवधिसम्मको भौतिक तथा वित्तीय प्रगति विवरण ३ दिनभित्र यस कार्यालयमा पठाउनुहुन अनुरोध छ।',
+                      type: 'report_request' as const,
+                    },
+                    {
+                      label: 'समन्वय बैठक सूचना',
+                      subject: 'अन्तर-निकाय समन्वय बैठकमा उपस्थित हुने सम्बन्धमा।',
+                      body: 'प्रस्तुत विषयमा पालिकाको मासिक समीक्षा तथा समन्वय बैठक तोकिएको मिति र समयमा गाउँपालिकाको सभाहलमा बस्ने हुँदा अनिवार्य उपस्थितिको लागि अनुरोध छ।',
+                      type: 'notice' as const,
+                    },
+                    {
+                      label: 'आकस्मिक विपद् सतर्कता',
+                      subject: 'आकस्मिक विपद् पूर्वतयारी तथा सतर्कता अपनाउने सम्बन्धमा।',
+                      body: 'प्रस्तुत विषयमा मौसमी प्रतिकूलता र सम्भावित विपद्लाई मध्यनजर गर्दै सम्पूर्ण वडा कार्यालय, स्वास्थ्य चौकी र विद्यालयहरूमा उच्च सतर्कता अपनाउन निर्देशन गरिन्छ।',
+                      type: 'urgent_directive' as const,
+                    },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => {
+                        setFormSubject(tpl.subject);
+                        setFormBody(tpl.body);
+                        setFormType(tpl.type);
+                        if (tpl.type === 'urgent_directive') setFormPriority('urgent');
+                      }}
+                      style={{
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        border: '1px solid #bfdbfe',
+                        background: '#ffffff',
+                        color: '#1e40af',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      + {tpl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               <div>
@@ -1401,11 +1558,35 @@ export const CircularCorrespondencePage: React.FC = () => {
               </label>
             </div>
 
+            {(formDeliveryMode === 'sms_only' || formDeliveryMode === 'both') && (
+              <div style={{ marginTop: '0.75rem', padding: '0.7rem', borderRadius: '9px', background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 800, color: '#065f46', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <Smartphone size={14} /> SMS सन्देश {formDeliveryMode === 'sms_only' ? '*' : '(ऐच्छिक — खाली राखेमा स्वतः बन्छ)'}
+                  </label>
+                  <span style={{ fontSize: '0.7rem', color: '#047857', fontWeight: 700 }}>
+                    {toNepaliDigits(formSmsMessage.length)} अक्षर
+                  </span>
+                </div>
+                <textarea
+                  rows={2}
+                  value={formSmsMessage}
+                  onChange={(e) => setFormSmsMessage(e.target.value)}
+                  placeholder="जस्तै: पालिकाबाट जरुरी परिपत्र जारी भएको छ, कृपया आजै पोर्टलमा हेर्नुहोला।"
+                  style={{ width: '100%', padding: '0.45rem', borderRadius: '7px', border: '1px solid #6ee7b7', background: '#ffffff', fontSize: '0.84rem' }}
+                />
+              </div>
+            )}
+
             <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
               <button type="button" onClick={() => setShowComposeModal(false)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 700 }}>रद्द गर्नुहोस्</button>
               <button
                 type="button"
-                disabled={!formSubject.trim() || (formAudience === 'individual' && formCustomUsers.length === 0) || createCircularMut.isPending}
+                disabled={
+                  (formDeliveryMode === 'sms_only' ? !formSmsMessage.trim() && !formSubject.trim() : !formSubject.trim()) ||
+                  (formAudience === 'individual' && formCustomUsers.length === 0) ||
+                  createCircularMut.isPending
+                }
                 onClick={() =>
                   createCircularMut.mutate({
                     fiscalYear: activeFiscalYear,
@@ -1421,11 +1602,19 @@ export const CircularCorrespondencePage: React.FC = () => {
                     replyRequired: formReplyRequired,
                     replyDeadlineBs: formDeadlineBs,
                     attachmentUrl: formAttachment,
+                    deliveryMode: formDeliveryMode,
+                    smsMessage: formSmsMessage,
                   })
                 }
-                style={{ padding: '0.5rem 1.15rem', borderRadius: '8px', border: 'none', backgroundColor: '#003893', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
+                style={{ padding: '0.5rem 1.15rem', borderRadius: '8px', border: 'none', backgroundColor: formDeliveryMode === 'sms_only' ? '#059669' : '#003893', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
               >
-                {createCircularMut.isPending ? 'पठाइँदैछ...' : 'स्वचालित चलानीसहित जारी गर्नुहोस्'}
+                {createCircularMut.isPending
+                  ? 'पठाइँदैछ...'
+                  : formDeliveryMode === 'sms_only'
+                  ? 'SMS मात्र पठाउनुहोस्'
+                  : formDeliveryMode === 'both'
+                  ? 'परिपत्र जारी + SMS पठाउनुहोस्'
+                  : 'स्वचालित चलानीसहित जारी गर्नुहोस्'}
               </button>
             </div>
           </div>

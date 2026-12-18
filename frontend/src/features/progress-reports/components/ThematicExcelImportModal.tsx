@@ -16,6 +16,7 @@ import { THEMATIC_MODULE_SCHEMAS, TEN_YEAR_FISCAL_YEARS, getModuleSchema, type T
 import { reportsApi, type ThematicRecordItem } from '../../../api/reports';
 import { useTenant } from '../../../context/TenantContext';
 import { useFiscalYear } from '../../../context/FiscalYearContext';
+import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 
 interface ThematicExcelImportModalProps {
   isOpen: boolean;
@@ -418,15 +419,12 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
                   cursor: 'pointer',
                 }}
               >
-                <option value={0}>समग्र गाउँपालिका (All Wards)</option>
-                <option value={1}>वडा नं. १ (बाँसखर्क)</option>
-                <option value={2}>वडा नं. २ (बरुवा)</option>
-                <option value={3}>वडा नं. ३ (भोताङ)</option>
-                <option value={4}>वडा नं. ४ (थाङपालकोट)</option>
-                <option value={5}>वडा नं. ५ (गुन्सा)</option>
-                <option value={6}>वडा नं. ६ (थाङपालधाप)</option>
-                <option value={7}>वडा नं. ७ (भोटेनाम्लाङ)</option>
-                <option value={8}>वडा नं. ८ (लागर्चे)</option>
+                <option value={0}>समग्र पालिका (All Wards)</option>
+                {Array.from({ length: Math.max(Number(settings?.total_wards || 0), 9) }, (_, idx) => idx + 1).map((w) => (
+                  <option key={w} value={w}>
+                    वडा नं. {toNepaliDigits(w)}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -451,7 +449,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
               >
                 {TEN_YEAR_FISCAL_YEARS.map((fy) => (
                   <option key={fy} value={fy}>
-                    {fy} {fy === '२०८१/०८२' ? '(चालु)' : ''}
+                    {fy} {fy === defaultFy ? '(चालु)' : ''}
                   </option>
                 ))}
               </select>

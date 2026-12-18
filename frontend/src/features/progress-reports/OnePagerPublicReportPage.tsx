@@ -17,16 +17,16 @@ import {
 import { useTenant } from '../../context/TenantContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { reportsApi } from '../../api/reports';
-import { getNepalTodayBs } from '../../utils/nepaliCalendar';
+import { getNepalTodayBs, toNepaliDigits } from '../../utils/nepaliCalendar';
 
 export type ReportDurationType = '10_year' | '5_year' | '1_year' | 'best_practice';
 
 const formatNprCompact = (amount: number): string => {
   const val = Number(amount || 0);
   if (val <= 0) return 'रु. ०';
-  if (val >= 10000000) return `रु. ${(val / 10000000).toFixed(2)} करोड`;
-  if (val >= 100000) return `रु. ${(val / 100000).toFixed(2)} लाख`;
-  return `रु. ${val.toLocaleString()}`;
+  if (val >= 10000000) return `रु. ${toNepaliDigits((val / 10000000).toFixed(2))} करोड`;
+  if (val >= 100000) return `रु. ${toNepaliDigits((val / 100000).toFixed(2))} लाख`;
+  return `रु. ${toNepaliDigits(val.toLocaleString('en-IN'))}`;
 };
 
 export const OnePagerPublicReportPage: React.FC = () => {
@@ -250,21 +250,61 @@ export const OnePagerPublicReportPage: React.FC = () => {
             <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#BAE6FD' }}>{titleLabel}</div>
           </div>
           <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#E2E8F0', minWidth: '140px' }}>
-            <div><strong>आ.व.:</strong> {generated?.metadata?.fiscalYear || activeFy}</div>
-            <div><strong>मिति:</strong> {getNepalTodayBs()}</div>
-            <div><strong>वडा संख्या:</strong> {kpis?.wardCount ?? 0}</div>
+            <div><strong>आ.व.:</strong> {toNepaliDigits(generated?.metadata?.fiscalYear || activeFy)}</div>
+            <div><strong>मिति:</strong> {toNepaliDigits(getNepalTodayBs())}</div>
+            <div><strong>वडा संख्या:</strong> {toNepaliDigits(kpis?.wardCount ?? 0)}</div>
           </div>
         </div>
+
+        {/* Palika Foundational Identity Strip (Geography + Demographics + Survey) */}
+        {generated?.foundationContext && (
+          <div
+            style={{
+              padding: '0.85rem 1.4rem',
+              backgroundColor: '#EFF6FF',
+              borderBottom: '1px solid #BFDBFE',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+              gap: '0.75rem',
+              fontSize: '0.77rem',
+            }}
+          >
+            <div>
+              <strong style={{ color: '#0F4C81' }}>१. भौगोलिक परिचय: </strong>
+              क्षेत्रफल {toNepaliDigits(generated.foundationContext.geography.areaSqKm)} व.कि.मि. •{' '}
+              {toNepaliDigits(generated.foundationContext.geography.totalWards)} वडा • केन्द्र:{' '}
+              {generated.foundationContext.geography.headquarters || palikaName}
+            </div>
+            <div>
+              <strong style={{ color: '#1E3A8A' }}>२. जनसाङ्ख्यिक विवरण: </strong>
+              जनसंख्या {toNepaliDigits(generated.foundationContext.demographics.totalPopulation.toLocaleString())} • घरधुरी{' '}
+              {toNepaliDigits(generated.foundationContext.demographics.totalHouseholds.toLocaleString())}
+              {generated.foundationContext.demographics.literacyRate > 0
+                ? ` • साक्षरता ${toNepaliDigits(generated.foundationContext.demographics.literacyRate)}%`
+                : ''}
+            </div>
+            {generated.foundationContext.survey.hasSurveyData && (
+              <div>
+                <strong style={{ color: '#065F46' }}>३. सम्पन्न सर्वेक्षण: </strong>
+                {generated.foundationContext.survey.surveyedHouseholds > 0
+                  ? `${toNepaliDigits(generated.foundationContext.survey.surveyedHouseholds.toLocaleString())} घरधुरी लगत (${toNepaliDigits(generated.foundationContext.survey.coveragePercent)}%) • GPS: ${toNepaliDigits(generated.foundationContext.survey.gpsMappedHouseholds.toLocaleString())}`
+                  : generated.foundationContext.survey.landUseSurvey?.hasLandSurvey
+                    ? `भू-उपयोग र ${toNepaliDigits((generated.foundationContext.survey.landUseSurvey.totalCadastreParcels || 0).toLocaleString())} कित्ता GIS सर्वेक्षण`
+                    : `${toNepaliDigits(generated.foundationContext.survey.baselineIndicators?.length || 0)} आधारभूत सर्वेक्षण सूचक`}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 6 Live KPI Tiles */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem', padding: '1.1rem 1.4rem', backgroundColor: '#F8FAFC', borderBottom: '1px solid #CBD5E1' }}>
           {[
-            { icon: Users, label: 'कुल जनसंख्या', val: `${(kpis?.totalPopulation ?? 0).toLocaleString()} जना`, color: '#0F4C81' },
-            { icon: Home, label: 'कुल घरधुरी', val: `${(kpis?.totalHouseholds ?? 0).toLocaleString()} घर`, color: '#0369A1' },
-            { icon: Award, label: 'सम्पन्न / चालु योजना', val: `${kpis?.completedProjectsCount ?? 0} / ${kpis?.ongoingProjectsCount ?? 0}`, color: '#059669' },
-            { icon: Scale, label: 'न्यायिक मेलमिलाप', val: `${kpis?.judicialCasesResolved ?? 0} / ${kpis?.judicialCasesTotal ?? 0} मुद्दा`, color: '#6D28D9' },
-            { icon: GraduationCap, label: 'विद्यालय / स्वास्थ्य', val: `${kpis?.schoolCount ?? 0} / ${kpis?.healthFacilityCount ?? 0}`, color: '#D97706' },
-            { icon: Building2, label: 'बजेट उपयोग %', val: `${kpis?.budgetUtilizationPercent ?? 0}% (${formatNprCompact(kpis?.spentBudgetTotal ?? 0)})`, color: '#BE123C' },
+            { icon: Users, label: 'कुल जनसंख्या', val: `${toNepaliDigits((kpis?.totalPopulation ?? 0).toLocaleString('en-IN'))} जना`, color: '#0F4C81' },
+            { icon: Home, label: 'कुल घरधुरी', val: `${toNepaliDigits((kpis?.totalHouseholds ?? 0).toLocaleString('en-IN'))} घर`, color: '#0369A1' },
+            { icon: Award, label: 'सम्पन्न / चालु योजना', val: `${toNepaliDigits(kpis?.completedProjectsCount ?? 0)} / ${toNepaliDigits(kpis?.ongoingProjectsCount ?? 0)}`, color: '#059669' },
+            { icon: Scale, label: 'न्यायिक मेलमिलाप', val: `${toNepaliDigits(kpis?.judicialCasesResolved ?? 0)} / ${toNepaliDigits(kpis?.judicialCasesTotal ?? 0)} मुद्दा`, color: '#6D28D9' },
+            { icon: GraduationCap, label: 'विद्यालय / स्वास्थ्य', val: `${toNepaliDigits(kpis?.schoolCount ?? 0)} / ${toNepaliDigits(kpis?.healthFacilityCount ?? 0)}`, color: '#D97706' },
+            { icon: Building2, label: 'बजेट उपयोग %', val: `${toNepaliDigits(kpis?.budgetUtilizationPercent ?? 0)}% (${formatNprCompact(kpis?.spentBudgetTotal ?? 0)})`, color: '#BE123C' },
           ].map((tile, idx) => {
             const Icon = tile.icon;
             return (
@@ -302,9 +342,9 @@ export const OnePagerPublicReportPage: React.FC = () => {
                   {generated.sectorSummaries.map((s) => (
                     <tr key={s.moduleKey} style={{ borderBottom: '1px solid #E2E8F0' }}>
                       <td style={{ padding: '0.45rem', fontWeight: 700 }}>{s.title}</td>
-                      <td style={{ padding: '0.45rem', textAlign: 'center' }}>{s.completedCount}/{s.targetCount}</td>
-                      <td style={{ padding: '0.45rem', textAlign: 'right' }}>{s.expenditure}</td>
-                      <td style={{ padding: '0.45rem', textAlign: 'center', fontWeight: 800, color: '#059669' }}>{s.utilization}</td>
+                      <td style={{ padding: '0.45rem', textAlign: 'center' }}>{toNepaliDigits(s.completedCount)}/{toNepaliDigits(s.targetCount)}</td>
+                      <td style={{ padding: '0.45rem', textAlign: 'right' }}>{toNepaliDigits(s.expenditure)}</td>
+                      <td style={{ padding: '0.45rem', textAlign: 'center', fontWeight: 800, color: '#059669' }}>{toNepaliDigits(s.utilization)}</td>
                     </tr>
                   ))}
                 </tbody>

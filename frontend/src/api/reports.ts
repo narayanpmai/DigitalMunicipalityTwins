@@ -127,6 +127,174 @@ export interface ThematicRecordItem {
   updatedAt: string;
 }
 
+export interface FoundationWardProfile {
+  wardNumber: number;
+  name: string;
+  mainSettlement: string;
+  areaSqKm: number;
+  population: number;
+  male: number;
+  female: number;
+  households: number;
+  sharePercent: number;
+  literacyRate?: number | null;
+  schools: number;
+  healthPosts: number;
+  chairperson: string;
+  secretary: string;
+  phone: string;
+  officeLocation: string;
+}
+
+export interface FoundationLeader {
+  name: string;
+  role: string;
+  phone?: string;
+  email?: string;
+  badge?: string;
+  color?: string;
+  initials?: string;
+  photoUrl?: string | null;
+}
+
+export interface PalikaFoundationContext {
+  geography: {
+    tenantSlug: string;
+    municipalityName: string;
+    municipalityNameEn: string;
+    type: string;
+    isUrban: boolean;
+    officeTitle: string;
+    district: string;
+    province: string;
+    headquarters: string;
+    totalWards: number;
+    areaSqKm: number;
+    elevationMeters: string;
+    coordinates: { lat: number; lng: number };
+    introduction: string;
+    geographyNote: string;
+    majorRivers: string;
+    majorReligiousSites: string;
+    majorTouristSites: string;
+    panoramaUrl?: string;
+    galleryPhotos?: Array<{ title: string; caption: string; imageUrl: string }>;
+    boundaries: {
+      east: string;
+      west: string;
+      north: string;
+      south: string;
+    };
+    culturalIdentity: Array<{ title: string; desc: string; icon?: string }>;
+    website: string;
+    leaders: FoundationLeader[];
+    wards: FoundationWardProfile[];
+  };
+  demographics: {
+    sourceAgency: string;
+    censusYear: string;
+    totalPopulation: number;
+    malePopulation: number;
+    femalePopulation: number;
+    malePercent: number;
+    femalePercent: number;
+    sexRatio: number;
+    totalHouseholds: number;
+    averageHouseholdSize: number;
+    populationDensity: number;
+    annualGrowthRate?: number | null;
+    literacyRate: number;
+    maleLiteracyRate: number;
+    femaleLiteracyRate: number;
+    casteEthnicity: Array<{ name_np: string; name_en?: string; population: number; percentage: number }>;
+    motherTongue: Array<{ name_np: string; name_en?: string; speakers: number; percentage: number }>;
+    religion: Array<{ name_np: string; name_en?: string; population: number; percentage: number; color?: string }>;
+    housingAmenities: Record<string, number>;
+    wardDemographics: FoundationWardProfile[];
+  };
+  survey: {
+    hasSurveyData: boolean;
+    surveyTitle: string;
+    surveySourceNote: string;
+    surveyedHouseholds: number;
+    officialHouseholds: number;
+    coveragePercent: number;
+    surveyedPopulation: number;
+    gpsMappedHouseholds: number;
+    gpsMappedPercent: number;
+    verifiedHouseholds: number;
+    verifiedPercent: number;
+    standardizedMatrixPlates: number;
+    femaleHeadedHouseholds: number;
+    femaleHeadedPercent: number;
+    atRiskHouseholds: number;
+    disabilityPersonsCount: number;
+    socialSecurityCount: number;
+    foreignMigrantsCount: number;
+    seniorCitizensCount: number;
+    safeWaterPercent: number;
+    toiletAccessPercent: number;
+    electricityAccessPercent: number;
+    housingTypes: Array<{ label: string; count: number; pct: number }>;
+    waterSources: Array<{ label: string; count: number; pct: number }>;
+    cookingFuels: Array<{ label: string; count: number; pct: number }>;
+    wardSurveyBreakdown: Array<{
+      wardNumber: number;
+      wardName: string;
+      surveyedHouseholds: number;
+      surveyedPopulation: number;
+      gpsMapped: number;
+      verifiedCount: number;
+      atRiskCount: number;
+      sampleToles: string;
+    }>;
+    socioEconomicSurvey?: {
+      hasSocioEconomicData: boolean;
+      profiledHouseholds: number;
+      bankAccountPercent: number;
+      healthInsurancePercent: number;
+      internetAccessPercent: number;
+      primaryOccupations: Array<{ label: string; count: number; pct: number }>;
+    };
+    sectorProfiles?: Array<{
+      sectorName: string;
+      description: string;
+      stats: Record<string, any>;
+      highlights: any[];
+    }>;
+    landUseSurvey?: {
+      hasLandSurvey: boolean;
+      surveyName?: string;
+      totalPolygons?: number;
+      totalAreaHectare?: number;
+      totalAreaRopani?: string;
+      totalCadastreParcels?: number;
+      cadastreAreaHectare?: number;
+      cadastreAreaRopani?: string;
+      zones: Array<{
+        zoneCode: string;
+        zoneNameNp: string;
+        polygonCount: number;
+        areaHectare: number;
+        areaRopaniStr: string;
+        percentage: number;
+      }>;
+    };
+    baselineIndicators?: Array<{
+      code: string;
+      titleNp: string;
+      category: string;
+      baselineValue: string;
+      currentValue: string;
+      targetValue: string;
+      unit: string;
+      progressPercent: number;
+      sdgGoal: string;
+      sourceDepartment: string;
+    }>;
+  };
+}
+
 export interface GeneratedReportData {
   metadata: {
     reportType: '1_year' | '5_year' | '10_year' | 'best_practice';
@@ -143,6 +311,7 @@ export interface GeneratedReportData {
     publishedDateNepali: string;
     motto: string;
   };
+  foundationContext?: PalikaFoundationContext;
   kpis: ProgressKpiData;
   sectorSummaries: Array<{
     moduleKey: number;
@@ -171,6 +340,9 @@ export interface GeneratedReportData {
 export const reportsApi = {
   getDashboardKpis: (ward?: number): Promise<ProgressKpiData> =>
     api.get('/reports/kpis', { params: { ward } }),
+
+  getFoundationContext: (ward?: number): Promise<PalikaFoundationContext> =>
+    api.get('/reports/foundation-context', { params: { ward } }),
 
   getStats: (): Promise<{
     totalIndicators: number;

@@ -1290,25 +1290,27 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                 </p>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  onClick={handleExportCopomis}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '9px 16px',
-                    background: '#0f766e',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  <Download size={16} /> COPOMIS JSON डाउनलोड गर्नुहोस्
-                </button>
-              </div>
+              {!isPublic && (
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={handleExportCopomis}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '9px 16px',
+                      background: '#0f766e',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Download size={16} /> COPOMIS JSON डाउनलोड गर्नुहोस्
+                  </button>
+                </div>
+              )}
             </div>
 
             <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '13px', color: '#334155', lineHeight: 1.6, marginBottom: '20px' }}>
@@ -1928,12 +1930,14 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
               >
                 बन्द गर्नुहोस्
               </button>
-              <button
-                onClick={handleExportCopomis}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 18px', background: '#0f766e', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
-              >
-                <Download size={14} /> फाइल डाउनलोड गर्नुहोस्
-              </button>
+              {!isPublic && (
+                <button
+                  onClick={handleExportCopomis}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 18px', background: '#0f766e', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  <Download size={14} /> फाइल डाउनलोड गर्नुहोस्
+                </button>
+              )}
             </div>
           </div>
         </div>

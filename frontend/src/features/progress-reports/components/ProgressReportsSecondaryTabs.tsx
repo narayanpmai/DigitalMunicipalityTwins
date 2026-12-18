@@ -1,33 +1,37 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   TrendingUp,
   Award,
-  Printer,
   Download,
+  Printer,
   Plus,
   ShieldCheck,
   Star,
   Edit2,
   BookOpen,
+  Search,
+  Camera,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   reportsApi,
   type ThematicRecordItem,
 } from '../../../api/reports';
 import {
-  CentralLetterheadHeader,
-  CentralLetterheadFooter,
-  printElement,
-} from '../../../components/common/CentralLetterhead';
-import {
+  BEST_PRACTICE_CATEGORIES,
+  LGOA_DOMAINS,
   TEN_YEAR_FISCAL_YEARS,
+  getBestPracticeCategoryMeta,
   getLgoaDomain,
   getModuleSchema,
+  type LgoaDomainId,
 } from '../thematicModuleSchemas';
-import { getNepalTodayBs } from '../../../utils/nepaliCalendar';
+import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 import {
   cardSurface,
   formatNprShort,
+  npNum,
+  npText,
   type ActiveTabType,
 } from '../progressReportsShared';
 
@@ -36,7 +40,7 @@ const BookPublicationView = lazy(() =>
 );
 
 export interface ProgressReportsSecondaryTabsProps {
-  activeTab: 'best_practices' | 'kpis' | 'generator' | 'before_after';
+  activeTab: 'best_practices' | 'kpis' | 'generator';
   isAdmin: boolean;
   selectedWard: number;
   setSelectedWard: React.Dispatch<React.SetStateAction<number>>;
@@ -90,7 +94,65 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
   setSelectedRecordForDetail,
   onEditRecord,
 }) => {
-  const [generatorViewMode, setGeneratorViewMode] = useState<'book' | 'summary'>('book');
+  const [bpDomainFilter, setBpDomainFilter] = useState<LgoaDomainId | 'all'>('all');
+  const [bpCategoryFilter, setBpCategoryFilter] = useState<string>('all');
+  const [bpSearch, setBpSearch] = useState<string>('');
+
+  const allBpItems = bestPracticesData?.items || [];
+
+  const bpStats = useMemo(() => {
+    const domainsSet = new Set<string>();
+    let totalBen = 0;
+    let totalExp = 0;
+    let withPhotos = 0;
+    const byDomain: Record<string, number> = {};
+
+    allBpItems.forEach((bp) => {
+      const mod = getModuleSchema(bp.moduleKey);
+      domainsSet.add(mod.lgoaDomain);
+      byDomain[mod.lgoaDomain] = (byDomain[mod.lgoaDomain] || 0) + 1;
+      totalBen += Number(bp.beneficiaryPopulation || 0);
+      totalExp += Number(bp.expenditureAmount || 0);
+      if (bp.beforePhotoUrl || bp.afterPhotoUrl) withPhotos += 1;
+    });
+
+    return {
+      total: allBpItems.length,
+      domainsCovered: domainsSet.size,
+      totalBeneficiaries: totalBen,
+      totalExpenditure: totalExp,
+      withPhotos,
+      byDomain,
+    };
+  }, [allBpItems]);
+
+  const filteredBestPractices = useMemo(() => {
+    const q = bpSearch.trim().toLowerCase();
+    return allBpItems.filter((bp) => {
+      const mod = getModuleSchema(bp.moduleKey);
+      const td = bp.thematicData || {};
+      if (bpDomainFilter !== 'all' && mod.lgoaDomain !== bpDomainFilter) return false;
+      if (bpCategoryFilter !== 'all' && (td.bestPracticeCategory || '') !== bpCategoryFilter) return false;
+      if (q) {
+        const hay = [
+          bp.assetName,
+          bp.toleBasti,
+          mod.title,
+          td.baselineStatus,
+          td.innovationMethod,
+          td.achievedMilestone,
+          td.narrativeHighlight,
+          td.replicabilityNote,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allBpItems, bpDomainFilter, bpCategoryFilter, bpSearch]);
+
   const periodOptions = isTenYearTenure
     ? [
         { id: '10_year', label: '१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)' },
@@ -109,119 +171,364 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
     <>
       {activeTab === 'best_practices' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {/* Best Practices Hero & Summary KPI Ribbon */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #065F46 0%, #0F766E 100%)',
+              background: 'linear-gradient(135deg, #064E3B 0%, #065F46 52%, #0F766E 100%)',
               color: '#FFFFFF',
               borderRadius: '14px',
-              padding: '1.25rem 1.5rem',
+              padding: '1.25rem 1.45rem',
               display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
+              flexDirection: 'column',
               gap: '1rem',
+              boxShadow: '0 8px 24px rgba(6, 95, 70, 0.2)',
             }}
           >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem' }}>
-                <Star size={16} color="#FDE68A" />
-                <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#A7F3D0' }}>
-                  {termRangeLabel} — प्रतिबद्धता बनाम उपलब्धि र नमुना असल अभ्यास संग्रह
-                </span>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '1rem',
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
+                  <Star size={16} color="#FDE68A" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#A7F3D0' }}>
+                    {termRangeLabel} — संस्थागत क्षमता स्वमूल्याङ्कन (LISA) तथा नमुना असल अभ्यास अभिलेखालय
+                  </span>
+                </div>
+                <h2 style={{ fontSize: '1.28rem', fontWeight: 900, margin: 0, color: '#FFFFFF' }}>
+                  स्थानीय तहका उल्लेखनीय असल अभ्यास तथा गौरवका कार्यहरू (Best Practices Showcase)
+                </h2>
+                <p style={{ fontSize: '0.78rem', color: '#D1FAE5', margin: '0.25rem 0 0' }}>
+                  पहिलेको समस्या/चुनौती, अवलम्बन गरिएको नवीनतम विधि, प्राप्त ठोस उपलब्धि र अन्य पालिकाले सिक्न सक्ने अनुकरणीय पक्षको स्पष्ट प्रस्तुति
+                </p>
               </div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#FFFFFF' }}>
-                उल्लेखनीय कार्य तथा असल अभ्यास प्रदर्शनी (Best Practices &amp; Term Highlights)
-              </h2>
+
+              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportType('best_practice');
+                    setActiveTab('generator');
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.55rem 0.95rem',
+                    borderRadius: '9px',
+                    border: '1px solid rgba(255,255,255,0.35)',
+                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <BookOpen size={15} />
+                  <span>असल अभ्यास पुस्तिका प्रिन्ट</span>
+                </button>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedModuleKey(19);
+                      setModalInitialPeriod('best_practice');
+                      setIsModalOpen(true);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      padding: '0.55rem 1.05rem',
+                      borderRadius: '9px',
+                      border: 'none',
+                      backgroundColor: '#FDE68A',
+                      color: '#0F172A',
+                      fontWeight: 800,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Plus size={16} />
+                    <span>नयाँ असल अभ्यास / {isTenYearTenure ? '१०' : '५'} वर्षे गौरव थप्नुहोस्</span>
+                  </button>
+                )}
+              </div>
             </div>
 
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedModuleKey(19);
-                  setModalInitialPeriod('best_practice');
-                  setIsModalOpen(true);
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.55rem 1.05rem',
-                  borderRadius: '9px',
-                  border: 'none',
-                  backgroundColor: '#FDE68A',
-                  color: '#0F172A',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                }}
-              >
-                <Plus size={16} />
-                <span>असल अभ्यास / {isTenYearTenure ? '१०' : '५'} वर्षे गौरव थप्नुहोस्</span>
-              </button>
-            )}
+            {/* Live Best Practice Summary Counters */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
+                gap: '0.6rem',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                borderRadius: '10px',
+                padding: '0.6rem 0.85rem',
+                fontSize: '0.76rem',
+              }}
+            >
+              <div>
+                <div style={{ color: '#A7F3D0', fontSize: '0.69rem' }}>सूचीकृत असल अभ्यास</div>
+                <div style={{ fontWeight: 900, fontSize: '1rem', color: '#FDE68A' }}>
+                  {toNepaliDigits(bpStats.total)} वटा नमुना कार्य
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#A7F3D0', fontSize: '0.69rem' }}>समेटिएका मुख्य क्षेत्र</div>
+                <div style={{ fontWeight: 900, fontSize: '1rem', color: '#FFFFFF' }}>
+                  {toNepaliDigits(bpStats.domainsCovered)} / ५ LGOA क्षेत्र
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#A7F3D0', fontSize: '0.69rem' }}>प्रत्यक्ष लाभान्वित जनसंख्या</div>
+                <div style={{ fontWeight: 900, fontSize: '1rem', color: '#FFFFFF' }}>
+                  {toNepaliDigits(bpStats.totalBeneficiaries.toLocaleString())} जना
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#A7F3D0', fontSize: '0.69rem' }}>कुल परिचालित लगानी</div>
+                <div style={{ fontWeight: 900, fontSize: '1rem', color: '#6EE7B7' }}>
+                  {formatNprShort(bpStats.totalExpenditure)}
+                </div>
+              </div>
+            </div>
           </div>
+
+          {/* Filter & Domain Navigation Bar */}
+          {allBpItems.length > 0 && (
+            <div
+              style={{
+                ...cardSurface,
+                padding: '0.85rem 1rem',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.65rem',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setBpDomainFilter('all')}
+                  style={{
+                    padding: '0.35rem 0.75rem',
+                    borderRadius: '999px',
+                    border: bpDomainFilter === 'all' ? '1.5px solid #065F46' : '1px solid #CBD5E1',
+                    backgroundColor: bpDomainFilter === 'all' ? '#065F46' : '#FFFFFF',
+                    color: bpDomainFilter === 'all' ? '#FFFFFF' : '#334155',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  सबै क्षेत्र ({toNepaliDigits(bpStats.total)})
+                </button>
+                {LGOA_DOMAINS.map((dom) => {
+                  const cnt = bpStats.byDomain[dom.id] || 0;
+                  const active = bpDomainFilter === dom.id;
+                  return (
+                    <button
+                      key={dom.id}
+                      type="button"
+                      onClick={() => setBpDomainFilter(dom.id)}
+                      style={{
+                        padding: '0.35rem 0.75rem',
+                        borderRadius: '999px',
+                        border: `1.5px solid ${active ? dom.color : dom.borderColor}`,
+                        backgroundColor: active ? dom.color : dom.bgSoft,
+                        color: active ? '#FFFFFF' : '#0F172A',
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {dom.titleNp} ({toNepaliDigits(cnt)})
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <select
+                  value={bpCategoryFilter}
+                  onChange={(e) => setBpCategoryFilter(e.target.value)}
+                  style={{
+                    padding: '0.42rem 0.65rem',
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    fontSize: '0.78rem',
+                    color: '#0F172A',
+                    fontWeight: 600,
+                  }}
+                >
+                  <option value="all">सबै असल अभ्यास विधा</option>
+                  {BEST_PRACTICE_CATEGORIES.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+
+                <div style={{ position: 'relative' }}>
+                  <Search size={14} style={{ position: 'absolute', left: '9px', top: '9px', color: '#64748B' }} />
+                  <input
+                    type="text"
+                    placeholder="असल अभ्यास खोज्नुहोस्..."
+                    value={bpSearch}
+                    onChange={(e) => setBpSearch(e.target.value)}
+                    style={{
+                      padding: '0.42rem 0.7rem 0.42rem 1.85rem',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '0.78rem',
+                      color: '#0F172A',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           {isBestPracticesLoading ? (
             <div style={{ ...cardSurface, padding: '2.5rem', textAlign: 'center', color: '#64748B' }}>
               असल अभ्यास अभिलेख लोड हुँदैछ...
             </div>
-          ) : !bestPracticesData?.items?.length ? (
+          ) : !filteredBestPractices.length ? (
             <div style={{ ...cardSurface, padding: '2.5rem', textAlign: 'center', color: '#475569' }}>
               <Award size={36} color="#94A3B8" style={{ marginBottom: '0.5rem' }} />
               <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.35rem' }}>
-                हालसम्म असल अभ्यास वा ५ वर्षे गौरवका कार्यहरू सूचीकृत गरिएको छैन।
+                {allBpItems.length > 0
+                  ? 'छनोट गरिएको फिल्टरमा कुनै असल अभ्यास फेला परेन।'
+                  : `हालसम्म असल अभ्यास वा ${isTenYearTenure ? '१०' : '५'} वर्षे गौरवका कार्यहरू सूचीकृत गरिएको छैन।`}
               </div>
               <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '0 0 1rem' }}>
-                कुनै पनि विषयगत फाराममा &ldquo;असल अभ्यास / गौरवको कार्य&rdquo; छनोट गरी सेभ गर्दा यहाँ स्वतः प्रदर्शनी कार्ड बन्नेछ।
+                कुनै पनि विषयगत फाराममा &ldquo;असल अभ्यास / गौरवको कार्य&rdquo; छनोट गरी सेभ गर्दा यहाँ स्वतः संरचित केस-स्टडी कार्ड बन्नेछ।
               </p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem' }}>
-              {bestPracticesData.items.map((bp) => {
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(355px, 1fr))', gap: '1rem' }}>
+              {filteredBestPractices.map((bp, idx) => {
                 const mod = getModuleSchema(bp.moduleKey);
                 const dom = getLgoaDomain(mod.lgoaDomain);
+                const td = bp.thematicData || {};
+                const catMeta = getBestPracticeCategoryMeta(td.bestPracticeCategory);
                 return (
                   <div key={bp.id} style={{ ...cardSurface, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ height: '5px', backgroundColor: dom.color }} />
                     <div style={{ padding: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: dom.bgSoft, color: dom.color, padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
-                          {dom.titleNp} • {mod.category}
-                        </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: '#065F46', color: '#FFFFFF', padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
+                            #{toNepaliDigits(idx + 1)}
+                          </span>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: dom.bgSoft, color: dom.color, padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
+                            {dom.titleNp} • {mod.category}
+                          </span>
+                        </div>
                         <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748B' }}>
-                          {bp.wardNumber > 0 ? `वडा ${bp.wardNumber}` : 'पालिकास्तर'} • आ.व. {bp.fiscalYear}
+                          {bp.wardNumber > 0 ? `वडा ${toNepaliDigits(bp.wardNumber)}` : 'पालिकास्तर'} • आ.व. {bp.fiscalYear}
                         </span>
                       </div>
 
-                      <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>{bp.assetName}</h3>
+                      {td.bestPracticeCategory && (
+                        <div>
+                          <span style={{ fontSize: '0.69rem', fontWeight: 700, backgroundColor: catMeta.bg, color: catMeta.color, padding: '0.12rem 0.55rem', borderRadius: '6px', border: `1px solid ${catMeta.color}30` }}>
+                            {catMeta.label}
+                          </span>
+                        </div>
+                      )}
 
-                      {(bp.thematicData?.baselineStatus || bp.thematicData?.midterm2079Status || bp.thematicData?.achievedMilestone) && (
-                        <div style={{ backgroundColor: '#F8FAFC', borderRadius: '8px', padding: '0.6rem 0.75rem', fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', border: '1px solid #E2E8F0' }}>
-                          {bp.thematicData?.baselineStatus && (
-                            <div><strong style={{ color: '#64748B' }}>पहिले (२०७४):</strong> {bp.thematicData.baselineStatus}</div>
+                      <h3 style={{ fontSize: '1.02rem', fontWeight: 900, margin: 0, color: '#0F172A', lineHeight: 1.35 }}>
+                        ★ {bp.assetName}
+                      </h3>
+
+                      {/* Before/After Visual Strip if uploaded */}
+                      {(bp.beforePhotoUrl || bp.afterPhotoUrl) && (
+                        <div style={{ display: 'grid', gridTemplateColumns: bp.beforePhotoUrl && bp.afterPhotoUrl ? '1fr 1fr' : '1fr', gap: '0.45rem' }}>
+                          {bp.beforePhotoUrl && (
+                            <div style={{ position: 'relative' }}>
+                              <img src={bp.beforePhotoUrl} alt="Before" style={{ width: '100%', height: '92px', objectFit: 'cover', borderRadius: '7px', border: '1px solid #CBD5E1' }} />
+                              <span style={{ position: 'absolute', bottom: '5px', left: '5px', backgroundColor: 'rgba(15,23,42,0.75)', color: '#FFFFFF', fontSize: '0.62rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <Camera size={10} /> पहिले
+                              </span>
+                            </div>
                           )}
-                          {bp.thematicData?.midterm2079Status && (
-                            <div><strong style={{ color: '#B45309' }}>प्रथम कार्यकाल (२०७९):</strong> {bp.thematicData.midterm2079Status}</div>
-                          )}
-                          {bp.thematicData?.fiveYearTarget && (
-                            <div><strong style={{ color: '#0F4C81' }}>{isTenYearTenure ? '१० वर्षे लक्ष्य' : '५ वर्षे लक्ष्य'}:</strong> {bp.thematicData.fiveYearTarget}</div>
-                          )}
-                          {bp.thematicData?.achievedMilestone && (
-                            <div style={{ color: '#065F46' }}><strong>उपलब्धि:</strong> {bp.thematicData.achievedMilestone}</div>
+                          {bp.afterPhotoUrl && (
+                            <div style={{ position: 'relative' }}>
+                              <img src={bp.afterPhotoUrl} alt="After" style={{ width: '100%', height: '92px', objectFit: 'cover', borderRadius: '7px', border: '1px solid #86EFAC' }} />
+                              <span style={{ position: 'absolute', bottom: '5px', left: '5px', backgroundColor: 'rgba(5,150,105,0.88)', color: '#FFFFFF', fontSize: '0.62rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <Camera size={10} /> पछि
+                              </span>
+                            </div>
                           )}
                         </div>
                       )}
 
-                      {bp.thematicData?.narrativeHighlight && (
-                        <p style={{ fontSize: '0.78rem', color: '#334155', margin: 0, lineHeight: 1.5 }}>
-                          {bp.thematicData.narrativeHighlight}
+                      {/* Structured LISA Best Practice Transformation Box */}
+                      {(td.baselineStatus || td.innovationMethod || td.midterm2079Status || td.fiveYearTarget || td.achievedMilestone || td.costOrTimeSavingNote || td.replicabilityNote) && (
+                        <div style={{ backgroundColor: '#F8FAFC', borderRadius: '9px', padding: '0.65rem 0.8rem', fontSize: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', border: '1px solid #E2E8F0' }}>
+                          {td.baselineStatus && (
+                            <div style={{ borderLeft: '3px solid #EF4444', paddingLeft: '0.45rem' }}>
+                              <strong style={{ color: '#B91C1C' }}>पहिले / चुनौती:</strong> {td.baselineStatus}
+                            </div>
+                          )}
+                          {td.innovationMethod && (
+                            <div style={{ borderLeft: '3px solid #0284C7', paddingLeft: '0.45rem' }}>
+                              <strong style={{ color: '#0369A1' }}>नवीन अभ्यास:</strong> {td.innovationMethod}
+                            </div>
+                          )}
+                          {td.midterm2079Status && (
+                            <div style={{ borderLeft: '3px solid #D97706', paddingLeft: '0.45rem' }}>
+                              <strong style={{ color: '#B45309' }}>प्रथम कार्यकाल (२०७९):</strong> {td.midterm2079Status}
+                            </div>
+                          )}
+                          {td.fiveYearTarget && !td.innovationMethod && (
+                            <div style={{ borderLeft: '3px solid #0F4C81', paddingLeft: '0.45rem' }}>
+                              <strong style={{ color: '#0F4C81' }}>{isTenYearTenure ? '१० वर्षे लक्ष्य' : '५ वर्षे लक्ष्य'}:</strong> {td.fiveYearTarget}
+                            </div>
+                          )}
+                          {td.achievedMilestone && (
+                            <div style={{ borderLeft: '3px solid #059669', paddingLeft: '0.45rem', color: '#065F46', fontWeight: 700 }}>
+                              <strong>मुख्य उपलब्धि:</strong> {td.achievedMilestone}
+                            </div>
+                          )}
+                          {td.costOrTimeSavingNote && (
+                            <div style={{ borderLeft: '3px solid #7C3AED', paddingLeft: '0.45rem', color: '#4C1D95' }}>
+                              <strong>प्रत्यक्ष प्रभाव/बचत:</strong> {td.costOrTimeSavingNote}
+                            </div>
+                          )}
+                          {td.replicabilityNote && (
+                            <div style={{ borderLeft: '3px solid #0D9488', paddingLeft: '0.45rem', color: '#115E59' }}>
+                              <strong>अनुकरणीय पक्ष:</strong> {td.replicabilityNote}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {td.narrativeHighlight && (
+                        <p style={{ fontSize: '0.77rem', color: '#334155', margin: 0, lineHeight: 1.55 }}>
+                          {td.narrativeHighlight}
                         </p>
+                      )}
+
+                      {td.decisionOrPolicyRef && (
+                        <div style={{ fontSize: '0.7rem', color: '#0F766E', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <CheckCircle2 size={12} /> निर्णय/कार्यविधि: {td.decisionOrPolicyRef}
+                        </div>
                       )}
 
                       <div style={{ marginTop: 'auto', paddingTop: '0.6rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', gap: '0.5rem' }}>
                         <span style={{ color: '#475569', fontWeight: 600 }}>
-                          लाभग्राही: {(bp.beneficiaryPopulation || 0).toLocaleString()} जना • खर्च: {formatNprShort(bp.expenditureAmount)}
+                          लाभग्राही: {npNum(bp.beneficiaryPopulation || 0)} जना • खर्च: {formatNprShort(bp.expenditureAmount)}
                         </span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                           {isAdmin && onEditRecord && (
@@ -236,9 +543,9 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                           <button
                             type="button"
                             onClick={() => setSelectedRecordForDetail(bp)}
-                            style={{ background: 'none', border: 'none', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', fontSize: '0.76rem' }}
+                            style={{ background: 'none', border: 'none', color: '#065F46', fontWeight: 800, cursor: 'pointer', fontSize: '0.76rem' }}
                           >
-                            विवरण →
+                            केस-स्टडी / प्रिन्ट →
                           </button>
                         </div>
                       </div>
@@ -267,17 +574,17 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                 <div style={{ ...cardSurface, padding: '1rem', borderTop: '4px solid #0F4C81' }}>
                   <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 700 }}>जनसाङ्ख्यिकी र भूगोल</div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', marginTop: '0.35rem' }}>
-                    {(kpiData?.totalPopulation ?? 0).toLocaleString()} जना
+                    {npNum(kpiData?.totalPopulation ?? 0)} जना
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>
-                    घरधुरी: {(kpiData?.totalHouseholds ?? 0).toLocaleString()} • क्षेत्रफल: {kpiData?.areaSqKm ?? 0} वर्ग कि.मि.
+                    घरधुरी: {npNum(kpiData?.totalHouseholds ?? 0)} • क्षेत्रफल: {npText(kpiData?.areaSqKm ?? 0)} वर्ग कि.मि.
                   </div>
                 </div>
 
                 <div style={{ ...cardSurface, padding: '1rem', borderTop: '4px solid #10B981' }}>
                   <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 700 }}>वित्तीय प्रगति र आन्तरिक आय</div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669', marginTop: '0.35rem' }}>
-                    {kpiData?.budgetUtilizationPercent ?? 0}%
+                    {npText(kpiData?.budgetUtilizationPercent ?? 0)}%
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>
                     खर्च: {formatNprShort(kpiData?.spentBudgetTotal ?? 0)} • राजस्व: {formatNprShort(kpiData?.totalRevenueCollected ?? 0)}
@@ -287,20 +594,20 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                 <div style={{ ...cardSurface, padding: '1rem', borderTop: '4px solid #F59E0B' }}>
                   <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 700 }}>योजना सम्पन्नता र लाभग्राही</div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', marginTop: '0.35rem' }}>
-                    {kpiData?.completedProjectsCount ?? 0} सम्पन्न
+                    {npNum(kpiData?.completedProjectsCount ?? 0)} सम्पन्न
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>
-                    चालु योजना: {kpiData?.ongoingProjectsCount ?? 0} • लाभान्वित: {(kpiData?.totalBeneficiaries ?? 0).toLocaleString()} जना
+                    चालु योजना: {npNum(kpiData?.ongoingProjectsCount ?? 0)} • लाभान्वित: {npNum(kpiData?.totalBeneficiaries ?? 0)} जना
                   </div>
                 </div>
 
                 <div style={{ ...cardSurface, padding: '1rem', borderTop: '4px solid #7C3AED' }}>
                   <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 700 }}>सम्पत्ति अवस्था र GIS नक्साङ्कन</div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#6D28D9', marginTop: '0.35rem' }}>
-                    {kpiData?.assetConditionSummary?.goodConditionPercent ?? 0}% राम्रो
+                    {npText(kpiData?.assetConditionSummary?.goodConditionPercent ?? 0)}% राम्रो
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>
-                    कुल सम्पत्ति: {kpiData?.assetConditionSummary?.totalAssets ?? 0} • GIS कभरेज: {kpiData?.gisCoveragePercent ?? 0}%
+                    कुल सम्पत्ति: {npNum(kpiData?.assetConditionSummary?.totalAssets ?? 0)} • GIS कभरेज: {npText(kpiData?.gisCoveragePercent ?? 0)}%
                   </div>
                 </div>
               </div>
@@ -309,18 +616,18 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
               <div style={{ ...cardSurface, padding: '1.15rem' }}>
                 <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <ShieldCheck size={18} color="#0F4C81" />
-                  एकीकृत प्रणाली (Single Source of Truth) — प्रत्यक्ष विषयगत तथ्याङ्क
+                  एकीकृत प्रणाली — प्रत्यक्ष विषयगत तथ्याङ्क
                 </h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '0.7rem' }}>
                   {[
-                    { label: 'न्यायिक समिति (दफा ४७)', val: `${kpiData?.judicialCasesResolved ?? 0} / ${kpiData?.judicialCasesTotal ?? 0} समाधान`, color: '#6D28D9' },
-                    { label: 'सहकारी र व्यवसाय दर्ता', val: `${kpiData?.cooperativesCount ?? 0} सहकारी • ${kpiData?.businessesCount ?? 0} व्यवसाय`, color: '#059669' },
-                    { label: 'रोजगारी (PMEP कार्यदिन)', val: `${kpiData?.employmentPersonDays ?? 0} दिन (${kpiData?.employmentProjectsCount ?? 0} योजना)`, color: '#0D9488' },
-                    { label: 'सामाजिक सुरक्षा र घटना दर्ता', val: `${kpiData?.ssaBeneficiariesCount ?? 0} भत्ता • ${kpiData?.vitalEventsCount ?? 0} घटना`, color: '#9333EA' },
-                    { label: 'डिजिटल ई-सेवा र घरनक्सा', val: `${kpiData?.eServicesIssuedCount ?? 0} प्रमाणपत्र • ${kpiData?.ebpsApprovedCount ?? 0} नक्सा`, color: '#0F4C81' },
-                    { label: 'स्वास्थ्य (HIMS) र पशु OPD', val: `${kpiData?.healthPatientsCount ?? 0} बिरामी • ${kpiData?.vetOpdVisitsCount ?? 0} पशु OPD`, color: '#DC2626' },
-                    { label: 'शिक्षा र स्वास्थ्य संस्था', val: `${kpiData?.schoolCount ?? 0} विद्यालय • ${kpiData?.healthFacilityCount ?? 0} स्वास्थ्य केन्द्र`, color: '#2563EB' },
-                    { label: 'पर्यटन गन्तव्य र सम्पदा', val: `${kpiData?.destinationsCount ?? 0} गन्तव्य • ${kpiData?.heritageSitesCount ?? 0} सम्पदा`, color: '#B45309' },
+                    { label: 'न्यायिक समिति (दफा ४७)', val: `${npNum(kpiData?.judicialCasesResolved ?? 0)} / ${npNum(kpiData?.judicialCasesTotal ?? 0)} समाधान`, color: '#6D28D9' },
+                    { label: 'सहकारी र व्यवसाय दर्ता', val: `${npNum(kpiData?.cooperativesCount ?? 0)} सहकारी • ${npNum(kpiData?.businessesCount ?? 0)} व्यवसाय`, color: '#059669' },
+                    { label: 'रोजगारी (PMEP कार्यदिन)', val: `${npNum(kpiData?.employmentPersonDays ?? 0)} दिन (${npNum(kpiData?.employmentProjectsCount ?? 0)} योजना)`, color: '#0D9488' },
+                    { label: 'सामाजिक सुरक्षा र घटना दर्ता', val: `${npNum(kpiData?.ssaBeneficiariesCount ?? 0)} भत्ता • ${npNum(kpiData?.vitalEventsCount ?? 0)} घटना`, color: '#9333EA' },
+                    { label: 'डिजिटल ई-सेवा र घरनक्सा', val: `${npNum(kpiData?.eServicesIssuedCount ?? 0)} प्रमाणपत्र • ${npNum(kpiData?.ebpsApprovedCount ?? 0)} नक्सा`, color: '#0F4C81' },
+                    { label: 'स्वास्थ्य (HIMS) र पशु OPD', val: `${npNum(kpiData?.healthPatientsCount ?? 0)} बिरामी • ${npNum(kpiData?.vetOpdVisitsCount ?? 0)} पशु OPD`, color: '#DC2626' },
+                    { label: 'शिक्षा र स्वास्थ्य संस्था', val: `${npNum(kpiData?.schoolCount ?? 0)} विद्यालय • ${npNum(kpiData?.healthFacilityCount ?? 0)} स्वास्थ्य केन्द्र`, color: '#2563EB' },
+                    { label: 'पर्यटन गन्तव्य र सम्पदा', val: `${npNum(kpiData?.destinationsCount ?? 0)} गन्तव्य • ${npNum(kpiData?.heritageSitesCount ?? 0)} सम्पदा`, color: '#B45309' },
                   ].map((item, i) => (
                     <div key={i} style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                       <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700 }}>{item.label}</div>
@@ -330,11 +637,50 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                 </div>
               </div>
 
+              {/* Integrated Historical Before vs After Comparison */}
+              {beforeAfterData.length > 0 && (
+                <div style={{ ...cardSurface, padding: '1.15rem' }}>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.75rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <TrendingUp size={18} color="#0F4C81" />
+                    ऐतिहासिक तथा कार्यकालगत तुलनात्मक प्रगति (२०७४ → २०७९ → २०८४)
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(265px, 1fr))', gap: '0.75rem' }}>
+                    {beforeAfterData.map((row, idx) => (
+                      <div key={idx} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#0F172A', marginBottom: '0.45rem' }}>
+                          {npText(row.indicator)}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', textAlign: 'center', backgroundColor: '#FFFFFF', padding: '0.45rem', borderRadius: '7px', border: '1px solid #E2E8F0', fontSize: '0.78rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.65rem', color: '#64748B' }}>सुरुवात</div>
+                            <div style={{ fontWeight: 700 }}>{npText(row.baseline2074)} {row.unit}</div>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.65rem', color: '#64748B' }}>मध्यम</div>
+                            <div style={{ fontWeight: 700 }}>{npText(row.midline2079)}</div>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.65rem', color: '#059669' }}>हाल</div>
+                            <div style={{ fontWeight: 800, color: '#059669' }}>{npText(row.current2084)} {row.unit}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.45rem', fontSize: '0.74rem' }}>
+                          <span style={{ color: '#64748B' }}>{npText(row.status)}</span>
+                          <span style={{ fontWeight: 800, color: row.growthPercent >= 0 ? '#059669' : '#DC2626' }}>
+                            {row.growthPercent >= 0 ? `+${npText(row.growthPercent)}%` : `${npText(row.growthPercent)}%`} परिवर्तन
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Ward Rankings Table */}
               <div style={{ ...cardSurface, padding: '1.15rem' }}>
                 <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.75rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <Award size={18} color="#D97706" />
-                  वडा अनुसार कार्यसम्पादन तथा प्रगति विवरण ({kpiData?.wardRankings?.length ?? 0} वडा)
+                  वडा अनुसार कार्यसम्पादन तथा प्रगति विवरण ({npNum(kpiData?.wardRankings?.length ?? 0)} वडा)
                 </h3>
                 {!kpiData?.wardRankings?.length ? (
                   <div style={{ padding: '1.5rem', textAlign: 'center', color: '#64748B', backgroundColor: '#F8FAFC', borderRadius: '8px' }}>
@@ -357,18 +703,18 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                       <tbody>
                         {kpiData.wardRankings.map((w) => (
                           <tr key={w.wardNumber} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                            <td style={{ padding: '0.6rem 0.75rem', fontWeight: 800 }}>#{w.rank}</td>
+                            <td style={{ padding: '0.6rem 0.75rem', fontWeight: 800 }}>#{npNum(w.rank)}</td>
                             <td style={{ padding: '0.6rem 0.75rem', fontWeight: 700 }}>
-                              वडा नं. {w.wardNumber} ({w.wardName})
+                              वडा नं. {npNum(w.wardNumber)} ({w.wardName})
                             </td>
                             <td style={{ padding: '0.6rem 0.75rem' }}>
-                              {(w.population || 0).toLocaleString()} जना / {(w.households || 0).toLocaleString()} घर
+                              {npNum(w.population || 0)} जना / {npNum(w.households || 0)} घर
                             </td>
-                            <td style={{ padding: '0.6rem 0.75rem', fontWeight: 800, color: '#0F4C81' }}>{w.score}%</td>
+                            <td style={{ padding: '0.6rem 0.75rem', fontWeight: 800, color: '#0F4C81' }}>{npText(w.score)}%</td>
                             <td style={{ padding: '0.6rem 0.75rem' }}>
-                              {w.completedProjects} / {w.totalProjects ?? w.completedProjects} (अभिलेख: {w.thematicRecords ?? 0})
+                              {npNum(w.completedProjects)} / {npNum(w.totalProjects ?? w.completedProjects)} (अभिलेख: {npNum(w.thematicRecords ?? 0)})
                             </td>
-                            <td style={{ padding: '0.6rem 0.75rem', fontWeight: 700, color: '#059669' }}>{w.budgetUtil}%</td>
+                            <td style={{ padding: '0.6rem 0.75rem', fontWeight: 700, color: '#059669' }}>{npText(w.budgetUtil)}%</td>
                             <td style={{ padding: '0.6rem 0.75rem' }}>
                               <button
                                 type="button"
@@ -403,26 +749,25 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* TAB 4: PRINTABLE 1-YEAR, 5-YEAR & BEST PRACTICES REPORT BOOKLET        */}
+      {/* TAB 4: PRINTABLE 1-YEAR, 5-YEAR & 10-YEAR BOOK PUBLICATION             */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'generator' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {/* Report Builder Toolbar */}
-          <div className="no-print" style={{ ...cardSurface, padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div className="no-print" style={{ ...cardSurface, padding: '0.85rem 1.1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {periodOptions.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setReportType(opt.id as any)}
                   style={{
-                    padding: '0.48rem 0.85rem',
+                    padding: '0.44rem 0.8rem',
                     borderRadius: '8px',
                     border: reportType === opt.id ? 'none' : '1px solid #CBD5E1',
-                    backgroundColor: reportType === opt.id ? '#0F4C81' : '#F8FAFC',
+                    backgroundColor: reportType === opt.id ? '#0B3B66' : '#F8FAFC',
                     color: reportType === opt.id ? '#FFFFFF' : '#1E293B',
                     fontWeight: 700,
-                    fontSize: '0.8rem',
+                    fontSize: '0.78rem',
                     cursor: 'pointer',
                   }}
                 >
@@ -431,242 +776,58 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
               ))}
             </div>
 
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ display: 'inline-flex', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
-                <button
-                  type="button"
-                  onClick={() => setGeneratorViewMode('book')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    padding: '0.35rem 0.7rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: generatorViewMode === 'book' ? '#0F4C81' : 'transparent',
-                    color: generatorViewMode === 'book' ? '#FFFFFF' : '#334155',
-                    fontWeight: 700,
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <BookOpen size={13} />
-                  <span>पुस्तक प्रकाशन (Book Print)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGeneratorViewMode('summary')}
-                  style={{
-                    padding: '0.35rem 0.7rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    backgroundColor: generatorViewMode === 'summary' ? '#0F4C81' : 'transparent',
-                    color: generatorViewMode === 'summary' ? '#FFFFFF' : '#334155',
-                    fontWeight: 700,
-                    fontSize: '0.76rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  संक्षिप्त सारांश
-                </button>
-              </div>
+            <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
               {reportType === '1_year' && (
                 <select
                   value={reportFiscalYear}
                   onChange={(e) => setReportFiscalYear(e.target.value)}
-                  style={{ padding: '0.45rem 0.7rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', fontWeight: 600 }}
+                  style={{ padding: '0.42rem 0.65rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.78rem', fontWeight: 600 }}
                 >
                   {Array.from(new Set([activeFyDefault, ...TEN_YEAR_FISCAL_YEARS])).map((fy) => (
                     <option key={fy} value={fy}>
-                      आ.व. {fy}
+                      आ.व. {npText(fy)}
                     </option>
                   ))}
                 </select>
               )}
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.85rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
-              >
-                <Download size={15} /> CSV डाउनलोड
-              </button>
-              {generatorViewMode === 'summary' && (
+              {isAdmin ? (
                 <button
                   type="button"
-                  onClick={() => printElement('printable-progress-report-booklet', 'A4')}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                  onClick={handleExportCsv}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.44rem 0.8rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
                 >
-                  <Printer size={15} /> प्रिन्ट / PDF
+                  <Download size={14} /> CSV डाउनलोड
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.44rem 0.8rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+                  title="प्रतिवेदन प्रिन्ट वा PDF सेभ गर्नुहोस्"
+                >
+                  <Printer size={14} /> प्रिन्ट / PDF
                 </button>
               )}
             </div>
           </div>
 
-          {generatorViewMode === 'book' ? (
-            isReportLoading ? (
-              <div style={{ ...cardSurface, padding: '3rem', textAlign: 'center', color: '#64748B' }}>
-                पुस्तक प्रकाशन प्रतिवेदन तयार हुँदैछ...
-              </div>
-            ) : !generatedReport ? null : (
-              <Suspense fallback={<div style={{ ...cardSurface, padding: '2.5rem', textAlign: 'center', color: '#64748B' }}>पुस्तक लेआउट लोड हुँदैछ...</div>}>
-                <BookPublicationView
-                  report={generatedReport}
-                  reportType={reportType}
-                  selectedWard={selectedWard}
-                  isTenYearTenure={isTenYearTenure}
-                  termRangeLabel={termRangeLabel}
-                />
-              </Suspense>
-            )
-          ) : (
-            <div id="printable-progress-report-booklet" style={{ ...cardSurface, padding: '2rem', borderTop: '6px solid #0F4C81' }}>
-              {isReportLoading ? (
-                <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>प्रतिवेदन तयार हुँदैछ...</div>
-              ) : !generatedReport ? null : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                  <CentralLetterheadHeader
-                    branchTitle="योजना, अनुगमन तथा प्रगति प्रतिवेदन शाखा"
-                    patraSankhya={generatedReport.metadata.fiscalYear}
-                    chalaniNo={selectedWard > 0 ? `वडा नं. ${selectedWard}` : 'समग्र पालिका'}
-                    dateBs={getNepalTodayBs()}
-                    showNepalSambat={true}
-                  />
-                  <div style={{ textAlign: 'center', marginTop: '-0.5rem' }}>
-                    <div style={{ display: 'inline-block', backgroundColor: '#EFF6FF', color: '#0F4C81', border: '1px solid #BFDBFE', padding: '0.3rem 1.1rem', borderRadius: '999px', fontWeight: 800, fontSize: '0.95rem' }}>
-                      {generatedReport.metadata.title}
-                    </div>
-                  </div>
-
-                  {/* Live Sectoral Table */}
-                  <div>
-                    <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.65rem' }}>
-                      १. LGOA २०७४ क्षेत्रगत भौतिक तथा वित्तीय प्रगति सारांश
-                    </h3>
-                    {!generatedReport.sectorSummaries.length ? (
-                      <div style={{ padding: '1.5rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '8px', color: '#64748B' }}>
-                        यस अवधिमा विषयगत अभिलेखहरू प्रविष्ट गरिएपछि सारांश तालिका यहाँ स्वतः आउनेछ।
-                      </div>
-                    ) : (
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-                        <thead>
-                          <tr style={{ backgroundColor: '#0F4C81', color: '#FFFFFF', textAlign: 'left' }}>
-                            <th style={{ padding: '0.6rem' }}>विषयगत क्षेत्र</th>
-                            <th style={{ padding: '0.6rem', textAlign: 'center' }}>कुल अभिलेख</th>
-                            <th style={{ padding: '0.6rem', textAlign: 'center' }}>सम्पन्न / सफल</th>
-                            <th style={{ padding: '0.6rem', textAlign: 'right' }}>यथार्थ खर्च</th>
-                            <th style={{ padding: '0.6rem', textAlign: 'center' }}>प्रगति %</th>
-                            <th style={{ padding: '0.6rem' }}>मुख्य उपलब्धि</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {generatedReport.sectorSummaries.map((s) => (
-                            <tr key={s.moduleKey} style={{ borderBottom: '1px solid #E2E8F0' }}>
-                              <td style={{ padding: '0.55rem 0.6rem', fontWeight: 700 }}>{s.title}</td>
-                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center' }}>{s.targetCount}</td>
-                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center', fontWeight: 700, color: '#059669' }}>{s.completedCount}</td>
-                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'right' }}>{s.expenditure}</td>
-                              <td style={{ padding: '0.55rem 0.6rem', textAlign: 'center', fontWeight: 700 }}>{s.utilization}</td>
-                              <td style={{ padding: '0.55rem 0.6rem', color: '#475569' }}>{s.achievementNote || '-'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-
-                  {/* Best Practices Section inside Booklet */}
-                  {(generatedReport.bestPractices?.length ?? 0) > 0 && (
-                    <div>
-                      <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#065F46', marginBottom: '0.65rem' }}>
-                        २. उल्लेखनीय असल अभ्यास तथा {isTenYearTenure ? '१० वर्षे' : '५ वर्षे'} गौरवका कार्यहरू
-                      </h3>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
-                        {generatedReport.bestPractices!.map((bp) => (
-                          <div key={bp.id} style={{ padding: '0.8rem', borderRadius: '10px', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
-                            <div style={{ fontWeight: 800, color: '#065F46', fontSize: '0.88rem' }}>★ {bp.assetName}</div>
-                            <div style={{ fontSize: '0.75rem', color: '#334155', marginTop: '0.25rem' }}>
-                              {bp.thematicData?.achievedMilestone || bp.thematicData?.narrativeHighlight || `प्रगति: ${bp.physicalProgressPercent}%`}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Official Signature Footer */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', paddingTop: '2rem', marginTop: '0.5rem', borderTop: '1px dashed #CBD5E1', textAlign: 'center', fontSize: '0.8rem', color: '#334155' }}>
-                    <div>
-                      <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>योजना / प्राविधिक शाखा प्रमुख</div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748B' }}>तयार गर्ने</div>
-                    </div>
-                    <div>
-                      <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>प्रमुख प्रशासकीय अधिकृत</div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748B' }}>सिफारिस तथा प्रमाणित</div>
-                    </div>
-                    <div>
-                      <div style={{ borderTop: '1px solid #94A3B8', paddingTop: '0.4rem', fontWeight: 700 }}>नगर प्रमुख / गाउँपालिका अध्यक्ष</div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748B' }}>स्वीकृत गर्ने</div>
-                    </div>
-                  </div>
-                  <CentralLetterheadFooter />
-                </div>
-              )}
+          {isReportLoading ? (
+            <div style={{ ...cardSurface, padding: '3rem', textAlign: 'center', color: '#64748B' }}>
+              पुस्तक प्रकाशन प्रतिवेदन तयार हुँदैछ...
             </div>
+          ) : !generatedReport ? null : (
+            <Suspense fallback={<div style={{ ...cardSurface, padding: '2.5rem', textAlign: 'center', color: '#64748B' }}>पुस्तक लेआउट लोड हुँदैछ...</div>}>
+              <BookPublicationView
+                report={generatedReport}
+                reportType={reportType}
+                selectedWard={selectedWard}
+                isTenYearTenure={isTenYearTenure}
+                termRangeLabel={termRangeLabel}
+              />
+            </Suspense>
           )}
         </div>
       )}
-
-      {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* TAB 5: BEFORE VS AFTER (LIVE DB HISTORICAL COMPARISON)                 */}
-      {/* ══════════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'before_after' && (
-        <div style={{ ...cardSurface, padding: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.35rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <TrendingUp size={18} color="#0F4C81" />
-            ऐतिहासिक तथा कार्यकालगत तुलनात्मक सूचकाङ्क (Before vs After)
-          </h3>
-          <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '0 0 1rem' }}>
-            आर्थिक वर्षको बजेट तथा विषयगत प्रगति अभिलेखहरूबाट स्वतः गणना गरिएको तुलनात्मक प्रगति:
-          </p>
-
-          {!beforeAfterData.length ? (
-            <div style={{ padding: '2rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '10px', color: '#64748B' }}>
-              तुलनात्मक विश्लेषणका लागि विषयगत प्रगति वा बहु-आर्थिक वर्षको डेटा प्रविष्ट गर्नुहोस्।
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
-              {beforeAfterData.map((row, idx) => (
-                <div key={idx} style={{ padding: '1rem', borderRadius: '11px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
-                  <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#0F172A', marginBottom: '0.5rem' }}>
-                    {row.indicator}
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', textAlign: 'center', backgroundColor: '#FFFFFF', padding: '0.55rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                    <div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>सुरुवात</div>
-                      <div style={{ fontWeight: 700 }}>{row.baseline2074} {row.unit}</div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>मध्यम</div>
-                      <div style={{ fontWeight: 700 }}>{row.midline2079}</div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.68rem', color: '#059669' }}>हाल</div>
-                      <div style={{ fontWeight: 800, color: '#059669' }}>{row.current2084} {row.unit}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.55rem', fontSize: '0.76rem' }}>
-                    <span style={{ color: '#64748B' }}>{row.status}</span>
-                    <span style={{ fontWeight: 800, color: row.growthPercent >= 0 ? '#059669' : '#DC2626' }}>
-                      {row.growthPercent >= 0 ? `+${row.growthPercent}%` : `${row.growthPercent}%`} परिवर्तन
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
     </>
   );
 };

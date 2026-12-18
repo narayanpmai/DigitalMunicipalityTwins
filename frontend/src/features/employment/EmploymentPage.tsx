@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useTenant } from '@/context/TenantContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -162,6 +163,8 @@ const SKILL_CATEGORIES = [
 ];
 
 export const EmploymentPage: React.FC = () => {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
   const { confirm, confirmModal } = useConfirm();
   const { settings } = useTenant();
@@ -511,26 +514,28 @@ export const EmploymentPage: React.FC = () => {
             <Printer size={16} /> भरपाई / लगत प्रिन्ट
           </button>
 
-          <button
-            onClick={handleExportClientExcel}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.65rem 1.15rem',
-              background: '#10b981',
-              border: '1px solid #059669',
-              borderRadius: '10px',
-              color: '#fff',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              boxShadow: '0 4px 6px -1px rgba(16, 185, 129, 0.3)',
-              transition: 'all 0.2s'
-            }}
-          >
-            <FileSpreadsheet size={16} /> श्रम बैंक Excel (.xlsx)
-          </button>
+          {isAdminRoute && (
+            <button
+              onClick={handleExportClientExcel}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.65rem 1.15rem',
+                background: '#10b981',
+                border: '1px solid #059669',
+                borderRadius: '10px',
+                color: '#fff',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: '0.85rem',
+                boxShadow: '0 4px 6px -1px rgba(16, 185, 129, 0.3)',
+                transition: 'all 0.2s'
+              }}
+            >
+              <FileSpreadsheet size={16} /> श्रम बैंक Excel (.xlsx)
+            </button>
+          )}
 
           <button
             onClick={() => setShowAddWorkerModal(true)}

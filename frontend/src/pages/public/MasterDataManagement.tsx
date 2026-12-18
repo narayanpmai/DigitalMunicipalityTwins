@@ -32,7 +32,8 @@ import {
     Check,
     Layers,
     Sparkles,
-    FileSpreadsheet
+    FileSpreadsheet,
+    Printer
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
 import './MasterDataManagement.css';
@@ -1061,9 +1062,9 @@ export default function MasterDataManagement() {
                 )}
 
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <button className="mdm-action-btn small" onClick={exportToCSV} title="CSV मा निर्यात गर्नुहोस् (Export CSV)">
-                        <FileSpreadsheet size={14} className="mdm-icon-inline" style={{ color: '#047857' }} />
-                        <span>CSV निर्यात</span>
+                    <button className="mdm-action-btn small" onClick={() => window.print()} title="विवरण प्रिन्ट वा PDF सेभ गर्नुहोस्">
+                        <Printer size={14} className="mdm-icon-inline" style={{ color: '#0f4c81' }} />
+                        <span>प्रिन्ट / PDF</span>
                     </button>
                     <button className="mdm-refresh-btn" onClick={() => { fetchData(); fetchStats(); }} title="डाटा रिफ्रेस गर्नुहोस्">
                         <RefreshCw size={14} className={`mdm-icon-inline ${loading ? 'animate-spin' : ''}`} />

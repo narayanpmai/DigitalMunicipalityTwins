@@ -74,6 +74,7 @@ const MEGA_MENU_GROUPS = [
       { label: 'ई-बोलपत्र र सार्वजनिक खरिद', to: '/procurement', icon: <Landmark size={14} /> },
       { label: 'सार्वजनिक ई-खरिद र रोस्टर', to: '/open-procurement', icon: <Briefcase size={14} /> },
       { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
+      { label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)', to: '/public-report', icon: <FileCheck2 size={14} />, highlight: true },
       { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
       { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
       { label: 'सामाजिक परीक्षण र सुशासन', to: '/social-audit', icon: <BookOpen size={14} /> },
@@ -752,6 +753,7 @@ export const GovPublicHeader: React.FC = () => {
                 <div style={{ position: 'absolute', top: '100%', left: 0, width: '260px', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
                   {[
                     { to: '/profile', label: 'पालिका परिचय र प्रोफाइल' },
+                    { to: '/public-report', label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)' },
                     { to: '/civic-feed', label: 'नागरिक चौतारी तथा सामाजिक संवाद' },
                     { to: '/verified-citizens', label: 'सार्वजनिक नागरिक लगत (Verified Citizens)' },
                     { to: '/verify-house', label: 'डिजिटल घर नम्बर जाँच (QR)' },

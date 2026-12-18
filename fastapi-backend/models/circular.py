@@ -200,3 +200,86 @@ class UnitToPalikaLetter(Base):
             "palikaRemarks": self.palika_remarks or "",
             "createdAt": self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class CircularSmsDispatchLog(Base):
+    """परिपत्र तथा अन्तर-निकाय SMS सम्प्रेषण अभिलेख"""
+    __tablename__ = 'circular_sms_logs'
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    tenant_id = Column(String, nullable=False, index=True, name='tenant_id')
+    circular_id = Column(String, nullable=True, index=True, name='circularId')
+    chat_message_id = Column(String, nullable=True, index=True, name='chatMessageId')
+    delivery_mode = Column(String, default='circular_and_sms', name='deliveryMode')  # sms_only | circular_and_sms | reminder | chat_sms
+    unit_name = Column(String, nullable=True, name='unitName')
+    recipient_name = Column(String, nullable=True, name='recipientName')
+    recipient_phone = Column(String, nullable=True, name='recipientPhone')
+    message_text = Column(Text, nullable=False, name='messageText')
+    status = Column(String, default='sent')  # sent | queued | skipped_no_phone
+    sent_by_name = Column(String, nullable=True, name='sentByName')
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenantId": self.tenant_id,
+            "circularId": self.circular_id or "",
+            "chatMessageId": self.chat_message_id or "",
+            "deliveryMode": self.delivery_mode or "circular_and_sms",
+            "unitName": self.unit_name or "",
+            "recipientName": self.recipient_name or "",
+            "recipientPhone": self.recipient_phone or "",
+            "messageText": self.message_text or "",
+            "status": self.status or "sent",
+            "sentByName": self.sent_by_name or "",
+            "createdAt": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class CircularChatMessage(Base):
+    """पालिका र मातहतका सबै सार्वजनिक निकायबीचको आधिकारिक Chat Box सन्देश"""
+    __tablename__ = 'circular_chat_messages'
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    tenant_id = Column(String, nullable=False, index=True, name='tenant_id')
+    channel_type = Column(String, nullable=False, default='broadcast_all', name='channelType')  # broadcast_all | broadcast_wards | broadcast_health | broadcast_schools | broadcast_branches | direct_unit
+    channel_id = Column(String, nullable=False, index=True, name='channelId')
+    channel_name = Column(String, nullable=False, name='channelName')
+    sender_user_id = Column(String, nullable=True, name='senderUserId')
+    sender_name = Column(String, nullable=False, name='senderName')
+    sender_role = Column(String, nullable=True, name='senderRole')
+    sender_unit_name = Column(String, nullable=True, name='senderUnitName')
+    message_text = Column(Text, nullable=False, name='messageText')
+    attachment_url = Column(String, nullable=True, name='attachmentUrl')
+    attachment_name = Column(String, nullable=True, name='attachmentName')
+    is_urgent = Column(Boolean, default=False, name='isUrgent')
+    also_sent_sms = Column(Boolean, default=False, name='alsoSentSms')
+    sms_sent_count = Column(Integer, default=0, name='smsSentCount')
+    converted_circular_id = Column(String, nullable=True, name='convertedCircularId')
+    read_by_ids = Column(JSON, nullable=True, name='readByIds')
+    created_at = Column(DateTime, default=datetime.utcnow, name='createdAt')
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenantId": self.tenant_id,
+            "channelType": self.channel_type,
+            "channelId": self.channel_id,
+            "channelName": self.channel_name,
+            "senderUserId": self.sender_user_id or "",
+            "senderName": self.sender_name,
+            "senderRole": self.sender_role or "",
+            "senderUnitName": self.sender_unit_name or "",
+            "messageText": self.message_text,
+            "attachmentUrl": self.attachment_url or "",
+            "attachmentName": self.attachment_name or "",
+            "isUrgent": bool(self.is_urgent),
+            "alsoSentSms": bool(self.also_sent_sms),
+            "smsSentCount": int(self.sms_sent_count or 0),
+            "convertedCircularId": self.converted_circular_id or "",
+            "readByIds": self.read_by_ids or [],
+            "readCount": len(self.read_by_ids or []),
+            "createdAt": self.created_at.isoformat() if self.created_at else None,
+        }

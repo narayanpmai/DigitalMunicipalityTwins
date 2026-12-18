@@ -411,6 +411,12 @@ export const adminNavSections: NavSection[] = [
         featureId: 'f_progress',
       },
       {
+        label: 'एक-पृष्ठ समग्र प्रतिवेदन',
+        path: '/public-report',
+        icon: <FileText size={16} />,
+        featureId: 'f_progress',
+      },
+      {
         label: 'खुला तथ्याङ्क',
         path: '/app/open-data',
         icon: <Database size={16} />,
