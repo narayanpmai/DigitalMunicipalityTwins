@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, Camera, Sparkles, CheckCircle2, Award, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Camera, Sparkles, CheckCircle2, ChevronDown, ChevronUp, Star, SlidersHorizontal } from 'lucide-react';
 import {
   THEMATIC_MODULE_SCHEMAS,
   TEN_YEAR_FISCAL_YEARS,
   PERIOD_TYPES,
-  BEST_PRACTICE_CATEGORIES,
   getModuleSchema,
   getLgoaDomain,
   getTenantTenureConfig,
@@ -15,7 +14,6 @@ import {
 import type { ThematicRecordItem } from '../../../api/reports';
 import { useTenant } from '../../../context/TenantContext';
 import { useFiscalYear } from '../../../context/FiscalYearContext';
-import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 
 interface ThematicDynamicFormModalProps {
   initialModuleKey: number;
@@ -63,11 +61,12 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
   const defaultFiscalYear = activeFiscalYear || currentFiscalYear?.name || '२०८१/०८२';
   const tenantPrefix = (tenantId || 'MUN').slice(0, 4).toUpperCase();
   const tenureConfig = getTenantTenureConfig(tenantId, settings);
-  const resolvedDefaultPeriod = initialPeriodType || tenureConfig.defaultPeriodType;
+  const resolvedDefaultPeriod = initialPeriodType || '1_year';
 
   const [selectedModuleKey, setSelectedModuleKey] = useState<number>(() =>
     resolveCanonicalModuleKey(initialModuleKey || 5)
   );
+  const [showAdvancedSections, setShowAdvancedSections] = useState<boolean>(false);
 
   // Universal Fields State (zero tenant-specific hardcoded data)
   const [universalData, setUniversalData] = useState({
@@ -102,15 +101,10 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
 
   const [thematicValues, setThematicValues] = useState<Record<string, any>>({});
   const [assetName, setAssetName] = useState('');
-  const [showOptionalMedia, setShowOptionalMedia] = useState(false);
 
   const currentModuleDef: ThematicModuleDef = getModuleSchema(selectedModuleKey);
   const currentDomain = getLgoaDomain(currentModuleDef.lgoaDomain);
   const isTenYearContext = tenureConfig.isTenYear || universalData.periodType === '10_year';
-  const isBestPracticeActive =
-    universalData.periodType === 'best_practice' ||
-    String(thematicValues.isBestPractice || '').toLowerCase() === 'yes' ||
-    currentModuleDef.key === 19;
 
   const buildDefaultsForModule = (modDef: ThematicModuleDef): Record<string, any> => {
     const defaults: Record<string, any> = {};
@@ -122,6 +116,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
 
   useEffect(() => {
     if (!isOpen) return;
+    setShowAdvancedSections(false);
 
     if (recordToEdit) {
       const modKey = resolveCanonicalModuleKey(recordToEdit.moduleKey);
@@ -161,7 +156,6 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
         ...buildDefaultsForModule(modDef),
         ...(recordToEdit.thematicData || {}),
       });
-      setShowOptionalMedia(Boolean(recordToEdit.beforePhotoUrl || recordToEdit.afterPhotoUrl || recordToEdit.lat || recordToEdit.lng));
       return;
     }
 
@@ -200,7 +194,6 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
       digitalSignature: '',
     });
     setThematicValues(buildDefaultsForModule(modDef));
-    setShowOptionalMedia(false);
   }, [isOpen, recordToEdit, initialModuleKey, resolvedDefaultPeriod, defaultFiscalYear, palikaName, tenantPrefix]);
 
   const handleModuleSelectChange = (newKey: number) => {
@@ -237,9 +230,6 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
 
   const handleUniversalChange = (field: string, value: any) => {
     setUniversalData((prev) => ({ ...prev, [field]: value }));
-    if (field === 'periodType' && value === 'best_practice') {
-      setThematicValues((prev) => ({ ...prev, isBestPractice: 'yes' }));
-    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -401,20 +391,25 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
             </div>
           </div>
 
-          {/* खण्ड १: साझा विवरण */}
-          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.15rem', backgroundColor: '#FFFFFF' }}>
-            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={17} color="#0F4C81" />
-              <span>खण्ड १: आयोजना, उपलब्धि तथा बजेट विवरण (Core LGOA Record)</span>
+          {/* खण्ड १: द्रुत प्रविष्टि (Essential Fields — १ स्क्रिनमै सजिलो प्रविष्टि) */}
+          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.1rem', backgroundColor: '#FFFFFF' }}>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Sparkles size={17} color="#0F4C81" />
+                <span>आवश्यक मुख्य विवरण (Quick Entry)</span>
+              </div>
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B' }}>
+                कोड: <strong style={{ fontFamily: 'monospace', color: '#0F4C81' }}>{universalData.assetUniqueId}</strong>
+              </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
-              <div style={{ gridColumn: 'span 2' }}>
-                <label style={labelStyle}>आयोजना / उपलब्धि / असल अभ्यासको शीर्षक*</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.8rem' }}>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>आयोजना / कार्यक्रम / उपलब्धिको शीर्षक*</label>
                 <input
                   type="text"
                   required
-                  placeholder="उदा: एक घर एक धारा खानेपानी अभियान / न्यायिक मेलमिलाप सुधार कार्यक्रम"
+                  placeholder="उदा: एक घर एक धारा खानेपानी अभियान / वडा स्तरको सडक स्तरोन्नति"
                   value={assetName}
                   onChange={(e) => setAssetName(e.target.value)}
                   style={inputStyle}
@@ -446,14 +441,14 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                   <option value={0}>पालिकास्तर / समग्र पालिका</option>
                   {Array.from({ length: wardCount }, (_, idx) => idx + 1).map((w) => (
                     <option key={w} value={w}>
-                      वडा नं. {toNepaliDigits(w)}
+                      वडा नं. {w}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label style={labelStyle}>टोल / बस्ती / कार्यस्थल</label>
+                <label style={labelStyle}>टोल / बस्ती / स्थान</label>
                 <input
                   type="text"
                   placeholder="टोल वा स्थानको नाम"
@@ -464,18 +459,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
               </div>
 
               <div>
-                <label style={labelStyle}>जिम्मेवार शाखा / उपभोक्ता समिति</label>
-                <input
-                  type="text"
-                  placeholder={palikaName}
-                  value={universalData.responsibleAgency}
-                  onChange={(e) => handleUniversalChange('responsibleAgency', e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label style={labelStyle}>विनियोजित / अनुमानित लागत (रु.)</label>
+                <label style={labelStyle}>विनियोजित / अनुमानित बजेट (रु.)</label>
                 <input
                   type="number"
                   min="0"
@@ -511,7 +495,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
               </div>
 
               <div>
-                <label style={labelStyle}>हालको अवस्था (Status / Condition)*</label>
+                <label style={labelStyle}>हालको अवस्था (Status)*</label>
                 <select
                   value={universalData.condition}
                   onChange={(e) => handleUniversalChange('condition', e.target.value)}
@@ -524,31 +508,126 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                 </select>
               </div>
 
-              <div>
-                <label style={labelStyle}>लाभान्वित घरधुरी संख्या</label>
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>मुख्य उपलब्धि / सम्पन्न विवरण (Presentation मा देखिने)</label>
                 <input
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  value={universalData.beneficiaryHouseholds}
-                  onChange={(e) => handleUniversalChange('beneficiaryHouseholds', e.target.value)}
+                  type="text"
+                  placeholder="उदा: १२ कि.मि. सडक ग्राभेल सम्पन्न, ३५० घरधुरी लाभान्वित"
+                  value={thematicValues.achievedMilestone || ''}
+                  onChange={(e) => handleFieldChange('achievedMilestone', e.target.value)}
                   style={inputStyle}
                 />
               </div>
 
-              <div>
-                <label style={labelStyle}>लाभान्वित जनसंख्या (व्यक्ति)</label>
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  value={universalData.beneficiaryPopulation}
-                  onChange={(e) => handleUniversalChange('beneficiaryPopulation', e.target.value)}
-                  style={inputStyle}
-                />
+              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleFieldChange(
+                      'isBestPractice',
+                      String(thematicValues.isBestPractice || '').toLowerCase() === 'yes' ? 'no' : 'yes',
+                    )
+                  }
+                  style={{
+                    width: '100%',
+                    padding: '0.52rem 0.75rem',
+                    borderRadius: '8px',
+                    border:
+                      String(thematicValues.isBestPractice || '').toLowerCase() === 'yes'
+                        ? '1.5px solid #059669'
+                        : '1px solid #CBD5E1',
+                    backgroundColor:
+                      String(thematicValues.isBestPractice || '').toLowerCase() === 'yes' ? '#ECFDF5' : '#F8FAFC',
+                    color:
+                      String(thematicValues.isBestPractice || '').toLowerCase() === 'yes' ? '#065F46' : '#475569',
+                    fontWeight: 700,
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <Star
+                    size={15}
+                    fill={String(thematicValues.isBestPractice || '').toLowerCase() === 'yes' ? '#059669' : 'none'}
+                  />
+                  <span>
+                    {String(thematicValues.isBestPractice || '').toLowerCase() === 'yes'
+                      ? '★ असल अभ्यास चयनित'
+                      : 'असल अभ्यासका रूपमा चिन्ह लगाउनुहोस्'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>
+
+          {/* Collapsible Advanced Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowAdvancedSections((prev) => !prev)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0.7rem 1rem',
+              borderRadius: '10px',
+              border: '1px dashed #94A3B8',
+              backgroundColor: showAdvancedSections ? '#EFF6FF' : '#F8FAFC',
+              color: '#0F4C81',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+              cursor: 'pointer',
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <SlidersHorizontal size={15} />
+              <span>
+                थप विस्तृत विवरण — लाभान्वित संख्या, विषयगत सूचक ({currentModuleDef.fields.length}), १० वर्षे प्रभाव, GIS र फोटो (ऐच्छिक)
+              </span>
+            </span>
+            {showAdvancedSections ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+
+          {showAdvancedSections && (
+            <>
+              <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1rem', backgroundColor: '#FFFFFF' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.8rem' }}>
+                  <div>
+                    <label style={labelStyle}>जिम्मेवार शाखा / उपभोक्ता समिति</label>
+                    <input
+                      type="text"
+                      placeholder={palikaName}
+                      value={universalData.responsibleAgency}
+                      onChange={(e) => handleUniversalChange('responsibleAgency', e.target.value)}
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>लाभान्वित घरधुरी संख्या</label>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={universalData.beneficiaryHouseholds}
+                      onChange={(e) => handleUniversalChange('beneficiaryHouseholds', e.target.value)}
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>लाभान्वित जनसंख्या (व्यक्ति)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={universalData.beneficiaryPopulation}
+                      onChange={(e) => handleUniversalChange('beneficiaryPopulation', e.target.value)}
+                      style={inputStyle}
+                    />
+                  </div>
+                </div>
+              </div>
 
           {/* खण्ड २: विषयगत सूचक तथा ५ वर्षे प्रभाव */}
           <div style={{ border: `1px solid ${currentDomain.borderColor}`, borderRadius: '12px', padding: '1.15rem', backgroundColor: currentDomain.bgSoft }}>
@@ -563,7 +642,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
               <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
                 {
                   currentModuleDef.fields.filter(
-                    (f) => f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status),
+                    (f) => f.id !== 'achievedMilestone' && f.id !== 'isBestPractice' && (f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status)),
                   ).length
                 }{' '}
                 वटा सूचकहरू
@@ -573,9 +652,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
               {currentModuleDef.fields
                 .filter(
-                  (f) =>
-                    (f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status)) &&
-                    !(isBestPracticeActive && (f.id === 'costOrTimeSavingNote' || f.id === 'replicabilityNote')),
+                  (f) => f.id !== 'achievedMilestone' && f.id !== 'isBestPractice' && (f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status)),
                 )
                 .map((f) => {
                   const displayLabel = getImpactFieldLabel(f, isTenYearContext);
@@ -689,201 +766,87 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
             </div>
           </div>
 
-          {/* खण्ड २(ख): स्थानीय तहको असल अभ्यास (Best Practice — LISA मापदण्ड) स्पष्ट विवरण */}
-          {isBestPracticeActive && (
-            <div
-              style={{
-                border: '1.5px solid #34D399',
-                borderRadius: '12px',
-                padding: '1.15rem',
-                background: 'linear-gradient(180deg, #ECFDF5 0%, #F0FDF4 100%)',
-              }}
-            >
-              <div
-                style={{
-                  fontSize: '0.92rem',
-                  fontWeight: 800,
-                  color: '#065F46',
-                  borderBottom: '1px solid #A7F3D0',
-                  paddingBottom: '0.45rem',
-                  marginBottom: '0.9rem',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Award size={18} color="#059669" />
-                  <span>खण्ड २(ख): स्थानीय तहको असल अभ्यास (Best Practice — LISA तथा प्रकाशन मापदण्ड)</span>
-                </div>
-                <span
-                  style={{
-                    fontSize: '0.7rem',
-                    fontWeight: 800,
-                    backgroundColor: '#059669',
-                    color: '#FFFFFF',
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '999px',
-                  }}
-                >
-                  पुस्तक र प्रदर्शनीमा विशेष केस-स्टडी बन्नेछ
-                </span>
+          {/* खण्ड ३: GIS र फोटो प्रमाण (ऐच्छिक) */}
+          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.15rem', backgroundColor: '#FFFFFF' }}>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Camera size={17} color="#0F4C81" />
+              <span>खण्ड ३: GIS नक्सा बिन्दु तथा Before / After फोटो प्रमाण (ऐच्छिक)</span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.85rem' }}>
+              <div>
+                <label style={labelStyle}>GPS Latitude (अक्षांश)</label>
+                <input
+                  type="number"
+                  step="any"
+                  placeholder="उदा: 27.9745"
+                  value={universalData.lat}
+                  onChange={(e) => handleUniversalChange('lat', e.target.value)}
+                  style={inputStyle}
+                />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
-                <div>
-                  <label style={labelStyle}>असल अभ्यासको मुख्य विधा (Best Practice Category)</label>
-                  <select
-                    value={thematicValues.bestPracticeCategory || BEST_PRACTICE_CATEGORIES[0].value}
-                    onChange={(e) => handleFieldChange('bestPracticeCategory', e.target.value)}
-                    style={{ ...inputStyle, fontWeight: 600 }}
-                  >
-                    {BEST_PRACTICE_CATEGORIES.map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label style={labelStyle}>GPS Longitude (देशान्तर)</label>
+                <input
+                  type="number"
+                  step="any"
+                  placeholder="उदा: 85.7489"
+                  value={universalData.lng}
+                  onChange={(e) => handleUniversalChange('lng', e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
 
-                <div>
-                  <label style={labelStyle}>कार्यपालिका / सभा निर्णय वा कार्यविधि सन्दर्भ</label>
-                  <input
-                    type="text"
-                    placeholder="उदा: गाउँसभा निर्णय २०८०/०३/१० वा कार्यविधि २०७९"
-                    value={thematicValues.decisionOrPolicyRef || ''}
-                    onChange={(e) => handleFieldChange('decisionOrPolicyRef', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
+              <div>
+                <label style={labelStyle}>रेकर्ड कोड (Unique ID)</label>
+                <input
+                  type="text"
+                  required
+                  value={universalData.assetUniqueId}
+                  onChange={(e) => handleUniversalChange('assetUniqueId', e.target.value)}
+                  style={{ ...inputStyle, fontFamily: 'monospace', fontWeight: 700 }}
+                />
+              </div>
 
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={labelStyle}>अवलम्बन गरिएको नवीनतम अभ्यास / कार्यप्रक्रिया (Innovation &amp; Process)</label>
-                  <textarea
-                    rows={2}
-                    placeholder="परम्परागत कार्यशैलीभन्दा के फरक र नवीन विधि अपनाइयो? स्पष्ट बुँदामा लेख्नुहोस्..."
-                    value={thematicValues.innovationMethod || ''}
-                    onChange={(e) => handleFieldChange('innovationMethod', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
+              <div>
+                <label style={labelStyle}>प्रमाणितकर्ता / शाखा प्रमुख</label>
+                <input
+                  type="text"
+                  placeholder="शाखा प्रमुख वा जनप्रतिनिधि नाम"
+                  value={universalData.digitalSignature}
+                  onChange={(e) => handleUniversalChange('digitalSignature', e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
 
-                <div>
-                  <label style={labelStyle}>समय, लागत बचत वा सेवामा आएको सुधार</label>
-                  <input
-                    type="text"
-                    placeholder="उदा: सेवा समय ३ दिनबाट ३० मिनेटमा घट्यो / ४०% लागत बचत"
-                    value={thematicValues.costOrTimeSavingNote || ''}
-                    onChange={(e) => handleFieldChange('costOrTimeSavingNote', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>Before Photo URL (पहिलेको फोटो लिङ्क - ऐच्छिक)</label>
+                <input
+                  type="url"
+                  placeholder="https://... (छैन भने खाली छोड्नुहोस्)"
+                  value={universalData.beforePhotoUrl}
+                  onChange={(e) => handleUniversalChange('beforePhotoUrl', e.target.value)}
+                  style={inputStyle}
+                />
+              </div>
 
-                <div>
-                  <label style={labelStyle}>दिगोपना र अन्य स्थानीय तहले अनुकरण गर्न सक्ने पक्ष</label>
-                  <input
-                    type="text"
-                    placeholder="उदा: कम स्रोतमा सबै ७५३ पालिकाले लागू गर्न सक्ने मोडेल"
-                    value={thematicValues.replicabilityNote || ''}
-                    onChange={(e) => handleFieldChange('replicabilityNote', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
+              <div style={{ gridColumn: 'span 2' }}>
+                <label style={labelStyle}>After Photo URL (सम्पन्न पछिको फोटो लिङ्क - ऐच्छिक)</label>
+                <input
+                  type="url"
+                  placeholder="https://... (छैन भने खाली छोड्नुहोस्)"
+                  value={universalData.afterPhotoUrl}
+                  onChange={(e) => handleUniversalChange('afterPhotoUrl', e.target.value)}
+                  style={inputStyle}
+                />
               </div>
             </div>
-          )}
-
-          {/* खण्ड ३: फोटो तथा थप प्राविधिक विवरण (ऐच्छिक — Collapsible to keep form clean) */}
-          <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '0.85rem 1.1rem', backgroundColor: '#F8FAFC' }}>
-            <button
-              type="button"
-              onClick={() => setShowOptionalMedia((v) => !v)}
-              style={{
-                width: '100%',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                cursor: 'pointer',
-                fontSize: '0.88rem',
-                fontWeight: 800,
-                color: '#0F4C81',
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Camera size={16} color="#0F4C81" />
-                <span>फोटो (Before / After) तथा थप विवरण थप्नुहोस् (ऐच्छिक)</span>
-              </span>
-              {showOptionalMedia ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
-            </button>
-
-            {showOptionalMedia && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.85rem', marginTop: '0.9rem', paddingTop: '0.85rem', borderTop: '1px solid #E2E8F0' }}>
-                <div style={{ gridColumn: 'span 2' }}>
-                  <label style={labelStyle}>पहिलेको फोटो लिङ्क (Before Photo URL)</label>
-                  <input
-                    type="url"
-                    placeholder="https://... (छैन भने खाली छोड्नुहोस्)"
-                    value={universalData.beforePhotoUrl}
-                    onChange={(e) => handleUniversalChange('beforePhotoUrl', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div style={{ gridColumn: 'span 2' }}>
-                  <label style={labelStyle}>सम्पन्न पछिको फोटो लिङ्क (After Photo URL)</label>
-                  <input
-                    type="url"
-                    placeholder="https://... (छैन भने खाली छोड्नुहोस्)"
-                    value={universalData.afterPhotoUrl}
-                    onChange={(e) => handleUniversalChange('afterPhotoUrl', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div>
-                  <label style={labelStyle}>GPS Latitude (अक्षांश)</label>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="उदा: 27.9745"
-                    value={universalData.lat}
-                    onChange={(e) => handleUniversalChange('lat', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div>
-                  <label style={labelStyle}>GPS Longitude (देशान्तर)</label>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="उदा: 85.7489"
-                    value={universalData.lng}
-                    onChange={(e) => handleUniversalChange('lng', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div>
-                  <label style={labelStyle}>प्रमाणितकर्ता / शाखा प्रमुख</label>
-                  <input
-                    type="text"
-                    placeholder="शाखा प्रमुख वा जनप्रतिनिधि नाम"
-                    value={universalData.digitalSignature}
-                    onChange={(e) => handleUniversalChange('digitalSignature', e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Action Buttons */}
+          </>
+          )}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.25rem' }}>
             <button
               type="button"

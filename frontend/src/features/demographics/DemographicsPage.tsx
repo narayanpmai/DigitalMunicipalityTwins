@@ -612,7 +612,7 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
       {/* Tab Content: Analytics Dashboard */}
       {effectiveTab === 'analytics' && (
         <div style={{ marginTop: '0.25rem' }}>
-          <DemographicsAnalytics onRiskClick={handleRiskClick} />
+          <DemographicsAnalytics onRiskClick={handleRiskClick} isPublicMode={isPublicMode} />
         </div>
       )}
     </div>

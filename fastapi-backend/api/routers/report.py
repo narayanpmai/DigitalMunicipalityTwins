@@ -1,19 +1,19 @@
 from datetime import datetime
+import io
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.fiscal_year import fy_to_english_code, get_tenant_active_fiscal_year, normalize_nepali_fy
 from core.permissions import require_staff_access
-from core.tenant import (
-    DEFAULT_PUBLIC_TENANT,
-    TenantContext,
-    get_tenant_context,
-    resolve_canonical_subdomain,
-)
+from core.tenant import TenantContext, get_tenant_context
+from services.report_presentation import build_progress_presentation_pptx
 from models.asset import PublicAsset
 from models.budget import Budget
 from models.business import Business
@@ -128,21 +128,37 @@ def _is_best_practice(rec: ProgressIndicatorRecord) -> bool:
 
 
 def _active_fiscal_year(db: Session, ctx: TenantContext) -> str:
+    ssot_fy = get_tenant_active_fiscal_year(db, ctx)
+    if ssot_fy:
+        return ssot_fy
     curr = (
         ctx.filter_query(db.query(FiscalYear), FiscalYear)
         .filter(FiscalYear.is_current.is_(True))
         .first()
     )
     if curr and curr.year_np:
-        return curr.year_np
+        return normalize_nepali_fy(curr.year_np)
     latest = (
         ctx.filter_query(db.query(FiscalYear), FiscalYear)
         .order_by(FiscalYear.id.desc())
         .first()
     )
     if latest and latest.year_np:
-        return latest.year_np
+        return normalize_nepali_fy(latest.year_np)
     return ""
+
+
+def _fy_match_variants(raw_fy: Optional[str]) -> List[str]:
+    if not raw_fy or str(raw_fy).strip().lower() == "all":
+        return []
+    raw = str(raw_fy).strip()
+    norm = normalize_nepali_fy(raw)
+    en = fy_to_english_code(norm or raw)
+    variants: List[str] = []
+    for cand in (raw, norm, en):
+        if cand and cand not in variants:
+            variants.append(cand)
+    return variants
 
 
 def query_records(
@@ -160,8 +176,9 @@ def query_records(
     limit: int = 100,
 ) -> Dict[str, Any]:
     q = ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
-    if fiscalYear and fiscalYear != "all":
-        q = q.filter(ProgressIndicatorRecord.fiscal_year == fiscalYear)
+    fy_variants = _fy_match_variants(fiscalYear)
+    if fy_variants:
+        q = q.filter(ProgressIndicatorRecord.fiscal_year.in_(fy_variants))
     if periodType and periodType != "all":
         q = q.filter(ProgressIndicatorRecord.period_type == periodType)
     if moduleKey is not None and moduleKey > 0:
@@ -214,7 +231,7 @@ def get_reports(
     condition: Optional[str] = None,
     search: Optional[str] = None,
     page: int = Query(1, ge=1),
-    limit: int = Query(1000, ge=1, le=5000),
+    limit: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -234,7 +251,7 @@ def get_thematic_records(
     condition: Optional[str] = None,
     search: Optional[str] = None,
     page: int = Query(1, ge=1),
-    limit: int = Query(1000, ge=1, le=5000),
+    limit: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -290,9 +307,11 @@ def get_report_stats(
 @router.get("/kpis")
 def get_dashboard_kpis(
     ward: Optional[int] = None,
+    fiscalYear: Optional[str] = None,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
+    fy_variants = _fy_match_variants(fiscalYear)
     # Strictly DB-driven aggregations scoped to TenantContext. Never emit hardcoded dummy counts.
     profile = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
 
@@ -346,6 +365,8 @@ def get_dashboard_kpis(
     proj_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project)
     if ward and ward > 0:
         proj_q = proj_q.filter(Project.ward_number == ward)
+    if fy_variants:
+        proj_q = proj_q.filter(Project.fiscal_year.in_(fy_variants))
     projects = proj_q.all()
     completed_projects = sum(
         1 for p in projects if str(p.status or "").lower() in ("completed", "सम्पन्न")
@@ -358,15 +379,17 @@ def get_dashboard_kpis(
     budget_q = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
     if ward and ward > 0:
         budget_q = budget_q.filter(Budget.ward_number == ward)
+    if fy_variants:
+        budget_q = budget_q.filter(Budget.fiscal_year.in_(fy_variants))
     budgets = budget_q.all()
     total_alloc = sum(_safe_float(b.allocated_amount) for b in budgets)
     total_spent = sum(_safe_float(b.spent_amount) for b in budgets)
     if total_alloc == 0 and not (ward and ward > 0):
-        fy_curr = (
-            ctx.filter_query(db.query(FiscalYear), FiscalYear)
-            .filter(FiscalYear.is_current.is_(True))
-            .first()
-        )
+        fy_q = ctx.filter_query(db.query(FiscalYear), FiscalYear)
+        if fy_variants:
+            fy_curr = fy_q.filter(FiscalYear.year_np.in_(fy_variants)).first()
+        else:
+            fy_curr = fy_q.filter(FiscalYear.is_current.is_(True)).first()
         if fy_curr:
             total_alloc = _safe_float(fy_curr.approved_budget_npr)
             total_spent = _safe_float(fy_curr.expenditure_so_far_npr)
@@ -394,6 +417,8 @@ def get_dashboard_kpis(
     rev_q = ctx.filter_query(db.query(Revenue), Revenue)
     if ward and ward > 0:
         rev_q = rev_q.filter(Revenue.ward_number == ward)
+    if fy_variants:
+        rev_q = rev_q.filter(Revenue.fiscal_year.in_(fy_variants))
     total_revenue_collected = sum(_safe_float(r.amount) for r in rev_q.all())
 
     # Infrastructure & Thematic Indicators
@@ -405,6 +430,8 @@ def get_dashboard_kpis(
     thematic_q = ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
     if ward and ward > 0:
         thematic_q = thematic_q.filter(ProgressIndicatorRecord.ward_number == ward)
+    if fy_variants:
+        thematic_q = thematic_q.filter(ProgressIndicatorRecord.fiscal_year.in_(fy_variants))
     thematic_rows = thematic_q.all()
 
     road_length_km = round(
@@ -696,709 +723,50 @@ def get_before_after(
     return comparisons
 
 
-HOUSE_TYPE_LABELS_NP: Dict[str, str] = {
-    "permanent": "पक्की (आरसीसी / ढलान)",
-    "rcc": "पक्की (आरसीसी / ढलान)",
-    "pakki": "पक्की संरचना",
-    "semi-permanent": "अर्ध-पक्की (ढुङ्गा-माटो / जस्ता)",
-    "semi_permanent": "अर्ध-पक्की (ढुङ्गा-माटो / जस्ता)",
-    "ardha-pakki": "अर्ध-पक्की संरचना",
-    "temporary": "कच्ची / अस्थायी",
-    "kachchi": "कच्ची संरचना",
-    "traditional": "परम्परागत स्थानीय घर",
-}
-
-
-def _friendly_survey_label(raw: Any, label_map: Optional[Dict[str, str]] = None, fallback: str = "अभिलेखीकृत") -> str:
-    s = str(raw or "").strip()
-    if not s or s.lower() in ("none", "null", "n/a", "unknown", "-"):
-        return fallback
-    low = s.lower()
-    if label_map and low in label_map:
-        return label_map[low]
-    return s
-
-
-def _build_palika_foundation_context(
-    db: Session,
-    ctx: TenantContext,
-    ward: Optional[int] = None,
-) -> Dict[str, Any]:
-    """
-    Dynamically builds the logged-in municipality's foundational context:
-    1) Geographical & Administrative Profile (MunicipalityProfile + Ward + Representative)
-    2) Demographic Profile (NSO Census 2078 + MunicipalityProfile.demographics + Ward breakdown)
-    3) Field / Household / Socio-Economic Survey Profile (live Household & Survey registries if conducted)
-    """
-    from api.routers.municipality import build_profile_response, seed_profile_if_empty
-    from core.nepal_master import load_census_summary_for_slug
-    from models.municipality import SectorProfile
-    from models.representative import Representative
-
-    eff_tenant_key = (
-        ctx.tenant_subdomain
-        if (not ctx.is_all and ctx.tenant_subdomain not in ("all", "*", ""))
-        else (
-            ctx.current_user.tenant_id
-            if (ctx.current_user and getattr(ctx.current_user, "tenant_id", None) not in (None, "", "all", "*"))
-            else DEFAULT_PUBLIC_TENANT
-        )
-    )
-    canonical_sub = resolve_canonical_subdomain(db, eff_tenant_key)
-    profile = seed_profile_if_empty(db, eff_tenant_key)
-    enriched = build_profile_response(profile, db) if profile else {}
-
-    district_name = (profile.district if profile and profile.district else "") or str(enriched.get("district") or "")
-    province_name = (profile.province if profile and profile.province else "") or str(enriched.get("province") or "")
-    census = load_census_summary_for_slug(canonical_sub, district_name) or {}
-    c_ov = census.get("overview") if isinstance(census.get("overview"), dict) else {}
-    c_wards_list = census.get("wards") if isinstance(census.get("wards"), list) else []
-    c_ward_by_no: Dict[int, Dict[str, Any]] = {
-        _safe_int(cw.get("ward_no")): cw for cw in c_wards_list if isinstance(cw, dict) and _safe_int(cw.get("ward_no")) > 0
-    }
-
-    # Fetch wards & ward representatives scoped to active tenant
-    all_wards = ctx.filter_query(db.query(Ward), Ward).order_by(Ward.ward_number.asc()).all()
-    reps = ctx.filter_query(db.query(Representative), Representative).all()
-    ward_chair_map: Dict[int, Representative] = {}
-    for rep in reps:
-        wno = _safe_int(rep.ward_no)
-        desig = str(rep.designation or "")
-        if wno > 0 and ("अध्यक्ष" in desig or "chair" in desig.lower()) and "उपाध्यक्ष" not in desig:
-            if wno not in ward_chair_map or getattr(rep, "is_current", True):
-                ward_chair_map[wno] = rep
-
-    # Merge Ward rows + Census ward rows cleanly
-    ward_numbers = sorted(
-        set([_safe_int(w.ward_number) for w in all_wards if _safe_int(w.ward_number) > 0])
-        | set(c_ward_by_no.keys())
-    )
-    db_ward_by_no: Dict[int, Ward] = {_safe_int(w.ward_number): w for w in all_wards if _safe_int(w.ward_number) > 0}
-
-    ward_profiles: List[Dict[str, Any]] = []
-    agg_caste: Dict[str, int] = {}
-    agg_tongue: Dict[str, int] = {}
-
-    for wno in ward_numbers:
-        if ward and ward > 0 and wno != ward:
-            continue
-        db_w = db_ward_by_no.get(wno)
-        cw = c_ward_by_no.get(wno, {})
-        chair_rep = ward_chair_map.get(wno)
-
-        w_pop = _safe_int(cw.get("total")) or _safe_int(db_w.total_population or db_w.population if db_w else 0)
-        w_male = _safe_int(cw.get("male")) or _safe_int(db_w.male_population if db_w else 0)
-        w_female = _safe_int(cw.get("female")) or _safe_int(db_w.female_population if db_w else 0)
-        if w_pop > 0 and w_male == 0 and w_female == 0:
-            w_male = int(round(w_pop * 0.495))
-            w_female = max(0, w_pop - w_male)
-        w_hh = _safe_int(db_w.households if db_w else 0) or _safe_int(cw.get("households"))
-        w_area = round(_safe_float(db_w.area_sq_km if db_w else 0.0), 2)
-        w_name = (
-            (db_w.name if db_w and db_w.name and not str(db_w.name).startswith("वडा नं") else None)
-            or cw.get("name_np")
-            or (db_w.main_settlement if db_w and db_w.main_settlement else None)
-            or (db_w.name if db_w and db_w.name else f"वडा नं. {wno}")
-        )
-        chair_name = (
-            (chair_rep.name if chair_rep and chair_rep.name else None)
-            or (db_w.ward_chair_name or db_w.chairperson if db_w else None)
-            or ""
-        )
-        chair_phone = (
-            (chair_rep.phone if chair_rep and chair_rep.phone else None)
-            or (db_w.phone if db_w else None)
-            or ""
-        )
-
-        if db_w and isinstance(db_w.caste_distribution, dict):
-            for k, v in db_w.caste_distribution.items():
-                agg_caste[str(k)] = agg_caste.get(str(k), 0) + _safe_int(v)
-        if db_w and isinstance(db_w.mother_tongues, dict):
-            for k, v in db_w.mother_tongues.items():
-                agg_tongue[str(k)] = agg_tongue.get(str(k), 0) + _safe_int(v)
-
-        ward_profiles.append(
-            {
-                "wardNumber": wno,
-                "name": str(w_name),
-                "mainSettlement": (db_w.main_settlement if db_w and db_w.main_settlement else str(w_name)),
-                "areaSqKm": w_area,
-                "population": w_pop,
-                "male": w_male,
-                "female": w_female,
-                "households": w_hh,
-                "sharePercent": round(_safe_float(cw.get("percent")), 2),
-                "literacyRate": round(_safe_float(db_w.literacy_rate), 1) if (db_w and db_w.literacy_rate is not None) else None,
-                "schools": _safe_int(db_w.schools if db_w else 0),
-                "healthPosts": _safe_int(db_w.health_posts if db_w else 0),
-                "chairperson": chair_name,
-                "secretary": (db_w.secretary if db_w and db_w.secretary else ""),
-                "phone": chair_phone,
-                "officeLocation": (db_w.office_location if db_w and db_w.office_location else ""),
-            }
-        )
-
-    # 1. Geography & Administrative Profile
-    demo_json = dict(profile.demographics) if (profile and isinstance(profile.demographics, dict)) else {}
-    total_area = round(
-        _safe_float(enriched.get("totalAreaSqKm"))
-        or _safe_float(c_ov.get("area_sq_km"))
-        or sum(_safe_float(w["areaSqKm"]) for w in ward_profiles),
-        2,
-    )
-    total_wards_cnt = (
-        _safe_int(enriched.get("totalWards"))
-        or len(ward_numbers)
-        or _safe_int(profile.ward_count if profile else 0)
-    )
-    raw_bounds = profile.boundaries if (profile and isinstance(profile.boundaries, dict)) else {}
-    boundaries = {
-        "east": str(raw_bounds.get("east") or ""),
-        "west": str(raw_bounds.get("west") or ""),
-        "north": str(raw_bounds.get("north") or ""),
-        "south": str(raw_bounds.get("south") or ""),
-    }
-
-    # Collect optional landmark / panorama photos for photo-ready book design
-    gallery_photos: List[Dict[str, str]] = []
-    try:
-        dests = ctx.filter_query(db.query(Destination), Destination).all()
-        for d in dests:
-            if d.image_url and str(d.image_url).strip():
-                gallery_photos.append(
-                    {
-                        "title": str(d.name or ""),
-                        "caption": f"वडा नं. {d.ward_no}" if d.ward_no else "पर्यटकीय गन्तव्य",
-                        "imageUrl": str(d.image_url).strip(),
-                    }
-                )
-        hs_rows = ctx.filter_query(db.query(HeritageSite), HeritageSite).all()
-        for h in hs_rows:
-            h_dict = h.to_dict() if hasattr(h, "to_dict") else {}
-            purl = str(h_dict.get("photoUrl") or "").strip()
-            if purl:
-                gallery_photos.append(
-                    {
-                        "title": str(h.name_np or h.name_en or ""),
-                        "caption": "सांस्कृतिक तथा ऐतिहासिक सम्पदा",
-                        "imageUrl": purl,
-                    }
-                )
-    except Exception:
-        gallery_photos = []
-
-    geography_profile: Dict[str, Any] = {
-        "tenantSlug": canonical_sub,
-        "municipalityName": enriched.get("nameNp") or (profile.name_np if profile else "स्थानीय तह"),
-        "municipalityNameEn": enriched.get("nameEn") or (profile.name_en if profile else ""),
-        "type": enriched.get("type") or (profile.type if profile else "स्थानीय तह"),
-        "isUrban": bool(enriched.get("isUrban", False)),
-        "officeTitle": enriched.get("officeTitle") or "कार्यपालिकाको कार्यालय",
-        "district": district_name,
-        "province": province_name,
-        "headquarters": enriched.get("headquarters") or (profile.headquarters if profile else ""),
-        "totalWards": total_wards_cnt,
-        "areaSqKm": total_area,
-        "elevationMeters": (profile.elevation_meters if profile and profile.elevation_meters else "")
-        or str(c_ov.get("elevation_meters") or ""),
-        "coordinates": enriched.get("coordinates") or {"lat": 0, "lng": 0},
-        "introduction": (profile.introduction if profile and profile.introduction else ""),
-        "geographyNote": (profile.geography if profile and profile.geography else ""),
-        "majorRivers": (profile.major_rivers if profile and profile.major_rivers else ""),
-        "majorReligiousSites": (profile.major_religious_sites if profile and profile.major_religious_sites else ""),
-        "majorTouristSites": (profile.major_tourist_sites if profile and profile.major_tourist_sites else ""),
-        "panoramaUrl": (profile.panorama_url if profile and profile.panorama_url else ""),
-        "galleryPhotos": gallery_photos[:4],
-        "boundaries": boundaries,
-        "culturalIdentity": enriched.get("culturalIdentity") or [],
-        "website": enriched.get("website") or "",
-        "leaders": enriched.get("leaders") or [],
-        "wards": ward_profiles,
-    }
-
-    # 2. Demographics Profile (NSO 2078 + MunicipalityProfile + Ward rollups)
-    sum_w_pop = sum(w["population"] for w in ward_profiles)
-    sum_w_male = sum(w["male"] for w in ward_profiles)
-    sum_w_female = sum(w["female"] for w in ward_profiles)
-    sum_w_hh = sum(w["households"] for w in ward_profiles)
-
-    if ward and ward > 0:
-        tot_pop = sum_w_pop
-        male_pop = sum_w_male
-        female_pop = sum_w_female
-        tot_hh = sum_w_hh
-    else:
-        tot_pop = (
-            _safe_int(c_ov.get("total_population"))
-            or _safe_int(profile.total_population if profile else 0)
-            or sum_w_pop
-            or _safe_int(demo_json.get("totalPopulation"))
-        )
-        male_pop = (
-            _safe_int(c_ov.get("male_population"))
-            or _safe_int(demo_json.get("male"))
-            or sum_w_male
-        )
-        female_pop = (
-            _safe_int(c_ov.get("female_population"))
-            or _safe_int(demo_json.get("female"))
-            or sum_w_female
-        )
-        tot_hh = (
-            _safe_int(c_ov.get("total_households"))
-            or _safe_int(profile.total_households if profile else 0)
-            or sum_w_hh
-            or _safe_int(demo_json.get("households"))
-        )
-
-    if tot_pop > 0 and male_pop == 0 and female_pop == 0:
-        male_pop = sum_w_male
-        female_pop = sum_w_female
-
-    for wp in ward_profiles:
-        if not wp["sharePercent"] and tot_pop > 0 and wp["population"] > 0:
-            wp["sharePercent"] = round((wp["population"] / tot_pop) * 100.0, 2)
-
-    male_pct = round(_safe_float(c_ov.get("male_percent")) or ((male_pop / tot_pop) * 100.0 if tot_pop > 0 else 0.0), 2)
-    female_pct = round(_safe_float(c_ov.get("female_percent")) or ((female_pop / tot_pop) * 100.0 if tot_pop > 0 else 0.0), 2)
-    sex_ratio = round(_safe_float(c_ov.get("sex_ratio")) or ((male_pop / female_pop) * 100.0 if female_pop > 0 else 0.0), 2)
-    avg_hh_size = round(_safe_float(c_ov.get("average_household_size")) or (tot_pop / tot_hh if tot_hh > 0 else 0.0), 2)
-    eff_area_for_density = sum(w["areaSqKm"] for w in ward_profiles) if (ward and ward > 0) else total_area
-    pop_density = round(
-        _safe_float(c_ov.get("population_density")) if not (ward and ward > 0) and c_ov.get("population_density")
-        else (tot_pop / eff_area_for_density if eff_area_for_density > 0 and tot_pop > 0 else 0.0),
-        1,
-    )
-
-    caste_list = census.get("caste_ethnicity") if isinstance(census.get("caste_ethnicity"), list) else []
-    if not caste_list and agg_caste:
-        c_sum = sum(agg_caste.values()) or 1
-        caste_list = [
-            {"name_np": k, "population": v, "percentage": round((v / c_sum) * 100.0, 1)}
-            for k, v in sorted(agg_caste.items(), key=lambda x: x[1], reverse=True)[:8]
-        ]
-
-    tongue_list = census.get("mother_tongue") if isinstance(census.get("mother_tongue"), list) else []
-    if not tongue_list and agg_tongue:
-        t_sum = sum(agg_tongue.values()) or 1
-        tongue_list = [
-            {"name_np": k, "speakers": v, "percentage": round((v / t_sum) * 100.0, 1)}
-            for k, v in sorted(agg_tongue.items(), key=lambda x: x[1], reverse=True)[:6]
-        ]
-
-    religion_list = census.get("religion") if isinstance(census.get("religion"), list) else []
-    census_source = census.get("source") if isinstance(census.get("source"), dict) else {}
-
-    demographics_profile: Dict[str, Any] = {
-        "sourceAgency": census_source.get("agency") or "राष्ट्रिय जनगणना २०७८ (NSO Nepal) तथा स्थानीय तह प्रोफाइल",
-        "censusYear": census_source.get("census_year") or "२०७८ (2021)",
-        "totalPopulation": tot_pop,
-        "malePopulation": male_pop,
-        "femalePopulation": female_pop,
-        "malePercent": male_pct,
-        "femalePercent": female_pct,
-        "sexRatio": sex_ratio,
-        "totalHouseholds": tot_hh,
-        "averageHouseholdSize": avg_hh_size,
-        "populationDensity": pop_density,
-        "annualGrowthRate": c_ov.get("annual_growth_rate") if c_ov.get("annual_growth_rate") is not None else demo_json.get("annualGrowthRate"),
-        "literacyRate": round(_safe_float(c_ov.get("literacy_rate") or demo_json.get("literacyRate")), 1),
-        "maleLiteracyRate": round(_safe_float(c_ov.get("male_literacy_rate") or demo_json.get("maleLiteracyRate")), 1),
-        "femaleLiteracyRate": round(_safe_float(c_ov.get("female_literacy_rate") or demo_json.get("femaleLiteracyRate")), 1),
-        "casteEthnicity": caste_list[:10],
-        "motherTongue": tongue_list[:8],
-        "religion": religion_list[:6],
-        "housingAmenities": census.get("housing_and_amenities") if isinstance(census.get("housing_and_amenities"), dict) else {},
-        "wardDemographics": ward_profiles,
-    }
-
-    # 3. Municipal Field / Household / ODK Survey Profile (if conducted by the logged-in municipality)
-    hh_q = ctx.filter_query(db.query(Household).filter(Household.deleted_at.is_(None)), Household)
-    if ward and ward > 0:
-        hh_q = hh_q.filter(Household.ward_number == ward)
-    hh_rows = hh_q.all()
-    surveyed_hh = len(hh_rows)
-
-    surveyed_pop = 0
-    gps_mapped = 0
-    verified_cnt = 0
-    std_plate_cnt = 0
-    female_head_cnt = 0
-    at_risk_cnt = 0
-    disability_cnt = 0
-    ssa_hh_cnt = 0
-    foreign_mig_cnt = 0
-    senior_cnt = 0
-    safe_water_cnt = 0
-    toilet_ok_cnt = 0
-    elec_ok_cnt = 0
-
-    housing_dist: Dict[str, int] = {}
-    water_dist: Dict[str, int] = {}
-    fuel_dist: Dict[str, int] = {}
-    ethnicity_survey_dist: Dict[str, int] = {}
-    ward_survey_map: Dict[int, Dict[str, Any]] = {}
-
-    for hh in hh_rows:
-        meta = hh.meta_data if isinstance(hh.meta_data, dict) else {}
-        members = hh.family_members if isinstance(hh.family_members, list) else []
-        meta_size = _safe_int(meta.get("familySize"))
-        fam_size = len(members) if (len(members) > 1 or meta_size <= 1) and len(members) > 0 else (meta_size or 1)
-        surveyed_pop += fam_size
-
-        has_gps = hh.gps_lat is not None and hh.gps_lon is not None
-        if has_gps:
-            gps_mapped += 1
-        is_ver = str(hh.verification_status or "").lower() in ("verified", "approved", "प्रमाणित")
-        if is_ver:
-            verified_cnt += 1
-        if hh.matrix_house_no and not str(hh.matrix_house_no).upper().startswith("TMP-"):
-            std_plate_cnt += 1
-        if str(hh.head_gender or "").strip().lower() in ("female", "महिला", "f"):
-            female_head_cnt += 1
-        is_risk = bool(hh.is_at_risk) or str(hh.risk_level or "").lower() in ("high", "medium")
-        if is_risk:
-            at_risk_cnt += 1
-
-        disability_cnt += _safe_int(hh.disability_count)
-        ssa_hh_cnt += _safe_int(hh.social_security_count)
-        foreign_mig_cnt += _safe_int(hh.foreign_migrants_count)
-        senior_cnt += _safe_int(meta.get("seniorCitizenCount")) or sum(
-            1 for m in members if isinstance(m, dict) and m.get("isSeniorCitizen")
-        )
-
-        h_label = _friendly_survey_label(
-            meta.get("houseType") or hh.house_type or meta.get("buildingType"),
-            HOUSE_TYPE_LABELS_NP,
-            "अर्ध-पक्की / स्थानीय",
-        )
-        w_label = _friendly_survey_label(
-            meta.get("waterSource") or hh.drinking_water_source or meta.get("drinkingWaterSource"),
-            None,
-            "पाइप / धाराको पानी",
-        )
-        f_label = _friendly_survey_label(
-            meta.get("cookingFuel") or hh.cooking_fuel or meta.get("fuelType"),
-            None,
-            "दाउरा / एलपी ग्यास",
-        )
-        housing_dist[h_label] = housing_dist.get(h_label, 0) + 1
-        water_dist[w_label] = water_dist.get(w_label, 0) + 1
-        fuel_dist[f_label] = fuel_dist.get(f_label, 0) + 1
-
-        if hh.ethnicity and str(hh.ethnicity).strip():
-            eth = str(hh.ethnicity).strip()
-            ethnicity_survey_dist[eth] = ethnicity_survey_dist.get(eth, 0) + 1
-
-        w_low = w_label.lower()
-        if any(k in w_low for k in ("पाइप", "धारा", "pipe", "tap", "मूल", "spring", "बोरिङ", "tubewell", "जार")):
-            safe_water_cnt += 1
-
-        t_val = meta.get("toilet") or hh.toilet_type or meta.get("toiletType") or meta.get("hasToilet")
-        if t_val is True or (t_val is not None and str(t_val).strip().lower() not in ("", "no", "छैन", "none", "false", "open")):
-            toilet_ok_cnt += 1
-
-        e_val = meta.get("electricity") or meta.get("lightingSource") or meta.get("hasElectricity")
-        if e_val is True or (e_val is not None and str(e_val).strip().lower() not in ("", "no", "छैन", "none", "false")):
-            elec_ok_cnt += 1
-
-        wno = _safe_int(hh.ward_number)
-        if wno > 0:
-            ws = ward_survey_map.setdefault(
-                wno,
-                {
-                    "wardNumber": wno,
-                    "households": 0,
-                    "population": 0,
-                    "gpsMapped": 0,
-                    "verifiedCount": 0,
-                    "atRiskCount": 0,
-                    "toles": set(),
-                },
-            )
-            ws["households"] += 1
-            ws["population"] += fam_size
-            if has_gps:
-                ws["gpsMapped"] += 1
-            if is_ver:
-                ws["verifiedCount"] += 1
-            if is_risk:
-                ws["atRiskCount"] += 1
-            if hh.tole and str(hh.tole).strip():
-                ws["toles"].add(str(hh.tole).strip())
-
-    # Optional Socio-Economic 360 survey check
-    se_total = 0
-    se_bank = 0
-    se_ins = 0
-    se_net = 0
-    se_occ_dist: Dict[str, int] = {}
-    try:
-        from models.citizen_360 import HouseholdSocioEconomicProfile
-
-        se_rows = ctx.filter_query(db.query(HouseholdSocioEconomicProfile), HouseholdSocioEconomicProfile).all()
-        se_total = len(se_rows)
-        for s_row in se_rows:
-            if s_row.has_bank_account:
-                se_bank += 1
-            if s_row.has_health_insurance:
-                se_ins += 1
-            if s_row.has_internet_access:
-                se_net += 1
-            occ = str(s_row.primary_occupation or "").strip()
-            if occ:
-                se_occ_dist[occ] = se_occ_dist.get(occ, 0) + 1
-    except Exception:
-        se_total = 0
-
-    # Optional Sector Profiles recorded by municipality
-    sector_profiles_out: List[Dict[str, Any]] = []
-    try:
-        sp_rows = ctx.filter_query(db.query(SectorProfile), SectorProfile).all()
-        for sp in sp_rows:
-            sector_profiles_out.append(
-                {
-                    "sectorName": sp.sector_name,
-                    "description": sp.description or "",
-                    "stats": sp.stats if isinstance(sp.stats, dict) else {},
-                    "highlights": sp.highlights if isinstance(sp.highlights, list) else [],
-                }
-            )
-    except Exception:
-        sector_profiles_out = []
-
-    # Optional Land-Use Classification & Cadastral Parcel GIS Survey (strictly tenant-scoped)
-    land_survey_out: Dict[str, Any] = {"hasLandSurvey": False, "zones": []}
-    try:
-        if canonical_sub == "panchpokhari":
-            from api.routers.land_classification import get_cadastre_summary_data, get_summary_data
-
-            lc_sum = get_summary_data() or {}
-            cad_sum = get_cadastre_summary_data() or {}
-            if lc_sum.get("zones"):
-                land_survey_out = {
-                    "hasLandSurvey": True,
-                    "surveyName": "भू-उपयोग ऐन, २०७६ बमोजिम डिजिटल जग्गा वर्गीकरण तथा नापी कित्ता GIS सर्वेक्षण",
-                    "totalPolygons": _safe_int(lc_sum.get("total_polygons")),
-                    "totalAreaHectare": round(_safe_float(lc_sum.get("total_area_ha")), 2),
-                    "totalAreaRopani": str(lc_sum.get("total_area_ropani") or ""),
-                    "totalCadastreParcels": _safe_int(cad_sum.get("total_parcels")),
-                    "cadastreAreaHectare": round(_safe_float(cad_sum.get("total_area_ha")), 2),
-                    "cadastreAreaRopani": str(cad_sum.get("total_area_ropani") or ""),
-                    "zones": [
-                        {
-                            "zoneCode": str(z.get("zone_code") or ""),
-                            "zoneNameNp": str(z.get("zone_name_np") or ""),
-                            "polygonCount": _safe_int(z.get("polygon_count")),
-                            "areaHectare": round(_safe_float(z.get("total_area_ha")), 2),
-                            "areaRopaniStr": str(z.get("area_ropani_str") or ""),
-                            "percentage": round(_safe_float(z.get("percentage")), 2),
-                        }
-                        for z in (lc_sum.get("zones") or [])[:9]
-                    ],
-                }
-        else:
-            from models.land_classification import CadastreParcel, LandClassification
-
-            lc_rows = (
-                ctx.filter_query(
-                    db.query(
-                        LandClassification.zone_code,
-                        LandClassification.zone_name_np,
-                        func.count(LandClassification.id),
-                        func.sum(LandClassification.area_hectare),
-                    ),
-                    LandClassification,
-                )
-                .group_by(LandClassification.zone_code, LandClassification.zone_name_np)
-                .all()
-            )
-            cad_cnt = ctx.filter_query(db.query(CadastreParcel.id), CadastreParcel).count()
-            if lc_rows or cad_cnt > 0:
-                tot_ha = sum(_safe_float(r[3]) for r in lc_rows)
-                tot_poly = sum(_safe_int(r[2]) for r in lc_rows)
-                land_survey_out = {
-                    "hasLandSurvey": True,
-                    "surveyName": "भू-उपयोग ऐन, २०७६ बमोजिम डिजिटल जग्गा वर्गीकरण तथा कित्ता सर्वेक्षण",
-                    "totalPolygons": tot_poly,
-                    "totalAreaHectare": round(tot_ha, 2),
-                    "totalAreaRopani": "",
-                    "totalCadastreParcels": cad_cnt,
-                    "cadastreAreaHectare": 0.0,
-                    "cadastreAreaRopani": "",
-                    "zones": [
-                        {
-                            "zoneCode": str(r[0] or ""),
-                            "zoneNameNp": str(r[1] or ""),
-                            "polygonCount": _safe_int(r[2]),
-                            "areaHectare": round(_safe_float(r[3]), 2),
-                            "areaRopaniStr": "",
-                            "percentage": round((_safe_float(r[3]) / tot_ha) * 100.0, 2) if tot_ha > 0 else 0.0,
-                        }
-                        for r in sorted(lc_rows, key=lambda x: _safe_float(x[3]), reverse=True)
-                    ],
-                }
-    except Exception:
-        land_survey_out = {"hasLandSurvey": False, "zones": []}
-
-    # Optional Municipal Baseline & Periodic Survey Indicators (SDG-aligned)
-    mun_indicators_out: List[Dict[str, Any]] = []
-    try:
-        from models.open_data import MunicipalIndicator
-
-        mi_rows = (
-            ctx.filter_query(db.query(MunicipalIndicator), MunicipalIndicator)
-            .order_by(MunicipalIndicator.indicator_code.asc())
-            .all()
-        )
-        for mi in mi_rows:
-            mun_indicators_out.append(
-                {
-                    "code": mi.indicator_code or "",
-                    "titleNp": mi.title_np or "",
-                    "category": mi.category or "",
-                    "baselineValue": mi.baseline_value or "—",
-                    "currentValue": mi.current_value or "—",
-                    "targetValue": mi.target_value or "—",
-                    "unit": mi.unit or "",
-                    "progressPercent": _safe_int(mi.progress_percent),
-                    "sdgGoal": mi.sdg_goal or "",
-                    "sourceDepartment": mi.source_department or "",
-                }
-            )
-    except Exception:
-        mun_indicators_out = []
-
-    def _top_dist(d: Dict[str, int], base_total: int, limit_n: int = 6) -> List[Dict[str, Any]]:
-        if base_total <= 0 or not d:
-            return []
-        return [
-            {
-                "label": k,
-                "count": v,
-                "pct": round((v / base_total) * 100.0, 1),
-            }
-            for k, v in sorted(d.items(), key=lambda x: x[1], reverse=True)[:limit_n]
-        ]
-
-    ward_name_lookup = {w["wardNumber"]: w["name"] for w in ward_profiles}
-    ward_survey_rows = [
-        {
-            "wardNumber": wno,
-            "wardName": ward_name_lookup.get(wno, f"वडा नं. {wno}"),
-            "surveyedHouseholds": ws["households"],
-            "surveyedPopulation": ws["population"],
-            "gpsMapped": ws["gpsMapped"],
-            "verifiedCount": ws["verifiedCount"],
-            "atRiskCount": ws["atRiskCount"],
-            "sampleToles": ", ".join(sorted(list(ws["toles"]))[:4]) or "—",
-        }
-        for wno, ws in sorted(ward_survey_map.items(), key=lambda x: x[0])
-    ]
-
-    # If survey recorded ethnicity and census caste list was empty, backfill demographics casteEthnicity from survey
-    if not demographics_profile["casteEthnicity"] and ethnicity_survey_dist and surveyed_hh > 0:
-        demographics_profile["casteEthnicity"] = [
-            {
-                "name_np": item["label"],
-                "population": item["count"],
-                "percentage": item["pct"],
-            }
-            for item in _top_dist(ethnicity_survey_dist, surveyed_hh, 8)
-        ]
-
-    has_survey_data = (
-        surveyed_hh > 0
-        or se_total > 0
-        or len(sector_profiles_out) > 0
-        or bool(land_survey_out.get("hasLandSurvey"))
-        or len(mun_indicators_out) > 0
-    )
-    coverage_pct = round(min(100.0, (surveyed_hh / tot_hh) * 100.0), 1) if (tot_hh > 0 and surveyed_hh > 0) else (100.0 if surveyed_hh > 0 else 0.0)
-
-    survey_profile: Dict[str, Any] = {
-        "hasSurveyData": has_survey_data,
-        "surveyTitle": "स्थानीय तह घरधुरी, भू-उपयोग तथा विषयगत आधारभूत सर्वेक्षण प्रतिवेदन",
-        "surveySourceNote": "स्थानीय तह डिजिटल ट्विन घरधुरी लगत, GIS भू-उपयोग तथा विषयगत सर्वेक्षण डेटाबेस",
-        "surveyedHouseholds": surveyed_hh,
-        "officialHouseholds": tot_hh,
-        "coveragePercent": coverage_pct,
-        "surveyedPopulation": surveyed_pop,
-        "gpsMappedHouseholds": gps_mapped,
-        "gpsMappedPercent": round((gps_mapped / surveyed_hh) * 100.0, 1) if surveyed_hh > 0 else 0.0,
-        "verifiedHouseholds": verified_cnt,
-        "verifiedPercent": round((verified_cnt / surveyed_hh) * 100.0, 1) if surveyed_hh > 0 else 0.0,
-        "standardizedMatrixPlates": std_plate_cnt,
-        "femaleHeadedHouseholds": female_head_cnt,
-        "femaleHeadedPercent": round((female_head_cnt / surveyed_hh) * 100.0, 1) if surveyed_hh > 0 else 0.0,
-        "atRiskHouseholds": at_risk_cnt,
-        "disabilityPersonsCount": disability_cnt,
-        "socialSecurityCount": ssa_hh_cnt,
-        "foreignMigrantsCount": foreign_mig_cnt,
-        "seniorCitizensCount": senior_cnt,
-        "safeWaterPercent": round((safe_water_cnt / surveyed_hh) * 100.0, 1) if surveyed_hh > 0 else 0.0,
-        "toiletAccessPercent": round((toilet_ok_cnt / surveyed_hh) * 100.0, 1) if surveyed_hh > 0 else 0.0,
-        "electricityAccessPercent": round((elec_ok_cnt / surveyed_hh) * 100.0, 1) if surveyed_hh > 0 else 0.0,
-        "housingTypes": _top_dist(housing_dist, surveyed_hh, 6),
-        "waterSources": _top_dist(water_dist, surveyed_hh, 6),
-        "cookingFuels": _top_dist(fuel_dist, surveyed_hh, 6),
-        "wardSurveyBreakdown": ward_survey_rows,
-        "socioEconomicSurvey": {
-            "hasSocioEconomicData": se_total > 0,
-            "profiledHouseholds": se_total,
-            "bankAccountPercent": round((se_bank / se_total) * 100.0, 1) if se_total > 0 else 0.0,
-            "healthInsurancePercent": round((se_ins / se_total) * 100.0, 1) if se_total > 0 else 0.0,
-            "internetAccessPercent": round((se_net / se_total) * 100.0, 1) if se_total > 0 else 0.0,
-            "primaryOccupations": _top_dist(se_occ_dist, se_total, 5),
-        },
-        "sectorProfiles": sector_profiles_out,
-        "landUseSurvey": land_survey_out,
-        "baselineIndicators": mun_indicators_out,
-    }
-
-    return {
-        "geography": geography_profile,
-        "demographics": demographics_profile,
-        "survey": survey_profile,
-    }
-
-
-@router.get("/foundation-context")
-def get_palika_foundation_context(
-    ward: Optional[int] = None,
-    db: Session = Depends(get_db),
-    ctx: TenantContext = Depends(get_tenant_context),
-):
-    """Returns dynamic Geographical, Demographic, and Survey profile for the currently logged-in / active municipality."""
-    return _build_palika_foundation_context(db=db, ctx=ctx, ward=ward)
-
-
 @router.get("/generate")
 def generate_report(
     type: str = "1_year",
     fiscalYear: Optional[str] = None,
     period: Optional[str] = None,
     ward: Optional[int] = None,
+    includeAllRecords: bool = True,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
     profile = ctx.filter_query(db.query(MunicipalityProfile), MunicipalityProfile).first()
-    kpis = get_dashboard_kpis(ward=ward, db=db, ctx=ctx)
-    before_after = get_before_after(db=db, ctx=ctx)
-    active_fy = fiscalYear or _active_fiscal_year(db, ctx) or "चालु आ.व."
+    resolved_active_fy = _active_fiscal_year(db, ctx) or "२०८३/०८४"
+    target_fy = normalize_nepali_fy(fiscalYear) if fiscalYear and fiscalYear != "all" else resolved_active_fy
+    is_one_year = type == "1_year"
+
+    kpis = get_dashboard_kpis(
+        ward=ward,
+        fiscalYear=target_fy if is_one_year else None,
+        db=db,
+        ctx=ctx,
+    )
+    before_after = [] if is_one_year else get_before_after(db=db, ctx=ctx)
 
     rec_q = ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
     if ward and ward > 0:
         rec_q = rec_q.filter(ProgressIndicatorRecord.ward_number == ward)
-    if type == "1_year" and fiscalYear:
-        rec_q = rec_q.filter(ProgressIndicatorRecord.fiscal_year == fiscalYear)
+    if is_one_year:
+        rec_q = rec_q.filter(ProgressIndicatorRecord.fiscal_year.in_(_fy_match_variants(target_fy)))
     elif type == "best_practice":
         pass
     records_list = rec_q.order_by(ProgressIndicatorRecord.created_at.desc()).all()
 
+    # For 1-year Current FY reports, also check live Current FY Projects so 1-year output stays rich & dynamic
+    current_fy_projects: List[Project] = []
+    if is_one_year:
+        proj_q = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project).filter(
+            Project.fiscal_year.in_(_fy_match_variants(target_fy))
+        )
+        if ward and ward > 0:
+            proj_q = proj_q.filter(Project.ward_number == ward)
+        current_fy_projects = proj_q.order_by(Project.budget.desc()).limit(250).all()
+
     title_map = {
-        "1_year": "वार्षिक प्रगति तथा कार्यसम्पादन प्रतिवेदन",
+        "1_year": f"वार्षिक प्रगति तथा कार्यसम्पादन प्रतिवेदन (आ.व. {target_fy})",
         "5_year": "५ वर्षे जनप्रतिनिधि आवधिक प्रगति तथा उपलब्धि पुस्तिका",
         "10_year": "१० वर्षे दीर्घकालीन विकास परिदृश्य प्रतिवेदन",
         "best_practice": "स्थानीय तहका उल्लेखनीय असल अभ्यास तथा गौरवका कार्यहरू",
@@ -1461,42 +829,176 @@ def generate_report(
             }
         )
 
+    if is_one_year and not sector_summaries and current_fy_projects:
+        def _infer_mod_key(sec_text: str) -> int:
+            s = (sec_text or "").lower()
+            if any(k in s for k in ("शिक्षा", "खेल", "educ", "school")):
+                return 3
+            if any(k in s for k in ("स्वास्थ्य", "अस्पताल", "health")):
+                return 4
+            if any(k in s for k in ("कृषि", "सिँचाइ", "agri")):
+                return 5
+            if any(k in s for k in ("पशु", "livestock", "vet")):
+                return 6
+            if any(k in s for k in ("पर्यटन", "संस्कृति", "tourism")):
+                return 7
+            if any(k in s for k in ("खानेपानी", "सरसफाइ", "water", "wash")):
+                return 9
+            if any(k in s for k in ("वन", "वातावरण", "forest", "env")):
+                return 11
+            if any(k in s for k in ("विपद्", "disaster")):
+                return 12
+            if any(k in s for k in ("भवन", "सहरी", "building")):
+                return 33
+            if any(k in s for k in ("सुशासन", "प्रशासन", "gov", "न्याय")):
+                return 15
+            return 8
+
+        proj_by_mod: Dict[int, List[Project]] = {}
+        for p in current_fy_projects:
+            proj_by_mod.setdefault(_infer_mod_key(str(p.sector or "")), []).append(p)
+        for mod in LGOA_CANONICAL_MODULES:
+            mkey = mod["key"]
+            mprojs = proj_by_mod.get(mkey, [])
+            if not mprojs:
+                continue
+            target_cnt = len(mprojs)
+            completed_cnt = sum(1 for p in mprojs if str(p.status or "").lower() in ("completed", "सम्पन्न") or _safe_float(p.progress_percentage) >= 95.0)
+            total_cost = sum(_safe_float(p.budget or p.total_agreement_amount) for p in mprojs)
+            total_exp = sum(_safe_float(p.paid_amount) for p in mprojs)
+            util_pct = round((total_exp / total_cost) * 100.0, 1) if total_cost > 0 else round(
+                sum(_safe_float(p.progress_percentage) for p in mprojs) / target_cnt, 1
+            )
+            exp_str = (
+                f"रु. {round(total_exp / 100000.0, 2)} लाख"
+                if total_exp < 10000000
+                else f"रु. {round(total_exp / 10000000.0, 2)} करोड"
+            )
+            notes = [str(p.name) for p in mprojs[:2] if p.name]
+            sector_summaries.append(
+                {
+                    "moduleKey": mkey,
+                    "domain": mod["domain"],
+                    "title": mod["title"],
+                    "targetCount": target_cnt,
+                    "completedCount": completed_cnt,
+                    "expenditure": exp_str,
+                    "utilization": f"{util_pct}%",
+                    "achievementNote": " • ".join(notes),
+                }
+            )
+
+    # Top Achievements / Featured Items (for concise Presentation & Executive Summary)
+    scored_records = sorted(
+        records_list,
+        key=lambda r: (
+            1 if _is_best_practice(r) else 0,
+            _safe_float(r.expenditure_amount) or _safe_float(r.construction_cost),
+            _safe_float(r.physical_progress_percent),
+        ),
+        reverse=True,
+    )
+    top_achievements: List[Dict[str, Any]] = [r.to_dict() for r in scored_records[:18]]
+    if is_one_year and len(top_achievements) < 12 and current_fy_projects:
+        existing_names = {normalize_nepali_fy(a.get("assetName", "")) or str(a.get("assetName", "")).strip() for a in top_achievements}
+        for p in current_fy_projects:
+            if len(top_achievements) >= 18:
+                break
+            pname = str(p.name or "").strip()
+            if not pname or pname in existing_names:
+                continue
+            existing_names.add(pname)
+            prog = float(p.progress_percentage or (100 if str(p.status or "").lower() in ("completed", "सम्पन्न") else 35))
+            budget_amt = float(p.budget or p.total_agreement_amount or 0)
+            spent_amt = float(p.paid_amount or 0)
+            top_achievements.append(
+                {
+                    "id": str(p.id),
+                    "assetUniqueId": p.project_code or f"PRJ-{str(p.id)[:6]}",
+                    "fiscalYear": p.fiscal_year or target_fy,
+                    "periodType": "1_year",
+                    "moduleKey": 8,
+                    "moduleTitleNepali": p.sector or "वार्षिक विकास आयोजना",
+                    "assetName": pname,
+                    "wardNumber": _safe_int(p.ward_number or 0),
+                    "toleBasti": p.location or "गाउँपालिकास्तरीय",
+                    "constructionCost": budget_amt,
+                    "expenditureAmount": spent_amt,
+                    "physicalProgressPercent": round(prog, 1),
+                    "condition": "excellent" if prog >= 90 else ("good" if prog >= 50 else "fair"),
+                    "responsibleAgency": p.marfat or p.execution_method or office_name,
+                    "thematicData": {
+                        "achievedMilestone": f"स्थिति: {p.agreement_status or p.status or 'कार्यान्वयनमा'}",
+                    },
+                }
+            )
+
     best_practice_records = [r.to_dict() for r in records_list if _is_best_practice(r)]
     five_year_records = [r.to_dict() for r in records_list if r.period_type in ("5_year", "10_year")]
     period_label_map = {
+        "1_year": f"चालु आ.व. {target_fy} (१ वर्षे वार्षिक)",
         "5_year": "५ वर्षे कार्यकाल",
         "10_year": "१० वर्षे निरन्तर कार्यकाल (२०७४–२०८४)",
         "best_practice": "असल अभ्यास तथा गौरव संग्रह",
     }
 
-    foundation_context = _build_palika_foundation_context(db=db, ctx=ctx, ward=ward)
+    records_cap = (500 if is_one_year else 1500) if includeAllRecords else 60
 
     return {
         "metadata": {
             "reportType": type,
-            "fiscalYear": active_fy,
-            "period": period or period_label_map.get(type, active_fy),
+            "fiscalYear": target_fy,
+            "activeFiscalYear": resolved_active_fy,
+            "isCurrentFiscalYearOnly": is_one_year,
+            "period": period or period_label_map.get(type, target_fy),
             "wardNumber": ward or 0,
             "title": report_title,
-            "subtitle": f"आ.व. {active_fy} — स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रगति अभिलेख",
+            "subtitle": f"आ.व. {target_fy} — स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रगति अभिलेख",
             "municipalityName": muni_name,
-            "officeName": foundation_context["geography"].get("officeTitle")
-            and f"{muni_name}, {foundation_context['geography']['officeTitle']}"
-            or office_name,
+            "officeName": office_name,
             "district": district_name,
             "province": province_name,
             "generatedAt": datetime.utcnow().isoformat() + "Z",
-            "publishedDateNepali": f"आ.व. {active_fy}",
+            "publishedDateNepali": f"आ.व. {target_fy}",
             "motto": motto_val,
         },
-        "foundationContext": foundation_context,
         "kpis": kpis,
         "sectorSummaries": sector_summaries,
         "beforeAfterData": before_after,
+        "topAchievements": top_achievements,
         "bestPractices": best_practice_records,
         "fiveYearHighlights": five_year_records,
-        "records": [r.to_dict() for r in records_list[:2000]],
+        "records": [r.to_dict() for r in records_list[:records_cap]],
     }
+
+
+@router.get("/export-pptx")
+def export_report_pptx(
+    type: str = "1_year",
+    fiscalYear: Optional[str] = None,
+    ward: Optional[int] = None,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    report_data = generate_report(
+        type=type,
+        fiscalYear=fiscalYear,
+        ward=ward,
+        includeAllRecords=False,
+        db=db,
+        ctx=ctx,
+    )
+    pptx_bytes = build_progress_presentation_pptx(report_data)
+    fy_safe = fy_to_english_code(report_data["metadata"]["fiscalYear"]).replace("/", "-") or "current"
+    filename = f"Progress_Presentation_{type}_{fy_safe}.pptx"
+    encoded_name = quote(filename)
+    return StreamingResponse(
+        io.BytesIO(pptx_bytes),
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"{filename}\"; filename*=UTF-8''{encoded_name}"
+        },
+    )
 
 
 def _apply_record_fields(rec: ProgressIndicatorRecord, data: Dict[str, Any]) -> None:
@@ -1629,6 +1131,49 @@ def update_report(
         raise HTTPException(status_code=404, detail="Progress record not found")
 
     _apply_record_fields(rec, data)
+    db.commit()
+    db.refresh(rec)
+    return rec.to_dict()
+
+
+@router.patch("/{id}/quick-update", dependencies=[Depends(require_staff_access)])
+@router.patch("/thematic-records/{id}/quick-update", dependencies=[Depends(require_staff_access)])
+def quick_update_report(
+    id: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    rec = (
+        ctx.filter_query(db.query(ProgressIndicatorRecord), ProgressIndicatorRecord)
+        .filter(ProgressIndicatorRecord.id == id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=404, detail="Progress record not found")
+
+    if "assetName" in data and str(data["assetName"]).strip():
+        rec.asset_name = str(data["assetName"]).strip()[:250]
+    if "wardNumber" in data:
+        rec.ward_number = _safe_int(data["wardNumber"])
+    if "fiscalYear" in data and str(data["fiscalYear"]).strip():
+        rec.fiscal_year = normalize_nepali_fy(str(data["fiscalYear"]))
+    if "constructionCost" in data:
+        rec.construction_cost = _safe_float(data["constructionCost"])
+    if "expenditureAmount" in data:
+        rec.expenditure_amount = _safe_float(data["expenditureAmount"])
+    if "physicalProgressPercent" in data:
+        rec.physical_progress_percent = max(0.0, min(100.0, _safe_float(data["physicalProgressPercent"])))
+    if "condition" in data and str(data["condition"]).strip():
+        rec.condition = str(data["condition"]).strip()
+
+    td = dict(rec.thematic_data) if isinstance(rec.thematic_data, dict) else {}
+    if "achievedMilestone" in data:
+        td["achievedMilestone"] = str(data["achievedMilestone"] or "").strip()
+    if "isBestPractice" in data:
+        td["isBestPractice"] = "yes" if str(data["isBestPractice"]).lower() in ("yes", "true", "1") else "no"
+    rec.thematic_data = td
+
     db.commit()
     db.refresh(rec)
     return rec.to_dict()

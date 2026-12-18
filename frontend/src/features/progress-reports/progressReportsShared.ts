@@ -1,7 +1,7 @@
 import type React from 'react';
 import { toNepaliDigits } from '../../utils/nepaliCalendar';
 
-export type ActiveTabType = 'forms' | 'best_practices' | 'kpis' | 'generator';
+export type ActiveTabType = 'forms' | 'best_practices' | 'kpis' | 'generator' | 'before_after';
 
 export const npNum = (val: number | string | null | undefined): string => {
   if (val === null || val === undefined || val === '') return '०';

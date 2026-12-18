@@ -355,9 +355,10 @@ const DynamicSectorChart: React.FC<DynamicChartProps> = ({ spec, displayOverride
 
 export interface DemographicsAnalyticsProps {
   onRiskClick?: (riskLevel: string) => void;
+  isPublicMode?: boolean;
 }
 
-export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ onRiskClick }) => {
+export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ onRiskClick, isPublicMode = false }) => {
   const location = useLocation();
   const { tenantId } = useTenant();
   const { assignedWard, isWardScopedUser } = useWardScope();
@@ -506,7 +507,7 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
               <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
               रिफ्रेस
             </button>
-            {location.pathname.startsWith('/app') ? (
+            {!isPublicMode && location.pathname.startsWith('/app') ? (
               <button
                 type="button"
                 onClick={handleExportCsv}

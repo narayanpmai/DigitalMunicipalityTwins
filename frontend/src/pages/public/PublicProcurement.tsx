@@ -545,8 +545,8 @@ export const PublicProcurement: React.FC = () => {
                           {isClosed ? 'बोलपत्र पेश गर्ने म्याद समाप्त' : '📝 अनलाइन बिड / आवेदन पेश गर्नुहोस्'}
                         </button>
 
-                        {/* Secondary Actions: Notice & BOQ Download */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                        {/* Secondary Actions: Notice Download */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.5rem' }}>
                           <button
                             onClick={() => {
                               toast(`बोलपत्र आह्वान सूचना डाउनलोड हुँदैछ: Notice_${t.procurementNo || 'tender'}.pdf`, { icon: '📄' });
@@ -555,15 +555,6 @@ export const PublicProcurement: React.FC = () => {
                             title="बोलपत्र आह्वान सूचना (Notice)"
                           >
                             <FileText size={14} /> 📄 सूचना (IFB)
-                          </button>
-                          <button
-                            onClick={() => {
-                              toast(`बिल अफ क्वान्टिटी (BOQ) डाउनलोड हुँदैछ: BOQ_${t.procurementNo || 'tender'}.xlsx`, { icon: '📊' });
-                            }}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', padding: '0.55rem', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '0.76rem' }}
-                            title="परिमाण विवरण (BOQ) डाउनलोड"
-                          >
-                            <Download size={14} /> 📊 BOQ डाउनलोड
                           </button>
                         </div>
 

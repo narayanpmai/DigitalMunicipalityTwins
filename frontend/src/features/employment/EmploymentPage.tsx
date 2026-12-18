@@ -164,7 +164,7 @@ const SKILL_CATEGORIES = [
 
 export const EmploymentPage: React.FC = () => {
   const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/app');
+  const isAdmin = location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
   const { confirm, confirmModal } = useConfirm();
   const { settings } = useTenant();
@@ -514,7 +514,7 @@ export const EmploymentPage: React.FC = () => {
             <Printer size={16} /> भरपाई / लगत प्रिन्ट
           </button>
 
-          {isAdminRoute && (
+          {isAdmin && (
             <button
               onClick={handleExportClientExcel}
               style={{

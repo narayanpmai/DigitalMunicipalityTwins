@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
+  TrendingUp,
   Award,
   Layers,
   FileText,
@@ -33,6 +34,11 @@ import {
   Briefcase,
   Navigation,
   Recycle,
+  Zap as ZapQuick,
+  Check,
+  X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { reportsApi, type ThematicRecordItem } from '../../api/reports';
 import { Pagination } from '../../components/common/Pagination';
@@ -53,8 +59,6 @@ import {
   cardSurface,
   CONDITION_BADGES,
   formatNprShort,
-  npNum,
-  npText,
   type ActiveTabType,
 } from './progressReportsShared';
 import { useTenant } from '../../context/TenantContext';
@@ -140,13 +144,10 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
 
   const locationState = location.state as {
     selectedModuleKey?: number;
-    activeTab?: ActiveTabType | 'before_after';
+    activeTab?: ActiveTabType;
   } | null;
 
-  const normalizeTab = (t?: ActiveTabType | 'before_after'): ActiveTabType =>
-    t === 'before_after' ? 'kpis' : t || 'forms';
-
-  const [activeTab, setActiveTab] = useState<ActiveTabType>(normalizeTab(locationState?.activeTab));
+  const [activeTab, setActiveTab] = useState<ActiveTabType>(locationState?.activeTab || 'forms');
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [selectedDomain, setSelectedDomain] = useState<LgoaDomainId | 'all'>('all');
   const [selectedModuleKey, setSelectedModuleKey] = useState<number>(
@@ -156,21 +157,39 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
   const [selectedFiscalYear, setSelectedFiscalYear] = useState<string>('all');
   const [selectedPeriodFilter, setSelectedPeriodFilter] = useState<string>('all');
-  const [tableBestPracticeOnly, setTableBestPracticeOnly] = useState<boolean>(false);
 
   React.useEffect(() => {
     if (locationState?.selectedModuleKey) {
       setSelectedModuleKey(resolveCanonicalModuleKey(locationState.selectedModuleKey));
     }
     if (locationState?.activeTab) {
-      setActiveTab(normalizeTab(locationState.activeTab));
+      setActiveTab(locationState.activeTab);
     }
   }, [location.state]);
 
-  const [reportType, setReportType] = useState<'1_year' | '5_year' | '10_year' | 'best_practice'>(
-    () => tenureConfig.defaultPeriodType,
-  );
+  const [reportType, setReportType] = useState<'1_year' | '5_year' | '10_year' | 'best_practice'>('1_year');
   const [reportFiscalYear, setReportFiscalYear] = useState<string>(activeFyDefault);
+  const [userPickedReportFy, setUserPickedReportFy] = useState<boolean>(false);
+
+  React.useEffect(() => {
+    if (!userPickedReportFy && activeFyDefault) {
+      setReportFiscalYear(activeFyDefault);
+    }
+  }, [activeFyDefault, userPickedReportFy]);
+
+  const [showAllModuleCards, setShowAllModuleCards] = useState<boolean>(false);
+  const [inlineEditId, setInlineEditId] = useState<string | null>(null);
+  const [inlineDraft, setInlineDraft] = useState<{
+    expenditureAmount: string;
+    physicalProgressPercent: string;
+    condition: string;
+    achievedMilestone: string;
+  }>({
+    expenditureAmount: '',
+    physicalProgressPercent: '100',
+    condition: 'good',
+    achievedMilestone: '',
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<ThematicRecordItem | null>(null);
@@ -185,8 +204,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   });
 
   const { data: kpiData, isLoading: isKpiLoading } = useQuery({
-    queryKey: ['progress-kpis', tenantId, selectedWard],
-    queryFn: () => reportsApi.getDashboardKpis(selectedWard || undefined),
+    queryKey: ['progress-kpis', tenantId, selectedWard, activeFyDefault],
+    queryFn: () => reportsApi.getDashboardKpis(selectedWard || undefined, activeFyDefault),
   });
 
   const { data: recordsData, isLoading: isRecordsLoading } = useQuery({
@@ -199,7 +218,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       selectedPeriodFilter,
       searchTerm,
       selectedCondition,
-      tableBestPracticeOnly,
     ],
     queryFn: () =>
       reportsApi.getThematicRecords({
@@ -208,9 +226,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
         fiscalYear: selectedFiscalYear !== 'all' ? selectedFiscalYear : undefined,
         periodType: selectedPeriodFilter !== 'all' ? selectedPeriodFilter : undefined,
         condition: selectedCondition !== 'all' ? selectedCondition : undefined,
-        bestPracticeOnly: tableBestPracticeOnly || undefined,
         search: searchTerm || undefined,
-        limit: 2000,
+        limit: 100,
       }),
   });
 
@@ -220,7 +237,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       reportsApi.getThematicRecords({
         bestPracticeOnly: true,
         ward: selectedWard || undefined,
-        limit: 500,
+        limit: 100,
       }),
     enabled: activeTab === 'best_practices',
   });
@@ -228,7 +245,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const recordsPagination = usePagination(
     recordsData?.items || [],
     20,
-    `${selectedModuleKey}-${selectedWard}-${selectedFiscalYear}-${selectedPeriodFilter}-${searchTerm}-${selectedCondition}-${tableBestPracticeOnly}`
+    `${selectedModuleKey}-${selectedWard}-${selectedFiscalYear}-${selectedPeriodFilter}-${searchTerm}-${selectedCondition}`
   );
 
   const { data: generatedReport, isLoading: isReportLoading } = useQuery({
@@ -245,7 +262,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const { data: beforeAfterData = [] } = useQuery({
     queryKey: ['before-after-metrics', tenantId],
     queryFn: () => reportsApi.getBeforeAfter(),
-    enabled: activeTab === 'kpis',
+    enabled: activeTab === 'before_after',
   });
 
   const invalidateAll = () => {
@@ -255,7 +272,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     queryClient.invalidateQueries({ queryKey: ['progress-kpis'] });
     queryClient.invalidateQueries({ queryKey: ['generated-report'] });
     queryClient.invalidateQueries({ queryKey: ['before-after-metrics'] });
-    queryClient.invalidateQueries({ queryKey: ['progress-foundation-context'] });
   };
 
   const createRecordMutation = useMutation({
@@ -281,6 +297,18 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
     },
     onError: (err: any) => {
       toast.error('संशोधन असफल: ' + (err?.response?.data?.detail || err?.response?.data?.message || err.message));
+    },
+  });
+
+  const quickUpdateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => reportsApi.quickUpdateThematicRecord(id, data),
+    onSuccess: () => {
+      invalidateAll();
+      setInlineEditId(null);
+      toast.success('छिटो प्रगति अद्यावधिक सुरक्षित भयो!');
+    },
+    onError: (err: any) => {
+      toast.error('अद्यावधिक असफल: ' + (err?.response?.data?.detail || err?.response?.data?.message || err.message));
     },
   });
 
@@ -357,25 +385,30 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
   const tabItems: Array<{ id: ActiveTabType; label: string; badge?: string | number; icon: React.FC<any> }> = [
     {
       id: 'forms',
-      label: `विषयगत अभिलेख (${npNum(THEMATIC_MODULE_SCHEMAS.length)})`,
-      badge: npNum(reportStats?.totalIndicators ?? 0),
+      label: `विषयगत LGOA क्षेत्र (${THEMATIC_MODULE_SCHEMAS.length})`,
+      badge: reportStats?.totalIndicators ?? 0,
       icon: Layers,
     },
     {
       id: 'best_practices',
       label: tenureConfig.achievementTabLabel,
-      badge: npNum(kpiData?.bestPracticesCount ?? reportStats?.bestPracticesCount ?? 0),
+      badge: kpiData?.bestPracticesCount ?? reportStats?.bestPracticesCount ?? 0,
       icon: Award,
     },
     {
       id: 'kpis',
-      label: 'समग्र सूचकाङ्क र तुलना',
+      label: 'समग्र ड्यासबोर्ड तथा सूचकाङ्क',
       icon: PieChart,
     },
     {
       id: 'generator',
-      label: 'पुस्तक प्रकाशन (बुकलेट)',
+      label: '१-वर्षे प्रतिवेदन र Presentation',
       icon: FileText,
+    },
+    {
+      id: 'before_after',
+      label: 'तुलनात्मक प्रगति (Before vs After)',
+      icon: TrendingUp,
     },
   ];
 
@@ -440,7 +473,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   fontWeight: 600,
                 }}
               >
-                चालु आ.व. {npText(activeFyDefault)} • ५ क्षेत्र, {npNum(THEMATIC_MODULE_SCHEMAS.length)} विषयगत एकाइ
+                चालु आ.व. {activeFyDefault} • ५ क्षेत्र, {THEMATIC_MODULE_SCHEMAS.length} विषयगत एकाइ
               </span>
               <span
                 style={{
@@ -458,7 +491,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             </div>
 
             <h1 style={{ fontSize: '1.55rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.3 }}>
-              प्रगति प्रतिवेदन, जनप्रतिनिधि {npNum(tenureConfig.tenureYears)} वर्षे उपलब्धि र असल अभ्यास प्रणाली
+              प्रगति प्रतिवेदन, जनप्रतिनिधि {tenureConfig.tenureYears} वर्षे उपलब्धि र असल अभ्यास प्रणाली
             </h1>
             <p style={{ fontSize: '0.86rem', color: '#CBD5E1', margin: '0.3rem 0 0' }}>
               {palikaName}
@@ -491,28 +524,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 </option>
               ))}
             </select>
-
-            <a
-              href={onePagerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.52rem 0.85rem',
-                borderRadius: '9px',
-                border: '1px solid rgba(253, 186, 116, 0.55)',
-                backgroundColor: 'rgba(255, 247, 237, 0.14)',
-                color: '#FFEDD5',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                textDecoration: 'none',
-              }}
-            >
-              <ExternalLink size={15} />
-              <span>सार्वजनिक पोष्टर</span>
-            </a>
 
             {isAdmin && (
               <>
@@ -586,49 +597,40 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>कुल जनसंख्या / घरधुरी</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {npNum(kpiData?.totalPopulation ?? 0)} जना • {npNum(kpiData?.totalHouseholds ?? 0)} घर
+              {(kpiData?.totalPopulation ?? 0).toLocaleString()} जना • {(kpiData?.totalHouseholds ?? 0).toLocaleString()} घर
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>योजना (सम्पन्न / चालु)</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {npNum(kpiData?.completedProjectsCount ?? 0)} सम्पन्न / {npNum(kpiData?.ongoingProjectsCount ?? 0)} चालु
+              {kpiData?.completedProjectsCount ?? 0} सम्पन्न / {kpiData?.ongoingProjectsCount ?? 0} चालु
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>वित्तीय प्रगति (बजेट उपयोग)</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#6EE7B7' }}>
-              {npText(kpiData?.budgetUtilizationPercent ?? 0)}% ({formatNprShort(kpiData?.spentBudgetTotal ?? 0)})
+              {kpiData?.budgetUtilizationPercent ?? 0}% ({formatNprShort(kpiData?.spentBudgetTotal ?? 0)})
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>न्यायिक मेलमिलाप / ई-सेवा</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {npNum(kpiData?.judicialCasesResolved ?? 0)}/{npNum(kpiData?.judicialCasesTotal ?? 0)} मुद्दा • {npNum(kpiData?.eServicesIssuedCount ?? 0)} प्रमाणपत्र
+              {kpiData?.judicialCasesResolved ?? 0}/{kpiData?.judicialCasesTotal ?? 0} मुद्दा • {kpiData?.eServicesIssuedCount ?? 0} प्रमाणपत्र
             </div>
           </div>
           <div>
             <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>विषयगत अभिलेख / असल अभ्यास</div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FDE68A' }}>
-              {npNum(kpiData?.thematicRecordsCount ?? reportStats?.totalIndicators ?? 0)} अभिलेख • {npNum(kpiData?.bestPracticesCount ?? 0)} असल अभ्यास
+              {kpiData?.thematicRecordsCount ?? reportStats?.totalIndicators ?? 0} अभिलेख • {kpiData?.bestPracticesCount ?? 0} असल अभ्यास
             </div>
           </div>
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* CLEAN 4-TAB NAVIGATION BAR (NO REDUNDANT STRIPS OR EXTRA TABS)         */}
+      {/* BALANCED TWO-ROW EXECUTIVE TAB DOCK (Official Nepal Gov 3×2 GRID)      */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      <div
-        className="no-print"
-        role="tablist"
-        aria-label="प्रगति प्रतिवेदन खण्डहरू"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
-          gap: '0.6rem',
-        }}
-      >
+      <div className="no-print gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="प्रगति प्रतिवेदन खण्डहरू">
         {tabItems.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -649,159 +651,256 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             </button>
           );
         })}
+
+        <a
+          href={onePagerUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.45rem',
+            padding: '0.68rem 0.85rem',
+            borderRadius: '10px',
+            border: '1px solid #FDBA74',
+            backgroundColor: '#FFF7ED',
+            color: '#C2410C',
+            fontWeight: 700,
+            fontSize: '0.82rem',
+            textDecoration: 'none',
+          }}
+        >
+          <ExternalLink size={16} />
+          <span>सार्वजनिक One-Pager पोष्टर खोल्नुहोस्</span>
+        </a>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
       {/* TAB 1: LGOA 2074 SUBJECT MODULES + LIVE RECORDS TABLE                  */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'forms' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-          {/* LGOA 5 Domains Filter Strip */}
-          <div style={{ ...cardSurface, padding: '1.1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
-              <div>
-                <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
-                  स्थानीय सरकार सञ्चालन ऐन, २०७४ — ५ मुख्य क्षेत्र र {npNum(THEMATIC_MODULE_SCHEMAS.length)} विषयगत एकाइ
-                </h2>
-                <p style={{ fontSize: '0.78rem', color: '#64748B', margin: '0.2rem 0 0' }}>
-                  पहिले क्षेत्र छनोट गरी सम्बन्धित विषयगत फाराम वा अभिलेख हेर्नुहोस् र प्रविष्ट गर्नुहोस्
-                </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {/* Compact Domain & Module Bar (Clean, Non-Vast Workspace) */}
+          <div style={{ ...cardSurface, padding: '0.95rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDomain('all')}
+                  style={{
+                    padding: '0.4rem 0.8rem',
+                    borderRadius: '999px',
+                    border: selectedDomain === 'all' ? 'none' : '1px solid #CBD5E1',
+                    backgroundColor: selectedDomain === 'all' ? '#0F4C81' : '#F8FAFC',
+                    color: selectedDomain === 'all' ? '#FFFFFF' : '#334155',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  सबै क्षेत्र ({THEMATIC_MODULE_SCHEMAS.length})
+                </button>
+                {LGOA_DOMAINS.map((dom) => {
+                  const isSel = selectedDomain === dom.id;
+                  const domainCount = reportStats?.byLgoaDomain?.[dom.id] ?? 0;
+                  return (
+                    <button
+                      key={dom.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDomain(dom.id);
+                        const firstMod = THEMATIC_MODULE_SCHEMAS.find((m) => m.lgoaDomain === dom.id);
+                        if (firstMod) setSelectedModuleKey(firstMod.key);
+                      }}
+                      style={{
+                        padding: '0.4rem 0.78rem',
+                        borderRadius: '999px',
+                        border: `1px solid ${isSel ? dom.color : dom.borderColor}`,
+                        backgroundColor: isSel ? dom.color : dom.bgSoft,
+                        color: isSel ? '#FFFFFF' : '#0F172A',
+                        fontSize: '0.77rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      <span>{dom.titleNp.replace(' क्षेत्र', '').replace(' तथा विपद् व्यवस्थापन', '').replace(', न्यायिक र ५ वर्षे असल अभ्यास', '')}</span>
+                      <span
+                        style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          padding: '0.05rem 0.4rem',
+                          borderRadius: '999px',
+                          backgroundColor: isSel ? 'rgba(255,255,255,0.24)' : '#FFFFFF',
+                          color: isSel ? '#FFFFFF' : dom.color,
+                        }}
+                      >
+                        {domainCount}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+
               <button
                 type="button"
-                onClick={() => setSelectedDomain('all')}
+                onClick={() => setShowAllModuleCards((prev) => !prev)}
                 style={{
-                  padding: '0.38rem 0.85rem',
-                  borderRadius: '999px',
-                  border: selectedDomain === 'all' ? '1.5px solid #0F4C81' : '1px solid #CBD5E1',
-                  backgroundColor: selectedDomain === 'all' ? '#0F4C81' : '#FFFFFF',
-                  color: selectedDomain === 'all' ? '#FFFFFF' : '#334155',
-                  fontSize: '0.78rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.38rem 0.75rem',
+                  borderRadius: '8px',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#FFFFFF',
+                  color: '#0F4C81',
+                  fontSize: '0.76rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                 }}
               >
-                सबै क्षेत्र ({npNum(THEMATIC_MODULE_SCHEMAS.length)})
+                <span>{showAllModuleCards ? 'कार्ड सूची संकुचन गर्नुहोस्' : `सबै ${visibleModules.length} विषयगत कार्ड हेर्नुहोस्`}</span>
+                {showAllModuleCards ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </button>
             </div>
 
-            {/* 5 Statutory Pillars */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem', marginBottom: '1rem' }}>
-              {LGOA_DOMAINS.map((dom) => {
-                const isSel = selectedDomain === dom.id;
-                const domainCount = reportStats?.byLgoaDomain?.[dom.id] ?? 0;
-                return (
+            {/* Direct Module Switcher + Quick FY Toggle */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem', paddingTop: '0.55rem', borderTop: '1px solid #F1F5F9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: '1 1 320px' }}>
+                <label htmlFor="module-quick-select" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                  विषयगत एकाइ:
+                </label>
+                <select
+                  id="module-quick-select"
+                  value={selectedModuleKey}
+                  onChange={(e) => setSelectedModuleKey(Number(e.target.value))}
+                  style={{
+                    flex: 1,
+                    maxWidth: '460px',
+                    padding: '0.48rem 0.75rem',
+                    borderRadius: '8px',
+                    border: `1.5px solid ${currentDomain.color}`,
+                    backgroundColor: currentDomain.bgSoft,
+                    color: '#0F172A',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {visibleModules.map((m) => (
+                    <option key={m.key} value={m.key}>
+                      {m.title} ({reportStats?.byModuleKey?.[String(m.key)] || 0} अभिलेख)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedFiscalYear((prev) => (prev === activeFyDefault ? 'all' : activeFyDefault))
+                  }
+                  style={{
+                    padding: '0.42rem 0.8rem',
+                    borderRadius: '8px',
+                    border: selectedFiscalYear === activeFyDefault ? 'none' : '1px solid #BFDBFE',
+                    backgroundColor: selectedFiscalYear === activeFyDefault ? '#0F4C81' : '#EFF6FF',
+                    color: selectedFiscalYear === activeFyDefault ? '#FFFFFF' : '#0F4C81',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {selectedFiscalYear === activeFyDefault
+                    ? `✓ चालु आ.व. (${activeFyDefault}) मात्र`
+                    : `चालु आ.व. (${activeFyDefault}) फिल्टर गर्नुहोस्`}
+                </button>
+                {isAdmin && (
                   <button
-                    key={dom.id}
                     type="button"
                     onClick={() => {
-                      setSelectedDomain(dom.id);
-                      const firstMod = THEMATIC_MODULE_SCHEMAS.find((m) => m.lgoaDomain === dom.id);
-                      if (firstMod) setSelectedModuleKey(firstMod.key);
+                      setEditingRecord(null);
+                      setModalInitialPeriod('1_year');
+                      setIsModalOpen(true);
                     }}
                     style={{
-                      textAlign: 'left',
-                      padding: '0.75rem 0.9rem',
-                      borderRadius: '11px',
-                      border: `1.5px solid ${isSel ? dom.color : dom.borderColor}`,
-                      backgroundColor: isSel ? dom.color : dom.bgSoft,
-                      color: isSel ? '#FFFFFF' : '#0F172A',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.44rem 0.9rem',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#059669',
+                      color: '#FFFFFF',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
                       cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.2rem',
-                      transition: 'all 0.15s ease',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                      <span style={{ fontWeight: 800, fontSize: '0.84rem' }}>{dom.titleNp}</span>
-                      <span
-                        style={{
-                          fontSize: '0.72rem',
-                          fontWeight: 800,
-                          padding: '0.08rem 0.45rem',
-                          borderRadius: '999px',
-                          backgroundColor: isSel ? 'rgba(255,255,255,0.22)' : '#FFFFFF',
-                          color: isSel ? '#FFFFFF' : dom.color,
-                        }}
-                      >
-                        {npNum(domainCount)}
-                      </span>
-                    </div>
-                    <span style={{ fontSize: '0.7rem', color: isSel ? 'rgba(255,255,255,0.9)' : '#475569' }}>
-                      {dom.description}
-                    </span>
+                    <Plus size={14} /> यसै क्षेत्रमा नयाँ थप्नुहोस्
                   </button>
-                );
-              })}
+                )}
+              </div>
             </div>
 
-            {/* Consolidated Thematic Modules Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))', gap: '0.65rem' }}>
-              {visibleModules.map((mod) => {
-                const Icon = getModuleIcon(mod.key);
-                const isSelected = selectedModuleKey === mod.key;
-                const recCount = reportStats?.byModuleKey?.[String(mod.key)] || 0;
-                const dom = getLgoaDomain(mod.lgoaDomain);
+            {showAllModuleCards && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))', gap: '0.6rem', paddingTop: '0.5rem' }}>
+                {visibleModules.map((mod) => {
+                  const Icon = getModuleIcon(mod.key);
+                  const isSelected = selectedModuleKey === mod.key;
+                  const recCount = reportStats?.byModuleKey?.[String(mod.key)] || 0;
+                  const dom = getLgoaDomain(mod.lgoaDomain);
 
-                return (
-                  <div
-                    key={mod.key}
-                    onClick={() => setSelectedModuleKey(mod.key)}
-                    style={{
-                      padding: '0.8rem 0.9rem',
-                      borderRadius: '11px',
-                      border: isSelected ? `2px solid ${dom.color}` : '1px solid #E2E8F0',
-                      backgroundColor: isSelected ? dom.bgSoft : '#FFFFFF',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.38rem',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                        <div
+                  return (
+                    <div
+                      key={mod.key}
+                      onClick={() => {
+                        setSelectedModuleKey(mod.key);
+                        setShowAllModuleCards(false);
+                      }}
+                      style={{
+                        padding: '0.7rem 0.85rem',
+                        borderRadius: '10px',
+                        border: isSelected ? `2px solid ${dom.color}` : '1px solid #E2E8F0',
+                        backgroundColor: isSelected ? dom.bgSoft : '#FFFFFF',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.32rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <Icon size={15} color={dom.color} />
+                          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: dom.color }}>
+                            {mod.lgoaSectionRef}
+                          </span>
+                        </div>
+                        <span
                           style={{
-                            width: '30px',
-                            height: '30px',
-                            borderRadius: '8px',
-                            backgroundColor: isSelected ? dom.color : dom.bgSoft,
-                            color: isSelected ? '#FFFFFF' : dom.color,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            backgroundColor: recCount > 0 ? '#DCFCE7' : '#F1F5F9',
+                            color: recCount > 0 ? '#166534' : '#64748B',
+                            padding: '0.08rem 0.42rem',
+                            borderRadius: '999px',
                           }}
                         >
-                          <Icon size={16} />
-                        </div>
-                        <span style={{ fontSize: '0.68rem', fontWeight: 700, color: dom.color }}>
-                          {mod.lgoaSectionRef}
+                          {recCount}
                         </span>
                       </div>
-                      <span
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 800,
-                          backgroundColor: recCount > 0 ? '#DCFCE7' : '#F1F5F9',
-                          color: recCount > 0 ? '#166534' : '#64748B',
-                          padding: '0.1rem 0.45rem',
-                          borderRadius: '999px',
-                        }}
-                      >
-                        {npNum(recCount)} अभिलेख
-                      </span>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                        {mod.title}
+                      </div>
                     </div>
-
-                    <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
-                      {mod.title}
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B', lineHeight: 1.35 }}>{mod.desc}</div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Active Module Records Table */}
@@ -824,7 +923,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <span style={{ fontSize: '0.74rem', color: '#64748B' }}>{currentModuleDef.lgoaSectionRef}</span>
                 </div>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0.25rem 0 0', color: '#0F172A' }}>
-                  {currentModuleDef.title} — प्रगति अभिलेख सूची ({npNum(recordsData?.total ?? 0)})
+                  {currentModuleDef.title} — प्रगति अभिलेख सूची ({recordsData?.total ?? 0})
                 </h3>
               </div>
 
@@ -884,23 +983,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <option value="fair">सामान्य</option>
                   <option value="needs_repair">मर्मत / सुधार आवश्यक</option>
                 </select>
-
-                <button
-                  type="button"
-                  onClick={() => setTableBestPracticeOnly((v) => !v)}
-                  style={{
-                    padding: '0.45rem 0.75rem',
-                    borderRadius: '8px',
-                    border: tableBestPracticeOnly ? '1.5px solid #059669' : '1px solid #CBD5E1',
-                    backgroundColor: tableBestPracticeOnly ? '#ECFDF5' : '#FFFFFF',
-                    color: tableBestPracticeOnly ? '#065F46' : '#334155',
-                    fontWeight: 800,
-                    fontSize: '0.78rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  ★ असल अभ्यास मात्र
-                </button>
               </div>
             </div>
 
@@ -911,29 +993,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 <p style={{ margin: '0 0 0.75rem', color: '#475569', fontWeight: 600 }}>
                   यस क्षेत्र ({currentModuleDef.title}) मा हालसम्म कुनै प्रगति अभिलेख प्रविष्ट गरिएको छैन।
                 </p>
-                <a
-              href={onePagerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.52rem 0.85rem',
-                borderRadius: '9px',
-                border: '1px solid rgba(253, 186, 116, 0.55)',
-                backgroundColor: 'rgba(255, 247, 237, 0.14)',
-                color: '#FFEDD5',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                textDecoration: 'none',
-              }}
-            >
-              <ExternalLink size={15} />
-              <span>सार्वजनिक पोष्टर</span>
-            </a>
-
-            {isAdmin && (
+                {isAdmin && (
                   <button
                     type="button"
                     onClick={() => {
@@ -974,8 +1034,9 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                       const isBp =
                         rec.periodType === 'best_practice' ||
                         String(rec.thematicData?.isBestPractice || '').toLowerCase() === 'yes';
+                      const isInlineEditing = inlineEditId === rec.id;
                       return (
-                        <tr key={rec.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                        <tr key={rec.id} style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: isInlineEditing ? '#EFF6FF' : undefined }}>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
                             <div style={{ fontWeight: 700, color: '#0F172A' }}>{rec.assetName}</div>
                             <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginTop: '0.2rem', flexWrap: 'wrap' }}>
@@ -1001,102 +1062,237 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
                             <div style={{ fontWeight: 600 }}>
-                              {rec.wardNumber > 0 ? `वडा नं. ${npNum(rec.wardNumber)}` : 'पालिकास्तर'}
+                              {rec.wardNumber > 0 ? `वडा नं. ${rec.wardNumber}` : 'पालिकास्तर'}
                             </div>
-                            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{rec.toleBasti ? npText(rec.toleBasti) : '-'}</div>
+                            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{rec.toleBasti || '-'}</div>
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
-                            <div style={{ fontWeight: 700, color: '#0F4C81' }}>आ.व. {npText(rec.fiscalYear)}</div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.2rem' }}>
-                              <div style={{ width: '58px', height: '6px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
-                                <div
-                                  style={{
-                                    width: `${Math.min(100, Number(rec.physicalProgressPercent || 0))}%`,
-                                    height: '100%',
-                                    backgroundColor: '#10B981',
-                                  }}
+                            <div style={{ fontWeight: 700, color: '#0F4C81' }}>आ.व. {rec.fiscalYear}</div>
+                            {isInlineEditing ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '0.2rem' }}>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={100}
+                                  value={inlineDraft.physicalProgressPercent}
+                                  onChange={(e) =>
+                                    setInlineDraft((d) => ({ ...d, physicalProgressPercent: e.target.value }))
+                                  }
+                                  style={{ width: '64px', padding: '0.2rem 0.35rem', borderRadius: '6px', border: '1px solid #0F4C81', fontSize: '0.76rem', fontWeight: 700 }}
                                 />
+                                <span style={{ fontSize: '0.74rem', fontWeight: 700 }}>%</span>
                               </div>
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>{npText(rec.physicalProgressPercent)}%</span>
-                            </div>
-                          </td>
-                          <td style={{ padding: '0.65rem 0.75rem' }}>
-                            <div style={{ fontWeight: 700 }}>{formatNprShort(rec.expenditureAmount)}</div>
-                            <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
-                              लक्ष्य/लागत: {formatNprShort(rec.constructionCost)}
-                            </div>
-                          </td>
-                          <td style={{ padding: '0.65rem 0.75rem' }}>
-                            {renderConditionBadge(rec.condition)}
-                            {rec.thematicData?.achievedMilestone && (
-                              <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '0.25rem', maxWidth: '220px' }}>
-                                {npText(rec.thematicData.achievedMilestone)}
+                            ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.2rem' }}>
+                                <div style={{ width: '58px', height: '6px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
+                                  <div
+                                    style={{
+                                      width: `${Math.min(100, Number(rec.physicalProgressPercent || 0))}%`,
+                                      height: '100%',
+                                      backgroundColor: '#10B981',
+                                    }}
+                                  />
+                                </div>
+                                <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>{rec.physicalProgressPercent}%</span>
                               </div>
                             )}
                           </td>
+                          <td style={{ padding: '0.65rem 0.75rem' }}>
+                            {isInlineEditing ? (
+                              <input
+                                type="number"
+                                min={0}
+                                value={inlineDraft.expenditureAmount}
+                                onChange={(e) =>
+                                  setInlineDraft((d) => ({ ...d, expenditureAmount: e.target.value }))
+                                }
+                                style={{ width: '110px', padding: '0.22rem 0.4rem', borderRadius: '6px', border: '1px solid #0F4C81', fontSize: '0.76rem', fontWeight: 700 }}
+                              />
+                            ) : (
+                              <>
+                                <div style={{ fontWeight: 700 }}>{formatNprShort(rec.expenditureAmount)}</div>
+                                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
+                                  लक्ष्य/लागत: {formatNprShort(rec.constructionCost)}
+                                </div>
+                              </>
+                            )}
+                          </td>
+                          <td style={{ padding: '0.65rem 0.75rem' }}>
+                            {isInlineEditing ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                <select
+                                  value={inlineDraft.condition}
+                                  onChange={(e) =>
+                                    setInlineDraft((d) => ({ ...d, condition: e.target.value }))
+                                  }
+                                  style={{ padding: '0.2rem 0.35rem', borderRadius: '6px', border: '1px solid #0F4C81', fontSize: '0.74rem', fontWeight: 700 }}
+                                >
+                                  <option value="excellent">उत्कृष्ट</option>
+                                  <option value="good">राम्रो / चालु</option>
+                                  <option value="fair">सामान्य</option>
+                                  <option value="needs_repair">मर्मत आवश्यक</option>
+                                </select>
+                                <input
+                                  type="text"
+                                  placeholder="मुख्य उपलब्धि..."
+                                  value={inlineDraft.achievedMilestone}
+                                  onChange={(e) =>
+                                    setInlineDraft((d) => ({ ...d, achievedMilestone: e.target.value }))
+                                  }
+                                  style={{ padding: '0.22rem 0.4rem', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.74rem', width: '180px' }}
+                                />
+                              </div>
+                            ) : (
+                              <>
+                                {renderConditionBadge(rec.condition)}
+                                {rec.thematicData?.achievedMilestone && (
+                                  <div style={{ fontSize: '0.7rem', color: '#475569', marginTop: '0.25rem', maxWidth: '220px' }}>
+                                    {rec.thematicData.achievedMilestone}
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </td>
                           <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedRecordForDetail(rec)}
-                              title="विस्तृत विवरण"
-                              style={{
-                                padding: '0.32rem 0.6rem',
-                                borderRadius: '6px',
-                                border: '1px solid #CBD5E1',
-                                backgroundColor: '#FFFFFF',
-                                color: '#0F4C81',
-                                fontWeight: 700,
-                                fontSize: '0.74rem',
-                                cursor: 'pointer',
-                                marginRight: isAdmin ? '0.35rem' : 0,
-                              }}
-                            >
-                              <Eye size={13} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
-                              हेर्नुहोस्
-                            </button>
-                            {isAdmin && (
+                            {isInlineEditing ? (
                               <>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setEditingRecord(rec);
-                                    setIsModalOpen(true);
+                                  disabled={quickUpdateMutation.isPending}
+                                  onClick={() =>
+                                    quickUpdateMutation.mutate({
+                                      id: rec.id,
+                                      data: {
+                                        expenditureAmount: Number(inlineDraft.expenditureAmount || 0),
+                                        physicalProgressPercent: Number(inlineDraft.physicalProgressPercent || 0),
+                                        condition: inlineDraft.condition,
+                                        achievedMilestone: inlineDraft.achievedMilestone,
+                                      },
+                                    })
+                                  }
+                                  style={{
+                                    padding: '0.32rem 0.6rem',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    backgroundColor: '#059669',
+                                    color: '#FFFFFF',
+                                    fontWeight: 800,
+                                    fontSize: '0.74rem',
+                                    cursor: 'pointer',
+                                    marginRight: '0.3rem',
                                   }}
-                                  title="अभिलेख सम्पादन गर्नुहोस्"
+                                >
+                                  <Check size={13} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
+                                  सेभ
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setInlineEditId(null)}
+                                  style={{
+                                    padding: '0.32rem 0.5rem',
+                                    borderRadius: '6px',
+                                    border: '1px solid #CBD5E1',
+                                    backgroundColor: '#FFFFFF',
+                                    color: '#475569',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  <X size={13} style={{ verticalAlign: 'middle' }} />
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedRecordForDetail(rec)}
+                                  title="विस्तृत विवरण"
                                   style={{
                                     padding: '0.32rem 0.55rem',
                                     borderRadius: '6px',
-                                    border: '1px solid #BFDBFE',
-                                    backgroundColor: '#EFF6FF',
+                                    border: '1px solid #CBD5E1',
+                                    backgroundColor: '#FFFFFF',
                                     color: '#0F4C81',
                                     fontWeight: 700,
                                     fontSize: '0.74rem',
                                     cursor: 'pointer',
-                                    marginRight: '0.35rem',
+                                    marginRight: isAdmin ? '0.3rem' : 0,
                                   }}
                                 >
-                                  <Edit2 size={13} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
-                                  सम्पादन
+                                  <Eye size={13} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
+                                  हेर्नुहोस्
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    if (await confirm({ title: 'अभिलेख हटाउने पुष्टि', message: `"${rec.assetName}" अभिलेख हटाउने हो?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
-                                      deleteRecordMutation.mutate(rec.id);
-                                    }
-                                  }}
-                                  title="हटाउनुहोस्"
-                                  style={{
-                                    padding: '0.32rem 0.5rem',
-                                    borderRadius: '6px',
-                                    border: '1px solid #FECACA',
-                                    backgroundColor: '#FEF2F2',
-                                    color: '#DC2626',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  <Trash2 size={13} style={{ verticalAlign: 'middle' }} />
-                                </button>
+                                {isAdmin && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setInlineEditId(rec.id);
+                                        setInlineDraft({
+                                          expenditureAmount: String(rec.expenditureAmount ?? 0),
+                                          physicalProgressPercent: String(rec.physicalProgressPercent ?? 100),
+                                          condition: rec.condition || 'good',
+                                          achievedMilestone: String(rec.thematicData?.achievedMilestone || ''),
+                                        });
+                                      }}
+                                      title="तालिकामै प्रगति % / खर्च छिटो अपडेट गर्नुहोस्"
+                                      style={{
+                                        padding: '0.32rem 0.55rem',
+                                        borderRadius: '6px',
+                                        border: '1px solid #A7F3D0',
+                                        backgroundColor: '#ECFDF5',
+                                        color: '#065F46',
+                                        fontWeight: 800,
+                                        fontSize: '0.74rem',
+                                        cursor: 'pointer',
+                                        marginRight: '0.3rem',
+                                      }}
+                                    >
+                                      <ZapQuick size={12} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
+                                      छिटो
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingRecord(rec);
+                                        setIsModalOpen(true);
+                                      }}
+                                      title="पूर्ण फाराममा सम्पादन गर्नुहोस्"
+                                      style={{
+                                        padding: '0.32rem 0.55rem',
+                                        borderRadius: '6px',
+                                        border: '1px solid #BFDBFE',
+                                        backgroundColor: '#EFF6FF',
+                                        color: '#0F4C81',
+                                        fontWeight: 700,
+                                        fontSize: '0.74rem',
+                                        cursor: 'pointer',
+                                        marginRight: '0.3rem',
+                                      }}
+                                    >
+                                      <Edit2 size={13} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
+                                      सम्पादन
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        if (await confirm({ title: 'अभिलेख हटाउने पुष्टि', message: `"${rec.assetName}" अभिलेख हटाउने हो?`, tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
+                                          deleteRecordMutation.mutate(rec.id);
+                                        }
+                                      }}
+                                      title="हटाउनुहोस्"
+                                      style={{
+                                        padding: '0.32rem 0.5rem',
+                                        borderRadius: '6px',
+                                        border: '1px solid #FECACA',
+                                        backgroundColor: '#FEF2F2',
+                                        color: '#DC2626',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      <Trash2 size={13} style={{ verticalAlign: 'middle' }} />
+                                    </button>
+                                  </>
+                                )}
                               </>
                             )}
                           </td>
@@ -1127,7 +1323,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
 
       {(activeTab === 'best_practices' ||
         activeTab === 'kpis' ||
-        activeTab === 'generator') && (
+        activeTab === 'generator' ||
+        activeTab === 'before_after') && (
         <Suspense fallback={null}>
           <ProgressReportsSecondaryTabs
             activeTab={activeTab}
@@ -1145,7 +1342,10 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             reportType={reportType}
             setReportType={setReportType}
             reportFiscalYear={reportFiscalYear}
-            setReportFiscalYear={setReportFiscalYear}
+            setReportFiscalYear={(val) => {
+              setUserPickedReportFy(true);
+              setReportFiscalYear(val);
+            }}
             handleExportCsv={handleExportCsv}
             isTenYearTenure={tenureConfig.isTenYear}
             termRangeLabel={tenureConfig.termRangeLabel}
