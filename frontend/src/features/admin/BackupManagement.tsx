@@ -12,6 +12,7 @@ import {
   FileCode,
   Sparkles,
 } from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
 
 interface BackupItem {
   filename: string;
@@ -34,6 +35,8 @@ interface BackupListResponse {
 }
 
 export const BackupManagement: React.FC = () => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
   const [backups, setBackups] = useState<BackupItem[]>([]);
   const [totalStorageMB, setTotalStorageMB] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -150,7 +153,7 @@ export const BackupManagement: React.FC = () => {
               </span>
             </div>
             <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8', lineHeight: 1.4 }}>
-              पाँचपोखरी थाङपाल गाउँपालिकाको वास्तविक डेटा (185 तालिकाहरू, घरधुरी, GIS नक्सा, योजना, दर्ता-चलानी र अपलोड गरिएका कागजातहरू)
+              {palikaName}को वास्तविक डेटा (तालिकाहरू, घरधुरी, GIS नक्सा, योजना, दर्ता-चलानी र अपलोड गरिएका कागजातहरू)
             </p>
           </div>
         </div>

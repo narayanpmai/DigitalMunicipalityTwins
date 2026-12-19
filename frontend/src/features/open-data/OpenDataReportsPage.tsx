@@ -213,8 +213,22 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
   const isAdmin = !isReadOnly && location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
 
-  // Primary Tab state (Streamlined into 4 distinct pillars)
-  const [primaryTab, setPrimaryTab] = useState<PrimaryModuleTab>('catalog');
+  // Primary Tab state (Streamlined into 4 distinct pillars, supports ?tab=transparency)
+  const resolveTabFromSearch = (search: string): PrimaryModuleTab => {
+    const t = new URLSearchParams(search).get('tab');
+    if (t === 'transparency' || t === 'catalog' || t === 'indicators' || t === 'developer_and_requests') {
+      return t;
+    }
+    return 'catalog';
+  };
+  const [primaryTab, setPrimaryTab] = useState<PrimaryModuleTab>(() => resolveTabFromSearch(location.search));
+
+  React.useEffect(() => {
+    const t = new URLSearchParams(location.search).get('tab');
+    if (t === 'transparency' || t === 'catalog' || t === 'indicators' || t === 'developer_and_requests') {
+      setPrimaryTab(t);
+    }
+  }, [location.search]);
 
   // Sub-category state for Catalog tab (Integrated clean filter pills)
   const [activeCategory, setActiveCategory] = useState<string>('all');

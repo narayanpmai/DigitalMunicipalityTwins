@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Edit3,
+  ExternalLink,
   Eye,
   FileCheck2,
   Globe,
@@ -26,6 +29,8 @@ import {
   type ProactiveDisclosureItem,
   type ProactiveDisclosureSectionItem,
 } from '../../api/actionPlans';
+import { UnifiedBranchProgressModal } from './components/UnifiedBranchProgressModal';
+import { useLetterheadConfig } from '../../components/common/CentralLetterhead';
 import { getNepalTodayBs } from '../../utils/nepaliCalendar';
 import {
   NEPAL_QUARTERS,
@@ -47,6 +52,7 @@ interface Props {
   palikaAddress?: string;
   logoUrl?: string;
   onNotify: (n: { type: 'success' | 'error'; text: string }) => void;
+  onSwitchToMonthly?: () => void;
 }
 
 const cardStyle: React.CSSProperties = {
@@ -87,33 +93,14 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
   palikaAddress,
   logoUrl,
   onNotify,
+  onSwitchToMonthly,
 }) => {
   const queryClient = useQueryClient();
   const { confirm, confirmModal } = useConfirm();
   const [activeQuarter, setActiveQuarter] = useState<'Q1' | 'Q2' | 'Q3' | 'Q4'>('Q1');
   const [showQuarterModal, setShowQuarterModal] = useState(false);
-  const [editingReportId, setEditingReportId] = useState<string | null>(null);
-  const [isPrefilling, setIsPrefilling] = useState(false);
-
-  const [qForm, setQForm] = useState({
-    branchName: '',
-    quarter: 'Q1' as 'Q1' | 'Q2' | 'Q3' | 'Q4',
-    branchHeadName: '',
-    allocatedBudgetNpr: 0,
-    expenditureNpr: 0,
-    physicalProgressPercent: 0,
-    completedProgramsCount: 0,
-    ongoingProgramsCount: 0,
-    beneficiariesCount: 0,
-    majorActivitiesSummary: '',
-    servicesDeliveredSummary: '',
-    procurementContractsSummary: '',
-    decisionsAndPoliciesSummary: '',
-    challengesFaced: '',
-    nextQuarterPlan: '',
-    includeInProactiveDisclosure: true,
-    submitImmediately: true,
-  });
+  const [editingQuarterlyReport, setEditingQuarterlyReport] = useState<BranchQuarterlyReportItem | null>(null);
+  const [presetQuarterBranch, setPresetQuarterBranch] = useState<string | undefined>(undefined);
 
   // Proactive Disclosure Editor state
   const [alsoPublishNotice, setAlsoPublishNotice] = useState(true);
@@ -133,7 +120,29 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
     disclosureItems: ProactiveDisclosureSectionItem[];
   } | null>(null);
 
-  const letterhead = { palikaName, palikaProvince, palikaAddress, logoUrl };
+  const lhConfig = useLetterheadConfig({
+    palikaName,
+    address: palikaAddress,
+    logoUrl,
+  });
+  const letterhead = {
+    palikaName: lhConfig.palikaName,
+    palikaNameEn: lhConfig.palikaNameEn,
+    localGovType: lhConfig.localGovType,
+    officeTitle: lhConfig.officeTitle,
+    location: lhConfig.location,
+    palikaProvince,
+    provinceCountry: lhConfig.provinceCountry,
+    palikaAddress: palikaAddress || lhConfig.address,
+    establishedYear: lhConfig.establishedYear,
+    slogan: lhConfig.slogan,
+    website: lhConfig.website,
+    email: lhConfig.email,
+    phone: lhConfig.phone,
+    logoUrl: logoUrl || lhConfig.logoUrl,
+    emblemUrl: lhConfig.emblemUrl,
+    primaryColor: lhConfig.primaryColor,
+  };
 
   const { data: quarterlyData, isLoading: isQuarterlyLoading } = useQuery({
     queryKey: ['branch-quarterly-reports', tenantId, fiscalYear, activeQuarter, selectedBranch],
@@ -183,24 +192,11 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
     queryClient.invalidateQueries({ queryKey: ['proactive-disclosures'] });
     queryClient.invalidateQueries({ queryKey: ['public-proactive-disclosures'] });
     queryClient.invalidateQueries({ queryKey: ['public-notices'] });
+    queryClient.invalidateQueries({ queryKey: ['action-plans'] });
+    queryClient.invalidateQueries({ queryKey: ['quarterly-rollup'] });
   };
 
   // ── Branch Quarterly Mutations ───────────────────────────────────────
-  const saveQuarterlyMutation = useMutation({
-    mutationFn: () =>
-      editingReportId
-        ? actionPlansApi.updateBranchQuarterlyReport(editingReportId, { ...qForm, fiscalYear })
-        : actionPlansApi.saveBranchQuarterlyReport({ ...qForm, fiscalYear }),
-    onSuccess: () => {
-      invalidate();
-      setShowQuarterModal(false);
-      setEditingReportId(null);
-      onNotify({ type: 'success', text: 'शाखागत त्रैमासिक प्रगति प्रतिवेदन सफलतापूर्वक सुरक्षित गरियो।' });
-    },
-    onError: (e: any) =>
-      onNotify({ type: 'error', text: e?.response?.data?.detail || e.message || 'सुरक्षित गर्न सकिएन।' }),
-  });
-
   const submitQuarterlyMutation = useMutation({
     mutationFn: (id: string) => actionPlansApi.submitBranchQuarterlyReport(id),
     onSuccess: () => {
@@ -308,87 +304,28 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
 
   // ── Helpers ──────────────────────────────────────────────────────────
   const openNewQuarterModal = (presetBranch?: string) => {
-    const chosenBranch =
-      presetBranch || (selectedBranch !== 'all' ? selectedBranch : branches[0] || 'सामान्य प्रशासन तथा सुशासन शाखा');
-    setEditingReportId(null);
-    setQForm({
-      branchName: chosenBranch,
-      quarter: activeQuarter,
-      branchHeadName: '',
-      allocatedBudgetNpr: 0,
-      expenditureNpr: 0,
-      physicalProgressPercent: 0,
-      completedProgramsCount: 0,
-      ongoingProgramsCount: 0,
-      beneficiariesCount: 0,
-      majorActivitiesSummary: '',
-      servicesDeliveredSummary: '',
-      procurementContractsSummary: '',
-      decisionsAndPoliciesSummary: '',
-      challengesFaced: '',
-      nextQuarterPlan: '',
-      includeInProactiveDisclosure: true,
-      submitImmediately: true,
-    });
+    setEditingQuarterlyReport(null);
+    setPresetQuarterBranch(
+      presetBranch || (selectedBranch !== 'all' ? selectedBranch : branches[0] || 'सामान्य प्रशासन तथा सुशासन शाखा')
+    );
     setShowQuarterModal(true);
   };
 
   const openEditQuarterModal = (r: BranchQuarterlyReportItem) => {
-    setEditingReportId(r.id);
-    setQForm({
-      branchName: r.branchName,
-      quarter: r.quarter,
-      branchHeadName: r.branchHeadName || '',
-      allocatedBudgetNpr: Number(r.allocatedBudgetNpr || 0),
-      expenditureNpr: Number(r.expenditureNpr || 0),
-      physicalProgressPercent: Number(r.physicalProgressPercent || 0),
-      completedProgramsCount: Number(r.completedProgramsCount || 0),
-      ongoingProgramsCount: Number(r.ongoingProgramsCount || 0),
-      beneficiariesCount: Number(r.beneficiariesCount || 0),
-      majorActivitiesSummary: r.majorActivitiesSummary || '',
-      servicesDeliveredSummary: r.servicesDeliveredSummary || '',
-      procurementContractsSummary: r.procurementContractsSummary || '',
-      decisionsAndPoliciesSummary: r.decisionsAndPoliciesSummary || '',
-      challengesFaced: r.challengesFaced || '',
-      nextQuarterPlan: r.nextQuarterPlan || '',
-      includeInProactiveDisclosure: r.includeInProactiveDisclosure !== false,
-      submitImmediately: r.reviewStatus === 'submitted' || r.reviewStatus === 'approved',
-    });
+    setEditingQuarterlyReport(r);
+    setPresetQuarterBranch(r.branchName);
     setShowQuarterModal(true);
   };
 
-  const handlePrefill = async () => {
-    if (!qForm.branchName) return;
-    setIsPrefilling(true);
-    try {
-      const pre = await actionPlansApi.prefillBranchQuarterlyReport({
-        fiscalYear,
-        quarter: qForm.quarter,
-        branchName: qForm.branchName,
-      });
-      setQForm((prev) => ({
-        ...prev,
-        branchHeadName: pre.branchHeadName || prev.branchHeadName,
-        allocatedBudgetNpr: Number(pre.allocatedBudgetNpr || prev.allocatedBudgetNpr || 0),
-        expenditureNpr: Number(pre.expenditureNpr || prev.expenditureNpr || 0),
-        physicalProgressPercent: Number(pre.physicalProgressPercent || prev.physicalProgressPercent || 0),
-        completedProgramsCount: Number(pre.completedProgramsCount || prev.completedProgramsCount || 0),
-        ongoingProgramsCount: Number(pre.ongoingProgramsCount || prev.ongoingProgramsCount || 0),
-        majorActivitiesSummary: pre.majorActivitiesSummary || prev.majorActivitiesSummary,
-        procurementContractsSummary: pre.procurementContractsSummary || prev.procurementContractsSummary,
-        challengesFaced: pre.challengesFaced || prev.challengesFaced,
-        nextQuarterPlan: pre.nextQuarterPlan || prev.nextQuarterPlan,
-      }));
-      onNotify({
-        type: 'success',
-        text: `कार्ययोजना तथा ${toNepaliDigits(pre.monthlyReportsCount || 0)} मासिक प्रतिवेदनबाट तथ्याङ्क स्वतः भरियो।`,
-      });
-    } catch (e: any) {
-      onNotify({ type: 'error', text: e?.response?.data?.detail || e.message || 'स्वतः भर्न सकिएन।' });
-    } finally {
-      setIsPrefilling(false);
-    }
-  };
+  const isOversightViewer = Boolean(
+    quarterlyData?.accessProfile?.isOversightViewer ||
+      disclosuresData?.accessProfile?.isOversightViewer ||
+      isCaoOrAdmin
+  );
+  const canApproveQuarterly = Boolean(quarterlyData?.accessProfile?.isCaoOrAdmin || isCaoOrAdmin);
+  const isInformationOfficer = Boolean(
+    quarterlyData?.accessProfile?.isInfoOfficer || disclosuresData?.accessProfile?.isInfoOfficer
+  );
 
   // =====================================================================
   // MODE 1: BRANCH QUARTERLY PROGRESS REPORTS (4 QUARTERS: Q1-Q4)
@@ -397,6 +334,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
     const tracker = quarterlyData?.quarterTracker || [];
     const activeTracker = tracker.find((t) => t.code === activeQuarter);
     const items = quarterlyData?.items || [];
+    const publishedQuarters = quarterlyData?.publishedQuarters || [];
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -461,35 +399,99 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
         <div style={{ ...cardStyle, padding: '1.1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
-                {NEPAL_QUARTERS.find((q) => q.code === activeQuarter)?.labelNp} — शाखागत त्रैमासिक प्रगति प्रतिवेदन (आ.व. {fiscalYear})
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
+                  {NEPAL_QUARTERS.find((q) => q.code === activeQuarter)?.labelNp} — शाखागत प्रगति प्रतिवेदन (आ.व. {fiscalYear})
+                </h2>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    backgroundColor: isOversightViewer ? '#EFF6FF' : '#F1F5F9',
+                    color: isOversightViewer ? '#1D4ED8' : '#475569',
+                  }}
+                >
+                  <ShieldCheck size={12} />
+                  {isInformationOfficer
+                    ? 'सूचना अधिकारी दृश्य: पेश भएका सबै प्रतिवेदन'
+                    : isOversightViewer
+                      ? 'CAO / एडमिन दृश्य: पेश भएका सबै प्रतिवेदन'
+                      : 'आफ्नै शाखा तथा स्वतः प्रकाशित प्रतिवेदन मात्र दृश्य'}
+                </span>
+                {publishedQuarters.includes(activeQuarter) && (
+                  <Link
+                    to="/open-data?tab=transparency"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '2px 9px',
+                      borderRadius: '999px',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      backgroundColor: '#DCFCE7',
+                      color: '#166534',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Globe size={11} /> सार्वजनिक पोर्टलमा प्रकाशित <ExternalLink size={10} />
+                  </Link>
+                )}
+              </div>
               <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: '#475569' }}>
-                हरेक ३ महिनामा शाखाहरूले पेश गरेका यी प्रतिवेदनहरू एकीकृत भई सूचनाको हक ऐन, २०६४ (दफा ५) बमोजिम स्वतः प्रकाशनमा समावेश हुन्छन्।
+                “CAO समक्ष पेश” गरेपछि मात्र CAO र सूचना अधिकारीको एडमिनमा देखिन्छ; स्वतः प्रकाशनपछि सबैले सार्वजनिक पोर्टलमा हेर्न सक्छन्।
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => openNewQuarterModal()}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                padding: '0.55rem 1rem',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: '#059669',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={16} /> त्रैमासिक प्रतिवेदन पेश गर्नुहोस्
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {onSwitchToMonthly && (
+                <button
+                  type="button"
+                  onClick={onSwitchToMonthly}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.5rem 0.85rem',
+                    borderRadius: '8px',
+                    border: '1px solid #BFDBFE',
+                    backgroundColor: '#EFF6FF',
+                    color: '#0F4C81',
+                    fontWeight: 700,
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Clock size={14} /> मासिक (७-दिने SLA) हेर्नुहोस्
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openNewQuarterModal()}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.55rem 1rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#059669',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Plus size={16} /> प्रगति प्रतिवेदन पेश गर्नुहोस्
+              </button>
+            </div>
           </div>
 
-          {activeTracker && activeTracker.missingBranches.length > 0 && selectedBranch === 'all' && (
+          {isOversightViewer && activeTracker && activeTracker.missingBranches.length > 0 && selectedBranch === 'all' && (
             <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '0.7rem 0.9rem' }}>
               <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#92400E', marginBottom: '0.4rem' }}>
                 {activeTracker.titleNp} प्रतिवेदन पेश गर्न बाँकी शाखाहरू ({toNepaliDigits(activeTracker.missingBranches.length)}) — क्लिक गरी तुरुन्त दर्ता गर्नुहोस्:
@@ -613,14 +615,16 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                       </td>
                       <td style={{ padding: '0.65rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                          <button
-                            type="button"
-                            onClick={() => openEditQuarterModal(r)}
-                            title="सम्पादन गर्नुहोस्"
-                            style={{ padding: '0.3rem 0.5rem', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#1E293B', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}
-                          >
-                            <Edit3 size={12} />
-                          </button>
+                          {(r.reviewStatus !== 'approved' || canApproveQuarterly) && (
+                            <button
+                              type="button"
+                              onClick={() => openEditQuarterModal(r)}
+                              title="सम्पादन गर्नुहोस्"
+                              style={{ padding: '0.3rem 0.5rem', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#1E293B', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                            >
+                              <Edit3 size={12} /> सम्पादन
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => printBranchQuarterlyReportPdf(r, letterhead)}
@@ -635,10 +639,10 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                               onClick={() => submitQuarterlyMutation.mutate(r.id)}
                               style={{ padding: '0.3rem 0.55rem', borderRadius: '6px', border: 'none', backgroundColor: '#0F4C81', color: '#FFFFFF', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}
                             >
-                              <Send size={11} style={{ verticalAlign: 'middle' }} /> पेश
+                              <Send size={11} style={{ verticalAlign: 'middle' }} /> CAO पेश
                             </button>
                           )}
-                          {isCaoOrAdmin && r.reviewStatus === 'submitted' && (
+                          {canApproveQuarterly && r.reviewStatus === 'submitted' && (
                             <>
                               <button
                                 type="button"
@@ -668,7 +672,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                               </button>
                             </>
                           )}
-                          {r.reviewStatus !== 'approved' && (
+                          {(r.reviewStatus !== 'approved' || canApproveQuarterly) && (
                             <button
                               type="button"
                               onClick={async () => {
@@ -692,160 +696,21 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
           )}
         </div>
 
-        {/* MODAL: CREATE / EDIT BRANCH QUARTERLY REPORT */}
-        {showQuarterModal && (
-          <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1350, padding: '1rem' }}>
-            <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '760px', padding: '1.35rem', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem', borderTop: '4px solid #059669' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontWeight: 800, color: '#0F172A' }}>
-                    {editingReportId ? 'शाखागत त्रैमासिक प्रगति प्रतिवेदन सम्पादन' : 'शाखागत त्रैमासिक प्रगति प्रतिवेदन पेशी (स्वतः प्रकाशनका लागि)'}
-                  </h3>
-                  <div style={{ fontSize: '0.74rem', color: '#64748B' }}>आर्थिक वर्ष {fiscalYear} • प्रत्येक ३ महिनामा एक पटक पेश गरिने</div>
-                </div>
-                <button type="button" onClick={() => setShowQuarterModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569' }}>
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.7rem' }}>
-                <div>
-                  <label style={labelStyle}>शाखा *</label>
-                  <select
-                    value={qForm.branchName}
-                    disabled={Boolean(editingReportId)}
-                    onChange={(e) => setQForm({ ...qForm, branchName: e.target.value })}
-                    style={inputStyle}
-                  >
-                    {branches.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>त्रैमासिक अवधि (आर्थिक वर्ष अनुसार) *</label>
-                  <select
-                    value={qForm.quarter}
-                    disabled={Boolean(editingReportId)}
-                    onChange={(e) => setQForm({ ...qForm, quarter: e.target.value as 'Q1' | 'Q2' | 'Q3' | 'Q4' })}
-                    style={inputStyle}
-                  >
-                    {NEPAL_QUARTERS.map((q) => (
-                      <option key={q.code} value={q.code}>
-                        {q.labelNp}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                  <button
-                    type="button"
-                    disabled={isPrefilling || !qForm.branchName}
-                    onClick={handlePrefill}
-                    style={{
-                      width: '100%',
-                      padding: '0.52rem 0.75rem',
-                      borderRadius: '8px',
-                      border: '1px solid #0284C7',
-                      backgroundColor: '#F0F9FF',
-                      color: '#0369A1',
-                      fontWeight: 700,
-                      fontSize: '0.78rem',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <Sparkles size={14} /> {isPrefilling ? 'भर्दैछ...' : 'कार्ययोजना/मासिकबाट स्वतः भर्नुहोस्'}
-                  </button>
-                </div>
-
-                <div>
-                  <label style={labelStyle}>शाखा प्रमुखको नाम</label>
-                  <input type="text" placeholder="उदा: जनस्वास्थ्य निरीक्षक / शाखा प्रमुख" value={qForm.branchHeadName} onChange={(e) => setQForm({ ...qForm, branchHeadName: e.target.value })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>त्रैमासिक लक्ष्य बजेट (रु.)</label>
-                  <input type="number" min="0" value={qForm.allocatedBudgetNpr} onChange={(e) => setQForm({ ...qForm, allocatedBudgetNpr: Number(e.target.value || 0) })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>यस त्रैमासको यथार्थ खर्च (रु.)</label>
-                  <input type="number" min="0" value={qForm.expenditureNpr} onChange={(e) => setQForm({ ...qForm, expenditureNpr: Number(e.target.value || 0) })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>औसत भौतिक प्रगति (%)</label>
-                  <input type="number" min="0" max="100" step="0.5" value={qForm.physicalProgressPercent} onChange={(e) => setQForm({ ...qForm, physicalProgressPercent: Number(e.target.value || 0) })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>सम्पन्न / सञ्चालनमा कार्यक्रम</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
-                    <input type="number" min="0" placeholder="सम्पन्न" value={qForm.completedProgramsCount} onChange={(e) => setQForm({ ...qForm, completedProgramsCount: Number(e.target.value || 0) })} style={inputStyle} />
-                    <input type="number" min="0" placeholder="सञ्चालन" value={qForm.ongoingProgramsCount} onChange={(e) => setQForm({ ...qForm, ongoingProgramsCount: Number(e.target.value || 0) })} style={inputStyle} />
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>प्रत्यक्ष लाभग्राही / सेवाग्राही संख्या</label>
-                  <input type="number" min="0" value={qForm.beneficiariesCount} onChange={(e) => setQForm({ ...qForm, beneficiariesCount: Number(e.target.value || 0) })} style={inputStyle} />
-                </div>
-
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={labelStyle}>यस त्रैमासमा सम्पादित प्रमुख काम तथा कारबाहीहरू *</label>
-                  <textarea rows={3} placeholder="शाखाबाट यस त्रैमासमा सम्पन्न गरिएका मुख्य काम, योजना तथा कार्यक्रमको विवरण..." value={qForm.majorActivitiesSummary} onChange={(e) => setQForm({ ...qForm, majorActivitiesSummary: e.target.value })} style={inputStyle} />
-                </div>
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={labelStyle}>सेवा प्रवाहको विवरण (सिफारिस, दर्ता, शिविर, तालिम, अनुदान आदि)</label>
-                  <textarea rows={2} placeholder="नागरिकलाई प्रदान गरिएका प्रमुख सेवा र उपलब्धि..." value={qForm.servicesDeliveredSummary} onChange={(e) => setQForm({ ...qForm, servicesDeliveredSummary: e.target.value })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>सार्वजनिक खरिद तथा ठेक्का/सम्झौता विवरण</label>
-                  <textarea rows={2} placeholder="सम्झौता भएका खरिद वा उपभोक्ता समिति विवरण..." value={qForm.procurementContractsSummary} onChange={(e) => setQForm({ ...qForm, procurementContractsSummary: e.target.value })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>प्रमुख निर्णय, कार्यविधि वा निर्देशनहरू</label>
-                  <textarea rows={2} placeholder="शाखागत वा समितिबाट भएका प्रमुख निर्णयहरू..." value={qForm.decisionsAndPoliciesSummary} onChange={(e) => setQForm({ ...qForm, decisionsAndPoliciesSummary: e.target.value })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>प्रमुख समस्या तथा चुनौतीहरू</label>
-                  <textarea rows={2} value={qForm.challengesFaced} onChange={(e) => setQForm({ ...qForm, challengesFaced: e.target.value })} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>आगामी त्रैमासको कार्ययोजना</label>
-                  <textarea rows={2} value={qForm.nextQuarterPlan} onChange={(e) => setQForm({ ...qForm, nextQuarterPlan: e.target.value })} style={inputStyle} />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '0.5rem', borderTop: '1px solid #E2E8F0' }}>
-                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>
-                    <input type="checkbox" checked={qForm.includeInProactiveDisclosure} onChange={(e) => setQForm({ ...qForm, includeInProactiveDisclosure: e.target.checked })} />
-                    स्वतः प्रकाशन (RTI दफा ५) मा समावेश गर्नुहोस्
-                  </label>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>
-                    <input type="checkbox" checked={qForm.submitImmediately} onChange={(e) => setQForm({ ...qForm, submitImmediately: e.target.checked })} />
-                    सुरक्षित गरेलगत्तै CAO समक्ष पेश गर्नुहोस्
-                  </label>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button type="button" onClick={() => setShowQuarterModal(false)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}>
-                    रद्द
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saveQuarterlyMutation.isPending || !qForm.majorActivitiesSummary.trim()}
-                    onClick={() => saveQuarterlyMutation.mutate()}
-                    style={{ padding: '0.5rem 1.25rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    {saveQuarterlyMutation.isPending ? 'सुरक्षित हुँदैछ...' : editingReportId ? 'अद्यावधिक गर्नुहोस्' : 'प्रतिवेदन सुरक्षित गर्नुहोस्'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* UNIFIED MODAL FOR QUARTERLY / MONTHLY PROGRESS REPORT */}
+        <UnifiedBranchProgressModal
+          isOpen={showQuarterModal}
+          onClose={() => {
+            setShowQuarterModal(false);
+            setEditingQuarterlyReport(null);
+          }}
+          initialMode="quarterly"
+          fiscalYear={fiscalYear}
+          branches={branches}
+          defaultBranchName={presetQuarterBranch}
+          defaultQuarter={activeQuarter}
+          editingQuarterlyReport={editingQuarterlyReport}
+          onNotify={onNotify}
+        />
       </div>
     );
   }
@@ -880,16 +745,43 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
               सबै शाखाका प्रगति प्रतिवेदन, बजेट, योजना, खरिद र सेवा प्रवाहको विवरण एकीकृत गरी सार्वजनिक पोर्टल र सूचना पाटीमा प्रकाशन गर्नुहोस्।
             </p>
           </div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: '#E2E8F0', backgroundColor: 'rgba(255,255,255,0.08)', padding: '0.45rem 0.75rem', borderRadius: '8px', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={includeSubmittedInCompile}
-              onChange={(e) => setIncludeSubmittedInCompile(e.target.checked)}
-            />
-            पेश गरिएका (Submitted) र स्वीकृत दुवै शाखा प्रतिवेदन समेट्नुहोस्
-          </label>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-end' }}>
+            <Link
+              to="/open-data?tab=transparency"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.45rem 0.85rem',
+                borderRadius: '8px',
+                backgroundColor: '#10B981',
+                color: '#FFFFFF',
+                fontWeight: 800,
+                fontSize: '0.78rem',
+                textDecoration: 'none',
+              }}
+            >
+              <Globe size={14} /> सार्वजनिक स्वतः प्रकाशन पृष्ठ हेर्नुहोस् <ExternalLink size={12} />
+            </Link>
+            {isOversightViewer && (
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: '#E2E8F0', backgroundColor: 'rgba(255,255,255,0.08)', padding: '0.45rem 0.75rem', borderRadius: '8px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={includeSubmittedInCompile}
+                  onChange={(e) => setIncludeSubmittedInCompile(e.target.checked)}
+                />
+                पेश गरिएका (Submitted) र स्वीकृत दुवै शाखा प्रतिवेदन समेट्नुहोस्
+              </label>
+            )}
+          </div>
         </div>
       </div>
+
+      {!isOversightViewer && (
+        <div style={{ padding: '0.75rem 1rem', borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px solid #CBD5E1', color: '#334155', fontSize: '0.8rem', fontWeight: 600 }}>
+          सूचनाको हक (दफा ५) स्वतः प्रकाशन संकलन र प्रकाशन अधिकार <strong>CAO र सूचना अधिकारी</strong> सँग मात्र सीमित छ। प्रकाशित भइसकेका त्रैमासिक विवरणहरू यहाँ र सार्वजनिक पोर्टलमा हेर्न सकिन्छ।
+        </div>
+      )}
 
       {/* 4-Quarter Proactive Disclosure Status Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.75rem' }}>
@@ -938,33 +830,35 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                disabled={compileMutation.isPending}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveQuarter(q.code);
-                  compileMutation.mutate(q.code);
-                }}
-                style={{
-                  marginTop: '0.2rem',
-                  padding: '0.4rem 0.65rem',
-                  borderRadius: '7px',
-                  border: '1px solid #0F4C81',
-                  backgroundColor: status === 'not_compiled' ? '#0F4C81' : '#FFFFFF',
-                  color: status === 'not_compiled' ? '#FFFFFF' : '#0F4C81',
-                  fontWeight: 700,
-                  fontSize: '0.74rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.35rem',
-                }}
-              >
-                <RefreshCw size={12} />
-                {status === 'not_compiled' ? 'शाखा प्रतिवेदनबाट संकलन गर्नुहोस्' : 'नयाँ तथ्याङ्क पुनः संकलन'}
-              </button>
+              {isOversightViewer && (
+                <button
+                  type="button"
+                  disabled={compileMutation.isPending}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveQuarter(q.code);
+                    compileMutation.mutate(q.code);
+                  }}
+                  style={{
+                    marginTop: '0.2rem',
+                    padding: '0.4rem 0.65rem',
+                    borderRadius: '7px',
+                    border: '1px solid #0F4C81',
+                    backgroundColor: status === 'not_compiled' ? '#0F4C81' : '#FFFFFF',
+                    color: status === 'not_compiled' ? '#FFFFFF' : '#0F4C81',
+                    fontWeight: 700,
+                    fontSize: '0.74rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.35rem',
+                  }}
+                >
+                  <RefreshCw size={12} />
+                  {status === 'not_compiled' ? 'शाखा प्रतिवेदनबाट संकलन गर्नुहोस्' : 'नयाँ तथ्याङ्क पुनः संकलन'}
+                </button>
+              )}
             </div>
           );
         })}
@@ -981,29 +875,33 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
               {NEPAL_QUARTERS.find((q) => q.code === activeQuarter)?.labelNp} को स्वतः प्रकाशन अझै संकलन गरिएको छैन।
             </div>
             <p style={{ margin: 0, maxWidth: '560px', fontSize: '0.82rem', color: '#64748B' }}>
-              तलको बटन क्लिक गर्दा सबै शाखाहरूले पेश गरेका त्रैमासिक प्रतिवेदन, बजेट/खर्च, खरिद, नागरिक बडापत्र र सूचनाको हक (दफा ५) का २० बुँदाहरू स्वतः संकलन भई प्रकाशनका लागि तयार हुनेछन्।
+              {isOversightViewer
+                ? 'तलको बटन क्लिक गर्दा सबै शाखाहरूले पेश गरेका त्रैमासिक प्रतिवेदन, बजेट/खर्च, खरिद, नागरिक बडापत्र र सूचनाको हक (दफा ५) का २० बुँदाहरू स्वतः संकलन भई प्रकाशनका लागि तयार हुनेछन्।'
+                : 'यो त्रैमासको स्वतः प्रकाशन CAO वा सूचना अधिकारीबाट सार्वजनिक भएपछि यहाँ र सार्वजनिक पोर्टलमा देखिनेछ।'}
             </p>
-            <button
-              type="button"
-              disabled={compileMutation.isPending}
-              onClick={() => compileMutation.mutate(activeQuarter)}
-              style={{
-                padding: '0.62rem 1.25rem',
-                borderRadius: '9px',
-                border: 'none',
-                backgroundColor: '#0F4C81',
-                color: '#FFFFFF',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-              }}
-            >
-              <Sparkles size={16} />
-              {compileMutation.isPending ? 'संकलन हुँदैछ...' : `${NEPAL_QUARTERS.find((q) => q.code === activeQuarter)?.titleNp} स्वतः प्रकाशन संकलन गर्नुहोस्`}
-            </button>
+            {isOversightViewer && (
+              <button
+                type="button"
+                disabled={compileMutation.isPending}
+                onClick={() => compileMutation.mutate(activeQuarter)}
+                style={{
+                  padding: '0.62rem 1.25rem',
+                  borderRadius: '9px',
+                  border: 'none',
+                  backgroundColor: '#0F4C81',
+                  color: '#FFFFFF',
+                  fontWeight: 800,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                }}
+              >
+                <Sparkles size={16} />
+                {compileMutation.isPending ? 'संकलन हुँदैछ...' : `${NEPAL_QUARTERS.find((q) => q.code === activeQuarter)?.titleNp} स्वतः प्रकाशन संकलन गर्नुहोस्`}
+              </button>
+            )}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
@@ -1045,15 +943,17 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                 >
                   <Printer size={15} /> आधिकारिक PDF / प्रिन्ट
                 </button>
-                <button
-                  type="button"
-                  disabled={updateDisclosureMutation.isPending}
-                  onClick={() => updateDisclosureMutation.mutate()}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.85rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
-                >
-                  <Save size={15} /> मस्यौदा सेभ
-                </button>
-                {isCaoOrAdmin && activeDisclosure.publishStatus === 'published' && (
+                {isOversightViewer && (
+                  <button
+                    type="button"
+                    disabled={updateDisclosureMutation.isPending}
+                    onClick={() => updateDisclosureMutation.mutate()}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.48rem 0.85rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                  >
+                    <Save size={15} /> मस्यौदा सेभ
+                  </button>
+                )}
+                {isOversightViewer && activeDisclosure.publishStatus === 'published' && (
                   <button
                     type="button"
                     disabled={unpublishDisclosureMutation.isPending}
@@ -1237,7 +1137,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
             </div>
 
             {/* Publish Footer Bar */}
-            {isCaoOrAdmin && (
+            {isOversightViewer && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', padding: '0.9rem 1rem' }}>
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 700, color: '#065F46', cursor: 'pointer' }}>

@@ -42,6 +42,7 @@ import { EnvironmentPage } from './features/environment/EnvironmentPage';
 import { MarketInspectionPage } from './features/market-inspection/MarketInspectionPage';
 import { CflgSportsPage } from './features/cflg-sports/CflgSportsPage';
 import { SocialAuditPage } from './features/social-audit/SocialAuditPage';
+import { OssdQueueConsolePage } from './features/ossd/OssdQueueConsolePage';
 
 const ALL_ADMIN_ROLES = [
   'super_admin',
@@ -142,8 +143,10 @@ export const AdminApp: React.FC = () => {
                     <Route path="/social-inclusion" element={<ErrorBoundary><SocialInclusionPage /></ErrorBoundary>} />
                     <Route path="/open-data" element={<ErrorBoundary><OpenDataReportsPage /></ErrorBoundary>} />
                     <Route path="/badapatra" element={<ErrorBoundary><BadapatraPage /></ErrorBoundary>} />
-                    <Route path="/citizen-portal" element={<ErrorBoundary><CitizenPortalPage /></ErrorBoundary>} />
+                    <Route path="/citizen-portal" element={<ErrorBoundary><OssdQueueConsolePage defaultTab="citizens" /></ErrorBoundary>} />
                     <Route path="/citizen-services" element={<ErrorBoundary><CitizenServicesPage /></ErrorBoundary>} />
+                    <Route path="/ossd" element={<ErrorBoundary><OssdQueueConsolePage /></ErrorBoundary>} />
+                    <Route path="/app/ossd" element={<ErrorBoundary><OssdQueueConsolePage /></ErrorBoundary>} />
                     <Route path="/tourism" element={<ErrorBoundary><TourismPage /></ErrorBoundary>} />
                     <Route path="/app/tourism" element={<ErrorBoundary><TourismPage /></ErrorBoundary>} />
                     <Route path="/gis-map" element={<ErrorBoundary><GisMapPage /></ErrorBoundary>} />

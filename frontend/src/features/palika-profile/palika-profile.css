@@ -3,16 +3,17 @@
    पाँचपोखरी थाङपाल गाउँपालिका - एकीकृत डिजिटल प्रोफाइल तथा इन्फोग्राफिक्स प्रणाली
    ========================================================================== */
 
-/* ── COMMAND CENTER HERO BANNER ────────────────────────────────────────── */
+/* ── COMMAND CENTER HERO BANNER (NEPAL GOV DoIT STANDARD) ─────────────── */
 .palika-hero-banner {
-  background: linear-gradient(135deg, #0f2b48 0%, #134074 45%, #0d5c63 100%);
-  border-radius: 20px;
-  padding: 2rem 2.25rem;
+  background: linear-gradient(135deg, #003893 0%, #19478c 55%, #2460b9 100%);
+  border-radius: 16px;
+  padding: 1.85rem 2.1rem;
   color: #ffffff;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 16px 36px -8px rgba(15, 43, 72, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 14px 32px -8px rgba(0, 56, 147, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 4px solid #dc143c;
   margin-bottom: 1.5rem;
 }
 

@@ -20,10 +20,11 @@ FROM python:3.11-slim AS runtime
 
 WORKDIR /app
 
-# Runtime system libraries only
+# Runtime system libraries and PostgreSQL client tools for native pg_dump backups
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     libgeos-c1v5 \
+    postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy installed packages from builder
@@ -33,8 +34,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # Copy application code
 COPY . .
 
-# Create uploads directory
-RUN mkdir -p /app/uploads
+# Create uploads and persistent backups directories
+RUN mkdir -p /app/uploads /app/backups
 
 EXPOSE 3001
 

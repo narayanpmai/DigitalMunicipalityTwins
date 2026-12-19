@@ -5,7 +5,7 @@ import { isPanchpokhariTenant } from '../../api/client';
 import { Phone, Mail, MapPin, Clock, ExternalLink, Smartphone, ShieldAlert } from 'lucide-react';
 
 export const GovPublicFooter: React.FC = () => {
-  const { settings, tenantId } = useTenant();
+  const { settings, tenantId, isPathAllowed } = useTenant();
   const palikaName = settings?.palika_name || (isPanchpokhariTenant(tenantId) ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह डिजिटल प्रणाली');
   const isMunicipality = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
   const officeTitle =
@@ -83,7 +83,8 @@ export const GovPublicFooter: React.FC = () => {
               { to: '/ebps', label: 'अनलाइन घर-नक्सा पास (e-BPS)' },
               { to: '/revenue', label: 'स्थानीय कर तथा राजस्व (e-Tax)' },
               { to: '/complaints', label: 'हेल्लो मेयर / गुनासो दर्ता' },
-            ].map((l) => (
+              { to: '/civic-feed', label: 'नागरिक चौतारी तथा सामाजिक संवाद' },
+            ].filter((l) => isPathAllowed(l.to)).map((l) => (
               <li key={l.to}>
                 <Link to={l.to} style={{ color: '#cbd5e1', textDecoration: 'none', fontSize: '0.82rem' }}>
                   › {l.label}
@@ -102,11 +103,11 @@ export const GovPublicFooter: React.FC = () => {
             {[
               { to: '/gis-map', label: 'एकीकृत 3D / GIS डिजिटल नक्सा' },
               { to: '/projects', label: 'वार्षिक योजना तथा विकास बजेट' },
-              { to: '/procurement', label: 'ई-बोलपत्र तथा सार्वजनिक खरिद' },
               { to: '/open-data', label: 'खुला तथ्याङ्क पोर्टल (Open Data)' },
               { to: '/progress-reports', label: '३३ विषयगत प्रगति प्रतिवेदन' },
               { to: '/public-report', label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)' },
-            ].map((l) => (
+              { to: '/ai-assistant', label: 'AI डिजिटल सहायक (NLP)' },
+            ].filter((l) => isPathAllowed(l.to)).map((l) => (
               <li key={l.to}>
                 <Link to={l.to} style={{ color: '#cbd5e1', textDecoration: 'none', fontSize: '0.82rem' }}>
                   › {l.label}

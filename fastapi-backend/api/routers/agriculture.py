@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, func
+from sqlalchemy import desc, func, or_
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date, timedelta
 import logging
@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 from core.database import get_db
 from core.tenant import get_tenant_context, TenantContext
+from core.fiscal_year import get_tenant_active_fiscal_year
 from api.routers.auth import get_current_user
 from models.user import User
 from models.demographics import Household
@@ -27,7 +28,8 @@ from models.agriculture import (
     VetDiagnosisRecord,
     AgricultureMarketItem,
     AgricultureMarketPrice,
-    AgricultureAdvisory
+    AgricultureAdvisory,
+    AgriMaterialRequisition
 )
 from schemas.agriculture import (
     FarmerSchema,
@@ -217,8 +219,23 @@ def forecast_crop_yield(payload: Dict[str, Any]):
 # ==========================================
 
 @router.get("/farmers/stats")
-def get_agriculture_farmers_stats_new():
-    return {'total': 0}
+def get_agriculture_farmers_stats_new(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    q = ctx.filter_query(
+        db.query(AgricultureFarmer).filter(AgricultureFarmer.deleted_at.is_(None)),
+        AgricultureFarmer,
+    )
+    farmers = q.all()
+    total_area = sum(float(getattr(f, "land_area_ropani", 0) or 0) for f in farmers)
+    subsidized = sum(1 for f in farmers if getattr(f, "subsidy_received", False))
+    return {
+        "total": len(farmers),
+        "totalFarmers": len(farmers),
+        "totalAreaRopani": round(total_area, 2),
+        "subsidizedCount": subsidized,
+    }
 
 @router.get("/farmers")
 def get_farmers(
@@ -1544,7 +1561,7 @@ def create_agri_advisory(payload: Dict[str, Any], db: Session = Depends(get_db))
         content=payload.get("content", ""),
         advisory_type=payload.get("advisoryType", "weather"),
         valid_until=safe_date(payload.get("validUntil")),
-        issued_by=payload.get("issuedBy", "पाँचपोखरी थाङपाल गाउँपालिका कृषि विकास शाखा"),
+        issued_by=payload.get("issuedBy", "स्थानीय तह कृषि विकास शाखा"),
         issued_date=datetime.utcnow(),
         updated_at=datetime.utcnow()
     )
@@ -1593,7 +1610,222 @@ def delete_agri_advisory(advisory_id: str, db: Session = Depends(get_db)):
     return {"deleted": True, "id": advisory_id}
 
 
+# ==============================================================================
+# MATERIAL & VETERINARY MEDICINE REQUISITION / DISTRIBUTION WORKFLOW (म.ले.प. माग फारम)
+# ==============================================================================
 
-@router.get('/farmers/stats')
-def get_agriculture_farmers_stats():
-    return {'total': 0}
+def _normalize_requisition_items(raw_items: Any) -> List[Dict[str, Any]]:
+    if not isinstance(raw_items, list):
+        return []
+    cleaned: List[Dict[str, Any]] = []
+    for raw in raw_items:
+        if not isinstance(raw, dict):
+            continue
+        name = str(raw.get("itemName") or "").strip()
+        if not name:
+            continue
+        req_qty = max(0.0, float(raw.get("requestedQty") or 0))
+        app_qty_raw = raw.get("approvedQty")
+        app_qty = max(0.0, float(app_qty_raw)) if app_qty_raw is not None and str(app_qty_raw) != "" else req_qty
+        unit_rate = max(0.0, float(raw.get("unitRateNpr") or 0))
+        sub_pct = min(100.0, max(0.0, float(raw.get("subsidyPercent") or 0)))
+        cleaned.append({
+            "itemName": name,
+            "unit": str(raw.get("unit") or "थान / के.जी.").strip(),
+            "requestedQty": req_qty,
+            "approvedQty": app_qty,
+            "unitRateNpr": unit_rate,
+            "subsidyPercent": sub_pct,
+            "batchNo": str(raw.get("batchNo") or "").strip(),
+        })
+    return cleaned
+
+
+@router.get("/requisitions")
+def list_agri_requisitions(
+    branchType: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    ward: Optional[int] = Query(None),
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    tenant_ctx: TenantContext = Depends(get_tenant_context),
+):
+    q = db.query(AgriMaterialRequisition)
+    if not tenant_ctx.is_all and tenant_ctx.allowed_tenant_ids:
+        q = q.filter(AgriMaterialRequisition.tenant_id.in_(tenant_ctx.allowed_tenant_ids))
+
+    all_rows = q.order_by(desc(AgriMaterialRequisition.created_at)).all()
+    all_dicts = [r.to_dict() for r in all_rows]
+
+    filtered = []
+    search_low = search.strip().lower() if search and search.strip() else ""
+    for item in all_dicts:
+        if branchType and branchType != "all" and item["branchType"] != branchType:
+            continue
+        if status and status != "all" and item["status"] != status:
+            continue
+        if ward is not None and int(item["wardNumber"]) != int(ward):
+            continue
+        if search_low:
+            hay = " ".join([
+                item["requisitionNo"],
+                item["applicantName"],
+                item["itemCategory"],
+                item["toleVillage"],
+                item["contactPhone"],
+                " ".join(i.get("itemName", "") for i in item.get("items", [])),
+            ]).lower()
+            if search_low not in hay:
+                continue
+        filtered.append(item)
+
+    summary = {
+        "totalRequests": len(all_dicts),
+        "pendingCount": sum(1 for r in all_dicts if r["status"] == "अनुरोध पेश"),
+        "approvedCount": sum(1 for r in all_dicts if r["status"] == "स्वीकृत"),
+        "distributedCount": sum(1 for r in all_dicts if r["status"] == "वितरित"),
+        "rejectedCount": sum(1 for r in all_dicts if r["status"] == "अस्वीकृत"),
+        "agriCount": sum(1 for r in all_dicts if r["branchType"] == "agriculture"),
+        "vetCount": sum(1 for r in all_dicts if r["branchType"] == "livestock"),
+        "totalEstimatedValueNpr": round(sum(float(r.get("totalEstimatedValueNpr") or 0) for r in all_dicts), 2),
+        "totalSubsidyNpr": round(sum(float(r.get("totalSubsidyNpr") or 0) for r in all_dicts), 2),
+    }
+
+    return {"items": filtered, "summary": summary}
+
+
+@router.post("/requisitions", dependencies=[Depends(require_staff_access)])
+def create_agri_requisition(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    tenant_ctx: TenantContext = Depends(get_tenant_context),
+):
+    applicant_name = str(payload.get("applicantName") or "").strip()
+    if not applicant_name:
+        raise HTTPException(status_code=400, detail="निवेदक वा कृषक समूहको नाम अनिवार्य छ")
+
+    items = _normalize_requisition_items(payload.get("items"))
+    if not items:
+        raise HTTPException(status_code=400, detail="कम्तिमा एक सामग्री वा औषधिको विवरण थप्नुहोस्")
+
+    branch_type = "livestock" if payload.get("branchType") == "livestock" else "agriculture"
+    prefix = "REQ-VET" if branch_type == "livestock" else "REQ-AGR"
+    fy = str(payload.get("fiscalYear") or "").strip() or get_tenant_active_fiscal_year(db, tenant_ctx)
+
+    count_existing = db.query(func.count(AgriMaterialRequisition.id)).scalar() or 0
+    seq = int(count_existing) + 1
+    year_part = str(datetime.utcnow().year)
+    req_no = f"{prefix}-{year_part}-{seq:04d}"
+    while db.query(AgriMaterialRequisition).filter(AgriMaterialRequisition.requisition_no == req_no).first():
+        seq += 1
+        req_no = f"{prefix}-{year_part}-{seq:04d}"
+
+    try:
+        ward_num = int(payload.get("wardNumber") or 1)
+    except (TypeError, ValueError):
+        ward_num = 1
+
+    initial_status = str(payload.get("status") or "अनुरोध पेश").strip()
+    if initial_status not in ("अनुरोध पेश", "स्वीकृत", "वितरित", "अस्वीकृत"):
+        initial_status = "अनुरोध पेश"
+
+    actor_name = current_user.full_name or current_user.username
+    row = AgriMaterialRequisition(
+        tenant_id=tenant_ctx.effective_tenant_id,
+        requisition_no=req_no,
+        branch_type=branch_type,
+        applicant_type=str(payload.get("applicantType") or "किसान").strip(),
+        applicant_name=applicant_name,
+        citizenship_no=str(payload.get("citizenshipNo") or "").strip() or None,
+        farmer_id=str(payload.get("farmerId") or "").strip() or None,
+        contact_phone=str(payload.get("contactPhone") or "").strip() or None,
+        ward_number=ward_num,
+        tole_village=str(payload.get("toleVillage") or "").strip() or None,
+        fiscal_year=fy,
+        item_category=str(payload.get("itemCategory") or ("पशु औषधि / खोप" if branch_type == "livestock" else "बीउबिजन / कृषि सामग्री")).strip(),
+        items_json=items,
+        purpose=str(payload.get("purpose") or "").strip() or None,
+        request_date_bs=str(payload.get("requestDateBs") or "").strip() or None,
+        status=initial_status,
+        approved_by=actor_name if initial_status in ("स्वीकृत", "वितरित") else None,
+        distributed_by=actor_name if initial_status == "वितरित" else None,
+        distributed_date_bs=str(payload.get("distributedDateBs") or "").strip() or None,
+        remarks=str(payload.get("remarks") or "").strip() or None,
+        created_by=actor_name,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row.to_dict()
+
+
+@router.patch("/requisitions/{req_id}/workflow", dependencies=[Depends(require_staff_access)])
+def update_agri_requisition_workflow(
+    req_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    tenant_ctx: TenantContext = Depends(get_tenant_context),
+):
+    try:
+        rid = uuid.UUID(req_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid requisition UUID")
+
+    q = db.query(AgriMaterialRequisition).filter(AgriMaterialRequisition.id == rid)
+    if not tenant_ctx.is_all and tenant_ctx.allowed_tenant_ids:
+        q = q.filter(AgriMaterialRequisition.tenant_id.in_(tenant_ctx.allowed_tenant_ids))
+    row = q.first()
+    if not row:
+        raise HTTPException(status_code=404, detail="माग / अनुरोध अभिलेख फेला परेन")
+
+    new_status = str(payload.get("status") or row.status).strip()
+    if new_status not in ("अनुरोध पेश", "स्वीकृत", "वितरित", "अस्वीकृत"):
+        raise HTTPException(status_code=400, detail="अमान्य अवस्था (Invalid status)")
+
+    if "items" in payload:
+        norm = _normalize_requisition_items(payload.get("items"))
+        if norm:
+            row.items_json = norm
+
+    actor_name = current_user.full_name or current_user.username
+    row.status = new_status
+    if new_status == "स्वीकृत" and not row.approved_by:
+        row.approved_by = str(payload.get("approvedBy") or actor_name).strip()
+    elif new_status == "वितरित":
+        if not row.approved_by:
+            row.approved_by = actor_name
+        row.distributed_by = str(payload.get("distributedBy") or actor_name).strip()
+        if payload.get("distributedDateBs"):
+            row.distributed_date_bs = str(payload.get("distributedDateBs")).strip()
+    if "remarks" in payload:
+        row.remarks = str(payload.get("remarks") or "").strip() or None
+
+    row.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(row)
+    return row.to_dict()
+
+
+@router.delete("/requisitions/{req_id}", dependencies=[Depends(require_staff_access)])
+def delete_agri_requisition(
+    req_id: str,
+    db: Session = Depends(get_db),
+    tenant_ctx: TenantContext = Depends(get_tenant_context),
+):
+    try:
+        rid = uuid.UUID(req_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid requisition UUID")
+
+    q = db.query(AgriMaterialRequisition).filter(AgriMaterialRequisition.id == rid)
+    if not tenant_ctx.is_all and tenant_ctx.allowed_tenant_ids:
+        q = q.filter(AgriMaterialRequisition.tenant_id.in_(tenant_ctx.allowed_tenant_ids))
+    row = q.first()
+    if not row:
+        raise HTTPException(status_code=404, detail="माग / अनुरोध अभिलेख फेला परेन")
+
+    db.delete(row)
+    db.commit()
+    return {"deleted": True, "id": req_id}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
 import { usersApi, type Role } from '../../api/users';
 import { Shield, Loader2 } from 'lucide-react';
 
@@ -29,6 +30,7 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({
   redirectTo = '/login',
 }) => {
   const { isAuthenticated, isLoading, hasRole, user, logout } = useAuth();
+  const { isFeatureAllowed, isPathAllowed } = useTenant();
   const location = useLocation();
   const userRole = user?.role || '';
   const isSuperBypass = SUPER_BYPASS_ROLES.includes(userRole);
@@ -118,9 +120,14 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 
+  // Tenant Module Package enforcement (e.g. Gaushala 6-module suite)
+  const isTenantModuleBlocked =
+    userRole !== 'super_admin' &&
+    ((featureId && !isFeatureAllowed(featureId)) || !isPathAllowed(location.pathname));
+
   // Matrix-driven feature check: when featureId is set, RBAC Matrix is the single source of truth
-  let isDenied = false;
-  if (featureId) {
+  let isDenied = isTenantModuleBlocked;
+  if (!isDenied && featureId) {
     if (!isSuperBypass) {
       let rolePermissions: string[] | null = null;
       const activeRole = dbRoles.find((r) => r.name === userRole);

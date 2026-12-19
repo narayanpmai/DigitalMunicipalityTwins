@@ -318,6 +318,25 @@ export const agricultureApi = {
     remarks?: string;
     distributionDateBs?: string;
   }) => api.post<FertilizerDistributionRecord>('/agriculture/fertilizer/distributions', data),
+
+  // Material & Veterinary Medicine Requisition / Distribution (सामग्री तथा पशु औषधि माग फारम)
+  getRequisitions: (params?: { branchType?: string; status?: string; ward?: number | string; search?: string }) => {
+    const query = new URLSearchParams();
+    if (params?.branchType && params.branchType !== 'all') query.append('branchType', params.branchType);
+    if (params?.status && params.status !== 'all') query.append('status', params.status);
+    if (params?.ward && params.ward !== 'all') query.append('ward', String(params.ward));
+    if (params?.search) query.append('search', params.search);
+    const qs = query.toString();
+    return api.get<AgriRequisitionListResponse>(`/agriculture/requisitions${qs ? `?${qs}` : ''}`);
+  },
+  createRequisition: (data: AgriRequisitionCreatePayload) =>
+    api.post<AgriMaterialRequisitionItem>('/agriculture/requisitions', data),
+  updateRequisitionWorkflow: (
+    reqId: string,
+    data: { status: string; items?: AgriRequisitionLineItem[]; distributedBy?: string; distributedDateBs?: string; remarks?: string }
+  ) => api.patch<AgriMaterialRequisitionItem>(`/agriculture/requisitions/${reqId}/workflow`, data),
+  deleteRequisition: (reqId: string) =>
+    api.delete<{ deleted: boolean; id: string }>(`/agriculture/requisitions/${reqId}`),
 };
 
 export interface FertilizerStockItem {
@@ -408,5 +427,82 @@ export interface FertilizerQuotaCalculation {
   overallSavingsPercent: number;
   soilAdvisory: string;
   items: FertilizerQuotaCalculationItem[];
+}
+
+export interface AgriRequisitionLineItem {
+  itemName: string;
+  unit: string;
+  requestedQty: number;
+  approvedQty?: number;
+  unitRateNpr: number;
+  subsidyPercent: number;
+  batchNo?: string;
+}
+
+export interface AgriMaterialRequisitionItem {
+  id: string;
+  tenantId: string;
+  requisitionNo: string;
+  branchType: 'agriculture' | 'livestock';
+  applicantType: string;
+  applicantName: string;
+  citizenshipNo: string;
+  farmerId: string;
+  contactPhone: string;
+  wardNumber: number;
+  toleVillage: string;
+  fiscalYear: string;
+  itemCategory: string;
+  items: AgriRequisitionLineItem[];
+  totalRequestedQty: number;
+  totalApprovedQty: number;
+  totalEstimatedValueNpr: number;
+  totalSubsidyNpr: number;
+  netFarmerPayableNpr: number;
+  purpose: string;
+  requestDateBs: string;
+  status: 'अनुरोध पेश' | 'स्वीकृत' | 'वितरित' | 'अस्वीकृत';
+  approvedBy: string;
+  distributedBy: string;
+  distributedDateBs: string;
+  remarks: string;
+  createdBy: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface AgriRequisitionSummary {
+  totalRequests: number;
+  pendingCount: number;
+  approvedCount: number;
+  distributedCount: number;
+  rejectedCount: number;
+  agriCount: number;
+  vetCount: number;
+  totalEstimatedValueNpr: number;
+  totalSubsidyNpr: number;
+}
+
+export interface AgriRequisitionListResponse {
+  items: AgriMaterialRequisitionItem[];
+  summary: AgriRequisitionSummary;
+}
+
+export interface AgriRequisitionCreatePayload {
+  branchType: 'agriculture' | 'livestock';
+  applicantType: string;
+  applicantName: string;
+  citizenshipNo?: string;
+  farmerId?: string;
+  contactPhone?: string;
+  wardNumber: number;
+  toleVillage?: string;
+  fiscalYear?: string;
+  itemCategory: string;
+  items: AgriRequisitionLineItem[];
+  purpose?: string;
+  requestDateBs?: string;
+  status?: string;
+  remarks?: string;
 }
 

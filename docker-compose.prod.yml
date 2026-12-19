@@ -47,12 +47,25 @@ services:
       - JWT_ACCESS_EXPIRES_DAYS=7
       - JWT_REFRESH_EXPIRES_DAYS=30
       - AI_SERVICE_URL=http://ai_service:8000
+      - ENABLE_DOCS=${ENABLE_DOCS:-false}
+      - BACKUP_DIR=/app/backups
+      - AUTO_BACKUP_ENABLED=${AUTO_BACKUP_ENABLED:-true}
+      - AUTO_BACKUP_HOUR=${AUTO_BACKUP_HOUR:-1}
+      - AUTO_BACKUP_SECOND_HOUR=${AUTO_BACKUP_SECOND_HOUR:-13}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-14}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:7b}
     depends_on:
       db:
         condition: service_healthy
     restart: always
     volumes:
       - p5_uploads_prod:/app/uploads
+      - ./backups:/app/backups
 
   frontend:
     build:

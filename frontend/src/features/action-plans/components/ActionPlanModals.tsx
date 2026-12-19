@@ -2,10 +2,14 @@ import React from 'react';
 import { CheckCircle2, Trash2, X } from 'lucide-react';
 import type {
   ActionPlanItem,
+  BranchMonthlyReportItem,
   BudgetCascadeSummary,
   ParseBudgetExcelResponse,
   ParsedBudgetExcelRow,
+  ProgramProgressRow,
+  ReportingUnitType,
 } from '../../../api/actionPlans';
+import { UnifiedBranchProgressModal } from './UnifiedBranchProgressModal';
 import {
   FISCAL_MONTHS_OFFICIAL,
   NEPALI_MONTHS,
@@ -46,6 +50,9 @@ export interface ActionPlanMonthlyFormState {
   correctiveActions: string;
   nextMonthPlan: string;
   submitImmediately: boolean;
+  unitType?: ReportingUnitType;
+  programUpdates?: ProgramProgressRow[];
+  unitIndicators?: Record<string, number>;
 }
 
 export interface ActionPlanModalsProps {
@@ -80,9 +87,12 @@ export interface ActionPlanModalsProps {
 
   showMonthlyModal: boolean;
   setShowMonthlyModal: React.Dispatch<React.SetStateAction<boolean>>;
+  editingMonthlyReport?: BranchMonthlyReportItem | null;
+  setEditingMonthlyReport?: React.Dispatch<React.SetStateAction<BranchMonthlyReportItem | null>>;
   monthlyForm: ActionPlanMonthlyFormState;
   setMonthlyForm: React.Dispatch<React.SetStateAction<ActionPlanMonthlyFormState>>;
   createMonthlyMutation: { mutate: () => void; isPending: boolean };
+  onNotify?: (msg: { type: 'success' | 'error'; text: string }) => void;
 
   showExcelPreviewModal: boolean;
   setShowExcelPreviewModal: React.Dispatch<React.SetStateAction<boolean>>;
@@ -146,9 +156,10 @@ export const ActionPlanModals: React.FC<ActionPlanModalsProps> = ({
   fromBudgetMutation,
   showMonthlyModal,
   setShowMonthlyModal,
+  editingMonthlyReport,
+  setEditingMonthlyReport,
   monthlyForm,
-  setMonthlyForm,
-  createMonthlyMutation,
+  onNotify,
   showExcelPreviewModal,
   setShowExcelPreviewModal,
   excelParseResult,
@@ -409,69 +420,22 @@ export const ActionPlanModals: React.FC<ActionPlanModalsProps> = ({
         </div>
       )}
 
-      {/* MODAL: SUBMIT MONTHLY BRANCH REPORT */}
-      {showMonthlyModal && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '620px', padding: '1.35rem', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontWeight: 800 }}>शाखा मासिक प्रगति प्रतिवेदन (CAO समक्ष ७-दिने म्याद)</h3>
-              <button type="button" onClick={() => setShowMonthlyModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem' }}>
-              <div>
-                <label style={labelStyle}>जिम्मेवार शाखा*</label>
-                <select value={monthlyForm.branchName} onChange={(e) => setMonthlyForm({ ...monthlyForm, branchName: e.target.value })} style={inputStyle}>
-                  {branches.map((b) => <option key={b} value={b}>{b}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>महिना*</label>
-                <select value={monthlyForm.monthNepali} onChange={(e) => setMonthlyForm({ ...monthlyForm, monthNepali: e.target.value })} style={inputStyle}>
-                  {NEPALI_MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>सम्बन्धित कार्ययोजना (ऐच्छिक)</label>
-                <select value={monthlyForm.actionPlanId} onChange={(e) => setMonthlyForm({ ...monthlyForm, actionPlanId: e.target.value })} style={inputStyle}>
-                  <option value="">समग्र शाखा प्रगति / कुनै विशेष योजना</option>
-                  {plans.map((p) => <option key={p.id} value={p.id}>{p.programTitle}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>भौतिक उपलब्धि परिमाण</label>
-                <input type="number" step="any" value={monthlyForm.physicalAchievedQty} onChange={(e) => setMonthlyForm({ ...monthlyForm, physicalAchievedQty: Number(e.target.value) })} style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>भौतिक प्रगति (%)*</label>
-                <input type="number" min="0" max="100" value={monthlyForm.physicalProgressPercent} onChange={(e) => setMonthlyForm({ ...monthlyForm, physicalProgressPercent: Number(e.target.value) })} style={inputStyle} />
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>यस महिनाको वित्तीय खर्च (रु.)</label>
-                <input type="number" min="0" value={monthlyForm.monthlyExpenditureNpr} onChange={(e) => setMonthlyForm({ ...monthlyForm, monthlyExpenditureNpr: Number(e.target.value) })} style={inputStyle} />
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>समस्या तथा अवरोधहरू</label>
-                <textarea rows={2} value={monthlyForm.challengesFaced} onChange={(e) => setMonthlyForm({ ...monthlyForm, challengesFaced: e.target.value })} style={inputStyle} />
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>समाधानका उपाय / आगामी योजना</label>
-                <textarea rows={2} value={monthlyForm.correctiveActions} onChange={(e) => setMonthlyForm({ ...monthlyForm, correctiveActions: e.target.value })} style={inputStyle} />
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
-              <button type="button" onClick={() => setShowMonthlyModal(false)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', cursor: 'pointer', fontWeight: 700 }}>रद्द</button>
-              <button
-                type="button"
-                disabled={createMonthlyMutation.isPending}
-                onClick={() => createMonthlyMutation.mutate()}
-                style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', cursor: 'pointer', fontWeight: 700 }}
-              >
-                CAO समक्ष पेश गर्नुहोस्
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* UNIFIED MODAL FOR MONTHLY / QUARTERLY PROGRESS REPORT */}
+      <UnifiedBranchProgressModal
+        isOpen={showMonthlyModal}
+        onClose={() => {
+          setShowMonthlyModal(false);
+          setEditingMonthlyReport?.(null);
+        }}
+        initialMode="monthly"
+        fiscalYear={selectedFY}
+        branches={branches}
+        plans={plans}
+        defaultBranchName={monthlyForm.branchName}
+        defaultMonthNepali={monthlyForm.monthNepali}
+        editingMonthlyReport={editingMonthlyReport}
+        onNotify={(msg) => onNotify?.(msg)}
+      />
 
       {/* MODAL: SMART RED BOOK / SUTRA EXCEL PREVIEW & COLUMN MAPPER */}
       {showExcelPreviewModal && excelParseResult && (

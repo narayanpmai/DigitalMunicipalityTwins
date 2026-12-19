@@ -11,13 +11,20 @@ import {
   Pencil,
   Check,
   Layers,
+  Edit3,
+  Trash2,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   actionPlansApi,
   type ActionPlanItem,
   type BranchMonthlyReportItem,
+  type ProgressAccessProfile,
 } from '../../../api/actionPlans';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { getNepalTodayBs } from '../../../utils/nepaliCalendar';
+import { useLetterheadConfig } from '../../../components/common/CentralLetterhead';
+import { printBranchMonthlyReportPdf } from '../proactiveDisclosurePrint';
 import { Pagination } from '../../../components/common/Pagination';
 import { usePagination } from '../../../hooks/usePagination';
 import {
@@ -62,12 +69,14 @@ export interface ActionPlanSecondaryTabsProps {
   setSelectedQuarter: React.Dispatch<React.SetStateAction<string>>;
   monthlyReports: BranchMonthlyReportItem[];
   isMonthlyLoading: boolean;
+  accessProfile?: ProgressAccessProfile | null;
   sla: any;
   isCaoOrAdmin: boolean;
   setNotice: React.Dispatch<React.SetStateAction<{ type: 'success' | 'error'; text: string } | null>>;
   invalidateAll: () => void;
   invalidateBudgets: () => void;
   onOpenMonthlyModal: () => void;
+  onEditMonthlyReport?: (report: BranchMonthlyReportItem) => void;
   onSwitchToPlans: () => void;
   handleExportThreeSheetExcel: () => void;
   handlePrintSourceBudget: () => void;
@@ -100,18 +109,40 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
   setSelectedQuarter,
   monthlyReports,
   isMonthlyLoading,
+  accessProfile,
   sla,
   isCaoOrAdmin,
   setNotice,
   invalidateAll,
   invalidateBudgets,
   onOpenMonthlyModal,
+  onEditMonthlyReport,
   onSwitchToPlans,
   handleExportThreeSheetExcel,
   handlePrintSourceBudget,
   onTriggerExcelUpload,
   isParsingExcel,
 }) => {
+  const { confirm, confirmModal } = useConfirm();
+  const lhConfig = useLetterheadConfig({ palikaName, address: palikaAddress, logoUrl });
+  const letterheadMeta = {
+    palikaName: lhConfig.palikaName,
+    palikaNameEn: lhConfig.palikaNameEn,
+    localGovType: lhConfig.localGovType,
+    officeTitle: lhConfig.officeTitle,
+    location: lhConfig.location,
+    palikaProvince,
+    provinceCountry: lhConfig.provinceCountry,
+    palikaAddress: palikaAddress || lhConfig.address,
+    establishedYear: lhConfig.establishedYear,
+    slogan: lhConfig.slogan,
+    website: lhConfig.website,
+    email: lhConfig.email,
+    phone: lhConfig.phone,
+    logoUrl: logoUrl || lhConfig.logoUrl,
+    emblemUrl: lhConfig.emblemUrl,
+    primaryColor: lhConfig.primaryColor,
+  };
   const [showSourceSummary, setShowSourceSummary] = useState<boolean>(false);
   const [editingSourceRowId, setEditingSourceRowId] = useState<string | null>(null);
   const [sourceRowDraft, setSourceRowDraft] = useState({
@@ -186,8 +217,17 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
     mutationFn: (id: string) => actionPlansApi.submitMonthlyReport(id),
     onSuccess: () => {
       invalidateAll();
-      setNotice({ type: 'success', text: 'प्रतिवेदन प्रमुख प्रशासकीय अधिकृत (CAO) समक्ष पेश गरियो।' });
+      setNotice({ type: 'success', text: 'प्रतिवेदन प्रमुख प्रशासकीय अधिकृत (CAO) र सूचना अधिकारी समक्ष पेश गरियो।' });
     },
+  });
+
+  const deleteMonthlyMutation = useMutation({
+    mutationFn: (id: string) => actionPlansApi.deleteMonthlyReport(id),
+    onSuccess: () => {
+      invalidateAll();
+      setNotice({ type: 'success', text: 'मासिक प्रगति प्रतिवेदन सफलतापूर्वक हटाइयो।' });
+    },
+    onError: (e: any) => setNotice({ type: 'error', text: e?.response?.data?.detail || e.message }),
   });
 
   const caoReviewMutation = useMutation({
@@ -655,9 +695,29 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
         <div style={{ ...cardStyle, padding: '1.2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>
-                शाखागत मासिक प्रगति प्रतिवेदन (महिना सकिएको ७ दिनभित्र CAO समक्ष पेश)
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>
+                  शाखागत मासिक प्रगति प्रतिवेदन (महिना सकिएको ७ दिनभित्र CAO समक्ष पेश)
+                </h2>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    backgroundColor: (accessProfile?.isOversightViewer || isCaoOrAdmin) ? '#EFF6FF' : '#F1F5F9',
+                    color: (accessProfile?.isOversightViewer || isCaoOrAdmin) ? '#1D4ED8' : '#475569',
+                  }}
+                >
+                  <ShieldCheck size={12} />
+                  {accessProfile?.isOversightViewer || isCaoOrAdmin
+                    ? 'CAO / सूचना अधिकारी दृश्य (पेश भएका सबै प्रतिवेदन)'
+                    : 'तपाईंको शाखा / आफ्नै र प्रकाशित प्रतिवेदन मात्र दृश्य'}
+                </span>
+              </div>
               <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: '#64748B' }}>
                 समयमै पेश: {sla?.onTimeCount ?? 0} • म्याद नाघेको: {sla?.overdueCount ?? 0} • स्वीकृत: {sla?.approvedCount ?? 0}
               </p>
@@ -701,6 +761,11 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
                       </td>
                       <td style={{ padding: '0.6rem' }}>
                         <strong>{r.physicalProgressPercent}%</strong> ({r.physicalAchievedQty} उपलब्धि)
+                        {Array.isArray(r.programUpdates) && r.programUpdates.length > 0 && (
+                          <div style={{ fontSize: '0.7rem', color: '#0F4C81', fontWeight: 700, marginTop: '2px' }}>
+                            ✓ {r.programUpdates.length} कार्यक्रम अद्यावधिक
+                          </div>
+                        )}
                         {r.challengesFaced && <div style={{ fontSize: '0.7rem', color: '#64748B' }}>समस्या: {r.challengesFaced}</div>}
                       </td>
                       <td style={{ padding: '0.6rem', textAlign: 'right', fontWeight: 700 }}>{formatNpr(r.monthlyExpenditureNpr)}</td>
@@ -724,33 +789,67 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
                         {r.caoRemarks && <div style={{ fontSize: '0.7rem', color: '#475569' }}>{r.caoRemarks}</div>}
                       </td>
                       <td style={{ padding: '0.6rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        {r.caoReviewStatus === 'draft' && (
+                        <div style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          {onEditMonthlyReport && (r.caoReviewStatus !== 'approved' || isCaoOrAdmin) && (
+                            <button
+                              type="button"
+                              onClick={() => onEditMonthlyReport(r)}
+                              title="सम्पादन गर्नुहोस्"
+                              style={{ padding: '0.28rem 0.5rem', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', color: '#1E293B', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                            >
+                              <Edit3 size={12} /> सम्पादन
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => submitMonthlyMutation.mutate(r.id)}
-                            style={{ padding: '0.3rem 0.6rem', borderRadius: '6px', border: 'none', backgroundColor: '#0F4C81', color: '#FFFFFF', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}
+                            onClick={() => printBranchMonthlyReportPdf(r, letterheadMeta)}
+                            title="आधिकारिक लेटरहेडमा प्रिन्ट / PDF"
+                            style={{ padding: '0.28rem 0.5rem', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                           >
-                            <Send size={12} style={{ verticalAlign: 'middle' }} /> पेश गर्नुहोस्
+                            <Printer size={12} />
                           </button>
-                        )}
-                        {isCaoOrAdmin && r.caoReviewStatus === 'submitted' && (
-                          <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
+                          {(r.caoReviewStatus === 'draft' || r.caoReviewStatus === 'revision_requested') && (
                             <button
                               type="button"
-                              onClick={() => caoReviewMutation.mutate({ id: r.id, decision: 'approved', caoRemarks: 'प्रमुख प्रशासकीय अधिकृतद्वारा स्वीकृत' })}
-                              style={{ padding: '0.28rem 0.55rem', borderRadius: '6px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                              onClick={() => submitMonthlyMutation.mutate(r.id)}
+                              style={{ padding: '0.3rem 0.6rem', borderRadius: '6px', border: 'none', backgroundColor: '#0F4C81', color: '#FFFFFF', fontWeight: 700, fontSize: '0.74rem', cursor: 'pointer' }}
                             >
-                              स्वीकृत
+                              <Send size={12} style={{ verticalAlign: 'middle' }} /> पेश गर्नुहोस्
                             </button>
+                          )}
+                          {isCaoOrAdmin && r.caoReviewStatus === 'submitted' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => caoReviewMutation.mutate({ id: r.id, decision: 'approved', caoRemarks: 'प्रमुख प्रशासकीय अधिकृतद्वारा स्वीकृत' })}
+                                style={{ padding: '0.28rem 0.55rem', borderRadius: '6px', border: 'none', backgroundColor: '#059669', color: '#FFFFFF', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                              >
+                                स्वीकृत
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => caoReviewMutation.mutate({ id: r.id, decision: 'revision_requested', caoRemarks: 'थप विवरण सहित पुनः पेश गर्नुहोस्' })}
+                                style={{ padding: '0.28rem 0.55rem', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#DC2626', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                              >
+                                फिर्ता
+                              </button>
+                            </>
+                          )}
+                          {(r.caoReviewStatus !== 'approved' || isCaoOrAdmin) && (
                             <button
                               type="button"
-                              onClick={() => caoReviewMutation.mutate({ id: r.id, decision: 'revision_requested', caoRemarks: 'थप विवरण सहित पुनः पेश गर्नुहोस्' })}
-                              style={{ padding: '0.28rem 0.55rem', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2', color: '#DC2626', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                              onClick={async () => {
+                                if (await confirm({ title: 'मासिक प्रतिवेदन हटाउने पुष्टि', message: 'यो मासिक प्रगति प्रतिवेदन हटाउने हो?', tone: 'danger', confirmText: 'हटाउनुहोस्' })) {
+                                  deleteMonthlyMutation.mutate(r.id);
+                                }
+                              }}
+                              title="हटाउनुहोस्"
+                              style={{ padding: '0.28rem 0.45rem', borderRadius: '6px', border: '1px solid #FECACA', backgroundColor: '#FEF2F2', color: '#DC2626', cursor: 'pointer' }}
                             >
-                              फिर्ता
+                              <Trash2 size={12} />
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -840,8 +939,8 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#0F4C81', color: '#FFFFFF', textAlign: 'left' }}>
-                      <th style={{ padding: '0.55rem' }}>शाखा नाम</th>
-                      <th style={{ padding: '0.55rem', textAlign: 'center' }}>योजना संख्या</th>
+                      <th style={{ padding: '0.55rem' }}>शाखा / वडा / स्वास्थ्य</th>
+                      <th style={{ padding: '0.55rem', textAlign: 'center' }}>कार्यक्रम र कार्यान्वयन अवस्था</th>
                       <th style={{ padding: '0.55rem', textAlign: 'right' }}>त्रैमासिक लक्ष्य (रु.)</th>
                       <th style={{ padding: '0.55rem', textAlign: 'right' }}>यथार्थ खर्च (रु.)</th>
                       <th style={{ padding: '0.55rem', textAlign: 'center' }}>वित्तीय %</th>
@@ -856,7 +955,17 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
                       rollupData.branches.map((b) => (
                         <tr key={b.branchName} style={{ borderBottom: '1px solid #E2E8F0' }}>
                           <td style={{ padding: '0.55rem', fontWeight: 700 }}>{b.branchName}</td>
-                          <td style={{ padding: '0.55rem', textAlign: 'center' }}>{b.planCount}</td>
+                          <td style={{ padding: '0.55rem', textAlign: 'center' }}>
+                            <div style={{ fontWeight: 800 }}>{b.planCount} कार्यक्रम</div>
+                            <div style={{ fontSize: '0.68rem', color: '#475569', display: 'flex', gap: '5px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2px' }}>
+                              <span style={{ color: '#166534', fontWeight: 700 }}>सम्पन्न: {b.completedPlansCount ?? 0}</span>
+                              <span style={{ color: '#1E40AF', fontWeight: 700 }}>चालु: {b.ongoingPlansCount ?? 0}</span>
+                              <span style={{ color: '#64748B' }}>बाँकी: {b.notStartedPlansCount ?? 0}</span>
+                              {(b.stalledPlansCount ?? 0) > 0 && (
+                                <span style={{ color: '#DC2626', fontWeight: 700 }}>रोकिएको: {b.stalledPlansCount}</span>
+                              )}
+                            </div>
+                          </td>
                           <td style={{ padding: '0.55rem', textAlign: 'right' }}>{b.quarterlyTargetNpr.toLocaleString()}</td>
                           <td style={{ padding: '0.55rem', textAlign: 'right', fontWeight: 700, color: '#059669' }}>{b.reportedExpenditureNpr.toLocaleString()}</td>
                           <td style={{ padding: '0.55rem', textAlign: 'center', fontWeight: 700 }}>{b.financialProgressPercent}%</td>
@@ -900,6 +1009,7 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
         </div>
       )}
 
+      {confirmModal}
     </>
   );
 };

@@ -8,18 +8,21 @@
   padding-bottom: 60px;
 }
 
-/* Top Breadcrumb & Navigation */
+/* Top Breadcrumb & Navigation (Nepal Gov Standard) */
 .facility-nav-bar {
   background: #ffffff;
+  border-top: 3px solid #dc143c;
   border-bottom: 1px solid #e2e8f0;
-  padding: 12px 24px;
+  padding: 10px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   position: sticky;
   top: 0;
   z-index: 1000;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 6px rgba(0, 56, 147, 0.06);
 }
 
 .facility-back-btn {
@@ -68,35 +71,29 @@
 }
 
 .btn-action-pill.primary {
-  background: #1d4ed8;
+  background: #003893;
   color: #ffffff;
-  border-color: #1d4ed8;
+  border-color: #003893;
 }
 
 .btn-action-pill.primary:hover {
-  background: #1e40af;
+  background: #19478c;
 }
 
-/* Hero Header Banner */
+/* Hero Header Banner (Nepal Gov DoIT Official Palette) */
 .facility-hero-banner {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  background: linear-gradient(135deg, #003893 0%, #19478c 55%, #2460b9 100%);
   color: #ffffff;
-  padding: 36px 24px 28px;
+  padding: 32px 24px 36px;
   position: relative;
   overflow: hidden;
-  border-bottom: 4px solid #3b82f6;
+  border-bottom: 4px solid #dc143c;
 }
 
-.facility-hero-banner.health {
-  border-bottom-color: #e11d48;
-}
-
-.facility-hero-banner.ward {
-  border-bottom-color: #10b981;
-}
-
+.facility-hero-banner.health,
+.facility-hero-banner.ward,
 .facility-hero-banner.tourism {
-  border-bottom-color: #f59e0b;
+  border-bottom-color: #dc143c;
 }
 
 .facility-hero-inner {
@@ -215,12 +212,25 @@
   background: #ffffff;
   border-radius: 12px;
   padding: 18px 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 6px 16px rgba(0, 56, 147, 0.07);
   border: 1px solid #e2e8f0;
+  border-left: 4px solid #003893;
   display: flex;
   align-items: center;
   gap: 14px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.facility-kpi-card.green {
+  border-left-color: #059669;
+}
+
+.facility-kpi-card.rose {
+  border-left-color: #dc143c;
+}
+
+.facility-kpi-card.amber {
+  border-left-color: #d97706;
 }
 
 .facility-kpi-card:hover {
@@ -320,24 +330,13 @@
   transform: translateY(-2px);
 }
 
-.facility-tab-btn.active {
-  color: #1d4ed8;
-  background: #ffffff;
-  border-color: #1d4ed8;
-  border-top-width: 3px;
-  box-shadow: 0 -4px 12px rgba(29, 78, 216, 0.1);
-}
-
-.facility-tab-btn.active.health {
-  color: #e11d48;
-  border-color: #e11d48;
-  box-shadow: 0 -4px 12px rgba(225, 29, 72, 0.1);
-}
-
+.facility-tab-btn.active,
 .facility-tab-btn.active.ward {
-  color: #059669;
-  border-color: #059669;
-  box-shadow: 0 -4px 12px rgba(5, 150, 105, 0.1);
+  color: #ffffff;
+  background: #003893;
+  border-color: #003893;
+  border-bottom: 3px solid #dc143c;
+  box-shadow: 0 4px 12px rgba(0, 56, 147, 0.2);
 }
 
 .facility-tab-btn.active.tourism {

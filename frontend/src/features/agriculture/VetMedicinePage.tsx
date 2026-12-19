@@ -1,8 +1,11 @@
 import React, { lazy, Suspense, useState, useMemo, useEffect } from 'react';
-import { getTenantWardNumbers } from '@/hooks/useTenantWards';
+import { useTenantWards } from '@/hooks/useTenantWards';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
+import { useFiscalYear } from '../../context/FiscalYearContext';
+import { useLetterheadConfig } from '../../components/common/CentralLetterhead';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import {
   agricultureApi,
   VetMedicine,
@@ -87,6 +90,9 @@ export interface VetMedicinePageProps {
 export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) => {
   const location = useLocation();
   const { tenantId, settings } = useTenant();
+  const { activeFiscalYear } = useFiscalYear();
+  const { wardNumbers, wardRangeLabelNp } = useTenantWards();
+  const lh = useLetterheadConfig();
   const branding = useMemo(() => getVetHospitalBranding(settings, tenantId), [settings, tenantId]);
   const isPublicView = isPublic !== undefined ? isPublic : !location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
@@ -417,7 +423,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
   }, [diagnosisRecords, searchTerm, wardFilter]);
 
   return (
-    <div className="gov-content-wrapper" style={{ padding: '0.5rem 0', width: '100%', boxSizing: 'border-box' }}>
+    <div className="agri-gov-shell" style={{ padding: '0.25rem 0' }}>
       {/* Toast Notification */}
       {toastMessage && (
         <div
@@ -439,7 +445,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
             border: '1px solid rgba(255,255,255,0.2)',
           }}
         >
-          {toastMessage.type === 'success' ? <CheckCircle2 size={20} className="text-emerald-400" /> : <AlertTriangle size={20} className="text-red-300" />}
+          {toastMessage.type === 'success' ? <CheckCircle2 size={20} style={{ color: '#34d399' }} /> : <AlertTriangle size={20} style={{ color: '#fca5a5' }} />}
           <span>{toastMessage.text}</span>
           <button
             onClick={() => setToastMessage(null)}
@@ -450,284 +456,173 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
         </div>
       )}
 
-      {/* COMMAND CENTER HERO BANNER */}
-      <div className="agri-hero-banner" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 45%, #0284c7 100%)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', position: 'relative', zIndex: 2 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.55rem', flexWrap: 'wrap' }}>
-              <span className="agri-telemetry-badge" style={{ background: 'rgba(255, 255, 255, 0.15)', color: '#bfdbfe' }}>
-                <span className="agri-pulse-dot" style={{ backgroundColor: '#60a5fa', boxShadow: '0 0 8px #60a5fa' }}></span>
-                भेटेरिनरी अस्पताल, खोप तथा नश्ल सुधार कमाण्ड सेन्टर
-              </span>
-              <span style={{ fontSize: '0.78rem', color: '#93c5fd', fontWeight: 600 }}>
-                {branding.province} • {branding.municipalityName} • {branding.vetCenterName}
-              </span>
-            </div>
-
-            <h1 style={{ fontSize: '1.9rem', fontWeight: 900, margin: 0, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#ffffff' }}>
-              <Pill size={36} className="text-sky-300" />
-              भेटेरिनरी अस्पताल, खोप अभियान तथा पशु स्वास्थ्य प्रणाली
-            </h1>
-            <p style={{ fontSize: '0.92rem', color: '#dbeafe', margin: '0.5rem 0 0', maxWidth: '860px', lineHeight: 1.5 }}>
-              पशु र पशुधनी दर्ता, दैनिक OPD र टिकट पालो, पशु इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR), उपचार तथा औषधि पसल बिलिङ, खोप अभियान र कृत्रिम गर्भाधान प्रणाली
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {isPublicView ? (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.65rem 1.25rem',
-                  borderRadius: '10px',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  backdropFilter: 'blur(8px)',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.86rem',
-                  border: '1px solid rgba(255, 255, 255, 0.4)',
-                }}
-              >
-                <Eye size={18} /> सार्वजनिक खुला दृश्य (Public Read-Only View)
+      {/* OFFICIAL GOVERNMENT OF NEPAL HEADER BANNER */}
+      <div className="agri-gov-header">
+        <div className="agri-gov-crimson-bar" />
+        <div className="agri-gov-header-body">
+          <div className="agri-gov-brand-row">
+            <img
+              src={lh.emblemUrl || '/emblem-of-nepal.png'}
+              alt="नेपाल सरकारको निशान छाप"
+              className="agri-gov-emblem"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+            />
+            <div>
+              <div className="agri-gov-meta-line">
+                <span style={{ color: '#DC143C' }}>{branding.province || lh.provinceCountry || 'नेपाल सरकार'}</span>
+                <span style={{ color: '#cbd5e1' }}>•</span>
+                <span style={{ color: '#003893' }}>{branding.municipalityName || lh.palikaName}</span>
+                <span style={{ color: '#cbd5e1' }}>•</span>
+                <span style={{ color: '#334155' }}>{branding.vetCenterName}</span>
+                <span className="agri-gov-chip">आ.व. {activeFiscalYear}</span>
+                <span className="agri-gov-chip agri-gov-chip-blue">वडा {wardRangeLabelNp}</span>
               </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowAiModal(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: '10px',
-                    background: '#8b5cf6',
-                    color: '#ffffff',
-                    fontWeight: 900,
-                    fontSize: '0.86rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(139, 92, 246, 0.4)',
-                  }}
-                >
-                  <Sparkles size={17} /> 🧬 नयाँ AI दर्ता
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowVaccineModal(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: '10px',
-                    background: '#0284c7',
-                    color: '#ffffff',
-                    fontWeight: 900,
-                    fontSize: '0.86rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(2, 132, 199, 0.4)',
-                  }}
-                >
-                  <Syringe size={17} /> 💉 नयाँ खोप दर्ता
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDiagnosisModal(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: '10px',
-                    background: '#059669',
-                    color: '#ffffff',
-                    fontWeight: 900,
-                    fontSize: '0.86rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
-                  }}
-                >
-                  <Stethoscope size={17} /> 🩺 नयाँ पुर्जी
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDistributeModal(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: '10px',
-                    background: '#10b981',
-                    color: '#ffffff',
-                    fontWeight: 900,
-                    fontSize: '0.86rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
-                  }}
-                >
-                  <UserCheck size={17} /> औषधि वितरण
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: '10px',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    color: '#1e40af',
-                    fontWeight: 900,
-                    fontSize: '0.86rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                  }}
-                >
-                  <Plus size={17} /> औषधि थप्नुहोस्
-                </button>
-              </>
-            )}
+              <h1 className="agri-gov-title">भेटेरिनरी अस्पताल, खोप अभियान तथा पशु स्वास्थ्य प्रणाली</h1>
+              <p className="agri-gov-subtitle">
+                पशु र पशुधनी दर्ता, दैनिक OPD र टिकट पालो, पशु इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR), उपचार/पुर्जी, औषधि भण्डार, खोप अभियान र कृत्रिम गर्भाधान प्रणाली
+              </p>
+            </div>
           </div>
+
+          {isPublicView && (
+            <div className="agri-gov-chip agri-gov-chip-blue" style={{ padding: '0.45rem 0.85rem' }}>
+              <Eye size={15} /> <span>सार्वजनिक खुला दृश्य (Public View)</span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* GLOWING KPI CARDS ROW */}
-      <div className="agri-kpi-grid">
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#2563eb' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      {/* OFFICIAL 4-KPI STRIP */}
+      <div className="agri-gov-kpi-grid">
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#003893' }}>
+          <div className="agri-gov-kpi-top">
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>कुल औषधि प्रकार (SKUs)</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#1e40af' }}>{totalSkus}</div>
+              <div className="agri-gov-kpi-label">कुल औषधि प्रकार (SKUs)</div>
+              <div className="agri-gov-kpi-val" style={{ color: '#003893' }}>{toNepaliDigits(totalSkus)}</div>
             </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#eff6ff', '--icon-color': '#2563eb', '--icon-shadow': 'rgba(37, 99, 235, 0.2)' } as any}>
-              <Package size={24} />
+            <div className="agri-gov-kpi-icon" style={{ background: '#eff6ff', color: '#003893' }}>
+              <Package size={20} />
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-info">केन्द्रीय भण्डार</span>
-            <span style={{ color: '#64748b' }}>सबै उपशाखा उपलब्ध</span>
+          <div className="agri-gov-kpi-foot">
+            <span className="agri-gov-chip agri-gov-chip-blue">केन्द्रीय भण्डार</span>
+            <span>औषधि भण्डारण सूची</span>
           </div>
         </div>
 
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': lowStockCount > 0 ? '#ef4444' : '#10b981' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: lowStockCount > 0 ? '#DC143C' : '#059669' }}>
+          <div className="agri-gov-kpi-top">
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>न्यून स्टक चेतावनी (&lt; १०)</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: lowStockCount > 0 ? '#dc2626' : '#059669' }}>
-                {lowStockCount}
+              <div className="agri-gov-kpi-label">न्यून स्टक चेतावनी (&lt; १०)</div>
+              <div className="agri-gov-kpi-val" style={{ color: lowStockCount > 0 ? '#DC143C' : '#065f46' }}>
+                {toNepaliDigits(lowStockCount)}
               </div>
             </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': lowStockCount > 0 ? '#fef2f2' : '#ecfdf5', '--icon-color': lowStockCount > 0 ? '#dc2626' : '#059669', '--icon-shadow': 'rgba(220, 38, 38, 0.2)' } as any}>
-              <AlertTriangle size={24} />
+            <div
+              className="agri-gov-kpi-icon"
+              style={{
+                background: lowStockCount > 0 ? '#fef2f2' : '#ecfdf5',
+                color: lowStockCount > 0 ? '#DC143C' : '#059669',
+              }}
+            >
+              <AlertTriangle size={20} />
             </div>
           </div>
-          <div style={{ marginTop: '0.85rem', fontSize: '0.78rem', color: '#64748b' }}>
-            {lowStockCount > 0 ? 'तत्काल खरिद अर्डर आवश्यक' : 'पर्याप्त मौज्दात स्थिति'}
+          <div className="agri-gov-kpi-foot">
+            {lowStockCount > 0 ? 'तत्काल खरिद / थप मौज्दात आवश्यक' : 'पर्याप्त मौज्दात स्थिति'}
           </div>
         </div>
 
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#d97706' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#d97706' }}>
+          <div className="agri-gov-kpi-top">
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>म्याद सकिन लागेका औषधि</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: expiringSoonCount > 0 ? '#b45309' : '#0f172a' }}>
-                {expiringSoonCount}
+              <div className="agri-gov-kpi-label">म्याद सकिन लागेका औषधि</div>
+              <div className="agri-gov-kpi-val" style={{ color: expiringSoonCount > 0 ? '#b45309' : '#0f172a' }}>
+                {toNepaliDigits(expiringSoonCount)}
               </div>
             </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#fffbeb', '--icon-color': '#d97706', '--icon-shadow': 'rgba(217, 119, 6, 0.2)' } as any}>
-              <Clock size={24} />
+            <div className="agri-gov-kpi-icon" style={{ background: '#fffbeb', color: '#d97706' }}>
+              <Clock size={20} />
             </div>
           </div>
-          <div style={{ marginTop: '0.85rem', fontSize: '0.78rem', color: '#64748b' }}>
-            आगामी ४५ दिनभित्र म्याद सकिने
-          </div>
+          <div className="agri-gov-kpi-foot">आगामी ४५ दिनभित्र म्याद सकिने</div>
         </div>
 
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#10b981' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#059669' }}>
+          <div className="agri-gov-kpi-top">
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>
+              <div className="agri-gov-kpi-label">
                 {isPublicView ? 'आजको ओपीडी र दर्ता पशु' : 'उपचार तथा वितरण संख्या'}
               </div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#047857' }}>
-                {isPublicView ? (publicSummary?.registeredAnimals ?? 0) : totalBeneficiaries}
+              <div className="agri-gov-kpi-val" style={{ color: '#065f46' }}>
+                {toNepaliDigits(isPublicView ? (publicSummary?.registeredAnimals ?? 0) : totalBeneficiaries)}
               </div>
             </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#ecfdf5', '--icon-color': '#059669', '--icon-shadow': 'rgba(5, 150, 105, 0.2)' } as any}>
-              <HeartPulse size={24} />
+            <div className="agri-gov-kpi-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
+              <HeartPulse size={20} />
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-success">भेटेरिनरी सेवा</span>
-            <span style={{ color: '#64748b' }}>{branding.wardCount} वटै वडाका कृषक</span>
+          <div className="agri-gov-kpi-foot">
+            <span className="agri-gov-chip agri-gov-chip-green">भेटेरिनरी सेवा</span>
+            <span>वडा {wardRangeLabelNp} का कृषक</span>
           </div>
         </div>
       </div>
 
-      {/* TWO-ROW EXECUTIVE NAVIGATION & SEARCH DOCK */}
-      <div className="agri-glass-card" style={{ padding: '1rem 1.15rem', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {/* Header & Search/Filter Toolbar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.7rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#eff6ff', color: '#1d4ed8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #bfdbfe' }}>
+      {/* RECRUITMENT-STYLE CARD TAB NAVIGATION & SEARCH TOOLBAR */}
+      <div className="agri-gov-panel" style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid #e2e8f0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <span
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                background: '#eff6ff',
+                color: '#003893',
+                border: '1px solid #bfdbfe',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Layers size={18} />
             </span>
             <div>
-              <div style={{ fontWeight: 900, fontSize: '0.96rem', color: '#0f172a' }}>
-                भेटेरिनरी अस्पताल तथा पशु स्वास्थ्य कार्यक्षेत्र (Modules & Navigation)
+              <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>
+                भेटेरिनरी अस्पताल तथा पशु स्वास्थ्य कार्यक्षेत्र (Modules &amp; Navigation)
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                पहिलो पङ्क्तिमा अस्पताल क्लिनिकल सेवा र दोस्रो पङ्क्तिमा औषधि पसल, खोप तथा प्रजनन अभिलेख
+              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                क्लिनिकल सेवा, औषधि भण्डार, खोप तथा प्रजनन अभिलेख — सम्बन्धित ट्याबभित्रै नयाँ दर्ता बटन उपलब्ध छन्
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '215px' }}>
-              <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
               <input
                 type="text"
                 placeholder="खोज्नुहोस् (नाम, ट्याग, बिल)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.45rem 0.75rem 0.45rem 2rem',
-                  borderRadius: '9px',
-                  border: '1.5px solid #cbd5e1',
-                  fontSize: '0.82rem',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                  background: '#ffffff',
-                }}
+                className="agri-gov-input"
+                style={{ paddingLeft: '2rem', width: '215px' }}
               />
             </div>
 
             <select
               value={wardFilter}
               onChange={(e) => setWardFilter(parseInt(e.target.value) || 0)}
-              style={{
-                padding: '0.45rem 0.75rem',
-                borderRadius: '9px',
-                border: '1.5px solid #cbd5e1',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                outline: 'none',
-                background: '#ffffff',
-              }}
+              className="agri-gov-select"
             >
-              <option value={0}>सबै वडा (All Wards)</option>
-              {Array.from({ length: branding.wardCount }, (_, i) => i + 1).map(w => (
-                <option key={w} value={w}>वडा नं. {w}</option>
+              <option value={0}>सबै वडा</option>
+              {wardNumbers.map((w) => (
+                <option key={w} value={w}>
+                  वडा नं. {toNepaliDigits(w)}
+                </option>
               ))}
             </select>
 
@@ -735,86 +630,119 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               <select
                 value={stockFilter}
                 onChange={(e) => setStockFilter(e.target.value as any)}
-                style={{
-                  padding: '0.45rem 0.75rem',
-                  borderRadius: '9px',
-                  border: '1.5px solid #cbd5e1',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  outline: 'none',
-                  background: '#ffffff',
-                }}
+                className="agri-gov-select"
               >
-                <option value="all">सबै अवस्था (All Status)</option>
-                <option value="adequate">पर्याप्त स्टक (Adequate)</option>
+                <option value="all">सबै अवस्था</option>
+                <option value="adequate">पर्याप्त स्टक</option>
                 <option value="low">न्यून स्टक (&lt; १०)</option>
-                <option value="expired">म्याद सकिएको (Expired)</option>
+                <option value="expired">म्याद सकिएको</option>
               </select>
             )}
           </div>
         </div>
 
-        {/* ROW 1: HOSPITAL CLINICAL & BILLING SUITE */}
+        {/* GROUP 1: CLINICAL & HOSPITAL SERVICES (RECRUITMENT CARD TABS) */}
         {!isPublicView && (
-          <div className="agri-tab-ribbon" style={{ background: '#f0f9ff', borderColor: '#bae6fd' }}>
-            <div className="agri-tab-row-grid">
-              <button
-                type="button"
-                onClick={() => setActiveTab('opd')}
-                className={`agri-tab-pill ${activeTab === 'opd' ? 'active' : ''}`}
-                style={activeTab === 'opd' ? { background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(2,132,199,0.3)' } : {}}
-              >
-                <Clock size={16} />
-                <span>OPD र टिकट व्यवस्थापन</span>
-                <span className="agri-tab-badge" style={activeTab === 'opd' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{opdVisits.length}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('registration')}
-                className={`agri-tab-pill ${activeTab === 'registration' ? 'active' : ''}`}
-                style={activeTab === 'registration' ? { background: 'linear-gradient(135deg, #0f766e, #0d9488)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(15,118,110,0.3)' } : {}}
-              >
-                <ClipboardList size={16} />
-                <span>पशु र पशुधनी दर्ता</span>
-                <span className="agri-tab-badge" style={activeTab === 'registration' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{registeredAnimals.length}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('ehr')}
-                className={`agri-tab-pill ${activeTab === 'ehr' ? 'active' : ''}`}
-                style={activeTab === 'ehr' ? { background: 'linear-gradient(135deg, #059669, #10b981)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(5,150,105,0.3)' } : {}}
-              >
-                <HeartPulse size={16} />
-                <span>इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('billing')}
-                className={`agri-tab-pill ${activeTab === 'billing' ? 'active' : ''}`}
-                style={activeTab === 'billing' ? { background: 'linear-gradient(135deg, #7c3aed, #6d28d9)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(124,58,237,0.3)' } : {}}
-              >
-                <Receipt size={16} />
-                <span>बिलिङ र औषधि पसल</span>
-              </button>
+          <div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003893', marginBottom: '0.5rem' }}>
+              १. क्लिनिकल तथा अस्पताल सेवा
+            </div>
+            <div className="agri-rec-tabs-grid">
+              {[
+                {
+                  id: 'opd' as VetTab,
+                  title: 'OPD र टिकट व्यवस्थापन',
+                  subtitle: 'दैनिक बिरामी पालो, टोकन र जाँच',
+                  badge: `${toNepaliDigits(opdVisits.length)} टिकट`,
+                  icon: <Clock size={20} />,
+                  iconBg: '#e0f2fe',
+                  iconColor: '#0284c7',
+                },
+                {
+                  id: 'registration' as VetTab,
+                  title: 'पशु र पशुधनी दर्ता',
+                  subtitle: 'किसान र पशु ट्याग प्रोफाइल दर्ता',
+                  badge: `${toNepaliDigits(registeredAnimals.length)} दर्ता`,
+                  icon: <ClipboardList size={20} />,
+                  iconBg: '#ecfdf5',
+                  iconColor: '#059669',
+                },
+                {
+                  id: 'ehr' as VetTab,
+                  title: 'इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR)',
+                  subtitle: 'पशुको पूर्ण स्वास्थ्य इतिहास तथा उपचार',
+                  badge: 'EHR कार्ड',
+                  icon: <HeartPulse size={20} />,
+                  iconBg: '#f0fdfa',
+                  iconColor: '#0d9488',
+                },
+                {
+                  id: 'diagnosis' as VetTab,
+                  title: 'उपचार तथा डिजिटल पुर्जी',
+                  subtitle: 'लक्षण, रोग निदान र औषधि सिफारिस',
+                  badge: `${toNepaliDigits(diagnosisRecords.length)} पुर्जी`,
+                  icon: <Stethoscope size={20} />,
+                  iconBg: '#eff6ff',
+                  iconColor: '#003893',
+                },
+                {
+                  id: 'billing' as VetTab,
+                  title: 'बिलिङ र औषधि पसल',
+                  subtitle: 'औषधि बिक्री बिल तथा रसिद प्रिन्ट',
+                  badge: 'बिलिङ',
+                  icon: <Receipt size={20} />,
+                  iconBg: '#f5f3ff',
+                  iconColor: '#7c3aed',
+                },
+              ].map((t) => {
+                const isActive = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={`agri-rec-tab-card ${isActive ? 'is-active' : ''}`}
+                  >
+                    <div className="agri-rec-tab-left">
+                      <div className="agri-rec-tab-icon" style={{ background: t.iconBg, color: t.iconColor }}>
+                        {t.icon}
+                      </div>
+                      <div className="agri-rec-tab-text">
+                        <div className="agri-rec-tab-title">{t.title}</div>
+                        <div className="agri-rec-tab-subtitle">{t.subtitle}</div>
+                      </div>
+                    </div>
+                    <span className="agri-rec-tab-badge">{t.badge}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* ROW 2: INVENTORY, DISTRIBUTION, AI BREEDING & VACCINATION */}
-        <div className="agri-tab-ribbon">
-          <div className="agri-tab-row-grid">
+        {/* GROUP 2: INVENTORY, DISTRIBUTION, VACCINATION & AI BREEDING */}
+        <div>
+          {!isPublicView && (
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#DC143C', marginBottom: '0.5rem' }}>
+              २. औषधि भण्डार, वितरण, खोप तथा नश्ल सुधार
+            </div>
+          )}
+          <div className="agri-rec-tabs-grid cols-4">
             <button
               type="button"
               onClick={() => setActiveTab('stock')}
-              className={`agri-tab-pill ${activeTab === 'stock' ? 'active' : ''}`}
-              style={activeTab === 'stock' ? { background: 'linear-gradient(135deg, #1e40af, #2563eb)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(30,64,175,0.28)' } : {}}
+              className={`agri-rec-tab-card ${activeTab === 'stock' ? 'is-active' : ''}`}
             >
-              <Package size={16} />
-              <span>औषधि मौज्दात (Stock)</span>
-              <span className="agri-tab-badge" style={activeTab === 'stock' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{medicines.length}</span>
+              <div className="agri-rec-tab-left">
+                <div className="agri-rec-tab-icon" style={{ background: '#eff6ff', color: '#003893' }}>
+                  <Package size={20} />
+                </div>
+                <div className="agri-rec-tab-text">
+                  <div className="agri-rec-tab-title">औषधि मौज्दात (Stock)</div>
+                  <div className="agri-rec-tab-subtitle">भण्डारण, ब्याच र म्याद निगरानी</div>
+                </div>
+              </div>
+              <span className="agri-rec-tab-badge">{toNepaliDigits(medicines.length)} SKU</span>
             </button>
 
             {!isPublicView && (
@@ -822,45 +750,52 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                 <button
                   type="button"
                   onClick={() => setActiveTab('distribution')}
-                  className={`agri-tab-pill ${activeTab === 'distribution' ? 'active' : ''}`}
-                  style={activeTab === 'distribution' ? { background: 'linear-gradient(135deg, #1e40af, #2563eb)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(30,64,175,0.28)' } : {}}
+                  className={`agri-rec-tab-card ${activeTab === 'distribution' ? 'is-active' : ''}`}
                 >
-                  <FileText size={16} />
-                  <span>वितरण अभिलेख (Log)</span>
-                  <span className="agri-tab-badge" style={activeTab === 'distribution' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{distributions.length}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('ai')}
-                  className={`agri-tab-pill ${activeTab === 'ai' ? 'active' : ''}`}
-                  style={activeTab === 'ai' ? { background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(124,58,237,0.28)' } : {}}
-                >
-                  <Sparkles size={16} />
-                  <span>कृत्रिम गर्भाधान (AI)</span>
-                  <span className="agri-tab-badge" style={activeTab === 'ai' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{aiRecords.length}</span>
+                  <div className="agri-rec-tab-left">
+                    <div className="agri-rec-tab-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
+                      <FileText size={20} />
+                    </div>
+                    <div className="agri-rec-tab-text">
+                      <div className="agri-rec-tab-title">औषधि वितरण अभिलेख</div>
+                      <div className="agri-rec-tab-subtitle">निःशुल्क वितरण र रसिद लग</div>
+                    </div>
+                  </div>
+                  <span className="agri-rec-tab-badge">{toNepaliDigits(distributions.length)} लग</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveTab('vaccination')}
-                  className={`agri-tab-pill ${activeTab === 'vaccination' ? 'active' : ''}`}
-                  style={activeTab === 'vaccination' ? { background: 'linear-gradient(135deg, #0284c7, #0ea5e9)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(2,132,199,0.28)' } : {}}
+                  className={`agri-rec-tab-card ${activeTab === 'vaccination' ? 'is-active-crimson' : ''}`}
                 >
-                  <Syringe size={16} />
-                  <span>खोप अभियान</span>
-                  <span className="agri-tab-badge" style={activeTab === 'vaccination' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{vaccineRecords.length}</span>
+                  <div className="agri-rec-tab-left">
+                    <div className="agri-rec-tab-icon" style={{ background: '#fef2f2', color: '#DC143C' }}>
+                      <Syringe size={20} />
+                    </div>
+                    <div className="agri-rec-tab-text">
+                      <div className="agri-rec-tab-title">खोप अभियान</div>
+                      <div className="agri-rec-tab-subtitle">PPR, FMD, रेबिज र बुस्टर तालिका</div>
+                    </div>
+                  </div>
+                  <span className="agri-rec-tab-badge">{toNepaliDigits(vaccineRecords.length)} खोप</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('diagnosis')}
-                  className={`agri-tab-pill ${activeTab === 'diagnosis' ? 'active' : ''}`}
-                  style={activeTab === 'diagnosis' ? { background: 'linear-gradient(135deg, #059669, #10b981)', color: '#ffffff', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(5,150,105,0.28)' } : {}}
+                  onClick={() => setActiveTab('ai')}
+                  className={`agri-rec-tab-card ${activeTab === 'ai' ? 'is-active' : ''}`}
                 >
-                  <Stethoscope size={16} />
-                  <span>उपचार तथा पुर्जी</span>
-                  <span className="agri-tab-badge" style={activeTab === 'diagnosis' ? { background: 'rgba(255,255,255,0.25)', color: '#fff' } : {}}>{diagnosisRecords.length}</span>
+                  <div className="agri-rec-tab-left">
+                    <div className="agri-rec-tab-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
+                      <Sparkles size={20} />
+                    </div>
+                    <div className="agri-rec-tab-text">
+                      <div className="agri-rec-tab-title">कृत्रिम गर्भाधान (AI)</div>
+                      <div className="agri-rec-tab-subtitle">नश्ल सुधार र सिमेन स्ट्र ट्र्याकिङ</div>
+                    </div>
+                  </div>
+                  <span className="agri-rec-tab-badge">{toNepaliDigits(aiRecords.length)} रेकर्ड</span>
                 </button>
               </>
             )}
@@ -963,7 +898,36 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
 
       {/* TAB 1: MEDICINE STOCK TABLE */}
       {activeTab === 'stock' && (
-        <div className="agri-glass-card" style={{ padding: 0 }}>
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
+            <div>
+              <h3 className="agri-gov-panel-title">
+                <Package size={17} style={{ color: '#DC143C' }} />
+                भेटेरिनरी औषधि भण्डार तथा मौज्दात सूची
+              </h3>
+              <p className="agri-gov-panel-desc">
+                केन्द्रीय भण्डारमा उपलब्ध पशु औषधि, भ्याक्सिन, ब्याच नं. तथा म्याद गुज्रने मिति विवरण
+              </p>
+            </div>
+            {!isPublicView && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowDistributeModal(true)}
+                  className="agri-gov-btn"
+                >
+                  <UserCheck size={14} style={{ color: '#003893' }} /> <span>औषधि वितरण गर्नुहोस्</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="agri-gov-btn agri-gov-btn-primary"
+                >
+                  <Plus size={14} /> <span>नयाँ औषधि थप्नुहोस्</span>
+                </button>
+              </div>
+            )}
+          </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="agri-pro-table">
               <thead>
@@ -1057,7 +1021,27 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
 
       {/* TAB 2: DISTRIBUTION LOG TABLE */}
       {activeTab === 'distribution' && (
-        <div className="agri-glass-card" style={{ padding: 0 }}>
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
+            <div>
+              <h3 className="agri-gov-panel-title">
+                <FileText size={17} style={{ color: '#DC143C' }} />
+                कृषकलाई भेटेरिनरी औषधि वितरण अभिलेख
+              </h3>
+              <p className="agri-gov-panel-desc">
+                औषधि वितरण रसिद, लक्षित पशुको प्रकार तथा वितरण मितिको विस्तृत लग
+              </p>
+            </div>
+            {!isPublicView && (
+              <button
+                type="button"
+                onClick={() => setShowDistributeModal(true)}
+                className="agri-gov-btn agri-gov-btn-primary"
+              >
+                <Plus size={14} /> <span>नयाँ औषधि वितरण</span>
+              </button>
+            )}
+          </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="agri-pro-table">
               <thead>
@@ -1133,38 +1117,25 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
 
       {/* TAB 3: ARTIFICIAL INSEMINATION (AI) RECORDS */}
       {activeTab === 'ai' && (
-        <div className="agri-glass-card" style={{ padding: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
             <div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={20} className="text-purple-600" />
+              <h3 className="agri-gov-panel-title">
+                <Sparkles size={17} style={{ color: '#DC143C' }} />
                 पशु नश्ल सुधार तथा कृत्रिम गर्भाधान (AI) अभिलेख
               </h3>
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
+              <p className="agri-gov-panel-desc">
                 गाई, भैंसी तथा चौँरीको उन्नत नश्ल विकास, सिमेन स्ट्र ट्र्याकिङ र अनुमानित ब्याउने मिति निगरानी
-              </div>
+              </p>
             </div>
 
             {!isPublicView && (
               <button
                 type="button"
                 onClick={() => setShowAiModal(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.55rem 1.1rem',
-                  borderRadius: '8px',
-                  background: '#7c3aed',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(124, 58, 237, 0.3)'
-                }}
+                className="agri-gov-btn agri-gov-btn-primary"
               >
-                <Plus size={16} /> नयाँ कृत्रिम गर्भाधान दर्ता
+                <Plus size={14} /> <span>नयाँ कृत्रिम गर्भाधान (AI) दर्ता</span>
               </button>
             )}
           </div>
@@ -1264,38 +1235,25 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
 
       {/* TAB 4: VACCINATION CAMPAIGN TRACKER */}
       {activeTab === 'vaccination' && (
-        <div className="agri-glass-card" style={{ padding: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
             <div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Syringe size={20} className="text-sky-600" />
+              <h3 className="agri-gov-panel-title">
+                <Syringe size={17} style={{ color: '#DC143C' }} />
                 पशुपन्छी खोप अभियान तथा संक्रामक रोग नियन्त्रण ट्र्याकर
               </h3>
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
+              <p className="agri-gov-panel-desc">
                 पीपीआर, खोरेत (FMD), रेबिज तथा लम्पि स्किन (LSD) विरुद्धको खोप वितरण, इयर ट्याग र बुस्टर तालिका
-              </div>
+              </p>
             </div>
 
             {!isPublicView && (
               <button
                 type="button"
                 onClick={() => setShowVaccineModal(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.55rem 1.1rem',
-                  borderRadius: '8px',
-                  background: '#0284c7',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)'
-                }}
+                className="agri-gov-btn agri-gov-btn-primary"
               >
-                <Plus size={16} /> नयाँ खोप दर्ता
+                <Plus size={14} /> <span>नयाँ खोप दर्ता</span>
               </button>
             )}
           </div>
@@ -1358,38 +1316,25 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
 
       {/* TAB 5: CLINICAL DIAGNOSIS & PRESCRIPTION */}
       {activeTab === 'diagnosis' && (
-        <div className="agri-glass-card" style={{ padding: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
             <div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Stethoscope size={20} className="text-emerald-600" />
-                पशु स्वास्थ्य परीक्षण, रोग निदान तथा डिजिटल पुर्जी (OPD)
+              <h3 className="agri-gov-panel-title">
+                <Stethoscope size={17} style={{ color: '#DC143C' }} />
+                पशु स्वास्थ्य परीक्षण, रोग निदान तथा डिजिटल पुर्जी
               </h3>
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
+              <p className="agri-gov-panel-desc">
                 लक्षण पहिचान, सम्भावित रोग निदान, सिफारिस औषधि तथा कृषकलाई आधिकारिक डिजिटल पुर्जी जारी
-              </div>
+              </p>
             </div>
 
             {!isPublicView && (
               <button
                 type="button"
                 onClick={() => setShowDiagnosisModal(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.55rem 1.1rem',
-                  borderRadius: '8px',
-                  background: '#059669',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(5, 150, 105, 0.3)'
-                }}
+                className="agri-gov-btn agri-gov-btn-primary"
               >
-                <Plus size={16} /> नयाँ परीक्षण तथा पुर्जी
+                <Plus size={14} /> <span>नयाँ परीक्षण तथा पुर्जी</span>
               </button>
             )}
           </div>

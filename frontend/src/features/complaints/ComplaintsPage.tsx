@@ -29,8 +29,10 @@ import { exportComplaintsData } from '../../utils/exportUtils';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
+import { useTenant } from '../../context/TenantContext';
 
 export const ComplaintsPage: React.FC = () => {
+  const { settings } = useTenant();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
@@ -49,9 +51,9 @@ export const ComplaintsPage: React.FC = () => {
 
   // WhatsApp & Live Chat Simulator State
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
-  const [simPhone, setSimPhone] = useState('9851123456');
-  const [simName, setSimName] = useState('दावा तामाङ');
-  const [simMessage, setSimMessage] = useState('वडा ३ मा मानेखर्क जाने सडकमा पहिरो खस्यो, बाटो अवरुद्ध छ।');
+  const [simPhone, setSimPhone] = useState(settings?.phone || '9800000000');
+  const [simName, setSimName] = useState('नागरिक सेवाग्राही');
+  const [simMessage, setSimMessage] = useState('वडामा सडक मर्मत सम्बन्धी गुनासो छ।');
   const [simResult, setSimResult] = useState<any>(null);
   const [isSimulating, setIsSimulating] = useState(false);
   const [notifyCitizenOnUpdate, setNotifyCitizenOnUpdate] = useState(true);
@@ -344,10 +346,10 @@ export const ComplaintsPage: React.FC = () => {
               तोकिएको सूचना तथा गुनासो अधिकारी
             </div>
             <div style={{ fontSize: '0.98rem', fontWeight: 700, marginTop: '2px' }}>
-              श्री कुमार बस्नेत (WhatsApp: ९८५१२७८५३०)
+              {settings?.grievance_officer_name || settings?.information_officer_name || 'गुनासो सुन्ने अधिकारी'} {(settings?.grievance_officer_phone || settings?.information_officer_phone) ? `(सम्पर्क: ${settings?.grievance_officer_phone || settings?.information_officer_phone})` : ''}
             </div>
             <div style={{ fontSize: '0.75rem', color: '#ecfdf5', marginTop: '2px' }}>
-              विपद् फोकल: श्री नारायण क्षेत्री (९८६४११२९५५) | फोन: ९७४९३२६६०६
+              {settings?.palika_name || 'स्थानीय तह'} {settings?.phone ? `| फोन: ${settings.phone}` : ''}
             </div>
           </div>
         </div>

@@ -17,6 +17,11 @@ export const municipalityApi = {
     return Array.isArray(res) ? res : res?.data || [];
   },
 
+  getWardFullProfile: async (wardNumber: number): Promise<any> => {
+    const res: any = await api.get(`/wards/${wardNumber}/profile`);
+    return res?.data || res;
+  },
+
   createWard: async (data: Partial<WardProfile>): Promise<WardProfile> => {
     const res: any = await api.post('/wards', data);
     return res?.data || res;

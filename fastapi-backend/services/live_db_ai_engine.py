@@ -671,6 +671,28 @@ def _answer_statutory_service(cleaned: str, db: Session, ctx: TenantContext, sum
     palika = summary["palikaName"]
     office_contact = f"{summary['officePhone'] or '-'} / {summary['officeEmail'] or '-'}"
 
+    # Check live Badapatra service fees & checklists first
+    from services.hybrid_ai_rag import lookup_badapatra_service, retrieve_rag_chunks
+
+    badapatra_resp = lookup_badapatra_service(cleaned, palika)
+    if badapatra_resp:
+        return badapatra_resp
+
+    # Check if RAG knowledge chunks match prompt tokens
+    rag_hits = retrieve_rag_chunks(db, ctx, cleaned, top_k=3)
+    if rag_hits:
+        chunk_lines = "\n\n".join(
+            f"• **{h['documentTitle']} ({h['documentType']}):**\n  {h['chunkText']}"
+            for h in rag_hits
+        )
+        return {
+            "reply": f"**{palika} — ज्ञान भण्डार (RAG) बाट प्राप्त सम्बन्धित प्रावधान:**\n{chunk_lines}",
+            "sources": list({f"{h['documentTitle']} (RAG)" for h in rag_hits}),
+            "actions": ["डिजिटल अभिलेखालय", "नागरिक बडापत्र"],
+            "navigation_url": "/open-data",
+            "confidence": "high",
+        }
+
     if "नागरिकता" in cleaned:
         return {
             "reply": f"**{palika} — नागरिकता सिफारिस प्रक्रिया (कानुनी चेकलिस्ट):**\n१. बाबु र आमाको नागरिकता प्रमाणपत्रको सक्कल र प्रतिलिपि\n२. जन्म दर्ता प्रमाणपत्र (न्यूनतम १६ वर्ष उमेर पूरा)\n३. शैक्षिक योग्यता प्रमाणपत्र / बसाइँसराइ दर्ता (लागू भएमा)\n४. पासपोर्ट साइजको फोटो २ प्रति तथा सम्बन्धित वडा कार्यालयमा सनाखत\n• **सम्पर्क:** सम्बन्धित वडा कार्यालय वा {palika} ({office_contact})",
@@ -719,51 +741,99 @@ def _answer_statutory_service(cleaned: str, db: Session, ctx: TenantContext, sum
     return None
 
 
-def answer_municipal_query(db: Session, ctx: TenantContext, query: str) -> Dict[str, Any]:
-    """Answer user prompt exclusively from live PostgreSQL records for the active tenant."""
-    cleaned = " ".join((query or "").strip().lower().split())
+def answer_municipal_query(
+    db: Session,
+    ctx: TenantContext,
+    query: str,
+    history: Optional[List[Dict[str, str]]] = None,
+    session_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Answer user prompt using Multi-turn Context, Live PostgreSQL SSoT,
+    Badapatra/Token lookup, Knowledge Chunk RAG, and optional Hybrid LLM synthesis.
+    """
+    from services.hybrid_ai_rag import (
+        lookup_token_status,
+        resolve_followup_query,
+        retrieve_rag_chunks,
+        synthesize_with_llm,
+    )
+
+    effective_query, hist_turns = resolve_followup_query(
+        db, ctx, query, history=history, session_id=session_id
+    )
+    cleaned = " ".join((effective_query or "").strip().lower().split())
     summary = get_live_ai_context(db, ctx)
     palika = summary["palikaName"]
+
+    def _finalize(resp: Dict[str, Any]) -> Dict[str, Any]:
+        rag_hits = retrieve_rag_chunks(db, ctx, effective_query, top_k=3)
+        llm_reply = synthesize_with_llm(
+            query=query,
+            palika_name=palika,
+            db_answer_text=resp.get("reply", ""),
+            summary=summary,
+            rag_chunks=rag_hits,
+            history=hist_turns,
+        )
+        out = dict(resp)
+        if llm_reply:
+            out["reply"] = llm_reply
+            out["mode"] = "hybrid_llm_rag"
+            if rag_hits:
+                existing_sources = list(out.get("sources") or [])
+                for h in rag_hits:
+                    src = f"{h['documentTitle']} (RAG)"
+                    if src not in existing_sources:
+                        existing_sources.append(src)
+                out["sources"] = existing_sources
+        else:
+            out["mode"] = "live_ssot_db"
+        return out
+
+    token_resp = lookup_token_status(db, ctx, effective_query, palika)
+    if token_resp:
+        return _finalize(token_resp)
 
     ward_no = _extract_ward_number(cleaned)
     if ward_no:
         ward_resp = _answer_ward_detail(db, ctx, summary, ward_no)
         if ward_resp:
-            return ward_resp
+            return _finalize(ward_resp)
 
     if any(k in cleaned for k in ("सबै वडा", "कति वडा", "वडा संख्या", "वडागत विवरण", "वडाहरू", "wards")):
-        return _answer_all_wards(db, ctx, summary)
+        return _finalize(_answer_all_wards(db, ctx, summary))
 
     if any(k in cleaned for k in ("अध्यक्ष", "उपाध्यक्ष", "प्रमुख", "उपप्रमुख", "प्रमुख प्रशासकीय", "हाकिम", "पदाधिकारी", "जनप्रतिनिधि", "कर्मचारी", "सम्पर्क", "फोन", "इमेल", "contact", "mayor", "leadership", "cao")):
-        return _answer_leadership(db, ctx, summary)
+        return _finalize(_answer_leadership(db, ctx, summary))
 
     if any(k in cleaned for k in ("बजेट", "योजना", "आयोजना", "खर्च", "आर्थिक वर्ष", "budget", "project", "spending")):
-        return _answer_budget_projects(db, ctx, summary)
+        return _finalize(_answer_budget_projects(db, ctx, summary))
 
     if any(k in cleaned for k in ("जनसंख्या", "घरधुरी", "जनसांख्यिकी", "जनगणना", "साक्षरता", "population", "household", "demographic")):
-        return _answer_demographics(db, ctx, summary)
+        return _finalize(_answer_demographics(db, ctx, summary))
 
     if any(k in cleaned for k in ("भेटेरिनरी", "पशु", "पशुपन्छी", "गाई", "भैंसी", "बाख्रा", "खोप", "vet", "veterinary", "livestock")):
-        return _answer_veterinary(db, ctx, summary)
+        return _finalize(_answer_veterinary(db, ctx, summary))
 
     if any(k in cleaned for k in ("एम्बुलेन्स", "अस्पताल", "स्वास्थ्य", "प्रसूति", "डाक्टर", "hims", "ehr", "ambulance", "health", "hospital")):
-        return _answer_health_emergency(db, ctx, summary)
+        return _finalize(_answer_health_emergency(db, ctx, summary))
 
     if any(k in cleaned for k in ("पर्यटन", "गन्तव्य", "होटल", "होमस्टे", "पदयात्रा", "घुम्न", "मन्दिर", "ताल", "कुण्ड", "tourism", "hotel", "trek")):
-        return _answer_tourism(db, ctx, summary)
+        return _finalize(_answer_tourism(db, ctx, summary))
 
     if any(k in cleaned for k in ("भर्ना", "विज्ञापन", "दरखास्त", "जागिर", "vacancy", "recruit", "job")):
-        return _answer_recruitment(db, ctx, summary)
+        return _finalize(_answer_recruitment(db, ctx, summary))
 
     if any(k in cleaned for k in ("परिचय", "सिमाना", "क्षेत्रफल", "भूगोल", "अवस्थिति", "केन्द्र", "introduction", "about")):
-        return _answer_introduction(db, ctx, summary)
+        return _finalize(_answer_introduction(db, ctx, summary))
 
     if any(k in cleaned for k in ("खुला तथ्याङ्क", "विद्यालय", "शिक्षा", "गुनासो", "पुस्तकालय", "open data", "school", "complaint")):
         schools_cnt = summary["totalSchools"]
         open_data_cnt = ctx.filter_query(db.query(OpenDataRecord), OpenDataRecord).count()
         complaints_cnt = ctx.filter_query(db.query(Complaint), Complaint).count()
         social_cnt = ctx.filter_query(db.query(SocialInclusionRecord), SocialInclusionRecord).count()
-        return {
+        return _finalize({
             "reply": (
                 f"**{palika} — क्षेत्रगत प्रत्यक्ष तथ्याङ्क (डाटाबेस):**\n"
                 f"• **विद्यालय संख्या (प्रोफाइल):** {to_ne(schools_cnt)} | **स्वास्थ्य संस्था:** {to_ne(summary['totalHealthPosts'])}\n"
@@ -774,16 +844,16 @@ def answer_municipal_query(db: Session, ctx: TenantContext, query: str) -> Dict[
             "actions": ["खुला तथ्याङ्क पोर्टल", "पालिका प्रोफाइल"],
             "navigation_url": "/open-data",
             "confidence": "high",
-        }
+        })
 
     service_resp = _answer_statutory_service(cleaned, db, ctx, summary)
     if service_resp:
-        return service_resp
+        return _finalize(service_resp)
 
     # Live overview summary for greetings or general queries
     fy_text = summary["activeFiscalYear"] or "-"
     budget_text = summary["profileAnnualBudget"] or format_npr_crore(summary["totalAllocatedBudget"])
-    return {
+    return _finalize({
         "reply": (
             f"नमस्ते! म **{palika}** को प्रत्यक्ष डाटाबेसमा आधारित **एआई डिजिटल सहायक** हुँ।\n\n"
             f"**प्रणालीमा हाल उपलब्ध वास्तविक सारांश (आ.व. {fy_text}):**\n"
@@ -792,10 +862,10 @@ def answer_municipal_query(db: Session, ctx: TenantContext, query: str) -> Dict[
             f"• **अभिलेखित बजेट / दर्ता योजना:** {budget_text} | {to_ne(summary['totalProjects'])} वटा दर्ता योजना\n"
             f"• **स्वास्थ्य / भेटेरिनरी / सेवा:** {to_ne(summary['totalHealthPosts'])} स्वास्थ्य संस्था | {format_ne_int(summary['vetAnimalsCount'])} दर्ता पशु | {format_ne_int(summary['citizenServicesCount'])} ई-सिफारिस\n"
             f"• **आकस्मिक एम्बुलेन्स / सम्पर्क:** {summary['ambulancePhone'] or '-'} | खुला विज्ञापन: {to_ne(summary['openVacancies'])} वटा\n\n"
-            "तपाईं वडागत विवरण, जनप्रतिनिधि/प्रमुख प्रशासकीय अधिकृत, बजेट/योजना, अस्पताल/भेटेरिनरी सेवा, पर्यटन वा सिफारिस प्रक्रियाबारे प्रश्न सोध्न सक्नुहुन्छ।"
+            "तपाईं वडागत विवरण, जनप्रतिनिधि/प्रमुख प्रशासकीय अधिकृत, बजेट/योजना, अस्पताल/भेटेरिनरी सेवा, पर्यटन, गुनासो/सिफारिस टोकन वा बडापत्रबारे प्रश्न सोध्न सक्नुहुन्छ।"
         ),
         "sources": [f"{palika} लाइभ PostgreSQL डाटाबेस (SSoT)"],
         "actions": ["नागरिक बडापत्र हेर्नुहोस्", "डिजिटल प्रोफाइल", "अनलाइन सिफारिस"],
         "navigation_url": "/profile",
         "confidence": "high",
-    }
+    })

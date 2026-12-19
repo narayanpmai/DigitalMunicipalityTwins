@@ -22,8 +22,12 @@ router = APIRouter(
 
 
 @router.get('/cases/stats')
-def get_judicial_cases_stats():
-    return {'total': 0}
+def get_judicial_cases_stats(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    stats = get_judicial_stats(ctx=ctx, db=db)
+    return {"total": stats.get("totalCases", 0), **stats}
 
 
 # ── 1. JUDICIAL STATS ───────────────────────────────────────────────────────

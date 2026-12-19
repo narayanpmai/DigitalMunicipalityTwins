@@ -27,6 +27,7 @@ import { toNepaliDigits, toEnglishDigits } from '../../utils/nepaliCalendar';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
+import { useTenant } from '../../context/TenantContext';
 import { formatNepaliTime } from './dartaChalaniHelpers';
 
 const DartaChalaniEntryModal = lazy(() =>
@@ -41,6 +42,9 @@ const DartaChalaniActionModals = lazy(() =>
 );
 
 export const DartaChalaniPage: React.FC = () => {
+  const { settings, tenantId } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
+  const filePrefix = (tenantId || 'palika').replace(/[^a-zA-Z0-9_-]/g, '_');
   const { branchNames: officialBranchNames, defaultBranchName } = useOfficialBranches();
   const BRANCH_OPTIONS = officialBranchNames;
 
@@ -229,7 +233,7 @@ export const DartaChalaniPage: React.FC = () => {
         vCode.includes(term)
       );
     });
-  }, [chalaniList, searchTerm, branchFilter, statusFilter]);
+  }, [chalaniList, searchTerm, branchFilter, statusFilter, sourceFilter]);
 
   const dartaPagination = usePagination(filteredDarta, 20, `${searchTerm}-${branchFilter}-${statusFilter}`);
   const chalaniPagination = usePagination(filteredChalani, 20, `${searchTerm}-${branchFilter}-${statusFilter}-${sourceFilter}`);
@@ -269,7 +273,7 @@ export const DartaChalaniPage: React.FC = () => {
         { header: 'प्रमाणीकरण कोड', key: 'verificationCode', width: 18 },
       ];
       exportToExcel({
-        filename: `Panchpokhari_Darta_Register_${dateStr}`,
+        filename: `${filePrefix}_Darta_Register_${dateStr}`,
         sheetName: 'दर्ता_किताब',
         columns,
         data: filteredDarta,
@@ -292,7 +296,7 @@ export const DartaChalaniPage: React.FC = () => {
         { header: 'प्रमाणीकरण कोड', key: 'verificationCode', width: 18 },
       ];
       exportToExcel({
-        filename: `Panchpokhari_Chalani_Register_${dateStr}`,
+        filename: `${filePrefix}_Chalani_Register_${dateStr}`,
         sheetName: 'चलानी_किताब',
         columns,
         data: filteredChalani,
@@ -323,7 +327,7 @@ export const DartaChalaniPage: React.FC = () => {
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `Panchpokhari_Darta_Register_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute('download', `${filePrefix}_Darta_Register_${new Date().toISOString().slice(0, 10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -348,7 +352,7 @@ export const DartaChalaniPage: React.FC = () => {
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `Panchpokhari_Chalani_Register_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute('download', `${filePrefix}_Chalani_Register_${new Date().toISOString().slice(0, 10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -441,7 +445,7 @@ export const DartaChalaniPage: React.FC = () => {
           </h1>
 
           <p style={{ margin: 0, opacity: 0.95, fontSize: '0.92rem', lineHeight: 1.5, color: '#f1f5f9' }}>
-            पाँचपोखरी थाङपाल गाउँपालिका — अधिकारिक तोक आदेश, सरकारी लेटरहेड, डिजिटल QR प्रमाणीकरण र नागरिक पावती रसिद
+            {palikaName} — अधिकारिक तोक आदेश, सरकारी लेटरहेड, डिजिटल QR प्रमाणीकरण र नागरिक पावती रसिद
           </p>
         </div>
 

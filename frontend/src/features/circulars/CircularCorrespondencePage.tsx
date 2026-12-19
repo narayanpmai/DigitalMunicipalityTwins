@@ -48,6 +48,7 @@ import {
   printElement,
 } from '../../components/common/CentralLetterhead';
 import { toNepaliDigits } from '../../utils/nepaliDigits';
+import { adToBs } from '../../utils/nepaliCalendar';
 
 interface SubordinateUnit {
   id: string;
@@ -243,7 +244,9 @@ export const CircularCorrespondencePage: React.FC = () => {
   const [recipientSearch, setRecipientSearch] = useState('');
   const { defaultBranchName, withCurrentOption } = useOfficialBranches();
   const [formBranch, setFormBranch] = useState('');
-  const [formIssuedBs, setFormIssuedBs] = useState('२०८३/०८/१६');
+  const [formIssuedBs, setFormIssuedBs] = useState(() =>
+    toNepaliDigits(adToBs(new Date().toISOString().slice(0, 10)) || '2083/01/01')
+  );
   const [formReplyRequired, setFormReplyRequired] = useState(false);
   const [formPublishToPortal, setFormPublishToPortal] = useState(false);
   const [formDeadlineBs, setFormDeadlineBs] = useState('');

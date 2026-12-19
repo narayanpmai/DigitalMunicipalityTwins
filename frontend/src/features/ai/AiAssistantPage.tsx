@@ -29,6 +29,10 @@ import {
   FileCheck2,
   Mountain,
   Stethoscope,
+  ThumbsUp,
+  ThumbsDown,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 
 export const AiAssistantPage: React.FC = () => {
@@ -71,6 +75,9 @@ export const AiAssistantPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const sessionIdRef = useRef<string>(`ai_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
     setMessages([
@@ -141,16 +148,54 @@ export const AiAssistantPage: React.FC = () => {
     },
   ];
 
-  const handleSpeak = (text: string) => {
-    if (!('speechSynthesis' in window)) {
-      toast.error('तपाईंको ब्राउजरमा आवाज सुविधा उपलब्ध छैन।');
+  const handleSpeak = async (text: string) => {
+    const clean = stripChatMarkdown(text);
+    if (!clean) return;
+    await aiApi.speakNepali(clean);
+  };
+
+  const handleToggleVoiceInput = () => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      toast.error('तपाईंको ब्राउजरमा नेपाली भ्वाइस टाइप (Speech-to-Text) उपलब्ध छैन।');
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(stripChatMarkdown(text));
-    utterance.lang = 'ne-NP';
-    utterance.rate = 0.95;
-    window.speechSynthesis.speak(utterance);
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+    const recognition = new SpeechRec();
+    recognition.lang = 'ne-NP';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript || '';
+      if (transcript) {
+        setInputQuery((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+      toast.error('आवाज पहिचान गर्न सकिएन। कृपया माइक्रोफोन जाँच गर्नुहोस्।');
+    };
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const handleFeedback = async (msg: AiChatMessage, rating: 'Positive' | 'Negative') => {
+    if (!msg.logId) return;
+    try {
+      await aiApi.sendFeedback(msg.logId, rating);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msg.id ? { ...m, feedback: rating } : m))
+      );
+      toast.success(rating === 'Positive' ? 'तपाईंको सकारात्मक प्रतिक्रिया सुरक्षित गरियो!' : 'प्रतिक्रिया सुरक्षित गरियो। हामी उत्तर अझ सुधार्नेछौं।');
+    } catch {
+      toast.error('प्रतिक्रिया सुरक्षित गर्न सकिएन।');
+    }
   };
 
   const handleCopy = (id: string, text: string) => {
@@ -196,9 +241,20 @@ export const AiAssistantPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const res = await aiApi.chat(query);
+      const historyPayload = messages
+        .filter((m) => m.id !== 'welcome')
+        .slice(-6)
+        .map((m) => ({
+          role: (m.sender === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+          content: m.text,
+        }));
+      const res = await aiApi.chat(query, 'ne', {
+        sessionId: sessionIdRef.current,
+        history: historyPayload,
+      });
       const aiMsg: AiChatMessage = {
         id: 'ai-' + Date.now(),
+        logId: res.logId || null,
         sender: 'ai',
         text: res.answer,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -206,6 +262,8 @@ export const AiAssistantPage: React.FC = () => {
         confidence: res.confidence || 'high',
         suggestedActions: res.suggestedActions,
         navigationUrl: res.navigationUrl,
+        mode: res.mode,
+        feedback: null,
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch {
@@ -583,6 +641,45 @@ export const AiAssistantPage: React.FC = () => {
                           >
                             <Volume2 size={14} /> सुन्नुहोस्
                           </button>
+
+                          {m.logId && (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '2px' }}>
+                              <button
+                                type="button"
+                                title="सही र उपयोगी उत्तर (👍)"
+                                onClick={() => handleFeedback(m, 'Positive')}
+                                style={{
+                                  background: m.feedback === 'Positive' ? '#dcfce7' : 'none',
+                                  border: '1px solid #e2e8f0',
+                                  borderRadius: '6px',
+                                  padding: '2px 5px',
+                                  cursor: 'pointer',
+                                  color: m.feedback === 'Positive' ? '#15803d' : '#64748b',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                <ThumbsUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                title="सुधार आवश्यक (👎)"
+                                onClick={() => handleFeedback(m, 'Negative')}
+                                style={{
+                                  background: m.feedback === 'Negative' ? '#fee2e2' : 'none',
+                                  border: '1px solid #e2e8f0',
+                                  borderRadius: '6px',
+                                  padding: '2px 5px',
+                                  cursor: 'pointer',
+                                  color: m.feedback === 'Negative' ? '#b91c1c' : '#64748b',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                <ThumbsDown size={12} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -698,6 +795,24 @@ export const AiAssistantPage: React.FC = () => {
                 value={inputQuery}
                 onChange={(e) => setInputQuery(e.target.value)}
               />
+              <button
+                type="button"
+                onClick={handleToggleVoiceInput}
+                title={isListening ? 'भ्वाइस रोक्नुहोस्' : 'नेपाली आवाजमा बोल्नुहोस्'}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0.72rem',
+                  borderRadius: '12px',
+                  border: isListening ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1',
+                  backgroundColor: isListening ? '#fef2f2' : '#f8fafc',
+                  color: isListening ? '#dc2626' : '#334155',
+                  cursor: 'pointer',
+                }}
+              >
+                {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+              </button>
               <button
                 type="submit"
                 disabled={isLoading || !inputQuery.trim()}

@@ -61,6 +61,10 @@ class ActionPlanItem(Base):
     freeze_risk_flag = Column(Boolean, default=False)
     pushed_procurement_id = Column(String(80), nullable=True)
     status = Column(String(40), default="planned")
+    implementation_stage = Column(String(40), default="not_started")  # not_started | estimate_design | procurement_contract | ongoing | completed | stalled
+    actual_expenditure_npr = Column(Numeric(15, 2), default=0)
+    physical_progress_percent = Column(Numeric(6, 2), default=0)
+    last_progress_note = Column(Text, nullable=True)
     remarks = Column(Text, nullable=True)
     created_at = Column("createdAt", DateTime, default=datetime.utcnow)
     updated_at = Column("updatedAt", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -111,6 +115,10 @@ class ActionPlanItem(Base):
             "freezeRiskFlag": bool(self.freeze_risk_flag),
             "pushedProcurementId": self.pushed_procurement_id,
             "status": self.status or "planned",
+            "implementationStage": self.implementation_stage or ("completed" if (self.status or "").lower() == "completed" else ("ongoing" if (self.status or "").lower() in ("in_progress", "ongoing") else "not_started")),
+            "actualExpenditureNpr": float(self.actual_expenditure_npr or 0),
+            "physicalProgressPercent": float(self.physical_progress_percent or 0),
+            "lastProgressNote": self.last_progress_note or "",
             "remarks": self.remarks,
             "createdAt": self.created_at.isoformat() if self.created_at else None,
             "updatedAt": self.updated_at.isoformat() if self.updated_at else None,
@@ -135,6 +143,9 @@ class BranchMonthlyProgressReport(Base):
     challenges_faced = Column(Text, nullable=True)
     corrective_actions = Column(Text, nullable=True)
     next_month_plan = Column(Text, nullable=True)
+    unit_type = Column(String(30), default="branch")  # branch | ward | health
+    program_updates_json = Column(JsonType, default=list)
+    unit_indicators_json = Column(JsonType, default=dict)
 
     submitted_by_user_id = Column(String(80), nullable=True)
     submitted_by_name = Column(String(140), nullable=True)
@@ -165,6 +176,9 @@ class BranchMonthlyProgressReport(Base):
             "challengesFaced": self.challenges_faced,
             "correctiveActions": self.corrective_actions,
             "nextMonthPlan": self.next_month_plan,
+            "unitType": self.unit_type or "branch",
+            "programUpdates": self.program_updates_json if isinstance(self.program_updates_json, list) else [],
+            "unitIndicators": self.unit_indicators_json if isinstance(self.unit_indicators_json, dict) else {},
             "submittedByUserId": self.submitted_by_user_id,
             "submittedByName": self.submitted_by_name,
             "submittedAt": self.submitted_at.isoformat() if self.submitted_at else None,
@@ -251,6 +265,9 @@ class BranchQuarterlyProgressReport(Base):
     reviewed_by_name = Column(String(140), nullable=True)
     reviewed_at = Column(DateTime, nullable=True)
     include_in_proactive_disclosure = Column(Boolean, default=True)
+    unit_type = Column(String(30), default="branch")  # branch | ward | health
+    program_updates_json = Column(JsonType, default=list)
+    unit_indicators_json = Column(JsonType, default=dict)
 
     created_at = Column("createdAt", DateTime, default=datetime.utcnow)
     updated_at = Column("updatedAt", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -291,6 +308,9 @@ class BranchQuarterlyProgressReport(Base):
             "includeInProactiveDisclosure": bool(
                 True if self.include_in_proactive_disclosure is None else self.include_in_proactive_disclosure
             ),
+            "unitType": self.unit_type or "branch",
+            "programUpdates": self.program_updates_json if isinstance(self.program_updates_json, list) else [],
+            "unitIndicators": self.unit_indicators_json if isinstance(self.unit_indicators_json, dict) else {},
             "createdAt": self.created_at.isoformat() if self.created_at else None,
             "updatedAt": self.updated_at.isoformat() if self.updated_at else None,
         }

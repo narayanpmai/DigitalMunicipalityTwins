@@ -25,8 +25,30 @@ router = APIRouter(
 
 
 @router.get('/stats')
-def get_projects_stats():
-    return {'total': 0}
+def get_projects_stats(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    rows = ctx.filter_query(db.query(Project).filter(Project.deleted_at.is_(None)), Project).all()
+    total = len(rows)
+    completed = sum(
+        1 for p in rows
+        if "सम्पन्न" in str(p.status or "") or float(getattr(p, "progress_percentage", 0) or 0) >= 100
+    )
+    ongoing = sum(
+        1 for p in rows
+        if 0 < float(getattr(p, "progress_percentage", 0) or 0) < 100 or "सञ्चालन" in str(p.status or "")
+    )
+    total_budget = sum(float(p.budget or 0) for p in rows)
+    total_spent = sum(float(getattr(p, "paid_amount", 0) or 0) for p in rows)
+    return {
+        "total": total,
+        "completed": completed,
+        "ongoing": ongoing,
+        "notStarted": max(0, total - completed - ongoing),
+        "totalBudget": round(total_budget, 2),
+        "totalSpentBudget": round(total_spent, 2),
+    }
 
 # ---------------------------------------------------------------------------
 # Realistic Seed Dataset for Panchpokhari Thangpal Gaupalika (Wards 1 - 8)

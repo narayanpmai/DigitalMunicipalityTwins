@@ -5,6 +5,8 @@ import 'leaflet/dist/leaflet.css';
 import './FacilityDetailPage.css';
 import { projectsApi } from '../../api/projects';
 import { municipalityApi } from '../../api/municipality';
+import { tourismApi } from '../../api/tourism';
+import { representativesApi } from '../../api/representatives';
 import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
 
@@ -423,12 +425,29 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
 
   // Synchronous initialization ensures immediate render without loading delay
   const [data, setData] = useState<any>(() => getBaselineProfile(rawId, forcedType, tenantInfo));
+  const [allWards, setAllWards] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [selectedMapLayer, setSelectedMapLayer] = useState<'streets' | 'satellite' | 'terrain'>('satellite');
+  const [charterSearch, setCharterSearch] = useState<string>('');
+  const [charterCategory, setCharterCategory] = useState<string>('all');
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const mapOverlayGroupRef = useRef<L.LayerGroup | null>(null);
+
+  const formatNepaliBudget = (amount: number): string => {
+    if (!amount || amount <= 0) return '—';
+    if (amount >= 10000000) {
+      const crore = (amount / 10000000).toFixed(2).replace(/\.00$/, '');
+      return `रु. ${crore} करोड`;
+    }
+    if (amount >= 100000) {
+      const lakh = (amount / 100000).toFixed(2).replace(/\.00$/, '');
+      return `रु. ${lakh} लाख`;
+    }
+    return `रु. ${Math.round(amount).toLocaleString('en-IN')}`;
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -440,6 +459,8 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
     const facilityId = rawId || '37';
     let baseData = getBaselineProfile(facilityId, forcedType, tenantInfo);
     setData(baseData);
+    setCharterSearch('');
+    setCharterCategory('all');
 
     const fetchData = async () => {
       try {
@@ -447,45 +468,68 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
         
         if (facilityType === 'ward_office') {
           const wardNum = baseData.wardNo;
-          
-          // Fetch real projects
-          try {
-            const projRes: any = await projectsApi.getAll({ ward: wardNum });
-            const projList: any[] = Array.isArray(projRes) ? projRes : (projRes?.data || []);
-            if (projList.length > 0) {
-              baseData = {
-                ...baseData,
-                developmentProjects: projList.map((p: any) => ({
-                  name: p.name,
-                  budget: `रु. ${p.budget?.toLocaleString() || 0}`,
-                  progress: `${p.progressPercentage || 0}% सम्पन्न`
-                }))
-              };
-            }
-          } catch (e) {
-            console.error('Failed to fetch projects', e);
-          }
 
-          // Fetch live ward details from DB
+          // Fetch all wards for the top quick-switcher bar
           try {
             const wards = await municipalityApi.getWards();
-            const wardDetails: any = wards.find((w: any) => Number(w.wardNo ?? w.wardNumber) === wardNum);
-            if (wardDetails) {
+            if (Array.isArray(wards) && wards.length > 0) {
+              setAllWards(wards);
+            }
+          } catch (e) {
+            console.error('Failed to fetch wards list', e);
+          }
+
+          // Fetch unified 360° Ward Profile (Ward + Branch + Representatives + HRMS Employees + Badapatra + Projects + Demographics + Notices + Facilities + GeoJSON)
+          let unifiedLoaded = false;
+          try {
+            const fullProfile: any = await municipalityApi.getWardFullProfile(wardNum);
+            if (fullProfile && fullProfile.ward) {
+              unifiedLoaded = true;
+              const wardDetails = fullProfile.ward;
+              const branchInfo = fullProfile.branch || null;
+              const projSummary = fullProfile.projectSummary || null;
+              const liveProjects = Array.isArray(fullProfile.projects) ? fullProfile.projects : [];
+              const liveReps = Array.isArray(fullProfile.representatives) ? fullProfile.representatives : [];
+              const liveEmployees = Array.isArray(fullProfile.employees) ? fullProfile.employees : [];
+              const liveCharter = Array.isArray(fullProfile.citizenCharter) ? fullProfile.citizenCharter : [];
+              const liveDemo = fullProfile.demographics || null;
+              const liveNotices = Array.isArray(fullProfile.notices) ? fullProfile.notices : [];
+              const liveSchools = Array.isArray(fullProfile.schools) ? fullProfile.schools : [];
+              const liveHealth = Array.isArray(fullProfile.healthFacilities) ? fullProfile.healthFacilities : [];
+              const liveTourism = Array.isArray(fullProfile.tourismSites) ? fullProfile.tourismSites : [];
+
               const chairName = wardDetails.wardChairName || wardDetails.chairperson || baseData.aboutWard?.chairpersonName || '';
               const secName = wardDetails.secretary || baseData.aboutWard?.secretaryName || '';
               const wardPop = Number(wardDetails.totalPopulation || wardDetails.population || 0);
               const wardHh = Number(wardDetails.households || 0);
+              const wardFemale = Number(wardDetails.femalePopulation || 0);
+              const wardMale = Number(wardDetails.malePopulation || 0);
+
+              const mergedReps = liveReps.length > 0
+                ? liveReps
+                : [
+                    ...(chairName ? [{ name: chairName, designation: 'वडा अध्यक्ष', contact: wardDetails.phone || '' }] : []),
+                  ];
+
               baseData = {
                 ...baseData,
-                name: wardDetails.name || baseData.name,
-                contact: wardDetails.phone || baseData.contact,
-                email: wardDetails.email || baseData.email,
+                name: wardDetails.name || branchInfo?.name || baseData.name,
+                code: branchInfo?.code || baseData.code,
+                contact: wardDetails.phone || branchInfo?.contactPhone || baseData.contact,
+                email: wardDetails.email || branchInfo?.email || baseData.email,
                 lat: wardDetails.centerLat ?? baseData.lat,
                 lng: wardDetails.centerLng ?? baseData.lng,
                 panoramaUrl: wardDetails.panoramaUrl || baseData.panoramaUrl,
+                branchInfo,
                 aboutWard: {
                   ...baseData.aboutWard,
-                  areaSqKm: wardDetails.areaSqKm || baseData.aboutWard?.areaSqKm,
+                  overview: wardDetails.description || branchInfo?.description || baseData.aboutWard?.overview,
+                  areaSqKm: wardDetails.areaSqKm ?? baseData.aboutWard?.areaSqKm,
+                  boundaries: wardDetails.boundaries || baseData.aboutWard?.boundaries || null,
+                  femalePopulation: wardFemale || baseData.aboutWard?.femalePopulation,
+                  malePopulation: wardMale || baseData.aboutWard?.malePopulation,
+                  schoolsCount: liveSchools.length || wardDetails.schools || baseData.aboutWard?.schoolsCount || 0,
+                  healthPostsCount: liveHealth.length || wardDetails.healthPosts || baseData.aboutWard?.healthPostsCount || 0,
                   chairpersonName: chairName,
                   secretaryName: secName,
                   address: wardDetails.officeLocation || baseData.aboutWard?.address,
@@ -497,18 +541,103 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
                   ...baseData.kpis,
                   totalPopulation: wardPop || baseData.kpis?.totalPopulation,
                   totalHouseholds: wardHh || baseData.kpis?.totalHouseholds,
+                  annualBudget: projSummary && projSummary.totalBudget > 0
+                    ? formatNepaliBudget(projSummary.totalBudget)
+                    : (projSummary ? 'रु. ०' : baseData.kpis?.annualBudget),
+                  activeProjectsCount: projSummary ? projSummary.totalCount : baseData.kpis?.activeProjectsCount,
+                  completedProjectsCount: projSummary ? projSummary.completedCount : 0,
+                  completedProjectsPercentage: projSummary ? projSummary.avgProgress : baseData.kpis?.completedProjectsPercentage,
                 },
-                representatives: [
-                  ...(chairName ? [{ name: chairName, designation: 'वडा अध्यक्ष', contact: wardDetails.phone || '' }] : []),
-                  ...(secName ? [{ name: secName, designation: 'वडा सचिव', contact: '' }] : []),
-                ],
+                representatives: mergedReps,
+                employees: liveEmployees,
+                citizenCharter: liveCharter.length > 0 ? liveCharter : baseData.citizenCharter,
+                citizenCharterIsLive: liveCharter.length > 0,
+                developmentProjects: liveProjects.map((p: any) => ({
+                  id: p.id,
+                  projectCode: p.projectCode,
+                  name: p.name,
+                  sector: p.sector,
+                  fiscalYear: p.fiscalYear,
+                  status: p.status,
+                  budgetRaw: p.budget,
+                  budget: p.budget ? `रु. ${Number(p.budget).toLocaleString('en-IN')}` : '—',
+                  progressPercentage: p.progressPercentage || 0,
+                  financialProgress: p.financialProgress || 0,
+                  progress: `${p.progressPercentage || 0}% सम्पन्न`,
+                  location: p.location,
+                  marfat: p.marfat,
+                })),
+                projectSummary: projSummary,
+                demographics: {
+                  literacyRate: liveDemo?.literacyRate || baseData.demographics?.literacyRate || 0,
+                  ethnicDistribution: (liveDemo?.ethnicDistribution?.length > 0)
+                    ? liveDemo.ethnicDistribution
+                    : baseData.demographics?.ethnicDistribution || [],
+                  ageDistribution: liveDemo?.ageDistribution || [],
+                  motherTongues: liveDemo?.motherTongues || [],
+                },
+                notices: liveNotices,
+                wardSchools: liveSchools,
+                wardHealthFacilities: liveHealth,
+                wardTourismSites: liveTourism,
+                wardGeoJson: fullProfile.wardGeoJson || null,
               };
             }
           } catch (e) {
-            console.error('Failed to fetch wards', e);
+            console.error('Failed to fetch unified ward profile, falling back to individual endpoints', e);
           }
-          
+
+          // Fallback if unified endpoint failed
+          if (!unifiedLoaded) {
+            try {
+              const projRes: any = await projectsApi.getAll({ ward: wardNum });
+              const projList: any[] = Array.isArray(projRes) ? projRes : (projRes?.data || []);
+              if (projList.length > 0) {
+                baseData = {
+                  ...baseData,
+                  developmentProjects: projList.map((p: any) => ({
+                    name: p.name,
+                    budget: `रु. ${p.budget?.toLocaleString() || 0}`,
+                    progress: `${p.progressPercentage || 0}% सम्पन्न`
+                  }))
+                };
+              }
+            } catch (e) {
+              console.error('Failed to fetch projects', e);
+            }
+
+            try {
+              const reps = await representativesApi.getAll();
+              const wardReps = (Array.isArray(reps) ? reps : []).filter(
+                (r: any) => Number(r.wardNo ?? r.ward_no) === wardNum
+              );
+              if (wardReps.length > 0) {
+                baseData = {
+                  ...baseData,
+                  representatives: wardReps.map((r: any) => ({
+                    name: r.name,
+                    designation: r.designation || r.position || 'वडा प्रतिनिधि',
+                    contact: r.phone || r.contact || '',
+                  })),
+                };
+              }
+            } catch (e) {
+              console.error('Failed to fetch ward representatives', e);
+            }
+
+            try {
+              const dests = await tourismApi.getDestinations();
+              const wardDests = (Array.isArray(dests) ? dests : []).filter(
+                (d: any) => Number(d.wardNo) === wardNum
+              );
+              baseData = { ...baseData, wardTourismSites: wardDests };
+            } catch (e) {
+              console.error('Failed to fetch ward destinations', e);
+            }
+          }
+
           setData({ ...baseData });
+          return;
         }
 
         const res = await fetch(`/api/v1/gis/facilities/${facilityId}`);
@@ -530,13 +659,13 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
   useEffect(() => {
     if (!data || !mapContainerRef.current) return;
 
-    const lat = data.lat || 27.9405;
-    const lng = data.lng || 85.5935;
+    const lat = Number(data.lat) || 27.9405;
+    const lng = Number(data.lng) || 85.5935;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
         center: [lat, lng],
-        zoom: 15,
+        zoom: 14,
         maxZoom: 22,
         zoomControl: true,
       });
@@ -550,37 +679,70 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
         maxZoom: 22,
       }).addTo(map);
 
-      const pinColor = data.type === 'health_post' ? '#e11d48' : data.type === 'ward_office' ? '#059669' : data.type === 'viewpoint' ? '#d97706' : '#1d4ed8';
-      const pinEmoji = data.type === 'health_post' ? '🏥' : data.type === 'ward_office' ? '🏛️' : data.type === 'viewpoint' ? '🏔️' : '🏫';
+      mapOverlayGroupRef.current = L.layerGroup().addTo(map);
+    }
 
-      const customIcon = L.divIcon({
-        className: 'facility-detail-pin',
-        html: `
-          <div style="
-            background: ${pinColor};
-            color: white;
-            padding: 6px 12px;
-            border-radius: 9999px;
-            font-size: 13px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-            border: 2px solid white;
-            white-space: nowrap;
-          ">
-            <span>${pinEmoji}</span>
-            <span>${data.name}</span>
-          </div>
-        `,
-        iconSize: [120, 36],
-        iconAnchor: [60, 18],
-      });
+    const map = mapInstanceRef.current;
+    const overlayGroup = mapOverlayGroupRef.current || L.layerGroup().addTo(map);
+    mapOverlayGroupRef.current = overlayGroup;
+    overlayGroup.clearLayers();
 
-      const marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
-      marker.bindPopup(`<b>${data.name}</b><br>GPS: ${lat.toFixed(5)}° N, ${lng.toFixed(5)}° E`).openPopup();
+    const pinColor = data.type === 'health_post' ? '#e11d48' : data.type === 'ward_office' ? '#059669' : data.type === 'viewpoint' ? '#d97706' : '#1d4ed8';
+    const pinEmoji = data.type === 'health_post' ? '🏥' : data.type === 'ward_office' ? '🏛️' : data.type === 'viewpoint' ? '🏔️' : '🏫';
 
+    // Render real Ward Boundary Polygon if available
+    let fittedBounds = false;
+    if (data.type === 'ward_office' && data.wardGeoJson && data.wardGeoJson.geometry) {
+      try {
+        const polyLayer = L.geoJSON(data.wardGeoJson, {
+          style: {
+            color: '#dc143c',
+            weight: 3,
+            fillColor: '#003893',
+            fillOpacity: 0.16,
+            dashArray: '6, 4',
+          },
+        }).addTo(overlayGroup);
+        polyLayer.bindPopup(`<b>${data.name}</b><br>वडा सिमाना क्षेत्र`);
+        const bounds = polyLayer.getBounds();
+        if (bounds && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+          fittedBounds = true;
+        }
+      } catch (e) {
+        console.warn('Failed to render ward GeoJSON polygon', e);
+      }
+    }
+
+    const customIcon = L.divIcon({
+      className: 'facility-detail-pin',
+      html: `
+        <div style="
+          background: ${pinColor};
+          color: white;
+          padding: 6px 12px;
+          border-radius: 9999px;
+          font-size: 13px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+          border: 2px solid white;
+          white-space: nowrap;
+        ">
+          <span>${pinEmoji}</span>
+          <span>${data.name}</span>
+        </div>
+      `,
+      iconSize: [120, 36],
+      iconAnchor: [60, 18],
+    });
+
+    const marker = L.marker([lat, lng], { icon: customIcon }).addTo(overlayGroup);
+    marker.bindPopup(`<b>${data.name}</b><br>GPS: ${lat.toFixed(5)}° N, ${lng.toFixed(5)}° E`);
+
+    if (!fittedBounds) {
       L.circle([lat, lng], {
         radius: 500,
         color: pinColor,
@@ -588,9 +750,34 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
         fillOpacity: 0.15,
         weight: 2,
         dashArray: '5, 5',
-      }).addTo(map).bindPopup('Shapely Geodesic Buffer (५०० मिटर प्रभाव क्षेत्र)');
-    } else {
-      mapInstanceRef.current.setView([lat, lng], 15);
+      }).addTo(overlayGroup).bindPopup('Shapely Geodesic Buffer (५०० मिटर प्रभाव क्षेत्र)');
+      map.setView([lat, lng], 15);
+    }
+
+    // Add ward schools, health facilities, and tourism markers on Ward Profile map
+    if (data.type === 'ward_office') {
+      const addFacilityPin = (fLat: number, fLng: number, emoji: string, bg: string, title: string, subtitle: string) => {
+        if (!fLat || !fLng) return;
+        const icon = L.divIcon({
+          className: 'ward-sub-pin',
+          html: `<div style="background:${bg};color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${emoji}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        L.marker([fLat, fLng], { icon })
+          .addTo(overlayGroup)
+          .bindPopup(`<b>${emoji} ${title}</b><br><span style="font-size:12px;color:#475569">${subtitle}</span>`);
+      };
+
+      (data.wardSchools || []).forEach((s: any) =>
+        addFacilityPin(Number(s.lat), Number(s.lng), '🏫', '#1d4ed8', s.name, `विद्यालय • विद्यार्थी: ${s.totalStudents || 0}`)
+      );
+      (data.wardHealthFacilities || []).forEach((h: any) =>
+        addFacilityPin(Number(h.lat), Number(h.lng), '🏥', '#e11d48', h.name, h.category || 'स्वास्थ्य संस्था')
+      );
+      (data.wardTourismSites || []).forEach((t: any) =>
+        addFacilityPin(Number(t.lat), Number(t.lng), '🏔️', '#d97706', t.name, t.category || 'पर्यटकीय स्थल')
+      );
     }
 
     setTimeout(() => {
@@ -637,24 +824,61 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
   const facilityType = data.type || forcedType || 'school';
   const typeTheme = facilityType === 'health_post' ? 'health' : facilityType === 'ward_office' ? 'ward' : facilityType === 'viewpoint' ? 'tourism' : 'school';
 
+  const toNp = (val: string | number | undefined | null): string => {
+    if (val === undefined || val === null || val === '') return '—';
+    return String(val).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[Number(d)]);
+  };
+
   return (
     <div className="facility-detail-container">
-      {/* Top Navbar */}
+        {/* Top Navbar */}
       <nav className="facility-nav-bar">
         <a href={
           typeTheme === 'health' ? '/health' :
           typeTheme === 'school' ? '/education' :
           typeTheme === 'tourism' ? '/tourism' :
-          '/gis-map'
+          '/'
         } className="facility-back-btn">
           <span>←</span>
           <span>
             {typeTheme === 'health' ? 'स्वास्थ्य सेवा पोर्टलमा फर्कनुहोस्' :
              typeTheme === 'school' ? 'MunSMS मा फर्कनुहोस्' :
              typeTheme === 'tourism' ? 'पर्यटन पोर्टलमा फर्कनुहोस्' :
-             'डिजिटल ट्विन GIS नक्सामा फर्कनुहोस्'}
+             'गृहपृष्ठमा फर्कनुहोस्'}
           </span>
         </a>
+
+        {facilityType === 'ward_office' && allWards.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            {allWards.map((w: any) => {
+              const wno = Number(w.wardNo ?? w.wardNumber);
+              const isCurrent = wno === Number(data.wardNo);
+              return (
+                <button
+                  key={wno}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(0);
+                    navigate(`/facilities/ward_office/w_${wno}`);
+                  }}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: isCurrent ? '1px solid #003893' : '1px solid #cbd5e1',
+                    background: isCurrent ? '#003893' : '#ffffff',
+                    color: isCurrent ? '#ffffff' : '#1e293b',
+                    borderBottom: isCurrent ? '2px solid #dc143c' : undefined,
+                  }}
+                >
+                  वडा {String(wno).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[Number(d)])}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="facility-actions-top">
           <button onClick={copyShareLink} className="btn-action-pill">
@@ -677,9 +901,9 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
                facilityType === 'ward_office' ? '🏛️ वडा कार्यालय' :
                facilityType === 'viewpoint' ? '🏔️ पर्यटकीय सम्पदा' : '🏫 शिक्षा प्रणाली'}
             </span>
-            <span className="badge-tag light">वडा नं. {data.wardNo}</span>
+            <span className="badge-tag light">वडा नं. {toNp(data.wardNo)}</span>
             <span className="badge-tag light">कोड: {data.code || data.id}</span>
-            {data.establishedDate && <span className="badge-tag light">स्थापना: {data.establishedDate}</span>}
+            {data.establishedDate && <span className="badge-tag light">स्थापना: {toNp(data.establishedDate)}</span>}
           </div>
 
           <div className="facility-title-block">
@@ -782,7 +1006,7 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               <div className="facility-kpi-icon">👥</div>
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">वडाको कुल जनसंख्या</span>
-                <span className="facility-kpi-value">{data.kpis?.totalPopulation ? `${Number(data.kpis.totalPopulation).toLocaleString('ne-NP')} जना` : '—'}</span>
+                <span className="facility-kpi-value">{data.kpis?.totalPopulation ? `${toNp(Number(data.kpis.totalPopulation).toLocaleString('en-IN'))} जना` : '—'}</span>
                 <span className="facility-kpi-sub">जनगणना २०७८ तथ्याङ्क</span>
               </div>
             </div>
@@ -790,9 +1014,9 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               <div className="facility-kpi-icon">🏡</div>
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">कुल घरधुरी संख्या</span>
-                <span className="facility-kpi-value">{data.kpis?.totalHouseholds ? `${Number(data.kpis.totalHouseholds).toLocaleString('ne-NP')} घरधुरी` : '—'}</span>
+                <span className="facility-kpi-value">{data.kpis?.totalHouseholds ? `${toNp(Number(data.kpis.totalHouseholds).toLocaleString('en-IN'))} घरधुरी` : '—'}</span>
                 <span className="facility-kpi-sub">
-                  औसत परिवार संख्या {data.kpis?.totalPopulation && data.kpis?.totalHouseholds ? (Number(data.kpis.totalPopulation) / Number(data.kpis.totalHouseholds)).toFixed(2) : '—'}
+                  औसत परिवार संख्या {data.kpis?.totalPopulation && data.kpis?.totalHouseholds ? toNp((Number(data.kpis.totalPopulation) / Number(data.kpis.totalHouseholds)).toFixed(2)) : '—'}
                 </span>
               </div>
             </div>
@@ -800,16 +1024,16 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               <div className="facility-kpi-icon">💰</div>
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">वार्षिक विकास बजेट</span>
-                <span className="facility-kpi-value">{data.kpis?.annualBudget || 'रु. १ करोड २५ लाख'}</span>
-                <span className="facility-kpi-sub">पूर्वाधार तथा सामाजिक विकास</span>
+                <span className="facility-kpi-value">{toNp(data.kpis?.annualBudget || '—')}</span>
+                <span className="facility-kpi-sub">वडास्तरीय पूर्वाधार तथा विकास</span>
               </div>
             </div>
             <div className="facility-kpi-card rose">
               <div className="facility-kpi-icon">📋</div>
               <div className="facility-kpi-info">
                 <span className="facility-kpi-label">चालु योजना तथा आयोजना</span>
-                <span className="facility-kpi-value">{data.kpis?.activeProjectsCount || 18} वटा</span>
-                <span className="facility-kpi-sub">प्रगति: {data.kpis?.completedProjectsPercentage || 82}%</span>
+                <span className="facility-kpi-value">{toNp(data.kpis?.activeProjectsCount ?? 0)} वटा</span>
+                <span className="facility-kpi-sub">औसत प्रगति: {toNp(data.kpis?.completedProjectsPercentage ?? 0)}%</span>
               </div>
             </div>
           </>
@@ -956,13 +1180,278 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
             <div className="facility-card-box">
               <div className="facility-card-header">
                 <span style={{ fontSize: '22px' }}>📖</span>
-                <h3 className="facility-card-title">संस्थाको विस्तृत पृष्ठभूमि तथा परिचय</h3>
+                <h3 className="facility-card-title">
+                  {facilityType === 'ward_office' ? 'वडाको विस्तृत परिचय तथा ऐतिहासिक पृष्ठभूमि' : 'संस्थाको विस्तृत पृष्ठभूमि तथा परिचय'}
+                </h3>
               </div>
-              <p className="facility-paragraph">
+              <p className="facility-paragraph" style={{ whiteSpace: 'pre-line', lineHeight: 1.8 }}>
                 {data.aboutSchool?.schoolOverview || data.aboutHealth?.overview || data.aboutWard?.overview || data.aboutTourism?.overview ||
                  `${data.name}, ${data.municipality}को एक प्रमुख सार्वजनिक पूर्वाधार हो।`}
               </p>
             </div>
+
+            {facilityType === 'ward_office' && (
+              <>
+                {/* भौगोलिक विवरण तथा चारकिल्ला सिमाना */}
+                <div className="facility-card-box" style={{ borderTop: '3px solid #003893' }}>
+                  <div className="facility-card-header">
+                    <span style={{ fontSize: '20px' }}>🧭</span>
+                    <h3 className="facility-card-title">भौगोलिक विवरण, जनसाङ्ख्यिक सार तथा चारकिल्ला सिमाना</h3>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                    <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '10px', padding: '12px' }}>
+                      <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>कुल क्षेत्रफल</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#003893', marginTop: '2px' }}>
+                        {data.aboutWard?.areaSqKm ? `${toNp(data.aboutWard.areaSqKm)} वर्ग कि.मि.` : '—'}
+                      </div>
+                    </div>
+                    <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '10px', padding: '12px' }}>
+                      <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>महिला जनसंख्या (२०७८)</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#DC143C', marginTop: '2px' }}>
+                        {data.aboutWard?.femalePopulation ? `${toNp(Number(data.aboutWard.femalePopulation).toLocaleString('en-IN'))} जना` : '—'}
+                      </div>
+                    </div>
+                    <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', padding: '12px' }}>
+                      <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>पुरुष जनसंख्या (२०७८)</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#059669', marginTop: '2px' }}>
+                        {data.aboutWard?.malePopulation ? `${toNp(Number(data.aboutWard.malePopulation).toLocaleString('en-IN'))} जना` : '—'}
+                      </div>
+                    </div>
+                    <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '12px' }}>
+                      <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>वडा कार्यालय स्थान</div>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#92400E', marginTop: '4px' }}>
+                        {data.aboutWard?.address || data.name}
+                      </div>
+                    </div>
+                  </div>
+
+                  {data.aboutWard?.boundaries && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                      {[
+                        { dir: 'पूर्व (East)', val: data.aboutWard.boundaries.east },
+                        { dir: 'पश्चिम (West)', val: data.aboutWard.boundaries.west },
+                        { dir: 'उत्तर (North)', val: data.aboutWard.boundaries.north },
+                        { dir: 'दक्षिण (South)', val: data.aboutWard.boundaries.south },
+                      ].map((b) => (
+                        <div key={b.dir} style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderLeft: '3px solid #DC143C', borderRadius: '8px', padding: '10px 12px' }}>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#003893' }}>{b.dir}</div>
+                          <div style={{ fontSize: '0.86rem', color: '#334155', marginTop: '3px' }}>{b.val || '—'}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* मुख्य बस्ती तथा टोलहरू */}
+                {Array.isArray(data.aboutWard?.mainSettlements) && data.aboutWard.mainSettlements.length > 0 && (
+                  <div className="facility-card-box">
+                    <div className="facility-card-header">
+                      <span style={{ fontSize: '20px' }}>🏘️</span>
+                      <h3 className="facility-card-title">वडाका मुख्य बस्ती तथा टोलहरू</h3>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {data.aboutWard.mainSettlements.map((s: string, idx: number) => (
+                        <span
+                          key={idx}
+                          style={{
+                            padding: '5px 12px',
+                            borderRadius: '999px',
+                            background: '#EFF6FF',
+                            border: '1px solid #BFDBFE',
+                            color: '#1E40AF',
+                            fontSize: '0.82rem',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* यस वडाका प्रमुख धार्मिक तथा पर्यटकीय गन्तव्यहरू */}
+                {Array.isArray(data.wardTourismSites) && data.wardTourismSites.length > 0 && (
+                  <div className="facility-card-box" style={{ borderTop: '3px solid #DC143C' }}>
+                    <div className="facility-card-header">
+                      <span style={{ fontSize: '20px' }}>🏔️</span>
+                      <h3 className="facility-card-title">यस वडाका प्रमुख धार्मिक तथा पर्यटकीय स्थलहरू ({toNp(data.wardTourismSites.length)})</h3>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '12px' }}>
+                      {data.wardTourismSites.map((site: any) => (
+                        <div
+                          key={site.id}
+                          style={{
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            background: '#FFFFFF',
+                            display: 'flex',
+                            flexDirection: 'column',
+                          }}
+                        >
+                          {site.imageUrl && (
+                            <img
+                              src={site.imageUrl}
+                              alt={site.name}
+                              loading="lazy"
+                              style={{ width: '100%', height: '130px', objectFit: 'cover', display: 'block' }}
+                            />
+                          )}
+                          <div style={{ padding: '10px 12px', flex: 1 }}>
+                            <div style={{ fontWeight: 700, color: '#003893', fontSize: '0.9rem' }}>{site.name}</div>
+                            {site.altitudeMeters ? (
+                              <div style={{ fontSize: '0.74rem', color: '#DC143C', fontWeight: 600, marginTop: '2px' }}>
+                                उचाइ: {toNp(site.altitudeMeters)} मिटर
+                              </div>
+                            ) : null}
+                            <p style={{ fontSize: '0.78rem', color: '#475569', margin: '6px 0 0', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                              {site.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* वडा कार्यालयको काम, कर्तव्य र अधिकार (Branch SSOT) */}
+                {Array.isArray(data.branchInfo?.rolesAndResponsibilities) && data.branchInfo.rolesAndResponsibilities.length > 0 && (
+                  <div className="facility-card-box">
+                    <div className="facility-card-header">
+                      <span style={{ fontSize: '20px' }}>⚖️</span>
+                      <h3 className="facility-card-title">वडा कार्यालयको प्रमुख काम, कर्तव्य र सेवा क्षेत्र</h3>
+                    </div>
+                    <ul className="objective-list">
+                      {data.branchInfo.rolesAndResponsibilities.map((role: string, idx: number) => (
+                        <li key={idx} className="objective-item" style={{ borderLeftColor: '#003893' }}>
+                          <span style={{ color: '#003893', fontWeight: 800 }}>✓</span>
+                          <span>{role}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* यस वडाका सामुदायिक विद्यालय तथा स्वास्थ्य संस्थाहरू */}
+                {((Array.isArray(data.wardSchools) && data.wardSchools.length > 0) || (Array.isArray(data.wardHealthFacilities) && data.wardHealthFacilities.length > 0)) && (
+                  <div className="facility-card-box">
+                    <div className="facility-card-header">
+                      <span style={{ fontSize: '20px' }}>🏫</span>
+                      <h3 className="facility-card-title">
+                        वडाभित्रका सार्वजनिक संस्थाहरू (विद्यालय: {toNp(data.wardSchools?.length || 0)}, स्वास्थ्य संस्था: {toNp(data.wardHealthFacilities?.length || 0)})
+                      </h3>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
+                      {(data.wardSchools || []).map((s: any) => (
+                        <div key={`sch-${s.id}`} style={{ border: '1px solid #DBEAFE', borderLeft: '3px solid #1D4ED8', borderRadius: '10px', padding: '12px', background: '#F8FAFC' }}>
+                          <div style={{ fontWeight: 700, color: '#1E3A8A', fontSize: '0.9rem' }}>🏫 {s.name}</div>
+                          <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '4px' }}>
+                            {s.level ? `तह: ${s.level} • ` : ''}विद्यार्थी: {toNp(s.totalStudents || 0)} • शिक्षक: {toNp(s.totalTeachers || 0)}
+                          </div>
+                          {s.principalName && (
+                            <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '3px' }}>प्र.अ.: {s.principalName}{s.contactPhone ? ` (${s.contactPhone})` : ''}</div>
+                          )}
+                        </div>
+                      ))}
+                      {(data.wardHealthFacilities || []).map((h: any) => (
+                        <div key={`hp-${h.id}`} style={{ border: '1px solid #FECDD3', borderLeft: '3px solid #E11D48', borderRadius: '10px', padding: '12px', background: '#FFF1F2' }}>
+                          <div style={{ fontWeight: 700, color: '#9F1239', fontSize: '0.9rem' }}>🏥 {h.name}</div>
+                          <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '4px' }}>
+                            {h.category || 'स्वास्थ्य संस्था'}{h.totalBeds ? ` • शय्या: ${toNp(h.totalBeds)}` : ''}{h.hasAmbulance ? ' • 🚑 एम्बुलेन्स' : ''}
+                          </div>
+                          {h.phone && (
+                            <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '3px' }}>सम्पर्क: {h.phone}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* वडाका ताजा सूचना तथा गतिविधिहरू */}
+                {Array.isArray(data.notices) && data.notices.length > 0 && (
+                  <div className="facility-card-box" style={{ borderTop: '3px solid #059669' }}>
+                    <div className="facility-card-header" style={{ justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '20px' }}>📢</span>
+                        <h3 className="facility-card-title">वडा तथा पालिकासँग सम्बन्धित सूचना र गतिविधिहरू</h3>
+                      </div>
+                      <a href="/notices" style={{ fontSize: '0.8rem', fontWeight: 700, color: '#003893', textDecoration: 'none' }}>
+                        सबै सूचना हेर्नुहोस् →
+                      </a>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {data.notices.slice(0, 6).map((n: any) => (
+                        <div key={n.id} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px 14px', background: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                          <div style={{ flex: 1, minWidth: '220px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '3px' }}>
+                              <span style={{
+                                fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
+                                background: n.scope === 'ward' ? '#DCFCE7' : '#EFF6FF',
+                                color: n.scope === 'ward' ? '#166534' : '#1E40AF',
+                              }}>
+                                {n.scope === 'ward' ? `वडा नं. ${toNp(data.wardNo)}` : 'पालिकास्तरीय'}
+                              </span>
+                              {n.publishedDateBs && <span style={{ fontSize: '0.74rem', color: '#64748B' }}>📅 {n.publishedDateBs}</span>}
+                              {n.referenceNo && <span style={{ fontSize: '0.74rem', color: '#64748B' }}>च.नं.: {n.referenceNo}</span>}
+                            </div>
+                            <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.9rem' }}>{n.title}</div>
+                            {n.summary && <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>{n.summary}</div>}
+                          </div>
+                          {n.attachmentUrl && (
+                            <a href={n.attachmentUrl} target="_blank" rel="noopener noreferrer" className="btn-action-pill" style={{ fontSize: '0.76rem', padding: '5px 10px' }}>
+                              📎 फाइल हेर्नुहोस्
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* वडासँग सम्बन्धित अन्य डिजिटल सेवा तथा विवरण */}
+                <div className="facility-card-box" style={{ background: '#F8FAFC', border: '1px solid #CBD5E1' }}>
+                  <div className="facility-card-header">
+                    <span style={{ fontSize: '20px' }}>🔗</span>
+                    <h3 className="facility-card-title">यस वडासँग सम्बन्धित अन्य डिजिटल सेवा तथा विवरण</h3>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                    <a
+                      href={`/gis-map?ward=${data.wardNo}`}
+                      style={{ padding: '8px 14px', borderRadius: '8px', background: '#003893', color: '#fff', textDecoration: 'none', fontWeight: 700, fontSize: '0.83rem' }}
+                    >
+                      🗺️ GIS डिजिटल ट्विन नक्सा (वडा {toNp(data.wardNo)})
+                    </a>
+                    <a
+                      href="/citizen-portal"
+                      style={{ padding: '8px 14px', borderRadius: '8px', background: '#DC143C', color: '#fff', textDecoration: 'none', fontWeight: 700, fontSize: '0.83rem' }}
+                    >
+                      📄 अनलाइन ई-सिफारिस आवेदन
+                    </a>
+                    <a
+                      href="/badapatra"
+                      style={{ padding: '8px 14px', borderRadius: '8px', background: '#FFFFFF', color: '#003893', border: '1px solid #003893', textDecoration: 'none', fontWeight: 700, fontSize: '0.83rem' }}
+                    >
+                      📜 नागरिक बडापत्र
+                    </a>
+                    <a
+                      href="/grievance"
+                      style={{ padding: '8px 14px', borderRadius: '8px', background: '#FFFFFF', color: '#B45309', border: '1px solid #F59E0B', textDecoration: 'none', fontWeight: 700, fontSize: '0.83rem' }}
+                    >
+                      📣 गुनासो तथा सुझाव दर्ता
+                    </a>
+                    <a
+                      href="/tourism"
+                      style={{ padding: '8px 14px', borderRadius: '8px', background: '#FFFFFF', color: '#334155', border: '1px solid #CBD5E1', textDecoration: 'none', fontWeight: 700, fontSize: '0.83rem' }}
+                    >
+                      🏔️ पर्यटन तथा सम्पदा पोर्टल
+                    </a>
+                  </div>
+                </div>
+              </>
+            )}
 
             {(data.aboutSchool?.vision || data.aboutHealth?.vision) && (
               <div className="facility-card-box" style={{ borderLeft: '4px solid #3b82f6' }}>
@@ -1105,34 +1594,148 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
             )}
 
             {facilityType === 'ward_office' && (
-              <div className="facility-card-box">
-                <div className="facility-card-header">
-                  <span style={{ fontSize: '22px' }}>👥</span>
-                  <h3 className="facility-card-title">जनप्रतिनिधि तथा कर्मचारी नामावली</h3>
+              <>
+                {/* खण्ड १: निर्वाचित जनप्रतिनिधिहरू */}
+                <div className="facility-card-box" style={{ borderTop: '3px solid #003893' }}>
+                  <div className="facility-card-header" style={{ justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '22px' }}>🏛️</span>
+                      <h3 className="facility-card-title">निर्वाचित जनप्रतिनिधि नामावली ({toNp(data.representatives?.length || 0)})</h3>
+                    </div>
+                  </div>
+                  {data.representatives && data.representatives.length > 0 ? (
+                    <div className="facility-table-wrapper">
+                      <table className="facility-table">
+                        <thead>
+                          <tr>
+                            <th>क्र.सं.</th>
+                            <th>नाम थर</th>
+                            <th>पद</th>
+                            <th>सम्पर्क फोन</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.representatives.map((rep: any, idx: number) => (
+                            <tr key={rep.id || idx}>
+                              <td>{toNp(idx + 1)}</td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  {rep.photoUrl ? (
+                                    <img src={rep.photoUrl} alt={rep.name} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '1px solid #cbd5e1' }} />
+                                  ) : (
+                                    <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#EFF6FF', color: '#003893', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem' }}>
+                                      {(rep.name || '?').charAt(0)}
+                                    </div>
+                                  )}
+                                  <strong>{rep.name}</strong>
+                                </div>
+                              </td>
+                              <td><span className="badge-tag light" style={{ color: '#0f172a' }}>{rep.designation}</span></td>
+                              <td>
+                                {rep.contact ? (
+                                  <a href={`tel:${rep.contact}`} style={{ color: '#0284c7', textDecoration: 'none', fontWeight: 600 }}>📞 {rep.contact}</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0 }}>यस वडाको जनप्रतिनिधि विवरण अद्यावधिक हुन बाँकी छ।</p>
+                  )}
                 </div>
-                <div className="facility-table-wrapper">
-                  <table className="facility-table">
-                    <thead>
-                      <tr>
-                        <th>क्र.सं.</th>
-                        <th>नाम थर</th>
-                        <th>पद</th>
-                        <th>सम्पर्क फोन</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.representatives?.map((rep: any, idx: number) => (
-                        <tr key={idx}>
-                          <td>{idx + 1}</td>
-                          <td><strong>{rep.name}</strong></td>
-                          <td><span className="badge-tag light" style={{ color: '#0f172a' }}>{rep.designation}</span></td>
-                          <td><a href={`tel:${rep.contact}`} style={{ color: '#0284c7', textDecoration: 'none', fontWeight: 600 }}>{rep.contact}</a></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+
+                {/* खण्ड २: वडा कार्यालयमा कार्यरत कर्मचारीहरू (HRMS बाट स्वतः जोडिएको) */}
+                <div className="facility-card-box" style={{ borderTop: '3px solid #059669' }}>
+                  <div className="facility-card-header" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '22px' }}>👥</span>
+                      <h3 className="facility-card-title">
+                        वडा कार्यालयमा कार्यरत कर्मचारीहरू ({toNp(data.employees?.length || 0)})
+                      </h3>
+                    </div>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px', borderRadius: '999px', background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }}>
+                      ✓ कर्मचारी अभिलेख (HRMS) सँग स्वतः जोडिएको
+                    </span>
+                  </div>
+
+                  {Array.isArray(data.employees) && data.employees.length > 0 ? (
+                    <div className="facility-table-wrapper">
+                      <table className="facility-table">
+                        <thead>
+                          <tr>
+                            <th>क्र.सं.</th>
+                            <th>कर्मचारीको नाम</th>
+                            <th>पद तथा तह</th>
+                            <th>सेवा प्रकार</th>
+                            <th>सम्पर्क फोन</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.employees.map((emp: any, idx: number) => (
+                            <tr key={emp.id || idx}>
+                              <td>{toNp(idx + 1)}</td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  {emp.photoUrl ? (
+                                    <img src={emp.photoUrl} alt={emp.fullName} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', border: '1px solid #cbd5e1' }} />
+                                  ) : (
+                                    <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#ECFDF5', color: '#047857', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.88rem' }}>
+                                      {(emp.fullName || '?').charAt(0)}
+                                    </div>
+                                  )}
+                                  <div>
+                                    <div style={{ fontWeight: 700, color: '#0f172a' }}>{emp.fullName}</div>
+                                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                      {emp.isDepartmentHead && (
+                                        <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#DBEAFE', color: '#1E40AF' }}>शाखा प्रमुख</span>
+                                      )}
+                                      {emp.isInformationOfficer && (
+                                        <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#FEF3C7', color: '#92400E' }}>सूचना अधिकारी</span>
+                                      )}
+                                      {emp.isGrievanceOfficer && (
+                                        <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#FCE7F3', color: '#9D174D' }}>गुनासो अधिकारी</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <div style={{ fontWeight: 600, color: '#0f172a' }}>{emp.designation || '—'}</div>
+                                {emp.levelGrade && <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{emp.levelGrade}</div>}
+                              </td>
+                              <td>
+                                <span className="badge-tag light" style={{ color: '#0f172a', fontSize: '0.75rem' }}>
+                                  {emp.employmentType || 'कार्यरत'}
+                                </span>
+                              </td>
+                              <td>
+                                {emp.contactPhone ? (
+                                  <a href={`tel:${emp.contactPhone}`} style={{ color: '#0284c7', textDecoration: 'none', fontWeight: 600 }}>📞 {emp.contactPhone}</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div style={{ padding: '16px', background: '#F8FAFC', borderRadius: '8px', border: '1px dashed #CBD5E1', color: '#475569', fontSize: '0.88rem' }}>
+                      {data.aboutWard?.secretaryName ? (
+                        <div>
+                          <strong>वडा सचिव:</strong> {data.aboutWard.secretaryName}
+                          <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
+                            HRMS मा यस वडा शाखामा अन्य कार्यरत कर्मचारी थपिएपछि यहाँ स्वतः देखिनेछन्।
+                          </div>
+                        </div>
+                      ) : (
+                        'HRMS मा यस वडा शाखामा कार्यरत कर्मचारी प्रविष्ट भएपछि यहाँ स्वतः देखिनेछन्।'
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
+              </>
             )}
 
             {facilityType === 'viewpoint' && (
@@ -1213,36 +1816,128 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
               </div>
             )}
 
-            {facilityType === 'ward_office' && (
-              <div className="facility-card-box">
-                <div className="facility-card-header">
-                  <span style={{ fontSize: '22px' }}>📜</span>
-                  <h3 className="facility-card-title">नागरिक बडापत्र (Citizen Charter)</h3>
-                </div>
-                <div className="facility-table-wrapper">
-                  <table className="facility-table">
-                    <thead>
-                      <tr>
-                        <th>सेवाको नाम</th>
-                        <th>लाग्ने समय</th>
-                        <th>दस्तुर</th>
-                        <th>आवश्यक कागजात</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.citizenCharter?.map((srv: any, i: number) => (
-                        <tr key={i}>
-                          <td><strong>{srv.service}</strong></td>
-                          <td><span style={{ color: '#059669', fontWeight: 600 }}>{srv.timeline}</span></td>
-                          <td>{srv.fee}</td>
-                          <td style={{ fontSize: '12.5px', color: '#64748b' }}>{srv.docs}</td>
+            {facilityType === 'ward_office' && (() => {
+              const allServices: any[] = Array.isArray(data.citizenCharter) ? data.citizenCharter : [];
+              const categories = Array.from(new Set(allServices.map((s) => s.category).filter(Boolean)));
+              const filteredServices = allServices.filter((srv) => {
+                const matchCat = charterCategory === 'all' || srv.category === charterCategory;
+                const q = charterSearch.trim().toLowerCase();
+                if (!q) return matchCat;
+                return matchCat && (
+                  String(srv.service || '').toLowerCase().includes(q) ||
+                  String(srv.category || '').toLowerCase().includes(q) ||
+                  String(srv.docs || '').toLowerCase().includes(q) ||
+                  String(srv.official || '').toLowerCase().includes(q)
+                );
+              });
+              return (
+                <div className="facility-card-box" style={{ borderTop: '3px solid #003893' }}>
+                  <div className="facility-card-header" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '22px' }}>📜</span>
+                      <h3 className="facility-card-title">
+                        वडास्तरीय नागरिक बडापत्र ({toNp(filteredServices.length)} / {toNp(allServices.length)} सेवा)
+                      </h3>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <a href="/citizen-portal" className="btn-action-pill primary" style={{ fontSize: '0.78rem', padding: '5px 12px', textDecoration: 'none' }}>
+                        📄 अनलाइन सिफारिस आवेदन
+                      </a>
+                      <a href="/badapatra" className="btn-action-pill" style={{ fontSize: '0.78rem', padding: '5px 12px', textDecoration: 'none' }}>
+                        पूर्ण बडापत्र पोर्टल →
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Search & Category Filter */}
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={charterSearch}
+                      onChange={(e) => setCharterSearch(e.target.value)}
+                      placeholder="सेवा, कागजात वा जिम्मेवार अधिकारी खोज्नुहोस्..."
+                      style={{
+                        flex: '1 1 240px',
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '0.86rem',
+                        outline: 'none',
+                      }}
+                    />
+                    {categories.length > 1 && (
+                      <select
+                        value={charterCategory}
+                        onChange={(e) => setCharterCategory(e.target.value)}
+                        style={{
+                          padding: '8px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #cbd5e1',
+                          fontSize: '0.84rem',
+                          background: '#fff',
+                        }}
+                      >
+                        <option value="all">सबै सेवा वर्ग ({toNp(allServices.length)})</option>
+                        {categories.map((cat) => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  <div className="facility-table-wrapper">
+                    <table className="facility-table">
+                      <thead>
+                        <tr>
+                          <th>क्र.सं.</th>
+                          <th>सेवाको नाम</th>
+                          <th>लाग्ने समय</th>
+                          <th>दस्तुर / शुल्क</th>
+                          <th>जिम्मेवार अधिकारी / कक्ष</th>
+                          <th>आवश्यक कागजात</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {filteredServices.length > 0 ? filteredServices.map((srv: any, i: number) => (
+                          <tr key={srv.id || i}>
+                            <td>{toNp(i + 1)}</td>
+                            <td>
+                              <strong>{srv.service}</strong>
+                              {srv.category && (
+                                <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>{srv.category}</div>
+                              )}
+                            </td>
+                            <td><span style={{ color: '#059669', fontWeight: 600 }}>{srv.timeline}</span></td>
+                            <td>{srv.fee}</td>
+                            <td style={{ fontSize: '12.5px' }}>
+                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{srv.official || 'वडा सचिव / वडा अध्यक्ष'}</div>
+                              {srv.room && <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{srv.room}</div>}
+                            </td>
+                            <td style={{ fontSize: '12.5px', color: '#475569', maxWidth: '300px' }}>
+                              {Array.isArray(srv.requiredDocuments) && srv.requiredDocuments.length > 1 ? (
+                                <ul style={{ margin: 0, paddingLeft: '16px', lineHeight: 1.5 }}>
+                                  {srv.requiredDocuments.slice(0, 5).map((doc: string, di: number) => (
+                                    <li key={di}>{doc}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                srv.docs
+                              )}
+                            </td>
+                          </tr>
+                        )) : (
+                          <tr>
+                            <td colSpan={6} style={{ textAlign: 'center', color: '#64748b', padding: '20px' }}>
+                              खोजिएको सेवा फेला परेन।
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {facilityType === 'viewpoint' && (
               <div className="facility-card-box">
@@ -1314,31 +2009,76 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
             )}
 
             {facilityType === 'ward_office' && (
-              <div className="facility-card-box">
-                <div className="facility-card-header">
-                  <span style={{ fontSize: '22px' }}>🏗️</span>
-                  <h3 className="facility-card-title">चालु विकास बजेट तथा योजनाहरू</h3>
+              <div className="facility-card-box" style={{ borderTop: '3px solid #D97706' }}>
+                <div className="facility-card-header" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '22px' }}>🏗️</span>
+                    <h3 className="facility-card-title">चालु विकास बजेट तथा योजनाहरू ({toNp(data.developmentProjects?.length || 0)})</h3>
+                  </div>
+                  {data.projectSummary && (
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '0.78rem', fontWeight: 700 }}>
+                      <span style={{ padding: '4px 10px', borderRadius: '999px', background: '#FEF3C7', color: '#92400E' }}>
+                        कुल बजेट: {toNp(formatNepaliBudget(data.projectSummary.totalBudget))}
+                      </span>
+                      <span style={{ padding: '4px 10px', borderRadius: '999px', background: '#DCFCE7', color: '#166534' }}>
+                        सम्पन्न: {toNp(data.projectSummary.completedCount)}
+                      </span>
+                      <span style={{ padding: '4px 10px', borderRadius: '999px', background: '#DBEAFE', color: '#1E40AF' }}>
+                        औसत प्रगति: {toNp(data.projectSummary.avgProgress)}%
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div className="facility-table-wrapper">
-                  <table className="facility-table">
-                    <thead>
-                      <tr>
-                        <th>योजनाको नाम</th>
-                        <th>विनियोजित बजेट</th>
-                        <th>प्रगति स्थिति</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.developmentProjects?.map((p: any, i: number) => (
-                        <tr key={i}>
-                          <td><strong>{p.name}</strong></td>
-                          <td><span style={{ color: '#059669', fontWeight: 700 }}>{p.budget}</span></td>
-                          <td><span className="badge-tag light" style={{ color: '#2563eb' }}>{p.progress}</span></td>
+                {Array.isArray(data.developmentProjects) && data.developmentProjects.length > 0 ? (
+                  <div className="facility-table-wrapper">
+                    <table className="facility-table">
+                      <thead>
+                        <tr>
+                          <th>क्र.सं.</th>
+                          <th>योजनाको नाम</th>
+                          <th>क्षेत्र / आ.व.</th>
+                          <th>विनियोजित बजेट</th>
+                          <th>भौतिक प्रगति</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {data.developmentProjects.map((p: any, i: number) => {
+                          const pct = Math.min(100, Math.max(0, Number(p.progressPercentage ?? 0)));
+                          return (
+                            <tr key={p.id || i}>
+                              <td>{toNp(i + 1)}</td>
+                              <td>
+                                <strong>{p.name}</strong>
+                                {(p.location || p.marfat) && (
+                                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
+                                    {[p.location, p.marfat].filter(Boolean).join(' • ')}
+                                  </div>
+                                )}
+                              </td>
+                              <td style={{ fontSize: '0.8rem', color: '#475569' }}>
+                                <div>{p.sector || 'पूर्वाधार'}</div>
+                                {p.fiscalYear && <div style={{ fontSize: '0.72rem', color: '#64748b' }}>आ.व. {toNp(p.fiscalYear)}</div>}
+                              </td>
+                              <td><span style={{ color: '#059669', fontWeight: 700 }}>{toNp(p.budget)}</span></td>
+                              <td style={{ minWidth: '140px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <div style={{ flex: 1, height: '8px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                                    <div style={{ width: `${pct}%`, height: '100%', background: pct >= 100 ? '#10b981' : '#2563eb', borderRadius: '999px' }} />
+                                  </div>
+                                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: pct >= 100 ? '#059669' : '#1d4ed8' }}>
+                                    {toNp(p.progress || `${pct}%`)}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0 }}>यस वडामा हाल सार्वजनिक योजना प्रविष्ट गरिएको छैन।</p>
+                )}
               </div>
             )}
 
@@ -1449,32 +2189,82 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
             )}
 
             {facilityType === 'ward_office' && (
-              <div className="facility-card-box">
+              <div className="facility-card-box" style={{ borderTop: '3px solid #003893' }}>
                 <div className="facility-card-header">
                   <span style={{ fontSize: '22px' }}>📊</span>
                   <h3 className="facility-card-title">वडाको जनसाङ्ख्यिक तथा बस्ती विवरण</h3>
                 </div>
-                <p className="facility-paragraph">
-                  कुल साक्षरता दर: <strong>{data.demographics?.literacyRate || 76.4}%</strong>
-                </p>
-                <div className="facility-table-wrapper">
-                  <table className="facility-table">
-                    <thead>
-                      <tr>
-                        <th>जातजाति समूह</th>
-                        <th>जनसंख्या हिस्सा (%)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.demographics?.ethnicDistribution?.map((eth: any, i: number) => (
-                        <tr key={i}>
-                          <td><strong>{eth.group}</strong></td>
-                          <td><strong>{eth.percentage}%</strong></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+                  <div style={{ background: '#EFF6FF', borderRadius: '10px', padding: '12px', border: '1px solid #BFDBFE' }}>
+                    <div style={{ fontSize: '0.76rem', color: '#475569' }}>कुल जनसंख्या</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#003893' }}>{toNp(Number(data.kpis?.totalPopulation || 0).toLocaleString('en-IN'))}</div>
+                  </div>
+                  <div style={{ background: '#ECFDF5', borderRadius: '10px', padding: '12px', border: '1px solid #A7F3D0' }}>
+                    <div style={{ fontSize: '0.76rem', color: '#475569' }}>कुल साक्षरता दर</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#059669' }}>{toNp(data.demographics?.literacyRate || 0)}%</div>
+                  </div>
+                  <div style={{ background: '#FEF2F2', borderRadius: '10px', padding: '12px', border: '1px solid #FECACA' }}>
+                    <div style={{ fontSize: '0.76rem', color: '#475569' }}>कुल घरधुरी</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#DC143C' }}>{toNp(Number(data.kpis?.totalHouseholds || 0).toLocaleString('en-IN'))}</div>
+                  </div>
                 </div>
+
+                {Array.isArray(data.demographics?.ethnicDistribution) && data.demographics.ethnicDistribution.length > 0 && (
+                  <div style={{ marginBottom: '18px' }}>
+                    <h4 style={{ margin: '0 0 10px', fontSize: '0.95rem', color: '#0f172a' }}>जातजातिगत वितरण</h4>
+                    <div className="facility-table-wrapper">
+                      <table className="facility-table">
+                        <thead>
+                          <tr>
+                            <th>जातजाति समूह</th>
+                            <th>जनसंख्या हिस्सा (%)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.demographics.ethnicDistribution.map((eth: any, i: number) => (
+                            <tr key={i}>
+                              <td><strong>{eth.group}</strong></td>
+                              <td style={{ minWidth: '160px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  <div style={{ flex: 1, height: '8px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                                    <div style={{ width: `${Math.min(100, Number(eth.percentage || 0))}%`, height: '100%', background: '#003893', borderRadius: '999px' }} />
+                                  </div>
+                                  <strong>{toNp(eth.percentage)}%</strong>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {Array.isArray(data.demographics?.motherTongues) && data.demographics.motherTongues.length > 0 && (
+                  <div style={{ marginBottom: '18px' }}>
+                    <h4 style={{ margin: '0 0 10px', fontSize: '0.95rem', color: '#0f172a' }}>मातृभाषागत विवरण</h4>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {data.demographics.motherTongues.map((mt: any, i: number) => (
+                        <span key={i} style={{ padding: '6px 12px', borderRadius: '8px', background: '#F8FAFC', border: '1px solid #CBD5E1', fontSize: '0.83rem', fontWeight: 600 }}>
+                          {mt.group}: <strong style={{ color: '#003893' }}>{toNp(mt.percentage)}%</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {Array.isArray(data.demographics?.ageDistribution) && data.demographics.ageDistribution.length > 0 && (
+                  <div>
+                    <h4 style={{ margin: '0 0 10px', fontSize: '0.95rem', color: '#0f172a' }}>उमेर समूहगत विवरण</h4>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {data.demographics.ageDistribution.map((ag: any, i: number) => (
+                        <span key={i} style={{ padding: '6px 12px', borderRadius: '8px', background: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: '0.83rem', fontWeight: 600 }}>
+                          {ag.group}: <strong style={{ color: '#1E40AF' }}>{toNp(ag.percentage)}%</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1550,6 +2340,16 @@ export const FacilityDetailPage: React.FC<FacilityDetailPageProps> = ({ forcedTy
 
               {/* Leaflet Map Canvas */}
               <div ref={mapContainerRef} className="facility-map-box" />
+
+              {facilityType === 'ward_office' && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '10px', fontSize: '0.8rem', color: '#475569' }}>
+                  <span>🏛️ वडा कार्यालय</span>
+                  <span>🏫 विद्यालय ({toNp(data.wardSchools?.length || 0)})</span>
+                  <span>🏥 स्वास्थ्य संस्था ({toNp(data.wardHealthFacilities?.length || 0)})</span>
+                  <span>🏔️ पर्यटकीय स्थल ({toNp(data.wardTourismSites?.length || 0)})</span>
+                  {data.wardGeoJson && <span style={{ color: '#DC143C', fontWeight: 700 }}>▭ वास्तविक वडा सिमाना (GeoJSON)</span>}
+                </div>
+              )}
 
               {/* Contact Info Box below map */}
               <div style={{ marginTop: 20, padding: 16, background: '#f8fafc', borderRadius: 8, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>

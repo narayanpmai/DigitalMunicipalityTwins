@@ -53,29 +53,28 @@ const GOV = {
 
 const MEGA_MENU_GROUPS = [
   {
-    title: 'नागरिक सेवा र दर्ता',
+    title: 'एकद्वार तथा नागरिक सेवा',
     color: '#2460B9',
     items: [
-      { label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', to: '/citizen-portal', icon: <UserCheck size={14} />, highlight: true },
-      { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} />, highlight: true },
-      { label: 'खुला नागरिक तालिम पोर्टल', to: '/open-training', icon: <GraduationCap size={14} />, highlight: true },
-      { label: 'सूचना, समाचार र गतिविधि', to: '/notices', icon: <BookOpen size={14} />, highlight: true },
+      { label: 'एकद्वार प्रतीक्षा TV डिस्प्ले (OSSD)', to: '/ossd-tv', icon: <Sparkles size={14} />, highlight: true },
+      { label: 'सेवाग्राही सन्तुष्टि (QR पृष्ठपोषण)', to: '/ossd-feedback', icon: <UserCheck size={14} />, highlight: true },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
       { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
+      { label: 'अनलाइन दरखास्त (e-Recruit)', to: '/recruitment', icon: <Briefcase size={14} /> },
+      { label: 'खुला नागरिक तालिम पोर्टल', to: '/open-training', icon: <GraduationCap size={14} /> },
       { label: 'व्यवसाय दर्ता र इजाजत', to: '/business-registration', icon: <Briefcase size={14} /> },
       { label: 'प्रमाणपत्र प्रमाणीकरण (QR)', to: '/verify-certificate', icon: <FileCheck2 size={14} /> },
     ],
   },
   {
-    title: 'योजना, बजेट र खरिद',
+    title: 'योजना, राजस्व र पारदर्शिता',
     color: '#059669',
     items: [
       { label: 'वार्षिक योजना तथा कार्यक्रम', to: '/projects', icon: <Layers size={14} /> },
-      { label: 'ई-बोलपत्र र सार्वजनिक खरिद', to: '/procurement', icon: <Landmark size={14} /> },
-      { label: 'सार्वजनिक ई-खरिद र रोस्टर', to: '/open-procurement', icon: <Briefcase size={14} /> },
       { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
       { label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)', to: '/public-report', icon: <FileCheck2 size={14} />, highlight: true },
       { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
+      { label: 'सूचना, समाचार र गतिविधि', to: '/notices', icon: <BookOpen size={14} /> },
       { label: 'खुला तथ्याङ्क (Open Data)', to: '/open-data', icon: <Database size={14} /> },
       { label: 'सामाजिक परीक्षण र सुशासन', to: '/social-audit', icon: <BookOpen size={14} /> },
     ],
@@ -93,21 +92,21 @@ const MEGA_MENU_GROUPS = [
     ],
   },
   {
-    title: 'सामाजिक विकास र क्षेत्रगत',
+    title: 'आर्थिक, कृषि र सामाजिक विकास',
     color: '#7c3aed',
     items: [
-      { label: 'शिक्षा (MunSMS / छात्रवृत्ति)', to: '/education', icon: <GraduationCap size={14} /> },
-      { label: 'स्वास्थ्य र खोप सेवा', to: '/health', icon: <HeartPulse size={14} /> },
-      { label: 'कृषि तथा किसान प्रोफाइल', to: '/agriculture', icon: <Sprout size={14} /> },
-      { label: 'पशुपन्छी तथा भेटेरिनरी', to: '/livestock', icon: <Sprout size={14} /> },
+      { label: 'कृषि तथा पशुसेवा (एकीकृत)', to: '/agriculture', icon: <Sprout size={14} /> },
+      { label: 'रोजगार सेवा केन्द्र (ESC)', to: '/employment', icon: <Briefcase size={14} /> },
       { label: 'पर्यटन र सांस्कृतिक सम्पदा', to: '/tourism', icon: <Compass size={14} /> },
-      { label: 'सहकारी र रोजगार (PMEP)', to: '/organizations', icon: <Briefcase size={14} /> },
+      { label: 'वातावरण र नदीजन्य स्रोत', to: '/environment', icon: <Sprout size={14} /> },
+      { label: 'बजार अनुगमन तथा उपभोक्ता हित', to: '/market-inspection', icon: <Briefcase size={14} /> },
+      { label: 'संघ-संस्था (NGO/CBO)', to: '/organizations', icon: <Building2 size={14} /> },
     ],
   },
 ];
 
 export const GovPublicHeader: React.FC = () => {
-  const { settings, tenantId } = useTenant();
+  const { settings, tenantId, isPathAllowed, isRestrictedPackage } = useTenant();
   const { isAuthenticated, user, logout } = useAuth();
   const { fiscalYears, activeFiscalYear, setActiveFiscalYear } = useFiscalYear();
   const navigate = useNavigate();
@@ -126,7 +125,8 @@ export const GovPublicHeader: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
-  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari';
+  const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह डिजिटल पोर्टल');
   const isMunicipality = palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका');
   const officeTitle =
     settings?.office_title && (!isMunicipality || !settings.office_title.includes('गाउँ'))
@@ -138,8 +138,10 @@ export const GovPublicHeader: React.FC = () => {
     settings?.location ||
     (settings?.headquarters && settings?.district
       ? `${settings.headquarters}, ${settings.district}`
-      : 'बागमती प्रदेश, नेपाल');
-  const provinceText = `${settings?.local_gov_type || 'स्थानीय सरकार'} • ${settings?.province || 'बागमती प्रदेश'}`;
+      : isPanchpokhari
+      ? 'बागमती प्रदेश, नेपाल'
+      : settings?.province || 'नेपाल');
+  const provinceText = `${settings?.local_gov_type || 'स्थानीय सरकार'} • ${settings?.province || (isPanchpokhari ? 'बागमती प्रदेश' : 'नेपाल')}`;
 
   const { data: wardsData = [], isFetched: isWardsFetched } = useQuery<any[]>({
     queryKey: ['public-header-wards-db', tenantId],
@@ -269,7 +271,6 @@ export const GovPublicHeader: React.FC = () => {
     if (!q) return;
     if (q.includes('नक्सा') && !q.includes('gis')) navigate('/ebps');
     else if (q.includes('gis') || q.includes('भू')) navigate('/gis-map');
-    else if (q.includes('बोलपत्र') || q.includes('खरिद') || q.includes('ठेक्का')) navigate('/procurement');
     else if (q.includes('योजना') || q.includes('बजेट')) navigate('/projects');
     else if (q.includes('दरखास्त') || q.includes('जागिर') || q.includes('विज्ञापन') || q.includes('शिक्षक') || q.includes('कर्मचारी') || q.includes('recruit') || q.includes('vacancy')) navigate('/recruitment');
     else if (q.includes('सिफारिस') || q.includes('बडापत्र')) navigate('/citizen-services');
@@ -336,49 +337,51 @@ export const GovPublicHeader: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <NavLink
-              to="/recruitment"
-              style={({ isActive }) => ({
-                background: isActive
-                  ? GOV.crimson
-                  : 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)',
-                color: isActive ? '#ffffff' : '#0f172a',
-                border: isActive ? '1px solid rgba(255,255,255,0.4)' : '1px solid #fbbf24',
-                borderRadius: '5px',
-                padding: '2px 9px',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                boxShadow: '0 2px 8px rgba(245, 158, 11, 0.35)',
-                whiteSpace: 'nowrap',
-              })}
-              title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
-            >
-              <img
-                src="/e-recruit-emblem.svg"
-                alt=""
-                style={{ width: '16px', height: '16px', objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
-              />
-              <span>अनलाइन दरखास्त (e-Recruit)</span>
-              {openVacancies.length > 0 && (
-                <span
-                  style={{
-                    backgroundColor: GOV.crimson,
-                    color: '#ffffff',
-                    fontSize: '0.64rem',
-                    fontWeight: 800,
-                    padding: '0 5px',
-                    borderRadius: '999px',
-                    lineHeight: 1.4,
-                  }}
-                >
-                  खुला
-                </span>
-              )}
-            </NavLink>
+            {isPathAllowed('/recruitment') && (
+              <NavLink
+                to="/recruitment"
+                style={({ isActive }) => ({
+                  background: isActive
+                    ? GOV.crimson
+                    : 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)',
+                  color: isActive ? '#ffffff' : '#0f172a',
+                  border: isActive ? '1px solid rgba(255,255,255,0.4)' : '1px solid #fbbf24',
+                  borderRadius: '5px',
+                  padding: '2px 9px',
+                  fontSize: '0.74rem',
+                  fontWeight: 800,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  boxShadow: '0 2px 8px rgba(245, 158, 11, 0.35)',
+                  whiteSpace: 'nowrap',
+                })}
+                title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
+              >
+                <img
+                  src="/e-recruit-emblem.svg"
+                  alt=""
+                  style={{ width: '16px', height: '16px', objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
+                />
+                <span>अनलाइन दरखास्त (e-Recruit)</span>
+                {openVacancies.length > 0 && (
+                  <span
+                    style={{
+                      backgroundColor: GOV.crimson,
+                      color: '#ffffff',
+                      fontSize: '0.64rem',
+                      fontWeight: 800,
+                      padding: '0 5px',
+                      borderRadius: '999px',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    खुला
+                  </span>
+                )}
+              </NavLink>
+            )}
             {settings?.phone && (
               <a
                 href={`tel:${settings.phone}`}
@@ -486,12 +489,14 @@ export const GovPublicHeader: React.FC = () => {
             >
               नागरिक बडापत्र
             </Link>
-            <Link
-              to="/pwa"
-              style={{ color: '#bae6fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(14,165,233,0.18)', fontWeight: 700 }}
-            >
-              <Smartphone size={12} /> नागरिक एप
-            </Link>
+            {isPathAllowed('/pwa') && (
+              <Link
+                to="/pwa"
+                style={{ color: '#bae6fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(14,165,233,0.18)', fontWeight: 700 }}
+              >
+                <Smartphone size={12} /> नागरिक एप
+              </Link>
+            )}
             {isAuthenticated && user ? (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Link
@@ -758,7 +763,7 @@ export const GovPublicHeader: React.FC = () => {
                     { to: '/verified-citizens', label: 'सार्वजनिक नागरिक लगत (Verified Citizens)' },
                     { to: '/verify-house', label: 'डिजिटल घर नम्बर जाँच (QR)' },
                     { to: '/demographics/analytics', label: 'जनसांख्यिकी तथा सर्भे विश्लेषण' },
-                  ].map((item) => (
+                  ].filter((item) => isPathAllowed(item.to)).map((item) => (
                     <Link
                       key={item.to}
                       to={item.to}
@@ -799,7 +804,7 @@ export const GovPublicHeader: React.FC = () => {
                   {wardsList.map((w) => (
                     <Link
                       key={w.wardNo}
-                      to={`/gis-map?ward=${w.wardNo}`}
+                      to={`/facilities/ward_office/w_${w.wardNo}`}
                       onClick={() => setActiveDropdown(null)}
                       style={{ display: 'block', padding: '0.48rem 0.9rem', fontSize: '0.81rem', fontWeight: 600, color: '#1e293b', textDecoration: 'none', borderBottom: '1px solid #f1f5f9' }}
                       onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
@@ -847,7 +852,7 @@ export const GovPublicHeader: React.FC = () => {
                     { to: '/business-registration', label: 'व्यवसाय दर्ता तथा इजाजत' },
                     { to: '/ebps', label: 'घर-नक्सा पास प्रणाली (e-BPS)' },
                     { to: '/revenue', label: 'स्थानीय कर तथा राजस्व (e-Tax)' },
-                  ].map((item: any) => (
+                  ].filter((item) => isPathAllowed(item.to)).map((item: any) => (
                     <Link
                       key={item.to}
                       to={item.to}
@@ -883,75 +888,129 @@ export const GovPublicHeader: React.FC = () => {
               )}
             </div>
 
-            <NavLink
-              to="/projects"
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-              })}
-            >
-              योजना तथा बजेट
-            </NavLink>
+            {isPathAllowed('/projects') && (
+              <NavLink
+                to="/projects"
+                style={({ isActive }) => ({
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  backgroundColor: isActive ? GOV.crimson : 'transparent',
+                })}
+              >
+                योजना तथा बजेट
+              </NavLink>
+            )}
 
-            <NavLink
-              to="/notices"
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-              })}
-            >
-              सूचना तथा समाचार
-            </NavLink>
+            {isRestrictedPackage && (
+              <>
+                <NavLink
+                  to="/ai-assistant"
+                  style={({ isActive }) => ({
+                    color: '#ffffff',
+                    textDecoration: 'none',
+                    padding: '0.68rem 0.85rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    backgroundColor: isActive ? GOV.crimson : 'transparent',
+                  })}
+                >
+                  AI डिजिटल सहायक
+                </NavLink>
+                <NavLink
+                  to="/progress-reports"
+                  style={({ isActive }) => ({
+                    color: '#ffffff',
+                    textDecoration: 'none',
+                    padding: '0.68rem 0.85rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    backgroundColor: isActive ? GOV.crimson : 'transparent',
+                  })}
+                >
+                  प्रगति / RTI प्रकाशन
+                </NavLink>
+                <NavLink
+                  to="/civic-feed"
+                  style={({ isActive }) => ({
+                    color: '#ffffff',
+                    textDecoration: 'none',
+                    padding: '0.68rem 0.85rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    backgroundColor: isActive ? GOV.crimson : 'transparent',
+                  })}
+                >
+                  नागरिक चौतारी
+                </NavLink>
+              </>
+            )}
 
-            <NavLink
-              to="/gis-map"
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-              })}
-            >
-              GIS नक्सा ट्विन
-            </NavLink>
+            {isPathAllowed('/notices') && (
+              <NavLink
+                to="/notices"
+                style={({ isActive }) => ({
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  backgroundColor: isActive ? GOV.crimson : 'transparent',
+                })}
+              >
+                सूचना तथा समाचार
+              </NavLink>
+            )}
 
-            <NavLink
-              to="/open-data"
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-              })}
-            >
-              खुला तथ्याङ्क
-            </NavLink>
+            {isPathAllowed('/gis-map') && (
+              <NavLink
+                to="/gis-map"
+                style={({ isActive }) => ({
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  backgroundColor: isActive ? GOV.crimson : 'transparent',
+                })}
+              >
+                GIS नक्सा ट्विन
+              </NavLink>
+            )}
 
-            <NavLink
-              to="/complaints"
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-              })}
-            >
-              गुनासो र सम्पर्क
-            </NavLink>
+            {isPathAllowed('/open-data') && (
+              <NavLink
+                to="/open-data"
+                style={({ isActive }) => ({
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  backgroundColor: isActive ? GOV.crimson : 'transparent',
+                })}
+              >
+                खुला तथ्याङ्क
+              </NavLink>
+            )}
+
+            {isPathAllowed('/complaints') && (
+              <NavLink
+                to="/complaints"
+                style={({ isActive }) => ({
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  padding: '0.68rem 0.85rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  backgroundColor: isActive ? GOV.crimson : 'transparent',
+                })}
+              >
+                गुनासो र सम्पर्क
+              </NavLink>
+            )}
           </div>
 
           {/* Right: Mega Menu Toggle for all 33+ Digital Modules */}
@@ -984,7 +1043,12 @@ export const GovPublicHeader: React.FC = () => {
         {megaMenuOpen && (
           <div style={{ backgroundColor: '#ffffff', color: '#0f172a', borderTop: `3px solid ${GOV.crimson}`, boxShadow: '0 16px 36px rgba(0,0,0,0.2)', padding: '1.25rem', zIndex: 250 }}>
             <div className="gov-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
-              {MEGA_MENU_GROUPS.map((grp) => (
+              {MEGA_MENU_GROUPS.map((grp) => ({
+                ...grp,
+                items: grp.items.filter((it) => isPathAllowed(it.to)),
+              }))
+                .filter((grp) => grp.items.length > 0)
+                .map((grp) => (
                 <div key={grp.title}>
                   <div style={{ fontSize: '0.85rem', fontWeight: 800, color: grp.color, borderBottom: `2px solid ${grp.color}25`, paddingBottom: '0.4rem', marginBottom: '0.6rem' }}>
                     {grp.title}
@@ -1044,7 +1108,6 @@ export const GovPublicHeader: React.FC = () => {
               { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
               { to: '/projects', label: 'योजना तथा बजेट' },
               { to: '/notices', label: 'सूचना तथा समाचार' },
-              { to: '/procurement', label: 'ई-बोलपत्र तथा खरिद' },
               { to: '/gis-map', label: 'GIS नक्सा ट्विन' },
               { to: '/revenue', label: 'राजस्व र कर (e-Tax)' },
               { to: '/complaints', label: 'गुनासो र सम्पर्क' },

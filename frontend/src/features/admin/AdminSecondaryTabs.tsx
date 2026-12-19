@@ -51,7 +51,7 @@ export const AdminSecondaryTabs: React.FC<AdminSecondaryTabsProps> = ({
   userPagination,
 }) => {
   const queryClient = useQueryClient();
-  const { tenantId, settings } = useTenant();
+  const { tenantId, settings, isFeatureAllowed } = useTenant();
 
   // Branches State & API Query
   const navigate = useNavigate();
@@ -121,7 +121,7 @@ export const AdminSecondaryTabs: React.FC<AdminSecondaryTabsProps> = ({
     { id: 'f_library', name: 'डिजिटल पुस्तकालय (Digital Library)' },
     { id: 'f_museum', name: 'सांस्कृतिक सङ्ग्रहालय (Cultural Museum)' },
     { id: 'f_social_audit', name: 'सामाजिक परीक्षण तथा सुशासन (Social Audit)' }
-  ];
+  ].filter((f) => isFeatureAllowed(f.id));
 
   // Map of Roles to assigned Feature IDs
   const { data: dbRoles = [], isLoading: isLoadingRoles } = useQuery<ApiRole[]>({
@@ -486,7 +486,7 @@ export const AdminSecondaryTabs: React.FC<AdminSecondaryTabsProps> = ({
                 {getTenantWardNumbers().map((w) => (
                   <tr key={w}>
                     <td style={{ fontWeight: 700, color: 'var(--primary)' }}>वडा नं. {w}</td>
-                    <td>वडा कार्यालय (पाँचपोखरी थाङपाल)</td>
+                    <td>वडा कार्यालय ({settings?.palika_name || 'स्थानीय तह'})</td>
                     <td><span className="dt-badge dt-badge-success">सक्रिय</span></td>
                     <td>५ जना</td>
                     <td style={{ textAlign: 'right' }}>
@@ -859,10 +859,10 @@ export const AdminSecondaryTabs: React.FC<AdminSecondaryTabsProps> = ({
                   तोकिएको सूचना अधिकारी (Information Officer)
                 </div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '2px' }}>
-                  श्री कुमार बस्नेत (सम्पर्क / WhatsApp: ९८५१२७८५३०)
+                  {settings?.information_officer_name || 'सूचना अधिकारी'} {settings?.information_officer_phone ? `(सम्पर्क / WhatsApp: ${settings.information_officer_phone})` : ''}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#e0e7ff', marginTop: '2px' }}>
-                  प्रशासन शाखा | विपद्/IT फोकल: नारायण क्षेत्री (९८६४११२९५५)
+                  {settings?.office_title || 'प्रशासन शाखा'} {settings?.information_officer_email ? `| इमेल: ${settings.information_officer_email}` : settings?.phone ? `| कार्यालय फोन: ${settings.phone}` : ''}
                 </div>
               </div>
             </div>

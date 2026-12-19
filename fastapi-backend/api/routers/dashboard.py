@@ -323,5 +323,13 @@ def get_dashboard_stats(
 
 
 @router.get('/overview')
-def get_dashboard_overview():
-    return {'total': 0}
+def get_dashboard_overview(
+    fiscalYear: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    stats = get_dashboard_stats(fiscalYear=fiscalYear, db=db, ctx=ctx)
+    return {
+        "total": stats.get("totalProjects", 0),
+        **stats,
+    }

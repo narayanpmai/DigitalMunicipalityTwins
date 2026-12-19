@@ -466,8 +466,16 @@ export default function AiAssistantPortal() {
                           key={aIdx}
                           className="msg-action-btn"
                           onClick={() => {
-                            if (msg.navigationUrl) navigate(msg.navigationUrl);
-                            else sendMessage(act);
+                            if (msg.id === 'init') {
+                              if (act.includes('बडापत्र')) navigate('/badapatra');
+                              else if (act.includes('प्रोफाइल')) navigate('/profile');
+                              else if (act.includes('सिफारिस')) navigate('/citizen-services');
+                              else sendMessage(act);
+                            } else if (msg.navigationUrl) {
+                              navigate(msg.navigationUrl);
+                            } else {
+                              sendMessage(act);
+                            }
                           }}
                         >
                           <ExternalLink size={12} /> {act}

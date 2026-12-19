@@ -32,6 +32,8 @@ import { MalepaReceiptModal } from './components/MalepaReceiptModal';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
 import { toNepaliDigits } from './utils/nepaliCurrencyWords';
+import { useTenant } from '../../context/TenantContext';
+import { useFiscalYear } from '../../context/FiscalYearContext';
 
 const REVENUE_TYPES = [
   'सम्पत्ति कर (Integrated Property Tax)',
@@ -55,6 +57,9 @@ const PAYMENT_METHODS = [
 ];
 
 export const RevenueTaxPage: React.FC = () => {
+  const { settings } = useTenant();
+  const { activeFiscalYear } = useFiscalYear();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -103,7 +108,7 @@ export const RevenueTaxPage: React.FC = () => {
     paymentMethod: 'CASH',
     paymentStatus: 'PAID',
     wardNumber: 1,
-    fiscalYear: '२०८१/०८२',
+    fiscalYear: activeFiscalYear || '२०८३/०८४',
     description: '',
   });
 
@@ -370,7 +375,7 @@ export const RevenueTaxPage: React.FC = () => {
               </span>
             </div>
             <p style={{ margin: '0.35rem 0 0', opacity: 0.9, fontSize: '0.85rem', color: '#ccfbf1' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका — सम्पत्ति कर, व्यवसाय कर, मालपोत तथा eSewa, Khalti, Fonepay, ConnectIPS ई-भुक्तानी
+              {palikaName} — सम्पत्ति कर, व्यवसाय कर, मालपोत तथा eSewa, Khalti, Fonepay, ConnectIPS ई-भुक्तानी
             </p>
           </div>
         </div>

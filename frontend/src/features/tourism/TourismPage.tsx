@@ -1,16 +1,19 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tourismApi } from '../../api/tourism';
-import { 
-  Mountain, 
-  Home, 
-  Map, 
-  CalendarCheck, 
-  ShoppingBag, 
+import { useTenant } from '../../context/TenantContext';
+import {
+  Mountain,
+  Home,
+  Map,
+  CalendarCheck,
+  ShoppingBag,
   UserPlus,
   CheckCircle,
-  Users
+  Users,
+  Compass,
 } from 'lucide-react';
+import './tourism.css';
 
 const DestinationsTab = lazy(() =>
   import('./components/DestinationsTab').then((m) => ({ default: m.DestinationsTab }))
@@ -32,7 +35,12 @@ const TouristLogTab = lazy(() =>
 );
 
 export const TourismPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'destinations' | 'hotels' | 'packages' | 'reservations' | 'products' | 'tourists'>('destinations');
+  const [activeTab, setActiveTab] = useState<
+    'destinations' | 'hotels' | 'packages' | 'reservations' | 'products' | 'tourists'
+  >('destinations');
+
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
 
   const { data: stats } = useQuery({
     queryKey: ['tourism-stats'],
@@ -41,93 +49,89 @@ export const TourismPage: React.FC = () => {
 
   const toNepali = (num: number | undefined, fallback: string) => {
     if (num === undefined || num === null) return fallback;
-    return String(num).replace(/[0-9]/g, d => '०१२३४५६७८९'[parseInt(d)]);
+    return String(num).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[parseInt(d, 10)]);
   };
 
   return (
-    <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      
-      {/* Header Banner */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1rem',
-        padding: '1.5rem',
-        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-        color: '#fff',
-        borderRadius: '12px',
-        boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
-      }}>
+    <div className="gov-tourism-shell">
+      {/* Official Nepal Government Header Banner */}
+      <div className="gov-tourism-hero">
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '2px 8px', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.25)', border: '1px solid rgba(59, 130, 246, 0.4)', fontSize: '0.72rem', fontWeight: 700, color: '#93c5fd', marginBottom: '6px' }}>
-            <span>LGOA २०७४ अनुसूची ८ • पर्यटन प्रवर्द्धन, पदमार्ग तथा होमस्टे नियमन</span>
+          <div className="gov-tourism-kicker">
+            <span className="gov-tourism-kicker-dot" />
+            <span>नेपाल सरकार • स्थानीय तह • LGOA २०७४ अनुसूची ८ • पर्यटन प्रवर्द्धन तथा सम्पदा संरक्षण</span>
           </div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>
+          <h1 className="gov-tourism-title">
             पर्यटन, सम्पदा तथा उद्यमशीलता व्यवस्थापन प्रणाली
           </h1>
-          <p style={{ margin: '0.25rem 0 0', opacity: 0.9, fontSize: '0.9rem' }}>
-            पाँचपोखरी थाङपालका विश्वप्रसिद्ध तीर्थस्थल, हिमशिखर, होटल/होमस्टे तथा स्थानीय उत्पादनको एकीकृत पोर्टल
+          <p className="gov-tourism-subtitle">
+            {palikaName} का धार्मिक तथा पर्यटकीय गन्तव्य, हिमशिखर, होटल/होमस्टे तथा स्थानीय उत्पादनको आधिकारिक एकीकृत पोर्टल
           </p>
         </div>
-        <button
-          onClick={() => window.open('/gis-map?filter=tourism', '_blank')}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '0.5rem',
-            padding: '0.6rem 1.25rem', background: '#3b82f6', border: 'none', borderRadius: '8px', color: '#fff', cursor: 'pointer', fontWeight: 600,
-            boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-          }}
-        >
-          🗺️ GIS नक्सामा पर्यटकीय गन्तव्यहरू
-        </button>
-      </div>
 
-      {/* Dynamic KPI Cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '1rem'
-      }}>
-        <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '10px', border: '1.5px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 600 }}>कुल पर्यटकीय गन्तव्य</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#1e293b', marginTop: '0.25rem' }}>
-              {toNepali(stats?.totalDestinations, '१५')}
-            </div>
-          </div>
-          <div style={{ background: '#f1f5f9', color: '#475569', padding: '0.75rem', borderRadius: '8px' }}><Mountain size={24} /></div>
-        </div>
-        <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '10px', border: '1.5px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 600 }}>होटल तथा होमस्टे</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0ea5e9', marginTop: '0.25rem' }}>
-              {toNepali(stats?.totalHotels, '३२')}
-            </div>
-          </div>
-          <div style={{ background: '#e0f2fe', color: '#0284c7', padding: '0.75rem', borderRadius: '8px' }}><Home size={24} /></div>
-        </div>
-        <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '10px', border: '1.5px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 600 }}>बुकिङ तथा आरक्षण</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#10b981', marginTop: '0.25rem' }}>
-              {toNepali(stats?.totalReservations, '३')}
-            </div>
-          </div>
-          <div style={{ background: '#dcfce7', color: '#16a34a', padding: '0.75rem', borderRadius: '8px' }}><CheckCircle size={24} /></div>
-        </div>
-        <div style={{ background: '#fff', padding: '1.25rem', borderRadius: '10px', border: '1.5px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: '0.85rem', color: '#475569', fontWeight: 600 }}>दर्ता पर्यटक आगमन</div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f59e0b', marginTop: '0.25rem' }}>
-              {toNepali(stats?.totalTourists, '८५०')}
-            </div>
-          </div>
-          <div style={{ background: '#fef3c7', color: '#d97706', padding: '0.75rem', borderRadius: '8px' }}><Users size={24} /></div>
+        <div className="gov-tourism-hero-actions">
+          <button
+            type="button"
+            className="gov-tourism-gis-btn"
+            onClick={() => window.open('/gis-map?filter=tourism', '_blank')}
+          >
+            <Compass size={17} color="#DC143C" />
+            <span>GIS नक्सामा पर्यटकीय गन्तव्यहरू</span>
+          </button>
         </div>
       </div>
 
-      {/* ── Ultra-Premium Segmented Tab Navigation ─────────────────── */}
+      {/* Official Nepal Gov Institutional KPI Strip */}
+      <div className="gov-tourism-kpis">
+        <div className="gov-tourism-kpi gov-tourism-kpi--blue">
+          <div>
+            <div className="gov-tourism-kpi-label">कुल धार्मिक तथा पर्यटकीय गन्तव्य</div>
+            <div className="gov-tourism-kpi-value" style={{ color: '#003893' }}>
+              {toNepali(stats?.totalDestinations, '०')}
+            </div>
+          </div>
+          <div className="gov-tourism-kpi-icon" style={{ background: '#EFF6FF', color: '#003893' }}>
+            <Mountain size={22} />
+          </div>
+        </div>
+
+        <div className="gov-tourism-kpi gov-tourism-kpi--crimson">
+          <div>
+            <div className="gov-tourism-kpi-label">होटल तथा होमस्टे</div>
+            <div className="gov-tourism-kpi-value" style={{ color: '#DC143C' }}>
+              {toNepali(stats?.totalHotels, '०')}
+            </div>
+          </div>
+          <div className="gov-tourism-kpi-icon" style={{ background: '#FEF2F2', color: '#DC143C' }}>
+            <Home size={22} />
+          </div>
+        </div>
+
+        <div className="gov-tourism-kpi gov-tourism-kpi--emerald">
+          <div>
+            <div className="gov-tourism-kpi-label">बुकिङ तथा आरक्षण</div>
+            <div className="gov-tourism-kpi-value" style={{ color: '#059669' }}>
+              {toNepali(stats?.totalReservations, '०')}
+            </div>
+          </div>
+          <div className="gov-tourism-kpi-icon" style={{ background: '#ECFDF5', color: '#059669' }}>
+            <CheckCircle size={22} />
+          </div>
+        </div>
+
+        <div className="gov-tourism-kpi gov-tourism-kpi--amber">
+          <div>
+            <div className="gov-tourism-kpi-label">दर्ता पर्यटक आगमन</div>
+            <div className="gov-tourism-kpi-value" style={{ color: '#D97706' }}>
+              {toNepali(stats?.totalTourists, '०')}
+            </div>
+          </div>
+          <div className="gov-tourism-kpi-icon" style={{ background: '#FFFBEB', color: '#D97706' }}>
+            <Users size={22} />
+          </div>
+        </div>
+      </div>
+
       {/* Official Nepal Gov Balanced 3×2 Tab Dock */}
       <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="पर्यटन व्यवस्थापन खण्डहरू">
         {[
@@ -156,7 +160,7 @@ export const TourismPage: React.FC = () => {
       </div>
 
       {/* Tab Content */}
-      <div style={{ marginTop: '0.5rem' }}>
+      <div style={{ marginTop: '0.25rem' }}>
         <Suspense fallback={null}>
           {activeTab === 'destinations' && <DestinationsTab />}
           {activeTab === 'hotels' && <HotelsTab />}
@@ -166,7 +170,6 @@ export const TourismPage: React.FC = () => {
           {activeTab === 'tourists' && <TouristLogTab />}
         </Suspense>
       </div>
-
     </div>
   );
 };

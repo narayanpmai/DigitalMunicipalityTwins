@@ -1,8 +1,16 @@
 import type {
+  BranchMonthlyReportItem,
   BranchQuarterlyReportItem,
+  ImplementationStage,
   ProactiveDisclosureItem,
+  ProgramProgressRow,
 } from '../../api/actionPlans';
-import { getNepalTodayBs } from '../../utils/nepaliCalendar';
+import { computeNepalSambat } from '../../components/common/CentralLetterhead';
+import { adToBs, getNepalTodayBs } from '../../utils/nepaliCalendar';
+import {
+  IMPLEMENTATION_STAGE_META,
+  UNIT_INDICATOR_FIELDS,
+} from './components/BranchProgramProgressTable';
 
 const NEP_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
 export const toNepaliDigits = (val: string | number): string =>
@@ -54,25 +62,323 @@ const esc = (s: unknown): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+const resolveAssetUrl = (rawUrl?: string, fallbackPath: string = '/emblem-of-nepal.png'): string => {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const target = rawUrl && rawUrl.trim() ? rawUrl.trim() : fallbackPath;
+  if (/^(https?:|data:|blob:)/i.test(target)) return target;
+  if (!origin) return target;
+  return `${origin}${target.startsWith('/') ? '' : '/'}${target}`;
+};
+
 export interface PrintLetterheadMeta {
   palikaName: string;
+  palikaNameEn?: string;
+  localGovType?: string;
+  officeTitle?: string;
+  location?: string;
   palikaProvince?: string;
+  provinceCountry?: string;
   palikaAddress?: string;
+  establishedYear?: string;
+  slogan?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
   logoUrl?: string;
+  emblemUrl?: string;
+  primaryColor?: string;
+}
+
+const OFFICIAL_LETTERHEAD_CSS = `
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body {
+    font-family: 'Mukta', 'Noto Sans Devanagari', 'Kalimati', sans-serif;
+    color: #0F172A;
+    margin: 0;
+    font-size: 9.4pt;
+    line-height: 1.45;
+    background: #FFFFFF;
+  }
+  .lh-wrapper { width: 100%; margin-bottom: 10px; }
+  .lh-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .lh-emblem { width: 76px; flex-shrink: 0; text-align: left; }
+  .lh-emblem img { width: 74px; height: 74px; object-fit: contain; display: block; }
+  .lh-center { flex: 1; text-align: center; line-height: 1.22; }
+  .lh-gov { font-size: 9.2pt; font-weight: 800; }
+  .lh-palika { font-size: 15.5pt; font-weight: 900; margin: 1px 0; }
+  .lh-palika-en { font-size: 9pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+  .lh-office { font-size: 12.2pt; font-weight: 800; }
+  .lh-loc { font-size: 9.6pt; font-weight: 700; }
+  .lh-logo { width: 76px; flex-shrink: 0; display: flex; justify-content: flex-end; }
+  .lh-logo img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: contain;
+    border: 1.5px solid rgba(220, 38, 38, 0.25);
+    background: #FFFFFF;
+  }
+  .lh-sub-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 6px;
+    font-size: 8.8pt;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .lh-sub-right { text-align: right; font-weight: 800; }
+  .lh-divider { width: 100%; height: 1.8px; background: #0F172A; margin: 5px 0 4px; }
+  .lh-date-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    font-size: 8.6pt;
+    margin-bottom: 6px;
+  }
+  .lh-branch-left { font-weight: 800; color: #1E3A8A; }
+  .lh-date-right { text-align: right; font-weight: 700; line-height: 1.3; }
+  .lh-doc-banner {
+    text-align: center;
+    margin: 4px auto 8px;
+  }
+  .lh-ribbon {
+    display: inline-block;
+    background: #1E3A8A;
+    color: #FFFFFF;
+    padding: 4px 18px;
+    border-radius: 999px;
+    font-size: 9.4pt;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .lh-footer {
+    margin-top: 16px;
+    padding-top: 6px;
+    border-top: 1.5px solid #0F172A;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .lh-slogan { font-size: 9.2pt; font-weight: 800; margin-bottom: 2px; }
+  .lh-contact { font-size: 7.9pt; color: #334155; font-weight: 600; }
+`;
+
+function buildOfficialLetterheadHeaderHtml(
+  meta: PrintLetterheadMeta,
+  opts: {
+    fiscalYear?: string;
+    chalaniNo?: string;
+    branchLabel?: string;
+    dateBs?: string;
+    documentTitle: string;
+  }
+): string {
+  const color = meta.primaryColor || '#dc2626';
+  const isPanchpokhari = (meta.palikaName || '').includes('पाँचपोखरी');
+  const localGovType = meta.localGovType || 'स्थानीय सरकार';
+  const palikaNameEn =
+    meta.palikaNameEn ||
+    (isPanchpokhari ? 'PANCHPOKHARI THANGPAL RURAL MUNICIPALITY' : '');
+  const officeTitle =
+    meta.officeTitle ||
+    ((meta.palikaName || '').includes('नगरपालिका')
+      ? 'नगर कार्यपालिकाको कार्यालय'
+      : 'गाउँ कार्यपालिकाको कार्यालय');
+  const location =
+    meta.location ||
+    meta.palikaAddress ||
+    (isPanchpokhari ? 'थाङ्पालधाप, सिन्धुपाल्चोक' : '');
+  const provinceCountry =
+    meta.provinceCountry ||
+    (meta.palikaProvince
+      ? meta.palikaProvince.includes('नेपाल')
+        ? meta.palikaProvince
+        : `${meta.palikaProvince}, नेपाल`
+      : isPanchpokhari
+        ? 'बागमती प्रदेश, नेपाल'
+        : 'नेपाल');
+  const establishedYear = meta.establishedYear || (isPanchpokhari ? '२०७३' : '');
+
+  const emblemSrc = resolveAssetUrl(meta.emblemUrl, '/emblem-of-nepal.png');
+  const fallbackLogoPath = isPanchpokhari ? '/panchpokhari-logo.png' : '/emblem-of-nepal.png';
+  const logoSrc = resolveAssetUrl(meta.logoUrl, fallbackLogoPath);
+  const dateBs = toNepaliDigits(opts.dateBs || getNepalTodayBs());
+  const nepalSambat = computeNepalSambat(opts.fiscalYear || dateBs);
+
+  return `
+    <div class="lh-wrapper">
+      <div class="lh-top">
+        <div class="lh-emblem">
+          <img src="${esc(emblemSrc)}" alt="नेपालको निशाना छाप" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png'" />
+        </div>
+        <div class="lh-center" style="color:${esc(color)};">
+          <div class="lh-gov">${esc(localGovType)}</div>
+          <div class="lh-palika">${esc(meta.palikaName)}</div>
+          ${palikaNameEn ? `<div class="lh-palika-en">${esc(palikaNameEn)}</div>` : ''}
+          <div class="lh-office">${esc(officeTitle)}</div>
+          ${location ? `<div class="lh-loc">${esc(location)}</div>` : ''}
+        </div>
+        <div class="lh-logo">
+          <img src="${esc(logoSrc)}" alt="पालिका लोगो" onerror="this.src='${esc(emblemSrc)}'" />
+        </div>
+      </div>
+
+      <div class="lh-sub-row">
+        <div>
+          <div>पत्र संख्या : <span>${esc(toNepaliDigits(opts.fiscalYear || '२०८३/०८४'))}</span></div>
+          <div>चलानी नं. : <span>${esc(opts.chalaniNo || '................')}</span></div>
+        </div>
+        <div class="lh-sub-right">
+          <div>${esc(provinceCountry)}</div>
+          ${establishedYear ? `<div>स्थापना : ${esc(toNepaliDigits(establishedYear))}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="lh-divider"></div>
+
+      <div class="lh-date-row">
+        <div class="lh-branch-left">
+          ${opts.branchLabel ? `इकाइ / शाखा : ${esc(opts.branchLabel)}` : ''}
+        </div>
+        <div class="lh-date-right">
+          <div>मिति : ${esc(dateBs)}</div>
+          <div style="font-size:8pt;color:#334155;">${esc(nepalSambat)}</div>
+        </div>
+      </div>
+
+      <div class="lh-doc-banner">
+        <div class="lh-ribbon">${esc(opts.documentTitle)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function buildOfficialLetterheadFooterHtml(meta: PrintLetterheadMeta): string {
+  const color = meta.primaryColor || '#dc2626';
+  const isPanchpokhari = (meta.palikaName || '').includes('पाँचपोखरी');
+  const slogan =
+    meta.slogan ||
+    (isPanchpokhari ? '“शिक्षा, स्वास्थ्य, कृषि र पर्यटन: समृद्ध पाँचपोखरीको मूलधन”' : '');
+  const website =
+    (meta.website || (isPanchpokhari ? 'http://panchpokharithangpalmun.gov.np/' : ''))
+      .replace(/^https?:\/\//, '')
+      .replace(/\/$/, '');
+  const email =
+    meta.email || (isPanchpokhari ? 'ito.panchpokharithangpalmun@gmail.com' : '');
+  const phone = meta.phone || (isPanchpokhari ? '+9779851109808' : '');
+
+  const contactParts: string[] = [];
+  if (website) contactParts.push(`<span style="color:${esc(color)};font-weight:700;">Website:</span> ${esc(website)}`);
+  if (email) contactParts.push(`<span style="color:${esc(color)};font-weight:700;">Email:</span> ${esc(email)}`);
+  if (phone) contactParts.push(`<span style="color:${esc(color)};font-weight:700;">Tel:</span> ${esc(phone)}`);
+
+  return `
+    <div class="lh-footer">
+      ${slogan ? `<div class="lh-slogan" style="color:${esc(color)};">${esc(slogan)}</div>` : ''}
+      ${contactParts.length > 0 ? `<div class="lh-contact">${contactParts.join(' &nbsp;|&nbsp; ')}</div>` : ''}
+    </div>
+  `;
+}
+
+function buildSectorIndicatorsHtml(
+  unitType: string | undefined,
+  indicators: Record<string, number> | undefined
+): string {
+  if (!indicators || Object.keys(indicators).length === 0) return '';
+  const cfg =
+    (UNIT_INDICATOR_FIELDS as Record<string, (typeof UNIT_INDICATOR_FIELDS)['branch']>)[
+      unitType || 'branch'
+    ] || UNIT_INDICATOR_FIELDS.branch;
+  const rows: string[] = [];
+  const usedKeys = new Set<string>();
+
+  for (const f of cfg.fields) {
+    if (indicators[f.key] !== undefined) {
+      usedKeys.add(f.key);
+      rows.push(
+        `<div class="ind-cell"><span class="ind-k">${esc(f.label)}</span><strong>${toNepaliDigits(indicators[f.key] || 0)}</strong></div>`
+      );
+    }
+  }
+  for (const [k, v] of Object.entries(indicators)) {
+    if (!usedKeys.has(k) && v !== undefined) {
+      rows.push(
+        `<div class="ind-cell"><span class="ind-k">${esc(k)}</span><strong>${toNepaliDigits(v || 0)}</strong></div>`
+      );
+    }
+  }
+  if (rows.length === 0) return '';
+  return `
+    <h3>${esc(cfg.title)}</h3>
+    <div class="ind-grid">${rows.join('')}</div>
+  `;
+}
+
+function buildProgramUpdatesHtml(programUpdates: ProgramProgressRow[] | undefined): string {
+  if (!Array.isArray(programUpdates) || programUpdates.length === 0) return '';
+  const rowsHtml = programUpdates
+    .map((p, idx) => {
+      const stageKey = (p.implementationStage || 'not_started') as ImplementationStage;
+      const stageMeta =
+        IMPLEMENTATION_STAGE_META[stageKey] || IMPLEMENTATION_STAGE_META.not_started;
+      return `
+        <tr>
+          <td class="c-center">${toNepaliDigits(idx + 1)}</td>
+          <td>${esc(p.programTitle)}</td>
+          <td class="c-center">${esc(stageMeta.label)}</td>
+          <td class="c-right">${formatNprNepali(p.annualBudgetNpr || 0)}</td>
+          <td class="c-right">${formatNprNepali(p.expenditureNpr || 0)}</td>
+          <td class="c-center">${toNepaliDigits(p.physicalProgressPercent || 0)}%</td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  return `
+    <h3>कार्यान्वयन भएका वार्षिक कार्ययोजना कार्यक्रमहरूको अवस्था (${toNepaliDigits(programUpdates.length)} कार्यक्रम)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28px;">क्र.सं.</th>
+          <th>कार्यक्रम / आयोजनाको नाम</th>
+          <th style="width:110px;">कार्यान्वयन चरण</th>
+          <th style="width:85px;">वार्षिक बजेट</th>
+          <th style="width:85px;">यथार्थ खर्च</th>
+          <th style="width:58px;">प्रगति %</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+}
+
+function openPrintDocument(html: string, width = 1000, height = 840): void {
+  const win = window.open('', '_blank', `width=${width},height=${height}`);
+  if (!win) {
+    window.print();
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
 }
 
 export function printProactiveDisclosurePdf(
   disclosure: ProactiveDisclosureItem,
   meta: PrintLetterheadMeta
 ): void {
-  const logo =
-    meta.logoUrl ||
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png';
   const fin = disclosure.financialSummary || {};
   const gov = disclosure.serviceGovernance || {};
   const branches = disclosure.branchReports || [];
   const items = disclosure.disclosureItems || [];
   const printDate = disclosure.publishedDateBs || getNepalTodayBs();
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const branchRowsHtml = branches
     .map(
@@ -111,47 +417,24 @@ export function printProactiveDisclosurePdf(
     )
     .join('');
 
+  const headerHtml = buildOfficialLetterheadHeaderHtml(meta, {
+    fiscalYear: disclosure.fiscalYear,
+    branchLabel: 'सूचना अधिकारी / प्रशासन शाखा',
+    dateBs: printDate,
+    documentTitle: 'स्वतः प्रकाशन (Proactive Disclosure) — सूचनाको हकसम्बन्धी ऐन, २०६४ (दफा ५)',
+  });
+  const footerHtml = buildOfficialLetterheadFooterHtml(meta);
+
   const html = `<!DOCTYPE html>
 <html lang="ne">
 <head>
   <meta charset="utf-8" />
+  ${origin ? `<base href="${esc(origin)}/" />` : ''}
   <title>${esc(disclosure.title)} — ${esc(meta.palikaName)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    @page { size: A4 portrait; margin: 11mm 10mm; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body {
-      font-family: 'Noto Sans Devanagari', 'Kalimati', sans-serif;
-      color: #0F172A;
-      margin: 0;
-      font-size: 9.2pt;
-      line-height: 1.42;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 2.5px solid #0F4C81;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-    }
-    .header img { width: 62px; height: 62px; object-fit: contain; }
-    .header-center { text-align: center; flex: 1; padding: 0 10px; }
-    .prov { font-size: 8.5pt; font-weight: 700; color: #B91C1C; }
-    .palika { font-size: 14.5pt; font-weight: 800; color: #0F4C81; margin: 2px 0; }
-    .addr { font-size: 8.5pt; color: #334155; }
-    .badge {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 3px 12px;
-      border-radius: 999px;
-      background: #EFF6FF;
-      border: 1px solid #BFDBFE;
-      color: #0F4C81;
-      font-weight: 800;
-      font-size: 9.5pt;
-    }
+    ${OFFICIAL_LETTERHEAD_CSS}
     .meta-bar {
       display: flex;
       justify-content: space-between;
@@ -194,7 +477,7 @@ export function printProactiveDisclosurePdf(
     .kpi .k { font-size: 7.5pt; color: #475569; font-weight: 700; }
     .kpi .v { font-size: 10.5pt; color: #0F4C81; font-weight: 800; margin-top: 2px; }
     h3 {
-      font-size: 10.2pt;
+      font-size: 10pt;
       color: #0F4C81;
       border-bottom: 1.5px solid #CBD5E1;
       padding-bottom: 3px;
@@ -225,21 +508,12 @@ export function printProactiveDisclosurePdf(
   </style>
 </head>
 <body>
-  <div class="header">
-    <img src="${esc(logo)}" alt="" />
-    <div class="header-center">
-      <div class="prov">${esc(meta.palikaProvince || 'स्थानीय सरकार')}</div>
-      <div class="palika">${esc(meta.palikaName)}</div>
-      <div class="addr">${esc(meta.palikaAddress || '')}</div>
-      <div class="badge">स्वतः प्रकाशन (Proactive Disclosure) — सूचनाको हकसम्बन्धी ऐन, २०६४ (दफा ५)</div>
-    </div>
-    <div style="width:62px;"></div>
-  </div>
+  ${headerHtml}
 
   <div class="meta-bar">
-    <span><strong>आर्थिक वर्ष:</strong> ${esc(disclosure.fiscalYear)}</span>
+    <span><strong>आर्थिक वर्ष:</strong> ${esc(toNepaliDigits(disclosure.fiscalYear))}</span>
     <span><strong>त्रैमासिक अवधि:</strong> ${esc(disclosure.periodLabelNp || disclosure.quarter)}</span>
-    <span><strong>प्रकाशन मिति (वि.सं.):</strong> ${esc(printDate)}</span>
+    <span><strong>प्रकाशन मिति (वि.सं.):</strong> ${esc(toNepaliDigits(printDate))}</span>
     <span><strong>स्थिति:</strong> ${disclosure.publishStatus === 'published' ? 'आधिकारिक प्रकाशित' : 'मस्यौदा'}</span>
   </div>
 
@@ -309,7 +583,7 @@ export function printProactiveDisclosurePdf(
       <div><strong>तयार तथा प्रमाणित गर्ने (सूचना अधिकारी)</strong></div>
       <div class="sig-line">${esc(disclosure.informationOfficerName || 'सूचना अधिकारी')}</div>
       <div>${esc(disclosure.informationOfficerDesignation || 'सूचना अधिकारी')}</div>
-      ${disclosure.informationOfficerPhone ? `<div>फोन: ${esc(disclosure.informationOfficerPhone)}</div>` : ''}
+      ${disclosure.informationOfficerPhone ? `<div>फोन: ${esc(toNepaliDigits(disclosure.informationOfficerPhone))}</div>` : ''}
       ${disclosure.informationOfficerEmail ? `<div>इमेल: ${esc(disclosure.informationOfficerEmail)}</div>` : ''}
     </div>
     <div class="sig-card">
@@ -320,64 +594,62 @@ export function printProactiveDisclosurePdf(
     </div>
   </div>
 
-  <script>window.onload = function() { setTimeout(function() { window.print(); }, 350); };</script>
+  ${footerHtml}
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 400); };</script>
 </body>
 </html>`;
 
-  const win = window.open('', '_blank', 'width=1024,height=840');
-  if (!win) {
-    window.print();
-    return;
-  }
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+  openPrintDocument(html, 1024, 840);
 }
 
 export function printBranchQuarterlyReportPdf(
   report: BranchQuarterlyReportItem,
   meta: PrintLetterheadMeta
 ): void {
-  const logo =
-    meta.logoUrl ||
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Emblem_of_Nepal.svg/180px-Emblem_of_Nepal.svg.png';
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const submittedBs = report.submittedAt
+    ? adToBs(report.submittedAt.split('T')[0]) || getNepalTodayBs()
+    : getNepalTodayBs();
+  const headerHtml = buildOfficialLetterheadHeaderHtml(meta, {
+    fiscalYear: report.fiscalYear,
+    branchLabel: report.branchName,
+    dateBs: submittedBs,
+    documentTitle: `शाखागत त्रैमासिक प्रगति प्रतिवेदन (${report.quarter}) — आ.व. ${toNepaliDigits(report.fiscalYear)}`,
+  });
+  const footerHtml = buildOfficialLetterheadFooterHtml(meta);
+  const indicatorsHtml = buildSectorIndicatorsHtml(report.unitType, report.unitIndicators);
+  const programsHtml = buildProgramUpdatesHtml(report.programUpdates);
+
   const html = `<!DOCTYPE html>
 <html lang="ne">
 <head>
   <meta charset="utf-8" />
+  ${origin ? `<base href="${esc(origin)}/" />` : ''}
   <title>त्रैमासिक प्रगति प्रतिवेदन — ${esc(report.branchName)} (${esc(report.quarter)})</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    @page { size: A4 portrait; margin: 12mm; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { font-family: 'Noto Sans Devanagari', 'Kalimati', sans-serif; color: #0F172A; font-size: 9.8pt; line-height: 1.5; margin: 0; }
-    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0F4C81; padding-bottom: 8px; margin-bottom: 12px; }
-    .header img { width: 58px; height: 58px; object-fit: contain; }
-    .center { text-align: center; flex: 1; }
-    .palika { font-size: 14pt; font-weight: 800; color: #0F4C81; }
-    .sub { font-size: 8.6pt; color: #475569; }
-    table { width: 100%; border-collapse: collapse; margin: 10px 0; }
-    th, td { border: 1px solid #94A3B8; padding: 6px 8px; vertical-align: top; }
-    th { background: #F1F5F9; text-align: left; width: 28%; font-weight: 700; }
-    .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 32px; text-align: center; }
-    .sig-line { border-top: 1px dotted #1E293B; margin-top: 32px; padding-top: 4px; font-weight: 700; }
+    ${OFFICIAL_LETTERHEAD_CSS}
+    h3 { font-size: 9.8pt; color: #0F4C81; border-bottom: 1px solid #CBD5E1; padding-bottom: 2px; margin: 11px 0 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+    th, td { border: 1px solid #94A3B8; padding: 5.5px 7.5px; vertical-align: top; font-size: 8.8pt; }
+    th { background: #F1F5F9; text-align: left; width: 27%; font-weight: 700; color: #0F172A; }
+    thead th { background: #0F4C81; color: #FFFFFF; text-align: center; width: auto; }
+    .c-center { text-align: center; }
+    .c-right { text-align: right; }
+    .ind-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .ind-cell { border: 1px solid #CBD5E1; border-radius: 5px; padding: 5px 8px; background: #F8FAFC; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 8.3pt; }
+    .ind-k { color: #334155; font-weight: 600; }
+    .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; text-align: center; page-break-inside: avoid; }
+    .sig-line { border-top: 1px dotted #1E293B; margin-top: 34px; padding-top: 4px; font-weight: 700; font-size: 8.6pt; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <img src="${esc(logo)}" alt="" />
-    <div class="center">
-      <div class="sub">${esc(meta.palikaProvince || 'स्थानीय सरकार')}</div>
-      <div class="palika">${esc(meta.palikaName)}</div>
-      <div class="sub">${esc(meta.palikaAddress || '')}</div>
-      <div style="font-weight:800; color:#B91C1C; margin-top:4px;">शाखागत त्रैमासिक प्रगति प्रतिवेदन (स्वतः प्रकाशनका लागि)</div>
-    </div>
-    <div style="width:58px;"></div>
-  </div>
+  ${headerHtml}
+
   <table>
-    <tr><th>आर्थिक वर्ष / त्रैमासिक अवधि</th><td><strong>आ.व. ${esc(report.fiscalYear)}</strong> — ${esc(report.periodLabelNp || report.quarter)}</td></tr>
-    <tr><th>शाखाको नाम</th><td><strong>${esc(report.branchName)}</strong> ${report.branchHeadName ? `(शाखा प्रमुख: ${esc(report.branchHeadName)})` : ''}</td></tr>
+    <tr><th>आर्थिक वर्ष / त्रैमासिक अवधि</th><td><strong>आ.व. ${esc(toNepaliDigits(report.fiscalYear))}</strong> — ${esc(report.periodLabelNp || report.quarter)}</td></tr>
+    <tr><th>शाखा / वडा / संस्था</th><td><strong>${esc(report.branchName)}</strong> ${report.branchHeadName ? `(प्रमुख: ${esc(report.branchHeadName)})` : ''}</td></tr>
     <tr><th>बजेट तथा वित्तीय प्रगति</th><td>लक्ष्य बजेट: <strong>${formatNprNepali(report.allocatedBudgetNpr)}</strong> | यथार्थ खर्च: <strong>${formatNprNepali(report.expenditureNpr)}</strong> (${toNepaliDigits(report.financialProgressPercent)}%)</td></tr>
     <tr><th>भौतिक प्रगति तथा कार्यक्रम</th><td>भौतिक प्रगति: <strong>${toNepaliDigits(report.physicalProgressPercent)}%</strong> | सम्पन्न: ${toNepaliDigits(report.completedProgramsCount)} | सञ्चालनमा: ${toNepaliDigits(report.ongoingProgramsCount)} | प्रत्यक्ष लाभग्राही: ${toNepaliDigits(report.beneficiariesCount)} जना</td></tr>
     <tr><th>सम्पादित प्रमुख काम र कारबाही</th><td>${esc(report.majorActivitiesSummary || '—')}</td></tr>
@@ -387,19 +659,92 @@ export function printBranchQuarterlyReportPdf(
     <tr><th>प्रमुख समस्या तथा चुनौतीहरू</th><td>${esc(report.challengesFaced || '—')}</td></tr>
     <tr><th>आगामी त्रैमासको कार्ययोजना</th><td>${esc(report.nextQuarterPlan || '—')}</td></tr>
   </table>
+
+  ${indicatorsHtml}
+  ${programsHtml}
+
   <div class="sigs">
-    <div><div class="sig-line">पेश गर्ने (शाखा प्रमुख)<br/>${esc(report.branchHeadName || report.submittedByName || '')}</div></div>
+    <div><div class="sig-line">पेश गर्ने (शाखा / कार्यालय प्रमुख)<br/>${esc(report.branchHeadName || report.submittedByName || '')}</div></div>
     <div><div class="sig-line">स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)<br/>${esc(report.reviewedByName || '')}</div></div>
   </div>
-  <script>window.onload = function() { setTimeout(function() { window.print(); }, 350); };</script>
+
+  ${footerHtml}
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 400); };</script>
 </body>
 </html>`;
-  const win = window.open('', '_blank', 'width=960,height=800');
-  if (!win) {
-    window.print();
-    return;
-  }
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+
+  openPrintDocument(html, 960, 820);
+}
+
+export function printBranchMonthlyReportPdf(
+  report: BranchMonthlyReportItem,
+  meta: PrintLetterheadMeta
+): void {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const submittedBs = report.submittedAt
+    ? adToBs(report.submittedAt.split('T')[0]) || getNepalTodayBs()
+    : getNepalTodayBs();
+  const headerHtml = buildOfficialLetterheadHeaderHtml(meta, {
+    fiscalYear: report.fiscalYear,
+    branchLabel: report.branchName,
+    dateBs: submittedBs,
+    documentTitle: `शाखागत मासिक प्रगति प्रतिवेदन (${report.monthNepali} • ${report.quarter}) — आ.व. ${toNepaliDigits(report.fiscalYear)}`,
+  });
+  const footerHtml = buildOfficialLetterheadFooterHtml(meta);
+  const indicatorsHtml = buildSectorIndicatorsHtml(report.unitType, report.unitIndicators);
+  const programsHtml = buildProgramUpdatesHtml(report.programUpdates);
+
+  const html = `<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="utf-8" />
+  ${origin ? `<base href="${esc(origin)}/" />` : ''}
+  <title>मासिक प्रगति प्रतिवेदन — ${esc(report.branchName)} (${esc(report.monthNepali)})</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    ${OFFICIAL_LETTERHEAD_CSS}
+    h3 { font-size: 9.8pt; color: #0F4C81; border-bottom: 1px solid #CBD5E1; padding-bottom: 2px; margin: 11px 0 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+    th, td { border: 1px solid #94A3B8; padding: 5.5px 7.5px; vertical-align: top; font-size: 8.8pt; }
+    th { background: #F1F5F9; text-align: left; width: 27%; font-weight: 700; color: #0F172A; }
+    thead th { background: #0F4C81; color: #FFFFFF; text-align: center; width: auto; }
+    .c-center { text-align: center; }
+    .c-right { text-align: right; }
+    .ind-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .ind-cell { border: 1px solid #CBD5E1; border-radius: 5px; padding: 5px 8px; background: #F8FAFC; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 8.3pt; }
+    .ind-k { color: #334155; font-weight: 600; }
+    .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; text-align: center; page-break-inside: avoid; }
+    .sig-line { border-top: 1px dotted #1E293B; margin-top: 34px; padding-top: 4px; font-weight: 700; font-size: 8.6pt; }
+  </style>
+</head>
+<body>
+  ${headerHtml}
+
+  <table>
+    <tr><th>आर्थिक वर्ष / महिना (त्रैमास)</th><td><strong>आ.व. ${esc(toNepaliDigits(report.fiscalYear))}</strong> — ${esc(report.monthNepali)} (${esc(report.quarter)})</td></tr>
+    <tr><th>शाखा / वडा / संस्था</th><td><strong>${esc(report.branchName)}</strong></td></tr>
+    <tr><th>वित्तीय खर्च प्रगति</th><td>मासिक खर्च: <strong>${formatNprNepali(report.monthlyExpenditureNpr)}</strong> | संचित खर्च: <strong>${formatNprNepali(report.cumulativeExpenditureNpr)}</strong></td></tr>
+    <tr><th>भौतिक प्रगति</th><td>भौतिक प्रगति: <strong>${toNepaliDigits(report.physicalProgressPercent)}%</strong> (${toNepaliDigits(report.physicalAchievedQty)} उपलब्धि)</td></tr>
+    <tr><th>७-दिने SLA र समीक्षा अवस्था</th><td>${report.isOnTime ? 'समयमै पेश (७ दिनभित्र)' : report.isOnTime === false ? 'म्याद नाघेको' : 'मस्यौदा'} • स्थिति: <strong>${report.caoReviewStatus === 'approved' ? 'CAO स्वीकृत' : report.caoReviewStatus === 'submitted' ? 'CAO समीक्षामा' : report.caoReviewStatus === 'revision_requested' ? 'सुधारका लागि फिर्ता' : 'ड्राफ्ट'}</strong></td></tr>
+    <tr><th>सम्पादित प्रमुख कार्य र आगामी योजना</th><td>${esc(report.nextMonthPlan || '—')}</td></tr>
+    <tr><th>समस्या तथा अवरोधहरू</th><td>${esc(report.challengesFaced || '—')}</td></tr>
+    <tr><th>समाधानका उपाय / सुधार कार्य</th><td>${esc(report.correctiveActions || '—')}</td></tr>
+    ${report.caoRemarks ? `<tr><th>CAO समीक्षा टिप्पणी</th><td>${esc(report.caoRemarks)}</td></tr>` : ''}
+  </table>
+
+  ${indicatorsHtml}
+  ${programsHtml}
+
+  <div class="sigs">
+    <div><div class="sig-line">पेश गर्ने (शाखा / कार्यालय प्रमुख)<br/>${esc(report.submittedByName || '')}</div></div>
+    <div><div class="sig-line">स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)<br/>${esc(report.caoRemarks ? 'समीक्षा सम्पन्न' : '')}</div></div>
+  </div>
+
+  ${footerHtml}
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 400); };</script>
+</body>
+</html>`;
+
+  openPrintDocument(html, 960, 820);
 }

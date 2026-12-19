@@ -527,7 +527,7 @@ def submit_service_request(body: ServiceRequestBody, db: Session = Depends(get_d
         db.commit()
         return {"success": True, "message": "Agriculture data recorded", "data": {"id": record.id}}
 
-    from models.citizen_service import CitizenService
+    from models.citizen_services import CitizenService
     service_record = CitizenService(
         id=str(uuid.uuid4()),
         service_type=mapped_type,

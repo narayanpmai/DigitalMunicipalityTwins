@@ -635,7 +635,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
-              title="ई-नक्सा, बोलपत्र, राजस्व तथा सहकारी पोर्टलहरू"
+              title="ई-नक्सा, राजस्व तथा सहकारी पोर्टलहरू"
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = '#f8fafc';
                 e.currentTarget.style.borderColor = '#94a3b8';
@@ -699,33 +699,6 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
                   <div>
                     <div style={{ color: '#0f172a', fontWeight: 700 }}>ई-नक्सा पास (e-BPS)</div>
                     <div style={{ fontSize: '0.72rem', color: '#64748b' }}>भवन निर्माण अनुमति तथा ड्रइङ</div>
-                  </div>
-                </Link>
-
-                <Link
-                  to="/procurement"
-                  onClick={() => setPortalMenuOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.65rem',
-                    padding: '0.55rem 0.75rem',
-                    borderRadius: '8px',
-                    textDecoration: 'none',
-                    color: '#1e293b',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    transition: 'background 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#eff6ff'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                >
-                  <div style={{ padding: '0.35rem', borderRadius: '6px', backgroundColor: '#dbeafe', color: '#1d4ed8' }}>
-                    <Briefcase size={15} />
-                  </div>
-                  <div>
-                    <div style={{ color: '#0f172a', fontWeight: 700 }}>ई-बोलपत्र (e-Tender)</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>सार्वजनिक खरिद तथा ठेक्का</div>
                   </div>
                 </Link>
 

@@ -43,6 +43,8 @@ import {
 } from '../../utils/exportUtils';
 import { exportHouseholdsToExcel } from '../citizen-portal/utils/householdExcelUtils';
 import { useTenant } from '../../context/TenantContext';
+import { useTenantWards } from '../../hooks/useTenantWards';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 
 export interface DataModuleExportDef {
   id: string;
@@ -60,7 +62,8 @@ export interface DataModuleExportDef {
 
 export const DataExportCenter: React.FC = () => {
   const { settings } = useTenant();
-  const palikaName = settings?.palika_name || 'पाँचपोखरी थाङपाल गाउँपालिका';
+  const { wardNumbers } = useTenantWards();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
   const [selectedWard, setSelectedWard] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [exportingId, setExportingId] = useState<string | null>(null);
@@ -96,18 +99,18 @@ export const DataExportCenter: React.FC = () => {
           return 0;
         };
 
-        results.households = extractLength(households) || 5914;
-        results.businesses = extractLength(businesses) || 285;
-        results.employees = extractLength(employees) || 68;
-        results.complaints = extractLength(complaints) || 42;
-        results.judicial = extractLength(judicial) || 19;
-        results.projects = extractLength(projects) || 124;
-        results.assets = extractLength(assets) || 312;
-        results.vitalEvents = extractLength(vitalEvents) || 215;
-        results.darta = extractLength(darta) || 540;
-        results.chalani = extractLength(chalani) || 410;
-        results.library = extractLength(library) || 380;
-        results.museum = extractLength(museum) || 125;
+        results.households = extractLength(households);
+        results.businesses = extractLength(businesses);
+        results.employees = extractLength(employees);
+        results.complaints = extractLength(complaints);
+        results.judicial = extractLength(judicial);
+        results.projects = extractLength(projects);
+        results.assets = extractLength(assets);
+        results.vitalEvents = extractLength(vitalEvents);
+        results.darta = extractLength(darta);
+        results.chalani = extractLength(chalani);
+        results.library = extractLength(library);
+        results.museum = extractLength(museum);
       } catch (e) {
         console.warn('Error fetching counts for export center', e);
       }
@@ -121,18 +124,18 @@ export const DataExportCenter: React.FC = () => {
       id: 'households',
       titleNp: '१. घरधुरी म्याट्रिक्स लगत',
       titleEn: 'Households Master Registry',
-      description: 'पाँचपोखरीका सम्पूर्ण घरधुरीको एकीकृत लगत, परिवार सदस्य, खानेपानी, चर्पी, बिजुली र विपद् जोखिम स्तर।',
+      description: `${palikaName}का सम्पूर्ण घरधुरीको एकीकृत लगत, परिवार सदस्य, खानेपानी, चर्पी, बिजुली र विपद् जोखिम स्तर।`,
       category: 'core',
       icon: <Building size={24} color="#0284c7" />,
       color: '#0284c7',
       bgColor: '#f0f9ff',
       endpoint: '/demographics/households',
-      countLabel: `${counts.households || '५,९१४+'} घरधुरी`,
+      countLabel: `${toNepaliDigits(counts.households ?? 0)} घरधुरी`,
       customExportHandler: (data, format) => {
         if (format === 'csv') {
           const dateStr = new Date().toISOString().slice(0, 10);
           exportToCsv({
-            filename: `Panchpokhari_Households_${dateStr}`,
+            filename: `${(settings?.tenant_id || 'Municipal')}_Households_${dateStr}`,
             columns: [
               { header: 'क्र.सं.', key: '__index__', width: 8 },
               { header: 'वडा नं.', key: 'wardNumber', width: 10 },
@@ -576,14 +579,11 @@ export const DataExportCenter: React.FC = () => {
               }}
             >
               <option value="all">सम्पूर्ण पालिका (All Wards)</option>
-              <option value="1">वडा नं. १ (बाँसखर्क)</option>
-              <option value="2">वडा नं. २ (बरुवा)</option>
-              <option value="3">वडा नं. ३ (भोताङ)</option>
-              <option value="4">वडा नं. ४ (थाङपालकोट)</option>
-              <option value="5">वडा नं. ५ (गुन्सा)</option>
-              <option value="6">वडा नं. ६ (थाङपालधाप)</option>
-              <option value="7">वडा नं. ७ (तिपेनी)</option>
-              <option value="8">वडा नं. ८ (लागर्चे)</option>
+              {wardNumbers.map((wNo) => (
+                <option key={wNo} value={String(wNo)}>
+                  वडा नं. {toNepaliDigits(wNo)}
+                </option>
+              ))}
             </select>
           </div>
 

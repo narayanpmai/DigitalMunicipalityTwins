@@ -60,7 +60,7 @@ import {
   Wallet
 } from 'lucide-react';
 
-export const CitizenPortalPage: React.FC = () => {
+export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const queryClient = useQueryClient();
   const { confirm, confirmModal } = useConfirm();
   const { settings, tenantId } = useTenant();

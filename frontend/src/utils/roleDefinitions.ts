@@ -30,4 +30,7 @@ export const ROLE_DEFINITIONS: RoleDef[] = [
   { value: 'agriculture_officer', label: 'कृषि अधिकृत (Agriculture Officer)', color: '#4d7c0f', bg: '#ecfccb', border: '#d9f99d', desc: 'कृषि शाखा प्रमुख / अधिकृत' },
   { value: 'accountant', label: 'लेखा अधिकृत (Accountant)', color: '#047857', bg: '#d1fae5', border: '#a7f3d0', desc: 'लेखा शाखा प्रमुख / अधिकृत' },
   { value: 'engineer', label: 'इन्जिनियर (Engineer)', color: '#0369a1', bg: '#e0f2fe', border: '#7dd3fc', desc: 'इन्जिनियर' },
+  { value: 'ossd_coordinator', label: 'एकद्वार सेवाकेन्द्र संयोजक (OSSD Coordinator)', color: '#0f4c81', bg: '#eff6ff', border: '#93c5fd', desc: 'एकद्वार सेवाकेन्द्रको दैनिक प्रक्रिया सहजीकरण र सेवा प्रवाह निगरानी (अनुसूची-२)' },
+  { value: 'ossd_assistant', label: 'एकद्वार सेवाकेन्द्र सहायक (OSSD Assistant)', color: '#0284c7', bg: '#f0f9ff', border: '#bae6fd', desc: 'सेवाग्राही सहायता, फाराम भर्न सहयोग, टोकन, दर्ता-चलानी र सेवा हस्तान्तरण' },
+  { value: 'grievance_officer', label: 'गुनासो अधिकृत (Grievance Officer)', color: '#b45309', bg: '#fef3c7', border: '#fcd34d', desc: 'सेवाग्राही पृष्ठपोषण तथा गुनासो संकलन, सुनुवाइ र त्रैमासिक प्रतिवेदन (दफा ६(५))' },
 ];

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../api/client';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import {
   LayoutDashboard,
   Bot,
@@ -357,13 +358,26 @@ export const ALL_53_MODULES: ModuleItem[] = [
     isStaffOnly: false,
   },
   {
-    id: 'citizen-portal-360',
-    title: 'नागरिक सेवा पोर्टल ३६०',
+    id: 'citizen-ossd',
+    title: 'एकद्वार सेवाकेन्द्र (OSSD) तथा सेवाग्राही पोर्टल',
     category: 'citizen',
-    description: 'नागरिकको व्यक्तिगत सेवा इतिहास, पेश गरिएका निवेदनको स्थिति र एकीकृत डिजिटल प्रोफाइल (कार्यालय पोर्टल)।',
+    badge: 'एकीकृत OSSD',
+    badgeColor: '#0284c7',
+    description: 'प्रतीक्षा कक्ष लाइभ टोकन डिस्प्ले, प्राथमिकता पालो, Once-Only KYC र सेवाग्राही सन्तुष्टि पृष्ठपोषण।',
     icon: <Users size={22} color="#0284c7" />,
-    path: '/login?redirect=/app/citizen-portal',
-    isStaffOnly: true,
+    path: '/ossd-tv',
+    isStaffOnly: false,
+  },
+  {
+    id: 'citizen-ossd-feedback',
+    title: 'सेवाग्राही सन्तुष्टि (QR पृष्ठपोषण)',
+    category: 'citizen',
+    badge: 'दफा ६',
+    badgeColor: '#16a34a',
+    description: 'एकद्वार सेवाकेन्द्रबाट प्राप्त सेवाप्रति सन्तुष्टि मूल्याङ्कन, सुझाव तथा गुनासो अनलाइन दर्ता।',
+    icon: <CheckCircle2 size={22} color="#16a34a" />,
+    path: '/ossd-feedback',
+    isStaffOnly: false,
   },
   {
     id: 'citizen-badapatra',
@@ -436,51 +450,13 @@ export const ALL_53_MODULES: ModuleItem[] = [
   // ── 5. योजना, बजेट तथा आयोजना चक्र (Planning & Projects) - 4 ───────────────
   {
     id: 'plan-ppis',
-    title: 'सम्पूर्ण आयोजना जीवनचक्र ३६०',
+    title: 'सम्पूर्ण आयोजना जीवनचक्र तथा वार्षिक योजना',
     category: 'projects',
     badge: 'PPIS/360',
     badgeColor: '#eab308',
-    description: 'योजना छनोट, लागत अनुमान, सम्झौता, उपभोक्ता समिति गठन, किस्ता भुक्तानी र सम्पन्नताको पूर्ण जीवनचक्र।',
+    description: 'वार्षिक विकास आयोजना, लागत अनुमान, सम्झौता, उपभोक्ता समिति गठन, किस्ता भुक्तानी र भौतिक प्रगति।',
     icon: <FolderGit2 size={22} color="#eab308" />,
     path: '/projects',
-    isStaffOnly: false,
-  },
-  {
-    id: 'plan-annual',
-    title: 'वार्षिक योजना तथा कार्यक्रम',
-    category: 'projects',
-    description: 'चालु आर्थिक वर्षका ८ वटै वडा र पालिकास्तरीय स्वीकृत विकास आयोजना तथा कार्यक्रमहरूको सूची।',
-    icon: <FolderGit2 size={22} color="#0284c7" />,
-    path: '/projects',
-    isStaffOnly: false,
-  },
-  {
-    id: 'plan-budget',
-    title: 'बजेट तथा वित्तीय पारदर्शिता',
-    category: 'projects',
-    description: 'पालिकाको स्रोत-साधन बाँडफाँड, कुल बजेट, चालु/पुँजीगत खर्च, वित्तीय प्रगति र सार्वजनिक बजेट ट्र्याकर।',
-    icon: <BarChart3 size={22} color="#10b981" />,
-    path: '/budget-tracker',
-    isStaffOnly: false,
-  },
-  {
-    id: 'plan-procurement',
-    title: 'ई-बोलपत्र तथा सार्वजनिक खरिद',
-    category: 'projects',
-    description: 'सार्वजनिक खरिद, बोलपत्र सूचना (Tender/EOI/RFQ), ठेक्का सम्झौता तथा आपूर्तिकर्ता विवरण।',
-    icon: <FileText size={22} color="#6366f1" />,
-    path: '/procurement',
-    isStaffOnly: false,
-  },
-  {
-    id: 'plan-open-procurement',
-    title: 'सार्वजनिक ई-खरिद, परामर्श र रोस्टर',
-    category: 'projects',
-    badge: 'दरभाउ/ToR',
-    badgeColor: '#0284c7',
-    description: 'आपूर्तिकर्ता/परामर्शदाता सूचीकृत दर्ता, अनलाइन सिलबन्दी दरभाउ पेश र परामर्श प्रस्ताव पोर्टल।',
-    icon: <Briefcase size={22} color="#0284c7" />,
-    path: '/open-procurement',
     isStaffOnly: false,
   },
 
@@ -557,7 +533,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     isStaffOnly: false,
   },
 
-  // ── 7. आर्थिक प्रशासन तथा राजस्व (Revenue & Cooperatives) - 2 ──────────────
+  // ── 7. आर्थिक प्रशासन तथा राजस्व (e-Tax) ──────────────
   {
     id: 'rev-tax',
     title: 'स्थानीय कर तथा राजस्व (e-Tax)',
@@ -569,27 +545,18 @@ export const ALL_53_MODULES: ModuleItem[] = [
     path: '/revenue',
     isStaffOnly: false,
   },
-  {
-    id: 'rev-copomis',
-    title: 'सहकारी नियमन (COPOMIS)',
-    category: 'revenue',
-    description: 'पालिकाभित्रका बचत तथा ऋण सहकारी, बहुउद्देश्यीय सहकारीहरूको वित्तीय विवरण, नियमन र प्रतिवेदन।',
-    icon: <Landmark size={22} color="#0284c7" />,
-    path: '/cooperatives',
-    isStaffOnly: false,
-  },
 
-  // ── 8. सामाजिक विकास तथा सेवा क्षेत्र (Social & Sectoral) - 13 ────────────
+  // ── 8. आर्थिक, कृषि र सामाजिक विकास ────────────
   {
-    id: 'soc-ssis',
-    title: 'सामाजिक सुरक्षा तथा घटना दर्ता (SSIS)',
+    id: 'soc-agri',
+    title: 'कृषि तथा पशुसेवा (एकीकृत)',
     category: 'social',
-    badge: 'SSIS',
-    badgeColor: '#ec4899',
-    description: 'ज्येष्ठ नागरिक, एकल महिला, अपाङ्गता भत्ता वितरण तथा जन्म, मृत्यु, विवाह घटना दर्ता व्यवस्थापन (कार्यालय पोर्टल)।',
-    icon: <HeartHandshake size={22} color="#ec4899" />,
-    path: '/login?redirect=/app/vital-events',
-    isStaffOnly: true,
+    badge: 'एकीकृत',
+    badgeColor: '#15803d',
+    description: 'कृषि पकेट क्षेत्र, कृषक प्रोफाइल/अनुदान, पशुपन्छी तथा भेटेरिनरी सेवा र कृषि बजार मूल्य सूचना।',
+    icon: <Sprout size={22} color="#15803d" />,
+    path: '/agriculture',
+    isStaffOnly: false,
   },
   {
     id: 'soc-esc',
@@ -599,51 +566,6 @@ export const ALL_53_MODULES: ModuleItem[] = [
     icon: <Briefcase size={22} color="#3b82f6" />,
     path: '/login?redirect=/app/employment',
     isStaffOnly: true,
-  },
-  {
-    id: 'soc-hmis',
-    title: 'स्वास्थ्य सेवा व्यवस्थापन (HMIS)',
-    category: 'social',
-    description: 'स्वास्थ्य चौकी, प्राथमिक अस्पताल, खोप कार्यक्रम, मातृशिशु सेवा, औषधि मौज्दात र स्वास्थ्य सूचक।',
-    icon: <HeartPulse size={22} color="#ef4444" />,
-    path: '/health',
-    isStaffOnly: false,
-  },
-  {
-    id: 'soc-iemis',
-    title: 'शिक्षा तथा विद्यालय व्यवस्थापन (IEMIS)',
-    category: 'social',
-    description: 'सामुदायिक विद्यालय, विद्यार्थी-शिक्षक संख्या, छात्रवृत्ति, भौतिक पूर्वाधार र शैक्षिक नतिजा।',
-    icon: <GraduationCap size={22} color="#8b5cf6" />,
-    path: '/education',
-    isStaffOnly: false,
-  },
-  {
-    id: 'soc-farmer',
-    title: 'कृषक प्रोफाइल तथा अनुदान',
-    category: 'social',
-    description: 'स्थानीय किसानहरूको डिजिटल परिचयपत्र, कृषि यन्त्र/बीउबिजन अनुदान र बाली उत्पादन लगत।',
-    icon: <Sprout size={22} color="#16a34a" />,
-    path: '/agriculture',
-    isStaffOnly: false,
-  },
-  {
-    id: 'soc-agri',
-    title: 'कृषि तथा पशुपन्छी व्यवस्थापन',
-    category: 'social',
-    description: 'कृषि पकेट क्षेत्र, पशुपालन, उत्पादन संकलन केन्द्र र कृषि बजार मूल्य सूचना प्रणाली।',
-    icon: <Sprout size={22} color="#15803d" />,
-    path: '/agriculture',
-    isStaffOnly: false,
-  },
-  {
-    id: 'soc-vet',
-    title: 'भेटेरिनरी तथा औषधि व्यवस्थापन',
-    category: 'social',
-    description: 'पशुपन्छी खोप, पशु स्वास्थ्य उपचार सेवा, औषधिको मौज्दात र प्राविधिक परामर्श।',
-    icon: <Pill size={22} color="#0d9488" />,
-    path: '/vet-medicine',
-    isStaffOnly: false,
   },
   {
     id: 'soc-disaster',
@@ -779,14 +701,38 @@ export const ALL_53_MODULES: ModuleItem[] = [
 export const ALL_59_MODULES: ModuleItem[] = ALL_53_MODULES;
 
 export const PublicModulesDirectory: React.FC = () => {
-  const { settings, tenantId } = useTenant();
+  const { settings, tenantId, isPathAllowed, isRestrictedPackage } = useTenant();
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'यस पालिका');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  const tenantModules = useMemo(
+    () => ALL_53_MODULES.filter((mod) => isPathAllowed(mod.path)),
+    [isPathAllowed],
+  );
+
+  const activeDomains = useMemo(
+    () =>
+      SECTOR_DOMAINS.map((d) => ({
+        ...d,
+        dynamicCount: tenantModules.filter((m) => m.category === d.id).length,
+      })).filter((d) => d.dynamicCount > 0),
+    [tenantModules],
+  );
+
+  const publicOpenCount = useMemo(
+    () => tenantModules.filter((m) => !m.isStaffOnly).length,
+    [tenantModules],
+  );
+
+  const staffOnlyCount = useMemo(
+    () => tenantModules.filter((m) => m.isStaffOnly).length,
+    [tenantModules],
+  );
+
   const filteredModules = useMemo(() => {
-    return ALL_53_MODULES.filter((mod) => {
+    return tenantModules.filter((mod) => {
       const matchesCategory = selectedCategory === 'all' || mod.category === selectedCategory;
       const q = searchQuery.trim().toLowerCase();
       if (!q) return matchesCategory;
@@ -798,7 +744,7 @@ export const PublicModulesDirectory: React.FC = () => {
 
       return matchesCategory && matchesQuery;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [tenantModules, selectedCategory, searchQuery]);
 
   return (
     <section
@@ -855,7 +801,9 @@ export const PublicModulesDirectory: React.FC = () => {
             }}
           >
             <Sparkles size={16} />
-            <span>एकीकृत पालिका डिजिटल आर्किटेक्चर · ९ क्षेत्रगत आयाम (Domains)</span>
+            <span>
+              एकीकृत पालिका डिजिटल आर्किटेक्चर · {toNepaliDigits(activeDomains.length)} क्षेत्रगत आयाम (Domains)
+            </span>
           </div>
 
           <h2
@@ -866,7 +814,15 @@ export const PublicModulesDirectory: React.FC = () => {
               lineHeight: 1.25,
             }}
           >
-            पालिकाका सम्पूर्ण <span style={{ color: '#38bdf8' }}>५९ वटै डिजिटल मोड्युलहरू</span>
+            {isRestrictedPackage ? (
+              <>
+                पालिकाका सक्रिय <span style={{ color: '#38bdf8' }}>{toNepaliDigits(tenantModules.length)} डिजिटल मोड्युलहरू</span>
+              </>
+            ) : (
+              <>
+                पालिकाका सम्पूर्ण <span style={{ color: '#38bdf8' }}>{toNepaliDigits(tenantModules.length)} वटै डिजिटल मोड्युलहरू</span>
+              </>
+            )}
           </h2>
 
           <p
@@ -877,7 +833,9 @@ export const PublicModulesDirectory: React.FC = () => {
               margin: '0 0 2rem',
             }}
           >
-            {palikaName}को सार्वजनिक नागरिक सेवा, ३डी डिजिटल ट्विन, प्रशासनिक ई-अफिस, बजेट तथा योजना व्यवस्थापनलाई क्षेत्रगत रुपमा एकै ठाउँबाट हेर्नुहोस् र उपयोग गर्नुहोस्।
+            {isRestrictedPackage
+              ? `${palikaName}को AI डिजिटल सहायक, RTI स्वतः प्रकाशन तथा प्रगति प्रतिवेदन, एकीकृत सूचना पोर्टल, नागरिक चौतारी, गुनासो सुनुवाइ र डिजिटल दर्ता–चलानी/परिपत्र सेवाहरू एकै ठाउँबाट उपयोग गर्नुहोस्।`
+              : `${palikaName}को सार्वजनिक नागरिक सेवा, ३डी डिजिटल ट्विन, प्रशासनिक ई-अफिस, बजेट तथा योजना व्यवस्थापनलाई क्षेत्रगत रुपमा एकै ठाउँबाट हेर्नुहोस् र उपयोग गर्नुहोस्।`}
           </p>
 
           {/* Quick Metrics Bar */}
@@ -894,20 +852,20 @@ export const PublicModulesDirectory: React.FC = () => {
             }}
           >
             <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#38bdf8' }}>९</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#38bdf8' }}>{toNepaliDigits(activeDomains.length)}</div>
               <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>क्षेत्रगत आयाम</div>
             </div>
             <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#4ade80' }}>३६+</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#4ade80' }}>{toNepaliDigits(publicOpenCount)}</div>
               <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>नागरिक खुला सेवा</div>
             </div>
             <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#fbbf24' }}>१७</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#fbbf24' }}>{toNepaliDigits(staffOnlyCount)}</div>
               <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>प्रशासनिक ई-गभर्नेन्स</div>
             </div>
             <div>
               <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#c084fc' }}>१००%</div>
-              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>डिजिटल ट्विन इन्टिग्रेटेड</div>
+              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>एकीकृत डिजिटल प्रणाली</div>
             </div>
           </div>
         </div>
@@ -1007,11 +965,11 @@ export const PublicModulesDirectory: React.FC = () => {
                 fontSize: '0.75rem',
               }}
             >
-              ५३
+              {toNepaliDigits(tenantModules.length)}
             </span>
           </button>
 
-          {SECTOR_DOMAINS.map((domain) => {
+          {activeDomains.map((domain) => {
             const isSelected = selectedCategory === domain.id;
             return (
               <button
@@ -1044,7 +1002,7 @@ export const PublicModulesDirectory: React.FC = () => {
                     fontWeight: 700,
                   }}
                 >
-                  {domain.count}
+                  {toNepaliDigits(domain.dynamicCount)}
                 </span>
               </button>
             );

@@ -4,6 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { citizensApi, type CitizenRecord } from '../../api/citizens';
 import { demographicsApi } from '../../api/demographics';
+import { civicFeedApi } from '../../api/civicFeed';
+import { api } from '../../api/client';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import { CitizenActivationCard } from '../../components/citizen/CitizenActivationCard';
 import {
   Users,
@@ -23,6 +26,9 @@ import {
   ChevronRight,
   Briefcase,
   MessageSquare,
+  Vote,
+  Sparkles,
+  Bot,
 } from 'lucide-react';
 
 const SurveyIndicatorsTab = lazy(() =>
@@ -84,6 +90,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
   const [selectedCitizen, setSelectedCitizen] = useState<CitizenRecord | null>(null);
   const [registrationSuccessData, setRegistrationSuccessData] = useState<CitizenRecord | null>(null);
+  const [socialQuickIntent, setSocialQuickIntent] = useState<{ nonce: number; category?: string; channel?: string } | null>(null);
 
   // 1. Fetch Verified Public Citizens
   const {
@@ -93,19 +100,46 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
   } = useQuery<CitizenRecord[]>({
     queryKey: ['public-citizens', tenantId, searchTerm, selectedWard],
     queryFn: () => citizensApi.getPublic(searchTerm, selectedWard > 0 ? selectedWard : undefined),
+    enabled: activeTab !== 'social',
   });
 
-  // 2. Fetch Public Stats
+  // 2. Fetch Public Stats & Dashboard fallback
   const { data: stats } = useQuery({
     queryKey: ['public-citizen-stats', tenantId],
     queryFn: () => citizensApi.getStats(),
+    enabled: activeTab !== 'social',
   });
 
-  // 3. Fetch Demographics Summary for official household count
   const { data: summaryMetrics } = useQuery({
     queryKey: ['demographics-summary-metrics', tenantId],
     queryFn: () => demographicsApi.getSummaryMetrics(),
+    enabled: activeTab !== 'social',
   });
+
+  const { data: dashFallback } = useQuery({
+    queryKey: ['citizen-portal-dash-stats', tenantId],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/dashboard/stats');
+        return res?.data || res || null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: activeTab !== 'social',
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // 3. Fetch Live Civic Feed stats when on /civic-feed
+  const { data: civicOverview } = useQuery({
+    queryKey: ['civic-feed-posts', tenantId, 'all', 0, 'all', ''],
+    queryFn: () => civicFeedApi.listPosts(),
+    enabled: activeTab === 'social',
+    staleTime: 30 * 1000,
+  });
+
+  const isSocialMode = activeTab === 'social';
+  const civicStats = civicOverview?.stats;
 
   // Filtered & Paginated records
   const paginatedCitizens = useMemo(() => {
@@ -150,16 +184,16 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem' }}>
             <div style={{ maxWidth: '750px' }}>
-              <h1 style={{ fontSize: '2.4rem', fontWeight: 800, margin: '0 0 0.75rem 0', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
-                {activeTab === 'social'
-                  ? 'नागरिक चौतारी तथा सामाजिक संवाद'
+              <h1 style={{ fontSize: '2.25rem', fontWeight: 800, margin: '0 0 0.65rem 0', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
+                {isSocialMode
+                  ? 'नागरिक चौतारी, विकास तथा बजेट सुझाव मञ्च'
                   : activeTab === 'directory'
                   ? 'सार्वजनिक नागरिक लगत (Verified Citizens)'
                   : 'नागरिक पोर्टल तथा सेवाग्राही लगत'}
               </h1>
-              <p style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
-                {activeTab === 'social'
-                  ? `${palikaName} का नागरिक, वडा र पालिकाबीचको प्रत्यक्ष सामाजिक संवाद, सूचना तथा जनमत मञ्च ।`
+              <p style={{ fontSize: '1.02rem', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
+                {isSocialMode
+                  ? `${palikaName} का नागरिक, टोल र पालिकाबीच विकास निर्माण निगरानी, आगामी बजेट प्राथमिकता सुझाव र प्रत्यक्ष सामाजिक संवादको खुला ड्यासबोर्ड।`
                   : activeTab === 'directory'
                   ? `${palikaName} बाट प्रमाणित सार्वजनिक नागरिक लगत विवरण (गोपनीयता संरक्षण सहित) ।`
                   : `${palikaName} का नागरिक लगत, डिजिटल परिचय र सेवा पहुँच प्रणाली । सिधै Google Account बाट वा छोटकरी विवरण भरेर तुरुन्त नागरिक पोर्टल Activate गर्न सक्नुहुन्छ ।`}
@@ -167,104 +201,149 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             </div>
 
             {/* Top Action CTA Buttons */}
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => setIsRegisterModalOpen(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  backgroundColor: '#10b981',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0.75rem 1.4rem',
-                  borderRadius: '10px',
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-              >
-                <Plus size={18} />
-                + नयाँ नागरिक अनलाइन दर्ता
-              </button>
+            <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
+              {isSocialMode ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSocialQuickIntent({ nonce: Date.now(), category: 'बजेट निर्माण सुझाव' })}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: '#10b981',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '0.72rem 1.25rem',
+                      borderRadius: '10px',
+                      fontWeight: 800,
+                      fontSize: '0.92rem',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
+                    }}
+                  >
+                    <Plus size={18} />
+                    विकास / बजेट सुझाव पठाउनुहोस्
+                  </button>
 
-              <button
-                onClick={() => setIsTrackModalOpen(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255,255,255,0.3)',
-                  padding: '0.75rem 1.2rem',
-                  borderRadius: '10px',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                  cursor: 'pointer',
-                  backdropFilter: 'blur(6px)',
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.25)')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.15)')}
-              >
-                <Clock size={16} />
-                दर्ता स्थिति जाँच गर्नुहोस्
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => setSocialQuickIntent({ nonce: Date.now(), channel: 'जनमत सर्वेक्षण' })}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: 'rgba(255,255,255,0.16)',
+                      color: '#ffffff',
+                      border: '1px solid rgba(255,255,255,0.32)',
+                      padding: '0.72rem 1.15rem',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      fontSize: '0.9rem',
+                      cursor: 'pointer',
+                      backdropFilter: 'blur(6px)',
+                    }}
+                  >
+                    <Vote size={17} />
+                    बजेट प्राथमिकता मतदान
+                  </button>
 
-              <Link
-                to="/ebps?tab=apply"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  backgroundColor: '#6366f1',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0.75rem 1.3rem',
-                  borderRadius: '10px',
-                  fontWeight: 700,
-                  fontSize: '0.92rem',
-                  cursor: 'pointer',
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-              >
-                <Building2 size={18} />
-                + घर-नक्सा पास अनलाइन आवेदन (e-BPS)
-              </Link>
+                  <Link
+                    to="/ai-assistant"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: '#6366f1',
+                      color: '#ffffff',
+                      padding: '0.72rem 1.15rem',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      fontSize: '0.9rem',
+                      textDecoration: 'none',
+                      boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
+                    }}
+                  >
+                    <Bot size={17} />
+                    एआई सहायकसँग सोध्नुहोस्
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setIsRegisterModalOpen(true)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      backgroundColor: '#10b981',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '0.75rem 1.4rem',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      fontSize: '0.95rem',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                  >
+                    <Plus size={18} />
+                    नयाँ नागरिक अनलाइन दर्ता
+                  </button>
 
-              <Link
-                to="/procurement?tab=apply"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0.75rem 1.3rem',
-                  borderRadius: '10px',
-                  fontWeight: 700,
-                  fontSize: '0.92rem',
-                  cursor: 'pointer',
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.4)',
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
-              >
-                <Briefcase size={18} />
-                + ई-बोलपत्र / योजना आवेदन (e-Tender)
-              </Link>
+                  <button
+                    onClick={() => setIsTrackModalOpen(true)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      backgroundColor: 'rgba(255,255,255,0.15)',
+                      color: '#ffffff',
+                      border: '1px solid rgba(255,255,255,0.3)',
+                      padding: '0.75rem 1.2rem',
+                      borderRadius: '10px',
+                      fontWeight: 600,
+                      fontSize: '0.9rem',
+                      cursor: 'pointer',
+                      backdropFilter: 'blur(6px)',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.25)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.15)')}
+                  >
+                    <Clock size={16} />
+                    दर्ता स्थिति जाँच गर्नुहोस्
+                  </button>
+
+                  <Link
+                    to="/ebps?tab=apply"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      backgroundColor: '#6366f1',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '0.75rem 1.3rem',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      fontSize: '0.92rem',
+                      cursor: 'pointer',
+                      textDecoration: 'none',
+                      boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                  >
+                    <Building2 size={18} />
+                    घर-नक्सा पास अनलाइन आवेदन (e-BPS)
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
@@ -293,7 +372,70 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
       </div>
 
       {/* ── KEY METRIC STATS ────────────────────────────────────── */}
-      <div style={{ width: '100%', maxWidth: '100%', margin: '-1.5rem 0 2rem 0', padding: '0 0.5rem', position: 'relative', zIndex: 10 }}>
+      <div style={{ width: '100%', maxWidth: '100%', margin: '-1.5rem 0 1.75rem 0', padding: '0 0.5rem', position: 'relative', zIndex: 10 }}>
+        {isSocialMode ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
+            <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #0284c7', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ backgroundColor: '#e0f2fe', padding: '0.8rem', borderRadius: '12px', color: '#0284c7' }}>
+                <MessageSquare size={26} />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>जम्मा संवाद तथा सुझाव</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                  {toNepaliDigits(civicStats?.totalPosts ?? 0)}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#0284c7', fontWeight: 600 }}>
+                  टिप्पणी र प्रतिक्रिया: {toNepaliDigits(civicStats?.totalComments ?? 0)} वटा
+                </div>
+              </div>
+            </div>
+
+            <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #10b981', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ backgroundColor: '#d1fae5', padding: '0.8rem', borderRadius: '12px', color: '#059669' }}>
+                <Sparkles size={26} />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>बजेट तथा विकास सुझाव</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                  {toNepaliDigits((civicStats?.budgetSuggestions ?? 0) + (civicStats?.developmentSuggestions ?? 0))}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 600 }}>
+                  योजनामा समावेश: {toNepaliDigits(civicStats?.includedInPlanCount ?? 0)} वटा
+                </div>
+              </div>
+            </div>
+
+            <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #8b5cf6', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ backgroundColor: '#ede9fe', padding: '0.8rem', borderRadius: '12px', color: '#7c3aed' }}>
+                <Vote size={26} />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>जनमत मतदान र समर्थन</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                  {toNepaliDigits((civicStats?.totalPollVotes ?? 0) + (civicStats?.totalLikes ?? 0))}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#7c3aed', fontWeight: 600 }}>
+                  सक्रिय सर्वेक्षण: {toNepaliDigits(civicStats?.activePolls ?? 0)} वटा
+                </div>
+              </div>
+            </div>
+
+            <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #f59e0b', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ backgroundColor: '#fef3c7', padding: '0.8rem', borderRadius: '12px', color: '#d97706' }}>
+                <ShieldCheck size={26} />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>आधिकारिक पालिका जवाफ</div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                  {toNepaliDigits(civicStats?.officialResponses ?? 0)}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 600 }}>
+                  प्रत्यक्ष अनुगमन र सुनुवाइ
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
           {/* Total Citizens */}
           <div
@@ -314,7 +456,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>कुल प्रमाणीकृत नागरिक लगत</div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>
-                {Number(stats?.total || citizens.length || 0).toLocaleString('ne-NP')}
+                {toNepaliDigits(Number(stats?.total || citizens.length || dashFallback?.totalPopulation || 0).toLocaleString('en-IN'))}
               </div>
               <div style={{ fontSize: '0.725rem', color: '#0284c7', fontWeight: 500 }}>पालिका रेकर्डमा अद्यावधिक</div>
             </div>
@@ -339,7 +481,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>दर्ता भएका घरधुरी</div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>
-                {(summaryMetrics?.householdRegistry?.registeredCount ?? 0).toLocaleString('ne-NP')}
+                {toNepaliDigits((summaryMetrics?.householdRegistry?.registeredCount || dashFallback?.totalHouseholds || 0).toLocaleString('en-IN'))}
               </div>
               <div style={{ fontSize: '0.725rem', color: '#10b981', fontWeight: 500 }}>डिजिटल म्याट्रिक्समा आधिकारिक दर्ता</div>
             </div>
@@ -391,6 +533,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* ── MAIN CONTENT SECTION (NO TABS — ROUTED VIA MENU) ─────── */}
@@ -803,7 +946,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
 
         {/* ── TAB 5: CIVIC SOCIAL FEED & CHAUTARI ───────────────── */}
         {activeTab === 'social' && (
-          <Suspense fallback={null}><CivicSocialFeedTab /></Suspense>
+          <Suspense fallback={null}><CivicSocialFeedTab quickIntent={socialQuickIntent} /></Suspense>
         )}
       </div>
 

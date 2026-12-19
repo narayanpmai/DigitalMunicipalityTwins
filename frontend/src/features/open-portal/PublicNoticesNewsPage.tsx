@@ -1179,10 +1179,6 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   <span>कर्मचारी पदपूर्ति तथा नतिजा (e-Recruit)</span>
                   <ArrowRight size={14} color="#19478C" />
                 </Link>
-                <Link to="/procurement" className="np-quick-service-link">
-                  <span>ई-बोलपत्र तथा सार्वजनिक खरिद</span>
-                  <ArrowRight size={14} color="#19478C" />
-                </Link>
                 <Link to="/badapatra" className="np-quick-service-link">
                   <span>डिजिटल नागरिक बडापत्र</span>
                   <ArrowRight size={14} color="#19478C" />

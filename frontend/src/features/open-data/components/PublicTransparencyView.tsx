@@ -8,6 +8,7 @@ import {
 } from '../../../api/actionPlans';
 import { useTenant } from '../../../context/TenantContext';
 import { useFiscalYear } from '../../../context/FiscalYearContext';
+import { useLetterheadConfig } from '../../../components/common/CentralLetterhead';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -101,6 +102,11 @@ export const PublicTransparencyView: React.FC = () => {
   const palikaAddress =
     settings?.address || disclosuresRes?.municipality?.address || `${palikaName} कार्यपालिकाको कार्यालय`;
   const logoUrl = settings?.logo_url;
+  const lhConfig = useLetterheadConfig({
+    palikaName,
+    address: palikaAddress,
+    logoUrl,
+  });
   const displayFy =
     selectedFy ||
     disclosuresRes?.fiscalYear ||
@@ -319,10 +325,22 @@ export const PublicTransparencyView: React.FC = () => {
                   type="button"
                   onClick={() =>
                     printProactiveDisclosurePdf(activeDisclosure, {
-                      palikaName,
+                      palikaName: lhConfig.palikaName,
+                      palikaNameEn: lhConfig.palikaNameEn,
+                      localGovType: lhConfig.localGovType,
+                      officeTitle: lhConfig.officeTitle,
+                      location: lhConfig.location,
                       palikaProvince,
-                      palikaAddress,
-                      logoUrl,
+                      provinceCountry: lhConfig.provinceCountry,
+                      palikaAddress: palikaAddress || lhConfig.address,
+                      establishedYear: lhConfig.establishedYear,
+                      slogan: lhConfig.slogan,
+                      website: lhConfig.website,
+                      email: lhConfig.email,
+                      phone: lhConfig.phone,
+                      logoUrl: logoUrl || lhConfig.logoUrl,
+                      emblemUrl: lhConfig.emblemUrl,
+                      primaryColor: lhConfig.primaryColor,
                     })
                   }
                   style={{

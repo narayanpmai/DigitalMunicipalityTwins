@@ -460,7 +460,7 @@ class AgricultureMarketPrice(Base):
             "averagePrice": avg_p,
             "wholesalePrice": min_p,
             "retailPrice": max_p,
-            "marketCenter": "पाँचपोखरी हाटबजार तथा संकलन केन्द्र",
+            "marketCenter": "स्थानीय हाटबजार तथा कृषि संकलन केन्द्र",
             "dailyInflowQuintal": 15.5,
             "item": item_dict,
             "createdAt": self.created_at.isoformat() if self.created_at else None,
@@ -487,13 +487,90 @@ class AgricultureAdvisory(Base):
             "content": self.content,
             "advisoryType": str(self.advisory_type),
             "targetCategory": "समग्र बाली तथा पशुपन्छी",
-            "targetZone": "वडा १-८ (समग्र पालिका)",
-            "assignedOfficer": "सुरेश तामाङ (कृषि अधिकृत)",
-            "officerPhone": "९८५१२३४५६७",
-            "smsStatus": "DELIVERED (१,२४० कृषकलाई एसएमएस प्रेषित)",
+            "targetZone": "सम्पूर्ण वडाहरू",
+            "assignedOfficer": "कृषि विकास शाखा",
+            "officerPhone": "",
+            "smsStatus": "ACTIVE",
             "validUntil": self.valid_until.strftime("%Y-%m-%d") if self.valid_until else "",
-            "issuedBy": self.issued_by or "पाँचपोखरी थाङपाल गाउँपालिका कृषि विकास शाखा",
+            "issuedBy": self.issued_by or "स्थानीय तह कृषि विकास शाखा",
             "issuedDate": self.issued_date.strftime("%Y-%m-%d") if self.issued_date else "",
+            "updatedAt": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class AgriMaterialRequisition(Base):
+    """Agricultural input and veterinary medicine requisition & distribution record (म.ले.प. माग/वितरण फारम)."""
+    __tablename__ = 'agriculture_material_requisitions'
+    __table_args__ = {'extend_existing': True}
+
+    tenant_id = Column(String(64), nullable=False, default='panchpokhari', index=True)
+    id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    requisition_no = Column(String(64), unique=True, nullable=False, index=True, name='requisitionNo')
+    branch_type = Column(String(32), nullable=False, default='agriculture', name='branchType')  # 'agriculture' | 'livestock'
+    applicant_type = Column(String(64), nullable=False, default='किसान', name='applicantType')  # 'किसान' | 'कृषक समूह' | 'सहकारी' | 'पशुपन्छी फार्म'
+    applicant_name = Column(String(200), nullable=False, name='applicantName')
+    citizenship_no = Column(String(64), nullable=True, name='citizenshipNo')
+    farmer_id = Column(String(64), nullable=True, name='farmerId')
+    contact_phone = Column(String(32), nullable=True, name='contactPhone')
+    ward_number = Column(Integer, nullable=False, default=1, name='wardNumber')
+    tole_village = Column(String(120), nullable=True, name='toleVillage')
+    fiscal_year = Column(String(24), nullable=False, default='२०८३/०८४', name='fiscalYear')
+    item_category = Column(String(100), nullable=False, default='बीउबिजन', name='itemCategory')
+    items_json = Column(JSON, nullable=False, default=list, name='itemsJson')
+    purpose = Column(Text, nullable=True)
+    request_date_bs = Column(String(24), nullable=True, name='requestDateBs')
+    status = Column(String(32), nullable=False, default='अनुरोध पेश', index=True)  # 'अनुरोध पेश' | 'स्वीकृत' | 'वितरित' | 'अस्वीकृत'
+    approved_by = Column(String(120), nullable=True, name='approvedBy')
+    distributed_by = Column(String(120), nullable=True, name='distributedBy')
+    distributed_date_bs = Column(String(24), nullable=True, name='distributedDateBs')
+    remarks = Column(Text, nullable=True)
+    created_by = Column(String(120), nullable=True, name='createdBy')
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, name='createdAt')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False, name='updatedAt')
+
+    def to_dict(self):
+        items = self.items_json if isinstance(self.items_json, list) else []
+        total_requested = sum(float(i.get("requestedQty") or 0) for i in items)
+        total_approved = sum(float(i.get("approvedQty") if i.get("approvedQty") is not None else (i.get("requestedQty") or 0)) for i in items)
+        total_est_value = 0.0
+        total_subsidy = 0.0
+        for item in items:
+            qty = float(item.get("approvedQty") if item.get("approvedQty") is not None else (item.get("requestedQty") or 0))
+            rate = float(item.get("unitRateNpr") or 0)
+            sub_pct = float(item.get("subsidyPercent") or 0)
+            line_total = qty * rate
+            total_est_value += line_total
+            total_subsidy += line_total * (sub_pct / 100.0)
+
+        return {
+            "id": str(self.id),
+            "tenantId": self.tenant_id,
+            "requisitionNo": self.requisition_no,
+            "branchType": self.branch_type,
+            "applicantType": self.applicant_type,
+            "applicantName": self.applicant_name,
+            "citizenshipNo": self.citizenship_no or "",
+            "farmerId": self.farmer_id or "",
+            "contactPhone": self.contact_phone or "",
+            "wardNumber": self.ward_number,
+            "toleVillage": self.tole_village or "",
+            "fiscalYear": self.fiscal_year,
+            "itemCategory": self.item_category,
+            "items": items,
+            "totalRequestedQty": round(total_requested, 2),
+            "totalApprovedQty": round(total_approved, 2),
+            "totalEstimatedValueNpr": round(total_est_value, 2),
+            "totalSubsidyNpr": round(total_subsidy, 2),
+            "netFarmerPayableNpr": round(max(0.0, total_est_value - total_subsidy), 2),
+            "purpose": self.purpose or "",
+            "requestDateBs": self.request_date_bs or "",
+            "status": self.status,
+            "approvedBy": self.approved_by or "",
+            "distributedBy": self.distributed_by or "",
+            "distributedDateBs": self.distributed_date_bs or "",
+            "remarks": self.remarks or "",
+            "createdBy": self.created_by or "",
+            "createdAt": self.created_at.isoformat() if self.created_at else None,
             "updatedAt": self.updated_at.isoformat() if self.updated_at else None,
         }
 

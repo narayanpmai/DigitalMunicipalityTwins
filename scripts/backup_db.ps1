@@ -61,6 +61,8 @@ if ([string]::IsNullOrWhiteSpace($dbPass)) {
 }
 
 # 2. Locate PostgreSQL tools
+$useDockerPg = $false
+$dockerContainer = "p5_postgres"
 $pgDumpExe = ""
 $possiblePaths = @(
     "C:\Program Files\PostgreSQL\13\bin\pg_dump.exe",
@@ -85,12 +87,30 @@ if (-not $pgDumpExe) {
 }
 
 if (-not $pgDumpExe) {
-    Write-BackupLog "ERROR: pg_dump.exe could not be found. Check PostgreSQL installation." "Red"
+    $dockerCmd = Get-Command "docker.exe" -ErrorAction SilentlyContinue
+    if ($dockerCmd) {
+        $runningPg = docker ps --filter "name=p5_postgres" --format "{{.Names}}" 2>$null | Select-Object -First 1
+        if ($runningPg) {
+            $useDockerPg = $true
+            $dockerContainer = $runningPg.Trim()
+            if ($dbPort -eq "5433" -or $dbName -eq "municipal_twin_db") {
+                $dbName = "p5digital"
+                $dbUser = "p5admin"
+            }
+        }
+    }
+}
+
+if (-not $pgDumpExe -and -not $useDockerPg) {
+    Write-BackupLog "ERROR: pg_dump.exe could not be found and Docker container p5_postgres is not running." "Red"
     exit 1
 }
 
-$pgBinDir = Split-Path -Parent $pgDumpExe
-$pgRestoreExe = Join-Path $pgBinDir "pg_restore.exe"
+$pgRestoreExe = ""
+if ($pgDumpExe) {
+    $pgBinDir = Split-Path -Parent $pgDumpExe
+    $pgRestoreExe = Join-Path $pgBinDir "pg_restore.exe"
+}
 
 $Timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $DumpFileName = "p5_municipal_db_$Timestamp.dump"
@@ -115,19 +135,25 @@ try {
     Write-BackupLog "Starting PostGIS database backup for $dbName..." "Yellow"
 
     # 3. Create Custom Compressed PostGIS Dump (.dump)
-    $dumpArgs = @(
-        "-h", $dbHost,
-        "-p", $dbPort,
-        "-U", $dbUser,
-        "-d", $dbName,
-        "-F", "c",
-        "-b",
-        "--no-owner",
-        "--no-privileges",
-        "-f", $DumpFilePath
-    )
+    if ($useDockerPg) {
+        $containerDump = "/tmp/$DumpFileName"
+        docker exec -e PGPASSWORD="$dbPass" $dockerContainer pg_dump -U $dbUser -d $dbName -F c -b --no-owner --no-privileges -f $containerDump 2>&1 | Out-Null
+        docker cp "${dockerContainer}:${containerDump}" $DumpFilePath 2>&1 | Out-Null
+    } else {
+        $dumpArgs = @(
+            "-h", $dbHost,
+            "-p", $dbPort,
+            "-U", $dbUser,
+            "-d", $dbName,
+            "-F", "c",
+            "-b",
+            "--no-owner",
+            "--no-privileges",
+            "-f", $DumpFilePath
+        )
 
-    & $pgDumpExe @dumpArgs 2>&1 | Out-Null
+        & $pgDumpExe @dumpArgs 2>&1 | Out-Null
+    }
 
     if (-not (Test-Path $DumpFilePath)) {
         throw "Backup file was not created: $DumpFilePath"
@@ -144,7 +170,12 @@ try {
 
     # 4. Verify Dump File Integrity
     $tocCount = 0
-    if (Test-Path $pgRestoreExe) {
+    if ($useDockerPg) {
+        $tocList = docker exec $dockerContainer pg_restore -l "/tmp/$DumpFileName" 2>$null
+        $tocCount = ($tocList | Measure-Object).Count
+        docker exec $dockerContainer rm -f "/tmp/$DumpFileName" 2>$null | Out-Null
+        Write-BackupLog "[2/3] Integrity Verified: $tocCount Database Objects/Tables archived." "Green"
+    } elseif ($pgRestoreExe -and (Test-Path $pgRestoreExe)) {
         $tocList = & $pgRestoreExe -l $DumpFilePath 2>$null
         $tocCount = ($tocList | Measure-Object).Count
         Write-BackupLog "[2/3] Integrity Verified: $tocCount Database Objects/Tables archived." "Green"
@@ -160,16 +191,23 @@ try {
         $sqlFileName = "p5_municipal_db_$Timestamp.sql"
         $sqlFilePath = Join-Path $backupDir $sqlFileName
         Write-Host "      Generating optional plain SQL text file..." -ForegroundColor DarkGray
-        $sqlArgs = @(
-            "-h", $dbHost,
-            "-p", $dbPort,
-            "-U", $dbUser,
-            "-d", $dbName,
-            "--no-owner",
-            "--no-privileges",
-            "-f", $sqlFilePath
-        )
-        & $pgDumpExe @sqlArgs 2>&1 | Out-Null
+        if ($useDockerPg) {
+            $containerSql = "/tmp/$sqlFileName"
+            docker exec -e PGPASSWORD="$dbPass" $dockerContainer pg_dump -U $dbUser -d $dbName --no-owner --no-privileges -f $containerSql 2>&1 | Out-Null
+            docker cp "${dockerContainer}:${containerSql}" $sqlFilePath 2>&1 | Out-Null
+            docker exec $dockerContainer rm -f $containerSql 2>$null | Out-Null
+        } else {
+            $sqlArgs = @(
+                "-h", $dbHost,
+                "-p", $dbPort,
+                "-U", $dbUser,
+                "-d", $dbName,
+                "--no-owner",
+                "--no-privileges",
+                "-f", $sqlFilePath
+            )
+            & $pgDumpExe @sqlArgs 2>&1 | Out-Null
+        }
     }
 
     # 6. Backup uploads directory if it contains files

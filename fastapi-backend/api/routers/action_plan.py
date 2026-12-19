@@ -536,6 +536,14 @@ def _apply_action_plan_payload(item: ActionPlanItem, data: Dict[str, Any], defau
         item.quarter_focus = str(data.get("quarterFocus") or "Q2").upper()
     if "status" in data:
         item.status = str(data.get("status") or "planned")
+    if "implementationStage" in data:
+        item.implementation_stage = str(data.get("implementationStage") or "not_started")
+    if "actualExpenditureNpr" in data:
+        item.actual_expenditure_npr = _safe_float(data.get("actualExpenditureNpr"))
+    if "physicalProgressPercent" in data:
+        item.physical_progress_percent = min(100.0, max(0.0, _safe_float(data.get("physicalProgressPercent"))))
+    if "lastProgressNote" in data:
+        item.last_progress_note = str(data.get("lastProgressNote") or "").strip() or None
     if "remarks" in data:
         item.remarks = data.get("remarks")
 
@@ -1289,6 +1297,108 @@ def push_action_plan_to_procurement(
 # BRANCH MONTHLY REPORTS (7-DAY CAO SLA) & QUARTERLY ROLLUP
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _get_user_progress_access(db: Session, ctx: TenantContext, current_user: Any) -> Dict[str, Any]:
+    """Determines whether current user is CAO/Admin or Information Officer (सूचना अधिकारी)
+    and resolves which branch/ward names belong to them."""
+    user_id = str(getattr(current_user, "id", "") or "")
+    user_email = str(getattr(current_user, "email", "") or "").strip().lower()
+    role_obj = getattr(current_user, "role", "")
+    role_val = (role_obj.value if hasattr(role_obj, "value") else str(role_obj or "")).strip().lower()
+    is_cao_or_admin = role_val in ("super_admin", "admin", "cao", "it_admin", "planning_officer")
+    is_info_officer = False
+    own_branches: set = set()
+
+    if getattr(current_user, "ward_number", None):
+        wn = int(current_user.ward_number)
+        ward_br = (
+            ctx.filter_query(db.query(Branch), Branch)
+            .filter(Branch.type == "ward", Branch.ward_number == wn)
+            .first()
+        )
+        if ward_br and ward_br.name:
+            own_branches.add(ward_br.name.strip())
+
+    try:
+        from models.employee import Employee
+        emp_q = ctx.filter_query(db.query(Employee), Employee)
+        emp = None
+        if user_id:
+            emp = emp_q.filter(Employee.user_id == user_id).first()
+        if not emp and user_email:
+            emp = emp_q.filter(Employee.email.ilike(user_email)).first()
+        if emp:
+            if getattr(emp, "is_information_officer", False):
+                is_info_officer = True
+            if getattr(emp, "department", None):
+                own_branches.add(str(emp.department).strip())
+            if getattr(emp, "branch_code", None):
+                br = (
+                    ctx.filter_query(db.query(Branch), Branch)
+                    .filter(Branch.code == emp.branch_code)
+                    .first()
+                )
+                if br and br.name:
+                    own_branches.add(br.name.strip())
+    except Exception:
+        pass
+
+    try:
+        from models.setting import SystemSetting
+        io_row = (
+            ctx.filter_query(db.query(SystemSetting), SystemSetting)
+            .filter(SystemSetting.key == "information_officer_email")
+            .first()
+        )
+        if io_row and io_row.value and user_email and io_row.value.strip().lower() == user_email:
+            is_info_officer = True
+    except Exception:
+        pass
+
+    return {
+        "userId": user_id,
+        "role": role_val,
+        "isCaoOrAdmin": is_cao_or_admin,
+        "isInfoOfficer": is_info_officer,
+        "isOversightViewer": is_cao_or_admin or is_info_officer,
+        "ownBranches": sorted(own_branches),
+    }
+
+
+def _can_view_report_row(
+    row: Any,
+    access: Dict[str, Any],
+    status_attr: str = "review_status",
+    published_quarters: Optional[set] = None,
+) -> bool:
+    """Enforces:
+    1) Unsubmitted drafts are private to creator / own branch.
+    2) Submitted / approved / revision_requested reports are visible to CAO, Admin & Information Officer.
+    3) Other users only see their own / own branch reports, or quarterly reports already publicly published via RTI.
+    """
+    status_val = str(getattr(row, status_attr, "draft") or "draft").lower()
+    sub_uid = str(getattr(row, "submitted_by_user_id", "") or "")
+    bname = str(getattr(row, "branch_name", "") or "").strip()
+    is_owner_or_own_branch = (
+        (access["userId"] and sub_uid == access["userId"])
+        or (bname in access["ownBranches"])
+    )
+
+    if access["isOversightViewer"]:
+        # CAO & Information Officer see all submitted/approved/revision_requested reports + their own drafts
+        if status_val in ("submitted", "approved", "revision_requested"):
+            return True
+        return is_owner_or_own_branch
+
+    if is_owner_or_own_branch:
+        return True
+
+    # Other users may view once publicly published under RTI Section 5 Proactive Disclosure
+    if published_quarters is not None and getattr(row, "quarter", None) in published_quarters:
+        if status_val in ("submitted", "approved") and getattr(row, "include_in_proactive_disclosure", True):
+            return True
+    return False
+
+
 @router.get("/monthly-reports")
 def list_monthly_reports(
     fiscalYear: Optional[str] = Query(None),
@@ -1298,8 +1408,9 @@ def list_monthly_reports(
     caoReviewStatus: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
+    current_user: Any = Depends(require_staff_access),
 ):
+    access = _get_user_progress_access(db, ctx, current_user)
     q = ctx.filter_query(db.query(BranchMonthlyProgressReport), BranchMonthlyProgressReport)
     if fiscalYear and fiscalYear != "all":
         q = q.filter(BranchMonthlyProgressReport.fiscal_year == fiscalYear)
@@ -1321,7 +1432,11 @@ def list_monthly_reports(
     if caoReviewStatus and caoReviewStatus != "all":
         q = q.filter(BranchMonthlyProgressReport.cao_review_status == caoReviewStatus)
 
-    rows = q.order_by(BranchMonthlyProgressReport.created_at.desc()).all()
+    all_rows = q.order_by(BranchMonthlyProgressReport.created_at.desc()).all()
+    rows = [
+        r for r in all_rows
+        if _can_view_report_row(r, access, status_attr="cao_review_status")
+    ]
     on_time = sum(1 for r in rows if r.is_on_time is True)
     overdue = sum(1 for r in rows if r.is_on_time is False)
     pending_cao = sum(1 for r in rows if r.cao_review_status == "submitted")
@@ -1329,6 +1444,7 @@ def list_monthly_reports(
 
     return {
         "items": [r.to_dict() for r in rows],
+        "accessProfile": access,
         "slaSummary": {
             "totalReports": len(rows),
             "onTimeCount": on_time,
@@ -1378,6 +1494,23 @@ def create_monthly_report(
         except ValueError:
             pass
 
+    # Persist program-level updates & unit-specific service indicators
+    raw_updates = payload.get("programUpdates") if isinstance(payload.get("programUpdates"), list) else []
+    raw_indicators = payload.get("unitIndicators") if isinstance(payload.get("unitIndicators"), dict) else {}
+    resolved_unit_type = str(
+        payload.get("unitType") or _detect_unit_type(branch_name, official_rep_br)
+    ).strip() or "branch"
+
+    clean_updates, synced_exp, synced_avg_prog, synced_qty = _sync_program_updates_to_action_plans(
+        db, ctx, raw_updates
+    )
+    eff_prog = _safe_float(payload.get("physicalProgressPercent"))
+    eff_exp = _safe_float(payload.get("monthlyExpenditureNpr"))
+    if clean_updates and eff_exp <= 0 and synced_exp > 0:
+        eff_exp = synced_exp
+    if clean_updates and eff_prog <= 0 and synced_avg_prog > 0:
+        eff_prog = synced_avg_prog
+
     rep = BranchMonthlyProgressReport(
         id=str(uuid.uuid4()),
         tenant_id=ctx.write_tenant_id,
@@ -1386,13 +1519,16 @@ def create_monthly_report(
         fiscal_year=fy,
         month_nepali=month_np,
         quarter=quarter,
-        physical_achieved_qty=_safe_float(payload.get("physicalAchievedQty")),
-        physical_progress_percent=_safe_float(payload.get("physicalProgressPercent")),
-        monthly_expenditure_npr=_safe_float(payload.get("monthlyExpenditureNpr")),
-        cumulative_expenditure_npr=_safe_float(payload.get("cumulativeExpenditureNpr")),
+        physical_achieved_qty=_safe_float(payload.get("physicalAchievedQty")) or synced_qty,
+        physical_progress_percent=min(100.0, max(0.0, eff_prog)),
+        monthly_expenditure_npr=eff_exp,
+        cumulative_expenditure_npr=_safe_float(payload.get("cumulativeExpenditureNpr")) or eff_exp,
         challenges_faced=payload.get("challengesFaced"),
         corrective_actions=payload.get("correctiveActions"),
         next_month_plan=payload.get("nextMonthPlan"),
+        unit_type=resolved_unit_type,
+        program_updates_json=clean_updates,
+        unit_indicators_json=raw_indicators,
         submitted_by_user_id=str(getattr(current_user, "id", "")),
         submitted_by_name=str(getattr(current_user, "full_name", None) or getattr(current_user, "email", "")),
         sla_due_date_ad=sla_due,
@@ -1409,6 +1545,109 @@ def create_monthly_report(
     db.commit()
     db.refresh(rep)
     return rep.to_dict()
+
+
+@router.put("/monthly-reports/{report_id}")
+def update_monthly_report(
+    report_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    rep = (
+        ctx.filter_query(db.query(BranchMonthlyProgressReport), BranchMonthlyProgressReport)
+        .filter(BranchMonthlyProgressReport.id == report_id)
+        .first()
+    )
+    if not rep:
+        raise HTTPException(status_code=404, detail="मासिक प्रतिवेदन फेला परेन")
+
+    access = _get_user_progress_access(db, ctx, current_user)
+    is_owner = (access["userId"] and str(rep.submitted_by_user_id or "") == access["userId"]) or (
+        rep.branch_name in access["ownBranches"]
+    )
+    if not access["isOversightViewer"] and not is_owner:
+        raise HTTPException(status_code=403, detail="तपाईंलाई अन्य शाखाको मासिक प्रतिवेदन सम्पादन गर्न अनुमति छैन।")
+    if rep.cao_review_status == "approved" and not access["isCaoOrAdmin"]:
+        raise HTTPException(status_code=403, detail="CAO बाट स्वीकृत भइसकेको प्रतिवेदन सम्पादन गर्न सकिँदैन।")
+
+    if "monthNepali" in payload and payload["monthNepali"]:
+        rep.month_nepali = str(payload["monthNepali"]).strip()
+        rep.quarter = str(payload.get("quarter") or _month_to_quarter(rep.month_nepali)).upper()
+    if "actionPlanId" in payload:
+        rep.action_plan_id = payload.get("actionPlanId") or None
+    if "challengesFaced" in payload:
+        rep.challenges_faced = payload.get("challengesFaced")
+    if "correctiveActions" in payload:
+        rep.corrective_actions = payload.get("correctiveActions")
+    if "nextMonthPlan" in payload:
+        rep.next_month_plan = payload.get("nextMonthPlan")
+    if "unitType" in payload and payload["unitType"]:
+        rep.unit_type = str(payload["unitType"]).strip()
+    if "unitIndicators" in payload and isinstance(payload["unitIndicators"], dict):
+        rep.unit_indicators_json = payload["unitIndicators"]
+
+    synced_exp = 0.0
+    synced_avg_prog = 0.0
+    synced_qty = 0
+    if "programUpdates" in payload and isinstance(payload["programUpdates"], list):
+        clean_updates, synced_exp, synced_avg_prog, synced_qty = _sync_program_updates_to_action_plans(
+            db, ctx, payload["programUpdates"]
+        )
+        rep.program_updates_json = clean_updates
+
+    if "physicalAchievedQty" in payload:
+        rep.physical_achieved_qty = _safe_float(payload.get("physicalAchievedQty")) or synced_qty
+    if "physicalProgressPercent" in payload:
+        rep.physical_progress_percent = min(
+            100.0, max(0.0, _safe_float(payload.get("physicalProgressPercent")) or synced_avg_prog)
+        )
+    if "monthlyExpenditureNpr" in payload:
+        rep.monthly_expenditure_npr = _safe_float(payload.get("monthlyExpenditureNpr")) or synced_exp
+    if "cumulativeExpenditureNpr" in payload:
+        rep.cumulative_expenditure_npr = _safe_float(payload.get("cumulativeExpenditureNpr")) or _safe_float(
+            rep.monthly_expenditure_npr
+        )
+
+    now = datetime.utcnow()
+    if payload.get("submitImmediately"):
+        rep.submitted_at = rep.submitted_at or now
+        rep.is_on_time = (rep.submitted_at <= rep.sla_due_date_ad) if rep.sla_due_date_ad else True
+        if rep.cao_review_status != "approved":
+            rep.cao_review_status = "submitted"
+    rep.updated_at = now
+
+    db.commit()
+    db.refresh(rep)
+    return rep.to_dict()
+
+
+@router.delete("/monthly-reports/{report_id}")
+def delete_monthly_report(
+    report_id: str,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    current_user: Any = Depends(require_staff_access),
+):
+    rep = (
+        ctx.filter_query(db.query(BranchMonthlyProgressReport), BranchMonthlyProgressReport)
+        .filter(BranchMonthlyProgressReport.id == report_id)
+        .first()
+    )
+    if not rep:
+        raise HTTPException(status_code=404, detail="मासिक प्रतिवेदन फेला परेन")
+    access = _get_user_progress_access(db, ctx, current_user)
+    is_owner = (access["userId"] and str(rep.submitted_by_user_id or "") == access["userId"]) or (
+        rep.branch_name in access["ownBranches"]
+    )
+    if not access["isCaoOrAdmin"] and not is_owner:
+        raise HTTPException(status_code=403, detail="हटाउन अनुमति छैन।")
+    if rep.cao_review_status == "approved" and not access["isCaoOrAdmin"]:
+        raise HTTPException(status_code=403, detail="स्वीकृत भइसकेको प्रतिवेदन हटाउन सकिँदैन।")
+    db.delete(rep)
+    db.commit()
+    return {"success": True, "id": report_id}
 
 
 @router.post("/monthly-reports/{report_id}/submit")
@@ -1516,6 +1755,23 @@ def get_quarterly_rollup(
 
     plans = plan_q.all()
     reports = rep_q.all()
+    qrep_q = ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport).filter(
+        BranchQuarterlyProgressReport.fiscal_year == fy
+    )
+    if branchName and branchName != "all":
+        resolved_br = resolve_official_branch(db, ctx, raw_name=branchName, fallback_default=False)
+        if resolved_br and resolved_br.name != branchName:
+            qrep_q = qrep_q.filter(
+                or_(
+                    BranchQuarterlyProgressReport.branch_name == branchName,
+                    BranchQuarterlyProgressReport.branch_name == resolved_br.name,
+                )
+            )
+        else:
+            qrep_q = qrep_q.filter(BranchQuarterlyProgressReport.branch_name == branchName)
+    if q_filter in ("Q1", "Q2", "Q3", "Q4"):
+        qrep_q = qrep_q.filter(BranchQuarterlyProgressReport.quarter == q_filter)
+    q_reports = qrep_q.all()
 
     by_branch: Dict[str, Dict[str, Any]] = {}
 
@@ -1533,11 +1789,20 @@ def get_quarterly_rollup(
                 "approvedReportsCount": 0,
                 "onTimeReportsCount": 0,
                 "freezeRiskPlansCount": 0,
+                "completedPlansCount": 0,
+                "ongoingPlansCount": 0,
+                "notStartedPlansCount": 0,
+                "stalledPlansCount": 0,
+                "_planExpenditureNpr": 0.0,
+                "_quarterlyReportExpNpr": 0.0,
+                "_planProgressValues": [],
                 "_progressValues": [],
             },
         )
 
     for p in plans:
+        if getattr(p, "is_heading", False):
+            continue
         row = _ensure_branch(p.branch_name)
         row["planCount"] += 1
         row["annualBudgetNpr"] += _safe_float(p.annual_budget_npr)
@@ -1554,6 +1819,25 @@ def get_quarterly_rollup(
         if p.freeze_risk_flag:
             row["freezeRiskPlansCount"] += 1
 
+        st = (getattr(p, "implementation_stage", None) or "").strip().lower()
+        if not st:
+            raw_s = str(p.status or "planned").lower()
+            st = "completed" if raw_s == "completed" else ("ongoing" if raw_s in ("in_progress", "ongoing") else "not_started")
+        if st == "completed":
+            row["completedPlansCount"] += 1
+        elif st == "stalled":
+            row["stalledPlansCount"] += 1
+        elif st in ("ongoing", "in_progress", "procurement_contract", "estimate_design"):
+            row["ongoingPlansCount"] += 1
+        else:
+            row["notStartedPlansCount"] += 1
+
+        plan_exp = _safe_float(getattr(p, "actual_expenditure_npr", 0))
+        plan_prog = _safe_float(getattr(p, "physical_progress_percent", 0))
+        row["_planExpenditureNpr"] += plan_exp
+        if plan_prog > 0 or st == "completed":
+            row["_planProgressValues"].append(100.0 if st == "completed" and plan_prog <= 0 else plan_prog)
+
     for r in reports:
         row = _ensure_branch(r.branch_name)
         row["monthlyReportsCount"] += 1
@@ -1564,10 +1848,23 @@ def get_quarterly_rollup(
         if r.is_on_time:
             row["onTimeReportsCount"] += 1
 
+    for qr in q_reports:
+        row = _ensure_branch(qr.branch_name)
+        row["_quarterlyReportExpNpr"] += _safe_float(qr.expenditure_npr)
+        if _safe_float(qr.physical_progress_percent) > 0:
+            row["_progressValues"].append(_safe_float(qr.physical_progress_percent))
+
     branch_rows = []
     for r in by_branch.values():
         pvals = r.pop("_progressValues")
-        r["avgPhysicalProgressPercent"] = round(sum(pvals) / len(pvals), 1) if pvals else 0.0
+        plan_pvals = r.pop("_planProgressValues")
+        plan_exp = r.pop("_planExpenditureNpr")
+        qr_exp = r.pop("_quarterlyReportExpNpr")
+
+        # Prefer live program-level expenditure or quarterly report expenditure if monthly report sum is 0
+        r["reportedExpenditureNpr"] = round(max(r["reportedExpenditureNpr"], plan_exp, qr_exp), 2)
+        combined_pvals = plan_pvals if plan_pvals else pvals
+        r["avgPhysicalProgressPercent"] = round(sum(combined_pvals) / len(combined_pvals), 1) if combined_pvals else 0.0
         r["financialProgressPercent"] = (
             round((r["reportedExpenditureNpr"] / r["quarterlyTargetNpr"]) * 100.0, 1)
             if r["quarterlyTargetNpr"] > 0
@@ -2264,6 +2561,407 @@ def _fmt_npr_np(amount: float) -> str:
     return f"रु. {_to_nepali_digits(f'{int(round(v)):,}')}"
 
 
+def _detect_unit_type(branch_name: str, resolved_br: Optional[Branch] = None) -> str:
+    if resolved_br and getattr(resolved_br, "type", None) == "ward":
+        return "ward"
+    name = (branch_name or "").strip()
+    low = name.lower()
+    if "वडा" in name or "ward" in low:
+        return "ward"
+    if any(tok in name for tok in ("स्वास्थ्य", "अस्पताल", "आयुर्वेद", "चिकित्स")) or "health" in low:
+        return "health"
+    if any(tok in name for tok in ("पशु", "भेटेरिनरी", "मत्स्य")) or any(tok in low for tok in ("livestock", "vet")):
+        return "livestock"
+    if any(tok in name for tok in ("कृषि", "बागवानी", "खाद्य")) or "agri" in low:
+        return "agriculture"
+    if any(tok in name for tok in ("शिक्षा", "युवा", "खेलकुद", "विद्यालय")) or "educat" in low:
+        return "education"
+    if any(tok in name for tok in ("पूर्वाधार", "प्राविधिक", "खानेपानी", "सिँचाइ", "सिचाई", "भवन", "सडक", "विपद्", "वातावरण")) or any(tok in low for tok in ("infra", "engineer", "disaster")):
+        return "infrastructure"
+    if any(tok in name for tok in ("सामाजिक", "महिला", "बालबालिका", "रोजगार", "सहकारी", "पर्यटन", "पञ्जीकरण")) or any(tok in low for tok in ("social", "women", "employment", "tourism")):
+        return "social"
+    return "branch"
+
+
+def _extract_ward_num(branch_name: str, resolved_br: Optional[Branch] = None) -> int:
+    if resolved_br and getattr(resolved_br, "ward_number", None):
+        return int(resolved_br.ward_number)
+    norm = (branch_name or "").translate(_NEP_TO_ENG)
+    m = re.search(r"(?:वडा(?:\s*नं\.?)?|ward(?:\s*no\.?)?)\s*[-:.]?\s*(\d+)", norm, flags=re.IGNORECASE)
+    return int(m.group(1)) if m else 0
+
+
+def _stage_to_status(stage: str, progress: float) -> str:
+    st = (stage or "not_started").strip().lower()
+    if st == "completed" or progress >= 100:
+        return "completed"
+    if st in ("estimate_design", "procurement_contract", "ongoing", "in_progress", "stalled"):
+        return "in_progress"
+    return "planned"
+
+
+def _sync_program_updates_to_action_plans(
+    db: Session,
+    ctx: TenantContext,
+    raw_updates: List[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], float, float, int]:
+    """Validates program update rows and syncs live stage/expenditure/progress back onto ActionPlanItem."""
+    if not raw_updates:
+        return [], 0.0, 0.0, 0
+
+    plan_ids = [str(row.get("actionPlanId") or "").strip() for row in raw_updates if row.get("actionPlanId")]
+    plan_map: Dict[str, ActionPlanItem] = {}
+    if plan_ids:
+        matched = (
+            ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+            .filter(ActionPlanItem.id.in_(plan_ids))
+            .all()
+        )
+        plan_map = {str(p.id): p for p in matched}
+
+    clean_rows: List[Dict[str, Any]] = []
+    total_exp = 0.0
+    prog_vals: List[float] = []
+    completed_or_active_qty = 0
+    now = datetime.utcnow()
+
+    for row in raw_updates:
+        ap_id = str(row.get("actionPlanId") or "").strip()
+        stage = str(row.get("implementationStage") or "not_started").strip()
+        exp = max(0.0, _safe_float(row.get("expenditureNpr")))
+        prog = min(100.0, max(0.0, _safe_float(row.get("physicalProgressPercent"))))
+        if stage == "completed" and prog < 100.0:
+            prog = 100.0
+        note = str(row.get("remarks") or "").strip()
+
+        ap = plan_map.get(ap_id)
+        if ap:
+            ap.implementation_stage = stage
+            ap.actual_expenditure_npr = round(exp, 2)
+            ap.physical_progress_percent = round(prog, 1)
+            if note:
+                ap.last_progress_note = note
+            ap.status = _stage_to_status(stage, prog)
+            ap.updated_at = now
+
+        total_exp += exp
+        prog_vals.append(prog)
+        if stage == "completed" or prog >= 100:
+            completed_or_active_qty += 1
+
+        clean_rows.append({
+            "actionPlanId": ap_id,
+            "subHeadNo": str(row.get("subHeadNo") or (ap.sub_head_no if ap else "") or ""),
+            "programTitle": str(row.get("programTitle") or (ap.program_title if ap else "") or ""),
+            "sector": str(row.get("sector") or (ap.sector if ap else "") or ""),
+            "wardNumber": int(row.get("wardNumber") or (ap.ward_number if ap else 0) or 0),
+            "annualBudgetNpr": _safe_float(row.get("annualBudgetNpr") or (ap.annual_budget_npr if ap else 0)),
+            "quarterTargetNpr": _safe_float(row.get("quarterTargetNpr") or 0),
+            "implementationStage": stage,
+            "expenditureNpr": round(exp, 2),
+            "physicalProgressPercent": round(prog, 1),
+            "remarks": note,
+        })
+
+    avg_prog = round(sum(prog_vals) / len(prog_vals), 1) if prog_vals else 0.0
+    return clean_rows, round(total_exp, 2), avg_prog, completed_or_active_qty
+
+
+def _build_unit_indicator_prefill(
+    db: Session,
+    ctx: TenantContext,
+    unit_type: str,
+    ward_number: int,
+) -> Dict[str, Any]:
+    """Queries live municipal records to prefill practical unit-specific service indicators."""
+    if unit_type == "ward":
+        rec_count = 0
+        vital_count = 0
+        revenue_total = 0.0
+        ss_count = 0
+        try:
+            from models.e_service import IssuedCertificate
+            q = ctx.filter_query(db.query(IssuedCertificate), IssuedCertificate)
+            if ward_number > 0 and hasattr(IssuedCertificate, "ward_number"):
+                q = q.filter(IssuedCertificate.ward_number == ward_number)
+            rec_count = q.count()
+        except Exception:
+            pass
+        try:
+            from models.vital_registration import VitalRegistration
+            vq = ctx.filter_query(db.query(VitalRegistration), VitalRegistration)
+            if ward_number > 0 and hasattr(VitalRegistration, "ward_number"):
+                vq = vq.filter(VitalRegistration.ward_number == ward_number)
+            vital_count = vq.count()
+        except Exception:
+            pass
+        try:
+            from models.social_security import SocialSecurityBeneficiary
+            sq = ctx.filter_query(db.query(SocialSecurityBeneficiary), SocialSecurityBeneficiary)
+            if ward_number > 0 and hasattr(SocialSecurityBeneficiary, "ward_number"):
+                sq = sq.filter(SocialSecurityBeneficiary.ward_number == ward_number)
+            ss_count = sq.count()
+        except Exception:
+            pass
+        try:
+            from models.revenue import RevenueRecord
+            rq = ctx.filter_query(db.query(RevenueRecord), RevenueRecord)
+            if ward_number > 0 and hasattr(RevenueRecord, "ward_number"):
+                rq = rq.filter(RevenueRecord.ward_number == ward_number)
+            revenue_total = sum(_safe_float(getattr(r, "amount", 0)) for r in rq.limit(500).all())
+        except Exception:
+            pass
+        return {
+            "recommendationsCount": rec_count,
+            "vitalRegistrationsCount": vital_count,
+            "socialSecurityRenewalsCount": ss_count,
+            "wardRevenueNpr": round(revenue_total, 2),
+            "disputesResolvedCount": 0,
+            "wardMeetingsCount": 0,
+        }
+
+    if unit_type == "health":
+        opd_count = 0
+        try:
+            from models.health import PatientRecord
+            pq = ctx.filter_query(db.query(PatientRecord), PatientRecord)
+            opd_count = pq.count()
+        except Exception:
+            pass
+        return {
+            "opdPatientsCount": opd_count,
+            "safeDeliveriesCount": 0,
+            "ancCheckupsCount": 0,
+            "immunizationCoveragePercent": 95,
+            "essentialMedicinesPercent": 98,
+            "healthAwarenessCampsCount": 0,
+        }
+
+    if unit_type == "livestock":
+        vet_count = 0
+        try:
+            from models.livestock import LivestockProgram
+            vet_count = ctx.filter_query(db.query(LivestockProgram), LivestockProgram).count()
+        except Exception:
+            pass
+        return {
+            "animalTreatmentCount": 0,
+            "artificialInseminationCount": 0,
+            "vaccinationDosesCount": 0,
+            "livestockInsuranceFarmsCount": vet_count,
+            "shedImprovementGrantsCount": 0,
+            "beneficiaryFarmersCount": 0,
+        }
+
+    if unit_type == "agriculture":
+        agri_count = 0
+        try:
+            from models.agriculture import AgricultureProgram
+            agri_count = ctx.filter_query(db.query(AgricultureProgram), AgricultureProgram).count()
+        except Exception:
+            pass
+        return {
+            "seedSaplingDistributedQty": 0,
+            "irrigationTunnelSupportCount": 0,
+            "soilCropClinicCount": 0,
+            "farmersTrainingDemoCount": agri_count,
+            "agriGroupGrantsCount": 0,
+            "beneficiaryFarmersCount": 0,
+        }
+
+    if unit_type == "education":
+        schools_count = 0
+        try:
+            from models.education import School
+            schools_count = ctx.filter_query(db.query(School), School).filter(School.deleted_at.is_(None)).count()
+        except Exception:
+            pass
+        return {
+            "schoolMonitoringsCount": schools_count,
+            "teacherTrainingsCount": 0,
+            "scholarshipStudentsCount": 0,
+            "iemisUpdatedSchoolsCount": schools_count,
+            "sportsYouthEventsCount": 0,
+            "beneficiaryStudentsCount": 0,
+        }
+
+    if unit_type == "infrastructure":
+        proj_count = 0
+        try:
+            from models.project import Project
+            proj_count = ctx.filter_query(db.query(Project), Project).filter(Project.deleted_at.is_(None)).count()
+        except Exception:
+            pass
+        return {
+            "estimatesPreparedCount": 0,
+            "contractsAgreementsCount": proj_count,
+            "roadUpgradedKm": 0,
+            "waterBuildingProgressCount": 0,
+            "qualityFieldInspectionsCount": 0,
+            "beneficiaryHouseholdsCount": 0,
+        }
+
+    if unit_type == "social":
+        return {
+            "skillEmpowermentTrainingsCount": 0,
+            "targetedSupportBeneficiaries": 0,
+            "counselingProtectionCases": 0,
+            "idCardsSocialSecurityCount": 0,
+            "cooperativesGroupsMobilized": 0,
+            "directBeneficiariesCount": 0,
+        }
+
+    return {
+        "contractsSignedCount": 0,
+        "usersCommitteesFormedCount": 0,
+        "fieldMonitoringsCount": 0,
+        "publicHearingsCount": 0,
+        "trainingsCampsCount": 0,
+        "beneficiariesServedCount": 0,
+    }
+
+
+def _build_branch_program_items(
+    db: Session,
+    ctx: TenantContext,
+    fiscal_year: str,
+    branch_name: str,
+    quarter: Optional[str] = None,
+) -> Tuple[Optional[Branch], str, int, List[Dict[str, Any]]]:
+    q_code = _normalize_quarter(quarter) if quarter else "Q1"
+    resolved = resolve_official_branch(db, ctx, raw_name=branch_name, fallback_default=False)
+    canon_name = resolved.name if resolved else branch_name.strip()
+    unit_type = _detect_unit_type(canon_name, resolved)
+    ward_num = _extract_ward_num(canon_name, resolved)
+    names_to_match = list({branch_name.strip(), canon_name})
+
+    base_q = ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem).filter(
+        ActionPlanItem.fiscal_year == fiscal_year
+    )
+    if unit_type == "ward" and ward_num > 0:
+        plans = (
+            base_q.filter(
+                or_(
+                    ActionPlanItem.branch_name.in_(names_to_match),
+                    ActionPlanItem.ward_number == ward_num,
+                )
+            )
+            .order_by(ActionPlanItem.sort_order.asc(), ActionPlanItem.created_at.asc())
+            .all()
+        )
+    else:
+        plans = (
+            base_q.filter(ActionPlanItem.branch_name.in_(names_to_match))
+            .order_by(ActionPlanItem.sort_order.asc(), ActionPlanItem.created_at.asc())
+            .all()
+        )
+
+    ap_to_proj = get_action_plan_to_project_map(db, ctx)
+    program_items: List[Dict[str, Any]] = []
+    for p in plans:
+        if getattr(p, "is_heading", False):
+            continue
+        if q_code == "Q1":
+            q_target = _safe_float(p.q1_financial_target)
+        elif q_code == "Q2":
+            q_target = _safe_float(p.q2_financial_target)
+        elif q_code == "Q3":
+            q_target = _safe_float(p.q3_financial_target)
+        else:
+            q_target = _safe_float(p.q4_financial_target)
+
+        linked_proj = ap_to_proj.get(str(p.id))
+        exp = _safe_float(getattr(p, "actual_expenditure_npr", 0))
+        prog = _safe_float(getattr(p, "physical_progress_percent", 0))
+        stage = getattr(p, "implementation_stage", None) or ""
+        if linked_proj:
+            if exp <= 0 and getattr(linked_proj, "paid_amount", None):
+                exp = _safe_float(linked_proj.paid_amount)
+            if prog <= 0 and getattr(linked_proj, "progress_percentage", None):
+                prog = _safe_float(linked_proj.progress_percentage)
+
+        if not stage:
+            st_raw = str(p.status or "planned").lower()
+            if st_raw == "completed" or prog >= 100:
+                stage = "completed"
+            elif st_raw in ("in_progress", "ongoing") or prog > 0:
+                stage = "ongoing"
+            elif p.pushed_procurement_id:
+                stage = "procurement_contract"
+            else:
+                stage = "not_started"
+
+        program_items.append({
+            "actionPlanId": str(p.id),
+            "subHeadNo": p.sub_head_no or "",
+            "programTitle": p.program_title or "",
+            "sector": p.sector or "",
+            "wardNumber": int(p.ward_number or 0),
+            "measurableUnit": p.measurable_unit or "वटा",
+            "annualPhysicalTarget": _safe_float(p.annual_physical_target),
+            "annualBudgetNpr": round(_safe_float(p.annual_budget_npr), 2),
+            "quarterTargetNpr": round(q_target, 2),
+            "implementationStage": stage,
+            "expenditureNpr": round(exp, 2),
+            "physicalProgressPercent": round(prog, 1),
+            "remarks": getattr(p, "last_progress_note", None) or p.remarks or "",
+        })
+
+    return resolved, unit_type, ward_num, program_items
+
+
+@router.get("/branch-programs/prefill")
+def prefill_branch_programs(
+    fiscalYear: Optional[str] = Query(None),
+    branchName: str = Query(...),
+    quarter: Optional[str] = Query(None),
+    monthNepali: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+    _user: Any = Depends(require_staff_access),
+):
+    fy = fiscalYear if (fiscalYear and fiscalYear != "all") else _active_fy(db, ctx)
+    q_code = _normalize_quarter(quarter or (_month_to_quarter(monthNepali) if monthNepali else "Q1"))
+    resolved, unit_type, ward_num, program_items = _build_branch_program_items(
+        db, ctx, fy, branchName, q_code
+    )
+    unit_indicators = _build_unit_indicator_prefill(db, ctx, unit_type, ward_num)
+
+    total_annual = sum(x["annualBudgetNpr"] for x in program_items)
+    total_q_target = sum(x["quarterTargetNpr"] for x in program_items)
+    total_exp = sum(x["expenditureNpr"] for x in program_items)
+    prog_list = [x["physicalProgressPercent"] for x in program_items]
+    avg_prog = round(sum(prog_list) / len(prog_list), 1) if prog_list else 0.0
+
+    stage_counts = {
+        "completed": sum(1 for x in program_items if x["implementationStage"] == "completed"),
+        "ongoing": sum(1 for x in program_items if x["implementationStage"] == "ongoing"),
+        "procurement_contract": sum(1 for x in program_items if x["implementationStage"] == "procurement_contract"),
+        "estimate_design": sum(1 for x in program_items if x["implementationStage"] == "estimate_design"),
+        "not_started": sum(1 for x in program_items if x["implementationStage"] == "not_started"),
+        "stalled": sum(1 for x in program_items if x["implementationStage"] == "stalled"),
+    }
+
+    return {
+        "fiscalYear": fy,
+        "quarter": q_code,
+        "branchName": resolved.name if resolved else branchName.strip(),
+        "branchHeadName": (getattr(resolved, "head_employee_name", None) or "") if resolved else "",
+        "unitType": unit_type,
+        "wardNumber": ward_num,
+        "programItems": program_items,
+        "unitIndicators": unit_indicators,
+        "totals": {
+            "programCount": len(program_items),
+            "annualBudgetNpr": round(total_annual, 2),
+            "quarterTargetNpr": round(total_q_target, 2),
+            "expenditureNpr": round(total_exp, 2),
+            "avgPhysicalProgressPercent": avg_prog,
+            "stageCounts": stage_counts,
+        },
+    }
+
+
 def _build_branch_quarter_prefill(
     db: Session,
     ctx: TenantContext,
@@ -2273,7 +2971,9 @@ def _build_branch_quarter_prefill(
 ) -> Dict[str, Any]:
     q_code = _normalize_quarter(quarter)
     q_meta = NEPAL_FISCAL_QUARTERS[q_code]
-    resolved = resolve_official_branch(db, ctx, raw_name=branch_name, fallback_default=False)
+    resolved, unit_type, ward_num, program_items = _build_branch_program_items(
+        db, ctx, fiscal_year, branch_name, q_code
+    )
     canon_name = resolved.name if resolved else branch_name.strip()
 
     names_to_match = list({branch_name.strip(), canon_name})
@@ -2295,40 +2995,33 @@ def _build_branch_quarter_prefill(
         .all()
     )
 
-    alloc = 0.0
-    completed_cnt = 0
-    ongoing_cnt = 0
-    plan_titles: List[str] = []
-    proc_titles: List[str] = []
-    for p in plans:
-        if getattr(p, "is_heading", False):
-            continue
-        if q_code == "Q1":
-            alloc += _safe_float(p.q1_financial_target)
-        elif q_code == "Q2":
-            alloc += _safe_float(p.q2_financial_target)
-        elif q_code == "Q3":
-            alloc += _safe_float(p.q3_financial_target)
-        else:
-            alloc += _safe_float(p.q4_financial_target)
-        st = str(p.status or "planned").lower()
-        if st == "completed":
-            completed_cnt += 1
-        elif st in ("in_progress", "ongoing"):
-            ongoing_cnt += 1
-        if p.program_title and len(plan_titles) < 6:
-            plan_titles.append(p.program_title.strip())
-        if p.pushed_procurement_id or str(p.procurement_inclusion or "").lower() == "included":
-            if p.program_title and len(proc_titles) < 5:
-                proc_titles.append(p.program_title.strip())
+    alloc = sum(x["quarterTargetNpr"] for x in program_items)
+    if alloc <= 0 and program_items:
+        alloc = sum(x["annualBudgetNpr"] for x in program_items)
 
-    # If quarter-specific targets weren't split, fall back to annual budget / 4 or total annual budget
-    if alloc <= 0 and plans:
-        alloc = sum(_safe_float(p.annual_budget_npr) for p in plans if not getattr(p, "is_heading", False))
+    completed_cnt = sum(1 for x in program_items if x["implementationStage"] == "completed")
+    ongoing_cnt = sum(
+        1 for x in program_items
+        if x["implementationStage"] in ("ongoing", "procurement_contract", "estimate_design")
+    )
+    plan_titles = [x["programTitle"] for x in program_items if x["programTitle"]][:6]
+    proc_titles = [
+        p.program_title.strip()
+        for p in plans
+        if not getattr(p, "is_heading", False)
+        and (p.pushed_procurement_id or str(p.procurement_inclusion or "").lower() == "included")
+        and p.program_title
+    ][:5]
 
-    exp = sum(_safe_float(r.monthly_expenditure_npr) for r in monthly_reps)
-    prog_vals = [_safe_float(r.physical_progress_percent) for r in monthly_reps if _safe_float(r.physical_progress_percent) > 0]
+    exp_from_monthly = sum(_safe_float(r.monthly_expenditure_npr) for r in monthly_reps)
+    exp_from_programs = sum(x["expenditureNpr"] for x in program_items)
+    exp = exp_from_programs if exp_from_programs > 0 else exp_from_monthly
+
+    prog_vals = [x["physicalProgressPercent"] for x in program_items if x["physicalProgressPercent"] > 0]
+    if not prog_vals:
+        prog_vals = [_safe_float(r.physical_progress_percent) for r in monthly_reps if _safe_float(r.physical_progress_percent) > 0]
     avg_prog = round(sum(prog_vals) / len(prog_vals), 1) if prog_vals else 0.0
+
     challenges = [r.challenges_faced.strip() for r in monthly_reps if (r.challenges_faced or "").strip()]
     next_plans = [r.next_month_plan.strip() for r in monthly_reps if (r.next_month_plan or "").strip()]
 
@@ -2344,6 +3037,8 @@ def _build_branch_quarter_prefill(
     if proc_titles:
         proc_summary = "खरिद तथा सम्झौता प्रक्रियामा रहेका प्रमुख कार्यक्रमहरू: " + ", ".join(proc_titles) + "।"
 
+    unit_indicators = _build_unit_indicator_prefill(db, ctx, unit_type, ward_num)
+
     return {
         "fiscalYear": fiscal_year,
         "quarter": q_code,
@@ -2351,16 +3046,20 @@ def _build_branch_quarter_prefill(
         "branchId": resolved.id if resolved else None,
         "branchName": canon_name,
         "branchHeadName": (getattr(resolved, "head_employee_name", None) or "") if resolved else "",
+        "unitType": unit_type,
+        "wardNumber": ward_num,
         "allocatedBudgetNpr": round(alloc, 2),
         "expenditureNpr": round(exp, 2),
         "physicalProgressPercent": avg_prog,
         "completedProgramsCount": completed_cnt,
-        "ongoingProgramsCount": ongoing_cnt or len([p for p in plans if not getattr(p, "is_heading", False)]),
+        "ongoingProgramsCount": ongoing_cnt or len(program_items),
         "monthlyReportsCount": len(monthly_reps),
         "majorActivitiesSummary": major_summary,
         "procurementContractsSummary": proc_summary,
         "challengesFaced": " | ".join(dict.fromkeys(challenges))[:800],
         "nextQuarterPlan": " | ".join(dict.fromkeys(next_plans))[:800],
+        "programItems": program_items,
+        "unitIndicators": unit_indicators,
     }
 
 
@@ -2385,13 +3084,29 @@ def list_branch_quarterly_reports(
     reviewStatus: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
+    current_user: Any = Depends(require_staff_access),
 ):
     fy = fiscalYear if (fiscalYear and fiscalYear != "all") else _active_fy(db, ctx)
+    access = _get_user_progress_access(db, ctx, current_user)
+
+    published_quarters = {
+        r.quarter
+        for r in ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
+        .filter(
+            ProactiveDisclosureReport.fiscal_year == fy,
+            ProactiveDisclosureReport.publish_status == "published",
+        )
+        .all()
+    }
+
     base_q = ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport).filter(
         BranchQuarterlyProgressReport.fiscal_year == fy
     )
-    all_fy_rows = base_q.order_by(BranchQuarterlyProgressReport.updated_at.desc()).all()
+    raw_fy_rows = base_q.order_by(BranchQuarterlyProgressReport.updated_at.desc()).all()
+    all_fy_rows = [
+        r for r in raw_fy_rows
+        if _can_view_report_row(r, access, status_attr="review_status", published_quarters=published_quarters)
+    ]
 
     filtered = all_fy_rows
     if quarter and quarter != "all":
@@ -2438,6 +3153,8 @@ def list_branch_quarterly_reports(
         "quartersMeta": list(NEPAL_FISCAL_QUARTERS.values()),
         "officialBranches": official_names,
         "quarterTracker": quarter_tracker,
+        "accessProfile": access,
+        "publishedQuarters": sorted(published_quarters),
         "items": [r.to_dict() for r in filtered],
         "summary": {
             "totalReports": len(filtered),
@@ -2504,15 +3221,24 @@ def create_or_upsert_branch_quarterly_report(
         )
         db.add(rep)
 
+    raw_updates = payload.get("programUpdates") if isinstance(payload.get("programUpdates"), list) else []
+    raw_indicators = payload.get("unitIndicators") if isinstance(payload.get("unitIndicators"), dict) else {}
+    resolved_unit_type = str(
+        payload.get("unitType") or _detect_unit_type(branch_name, official_br)
+    ).strip() or "branch"
+    clean_updates, synced_exp, synced_avg_prog, synced_completed = _sync_program_updates_to_action_plans(
+        db, ctx, raw_updates
+    )
+
     rep.branch_id = branch_id
     rep.period_label_np = q_meta["labelNp"]
     rep.major_activities_summary = str(payload.get("majorActivitiesSummary") or "").strip()
     rep.services_delivered_summary = str(payload.get("servicesDeliveredSummary") or "").strip()
     rep.beneficiaries_count = _safe_int(payload.get("beneficiariesCount"))
     rep.allocated_budget_npr = _safe_float(payload.get("allocatedBudgetNpr"))
-    rep.expenditure_npr = _safe_float(payload.get("expenditureNpr"))
-    rep.physical_progress_percent = min(100.0, max(0.0, _safe_float(payload.get("physicalProgressPercent"))))
-    rep.completed_programs_count = _safe_int(payload.get("completedProgramsCount"))
+    rep.expenditure_npr = _safe_float(payload.get("expenditureNpr")) or synced_exp
+    rep.physical_progress_percent = min(100.0, max(0.0, _safe_float(payload.get("physicalProgressPercent")) or synced_avg_prog))
+    rep.completed_programs_count = _safe_int(payload.get("completedProgramsCount")) or synced_completed
     rep.ongoing_programs_count = _safe_int(payload.get("ongoingProgramsCount"))
     rep.procurement_contracts_summary = str(payload.get("procurementContractsSummary") or "").strip()
     rep.decisions_and_policies_summary = str(payload.get("decisionsAndPoliciesSummary") or "").strip()
@@ -2524,6 +3250,9 @@ def create_or_upsert_branch_quarterly_report(
         or ""
     ).strip()
     rep.include_in_proactive_disclosure = bool(payload.get("includeInProactiveDisclosure", True))
+    rep.unit_type = resolved_unit_type
+    rep.program_updates_json = clean_updates
+    rep.unit_indicators_json = raw_indicators
     rep.submitted_by_user_id = user_id
     rep.submitted_by_name = user_name
     rep.updated_at = now
@@ -2556,6 +3285,15 @@ def update_branch_quarterly_report(
     if not rep:
         raise HTTPException(status_code=404, detail="त्रैमासिक शाखा प्रगति प्रतिवेदन फेला परेन")
 
+    access = _get_user_progress_access(db, ctx, current_user)
+    is_owner = (access["userId"] and str(rep.submitted_by_user_id or "") == access["userId"]) or (
+        rep.branch_name in access["ownBranches"]
+    )
+    if not access["isOversightViewer"] and not is_owner:
+        raise HTTPException(status_code=403, detail="तपाईंलाई अन्य शाखाको त्रैमासिक प्रतिवेदन सम्पादन गर्न अनुमति छैन।")
+    if rep.review_status == "approved" and not access["isCaoOrAdmin"]:
+        raise HTTPException(status_code=403, detail="CAO बाट स्वीकृत भइसकेको प्रतिवेदन सम्पादन गर्न सकिँदैन।")
+
     field_map = {
         "majorActivitiesSummary": ("major_activities_summary", str),
         "servicesDeliveredSummary": ("services_delivered_summary", str),
@@ -2577,6 +3315,22 @@ def update_branch_quarterly_report(
             val = payload[json_key]
             setattr(rep, col_name, caster(val or "") if caster is str else caster(val))
 
+    if "unitType" in payload and payload["unitType"]:
+        rep.unit_type = str(payload["unitType"]).strip()
+    if "unitIndicators" in payload and isinstance(payload["unitIndicators"], dict):
+        rep.unit_indicators_json = payload["unitIndicators"]
+    if "programUpdates" in payload and isinstance(payload["programUpdates"], list):
+        clean_updates, synced_exp, synced_avg_prog, synced_completed = _sync_program_updates_to_action_plans(
+            db, ctx, payload["programUpdates"]
+        )
+        rep.program_updates_json = clean_updates
+        if _safe_float(rep.expenditure_npr) <= 0 and synced_exp > 0:
+            rep.expenditure_npr = synced_exp
+        if _safe_float(rep.physical_progress_percent) <= 0 and synced_avg_prog > 0:
+            rep.physical_progress_percent = synced_avg_prog
+        if int(rep.completed_programs_count or 0) <= 0 and synced_completed > 0:
+            rep.completed_programs_count = synced_completed
+
     if payload.get("submitImmediately"):
         rep.submitted_at = datetime.utcnow()
         if rep.review_status != "approved":
@@ -2593,7 +3347,7 @@ def delete_branch_quarterly_report(
     report_id: str,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
+    current_user: Any = Depends(require_staff_access),
 ):
     rep = (
         ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
@@ -2602,6 +3356,14 @@ def delete_branch_quarterly_report(
     )
     if not rep:
         raise HTTPException(status_code=404, detail="त्रैमासिक शाखा प्रगति प्रतिवेदन फेला परेन")
+    access = _get_user_progress_access(db, ctx, current_user)
+    is_owner = (access["userId"] and str(rep.submitted_by_user_id or "") == access["userId"]) or (
+        rep.branch_name in access["ownBranches"]
+    )
+    if not access["isCaoOrAdmin"] and not is_owner:
+        raise HTTPException(status_code=403, detail="हटाउन अनुमति छैन।")
+    if rep.review_status == "approved" and not access["isCaoOrAdmin"]:
+        raise HTTPException(status_code=403, detail="स्वीकृत भइसकेको प्रतिवेदन हटाउन सकिँदैन।")
     db.delete(rep)
     db.commit()
     return {"success": True, "id": report_id}
@@ -3086,22 +3848,26 @@ def list_proactive_disclosures(
     fiscalYear: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
+    current_user: Any = Depends(require_staff_access),
 ):
+    access = _get_user_progress_access(db, ctx, current_user)
     fy = fiscalYear if (fiscalYear and fiscalYear != "all") else _active_fy(db, ctx)
-    rows = (
+    rows_q = (
         ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
         .filter(ProactiveDisclosureReport.fiscal_year == fy)
-        .order_by(ProactiveDisclosureReport.updated_at.desc())
-        .all()
     )
+    if not access["isOversightViewer"]:
+        rows_q = rows_q.filter(ProactiveDisclosureReport.publish_status == "published")
+    rows = rows_q.order_by(ProactiveDisclosureReport.updated_at.desc()).all()
     by_q = {r.quarter: r for r in rows}
 
-    # Count submitted/approved branch quarterly reports per quarter
+    # Count submitted/approved branch quarterly reports per quarter (only oversight sees unpublished counts)
     branch_reps = (
         ctx.filter_query(db.query(BranchQuarterlyProgressReport), BranchQuarterlyProgressReport)
         .filter(BranchQuarterlyProgressReport.fiscal_year == fy)
         .all()
+        if access["isOversightViewer"]
+        else []
     )
     official_branches = get_official_branches(db, ctx, include_inactive=False)
     total_branches = len(official_branches) if official_branches else len(DEFAULT_MUNICIPAL_BRANCHES)
@@ -3131,6 +3897,7 @@ def list_proactive_disclosures(
         "fiscalYear": fy,
         "quartersMeta": list(NEPAL_FISCAL_QUARTERS.values()),
         "quarterCards": quarter_cards,
+        "accessProfile": access,
         "items": [r.to_dict() for r in rows],
     }
 
@@ -3140,8 +3907,14 @@ def compile_proactive_disclosure(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
+    current_user: Any = Depends(require_staff_access),
 ):
+    access = _get_user_progress_access(db, ctx, current_user)
+    if not access["isOversightViewer"]:
+        raise HTTPException(
+            status_code=403,
+            detail="स्वतः प्रकाशन संकलन गर्ने अनुमति CAO, प्रशासक वा सूचना अधिकारीलाई मात्र छ।",
+        )
     fy = str(payload.get("fiscalYear") or _active_fy(db, ctx)).strip()
     q_code = _normalize_quarter(payload.get("quarter"))
     include_submitted = bool(payload.get("includeSubmitted", True))
@@ -3212,8 +3985,14 @@ def update_proactive_disclosure(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _user: Any = Depends(require_staff_access),
+    current_user: Any = Depends(require_staff_access),
 ):
+    access = _get_user_progress_access(db, ctx, current_user)
+    if not access["isOversightViewer"]:
+        raise HTTPException(
+            status_code=403,
+            detail="स्वतः प्रकाशन सम्पादन गर्ने अनुमति CAO, प्रशासक वा सूचना अधिकारीलाई मात्र छ।",
+        )
     disc = (
         ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
         .filter(ProactiveDisclosureReport.id == disclosure_id)
@@ -3251,8 +4030,14 @@ def publish_proactive_disclosure(
     payload: Dict[str, Any],
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    admin_user: Any = Depends(require_admin_access),
+    admin_user: Any = Depends(require_staff_access),
 ):
+    access = _get_user_progress_access(db, ctx, admin_user)
+    if not access["isOversightViewer"]:
+        raise HTTPException(
+            status_code=403,
+            detail="स्वतः प्रकाशन सार्वजनिक गर्ने अनुमति CAO, प्रशासक वा सूचना अधिकारीलाई मात्र छ।",
+        )
     disc = (
         ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
         .filter(ProactiveDisclosureReport.id == disclosure_id)
@@ -3329,8 +4114,14 @@ def unpublish_proactive_disclosure(
     disclosure_id: str,
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
-    _admin: Any = Depends(require_admin_access),
+    admin_user: Any = Depends(require_staff_access),
 ):
+    access = _get_user_progress_access(db, ctx, admin_user)
+    if not access["isOversightViewer"]:
+        raise HTTPException(
+            status_code=403,
+            detail="स्वतः प्रकाशन स्थगन गर्ने अनुमति CAO, प्रशासक वा सूचना अधिकारीलाई मात्र छ।",
+        )
     disc = (
         ctx.filter_query(db.query(ProactiveDisclosureReport), ProactiveDisclosureReport)
         .filter(ProactiveDisclosureReport.id == disclosure_id)

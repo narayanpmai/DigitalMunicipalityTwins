@@ -2,6 +2,7 @@ import React from 'react';
 import toast from 'react-hot-toast';
 import { Send, Eye, ShieldCheck, Check, Smartphone } from 'lucide-react';
 import { type SifarishTemplate } from '../sifarishTemplates';
+import { useTenant } from '../../../context/TenantContext';
 
 interface TrackingResultPanelProps {
   trackingResult: any;
@@ -14,6 +15,8 @@ export const TrackingResultPanel: React.FC<TrackingResultPanelProps> = ({
   getTemplateForService,
   onPreview,
 }) => {
+  const { settings } = useTenant();
+  const palikaLabel = settings?.palika_name || 'स्थानीय तह';
   // Stepper helper
   const getStepProgress = (status: string) => {
     switch (status) {
@@ -306,7 +309,7 @@ export const TrackingResultPanel: React.FC<TrackingResultPanelProps> = ({
                   type="button"
                   onClick={() => {
                     toast.success(
-                      `नागरिकको मोबाइल (${trackingResult.applicantPhone || '९८४१२३४५६७'}) मा नयाँ SMS अलर्ट पठाइयो (${trackingResult.applicationNo}: ${trackingResult.status.toUpperCase()})`,
+                      `नागरिकको मोबाइल (${trackingResult.applicantPhone || 'दर्ता नम्बर उपलब्ध छैन'}) मा SMS स्थिति जाँच गरियो (${trackingResult.applicationNo}: ${trackingResult.status.toUpperCase()})`,
                       { duration: 5000 }
                     );
                   }}
@@ -347,10 +350,10 @@ export const TrackingResultPanel: React.FC<TrackingResultPanelProps> = ({
                     </span>
                   </div>
                   <div style={{ color: '#334155', fontStyle: 'italic', fontSize: '0.78rem' }}>
-                    "पाँचपोखरी थाङपाल: तपाईंको सिफारिस आवेदन (टोकन: {trackingResult.applicationNo}) दर्ता भयो। शुल्क: रु. {trackingResult.fee || '०'}।"
+                    "{palikaLabel}: तपाईंको सिफारिस आवेदन (टोकन: {trackingResult.applicationNo}) दर्ता भयो। शुल्क: रु. {trackingResult.fee || '०'}।"
                   </div>
                   <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '3px' }}>
-                    प्रापक: {trackingResult.applicantPhone || '९८४१२३४५६७'} • प्रेषक: PANCHPOKHARI • टेलिकम: NTC
+                    प्रापक: {trackingResult.applicantPhone || 'नम्बर उपलब्ध छैन'} • प्रेषक: PALIKA-ESRV • टेलिकम: SMS
                   </div>
                 </div>
 

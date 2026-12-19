@@ -53,6 +53,9 @@ const AnnualProcurementPlanWorkspace = lazy(() =>
 const QuarterlyProactiveDisclosureWorkspace = lazy(() =>
   import('./QuarterlyProactiveDisclosureWorkspace').then((m) => ({ default: m.QuarterlyProactiveDisclosureWorkspace })),
 );
+import type { ActionPlanMonthlyFormState } from './components/ActionPlanModals';
+import { IMPLEMENTATION_STAGE_META } from './components/BranchProgramProgressTable';
+
 const ActionPlanModals = lazy(() =>
   import('./components/ActionPlanModals').then((m) => ({ default: m.ActionPlanModals })),
 );
@@ -140,7 +143,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
     } else if (standaloneMode === 'procurement') setActiveTab('procurement');
     else if (standaloneMode === 'reporting') {
       setActiveTab((prev) =>
-        prev === 'quarterly' || prev === 'branch_quarterly' || prev === 'proactive_disclosure'
+        prev === 'quarterly' || prev === 'branch_quarterly' || prev === 'proactive_disclosure' || prev === 'monthly'
           ? prev
           : 'branch_quarterly'
       );
@@ -174,6 +177,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showRedBookModal, setShowRedBookModal] = useState(false);
   const [showMonthlyModal, setShowMonthlyModal] = useState(false);
+  const [editingMonthlyReport, setEditingMonthlyReport] = useState<BranchMonthlyReportItem | null>(null);
   const [showExcelPreviewModal, setShowExcelPreviewModal] = useState(false);
   const [excelFileObj, setExcelFileObj] = useState<File | null>(null);
   const [excelAmountUnit, setExcelAmountUnit] = useState<'npr' | 'thousand' | 'lakh'>('npr');
@@ -216,18 +220,21 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
   const [redBookMethod, setRedBookMethod] = useState('users_committee');
 
   // Monthly Report Form State
-  const [monthlyForm, setMonthlyForm] = useState({
+  const [monthlyForm, setMonthlyForm] = useState<ActionPlanMonthlyFormState>({
     actionPlanId: '',
     branchName: '',
     monthNepali: 'मङ्सिर',
     physicalAchievedQty: 0,
-    physicalProgressPercent: 25,
+    physicalProgressPercent: 0,
     monthlyExpenditureNpr: 0,
     cumulativeExpenditureNpr: 0,
     challengesFaced: '',
     correctiveActions: '',
     nextMonthPlan: '',
     submitImmediately: true,
+    unitType: 'branch',
+    programUpdates: [],
+    unitIndicators: {},
   });
 
   // Executive Quarterly Decision Note
@@ -806,10 +813,9 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             ]
           : standaloneMode === 'reporting'
           ? [
-              { id: 'branch_quarterly' as ActiveTab, label: '१. शाखागत त्रैमासिक प्रतिवेदन (Q1–Q4)', icon: BookOpen },
+              { id: 'branch_quarterly' as ActiveTab, label: '१. शाखा / वडा प्रगति (त्रैमासिक र मासिक)', icon: BookOpen },
               { id: 'proactive_disclosure' as ActiveTab, label: '२. स्वतः प्रकाशन (RTI ऐन २०६४ दफा ५)', icon: ShieldCheck },
-              { id: 'monthly' as ActiveTab, label: '३. मासिक प्रगति (७-दिने SLA र CAO समीक्षा)', icon: Clock },
-              { id: 'quarterly' as ActiveTab, label: '४. त्रैमासिक वित्तीय Rollup र Excel', icon: Printer },
+              { id: 'quarterly' as ActiveTab, label: '३. वित्तीय Rollup र Excel', icon: Printer },
             ]
           : [
               { id: 'plans' as ActiveTab, label: '१. वार्षिक कार्ययोजना (१२ महिने तालिका)', icon: ClipboardList },
@@ -822,7 +828,9 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             ]
         ).map((t) => {
           const Icon = t.icon;
-          const active = activeTab === t.id;
+          const active =
+            activeTab === t.id ||
+            (standaloneMode === 'reporting' && t.id === 'branch_quarterly' && activeTab === 'monthly');
           return (
             <button
               key={t.id}
@@ -850,6 +858,67 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
           );
         })}
       </div>
+      )}
+
+      {standaloneMode === 'reporting' && (activeTab === 'branch_quarterly' || activeTab === 'monthly') && (
+        <div
+          className="no-print"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.6rem',
+            padding: '0.45rem 0.75rem',
+            backgroundColor: '#F8FAFC',
+            borderRadius: '10px',
+            border: '1px solid #E2E8F0',
+          }}
+        >
+          <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155' }}>
+            प्रगति प्रतिवेदन अवधि चयन गर्नुहोस्:
+          </span>
+          <div style={{ display: 'inline-flex', backgroundColor: '#E2E8F0', padding: '3px', borderRadius: '8px', gap: '3px' }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('branch_quarterly')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '0.35rem 0.85rem',
+                borderRadius: '6px',
+                border: 'none',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'branch_quarterly' ? '#059669' : 'transparent',
+                color: activeTab === 'branch_quarterly' ? '#FFFFFF' : '#334155',
+              }}
+            >
+              <BookOpen size={13} /> त्रैमासिक (Q1–Q4)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('monthly')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '0.35rem 0.85rem',
+                borderRadius: '6px',
+                border: 'none',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'monthly' ? '#0F4C81' : 'transparent',
+                color: activeTab === 'monthly' ? '#FFFFFF' : '#334155',
+              }}
+            >
+              <Clock size={13} /> मासिक (७-दिने SLA)
+            </button>
+          </div>
+        </div>
       )}
 
       <input
@@ -1046,9 +1115,21 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                         <td style={{ border: '1px solid #94A3B8', padding: '6px 8px' }}>
                           <div style={{ fontWeight: isHead ? 800 : 600, color: '#0F172A' }}>{p.programTitle}</div>
                           {!isHead && Number(p.annualBudgetNpr || 0) > 0 && (
-                            <div style={{ fontSize: '0.71rem', color: '#047857', fontWeight: 700, marginTop: '2px' }}>
-                              बजेट: रु. {toNepaliNum(Number(p.annualBudgetNpr).toLocaleString('en-IN'))}
-                              {p.sourceOfFund ? <span style={{ color: '#19478C', fontWeight: 600 }}> • {p.sourceOfFund}</span> : null}
+                            <div style={{ fontSize: '0.71rem', color: '#047857', fontWeight: 700, marginTop: '2px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                              <span>
+                                बजेट: रु. {toNepaliNum(Number(p.annualBudgetNpr).toLocaleString('en-IN'))}
+                                {p.sourceOfFund ? <span style={{ color: '#19478C', fontWeight: 600 }}> • {p.sourceOfFund}</span> : null}
+                              </span>
+                              {(() => {
+                                const stKey = (p.implementationStage || 'not_started') as keyof typeof IMPLEMENTATION_STAGE_META;
+                                const meta = IMPLEMENTATION_STAGE_META[stKey] || IMPLEMENTATION_STAGE_META.not_started;
+                                const pct = Number(p.physicalProgressPercent || 0);
+                                return (
+                                  <span style={{ fontSize: '0.66rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: meta.bg, color: meta.color, border: `1px solid ${meta.border}` }}>
+                                    {meta.label}{pct > 0 ? ` (${toNepaliNum(pct)}%)` : ''}
+                                  </span>
+                                );
+                              })()}
                             </div>
                           )}
                           {selectedBranch === 'all' && !isHead && (
@@ -1177,12 +1258,14 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             setSelectedQuarter={setSelectedQuarter}
             monthlyReports={monthlyReports}
             isMonthlyLoading={isMonthlyLoading}
+            accessProfile={monthlyData?.accessProfile}
             sla={sla}
             isCaoOrAdmin={isCaoOrAdmin}
             setNotice={setNotice}
             invalidateAll={invalidateAll}
             invalidateBudgets={() => queryClient.invalidateQueries({ queryKey: ['budgets'] })}
             onOpenMonthlyModal={() => {
+              setEditingMonthlyReport(null);
               setMonthlyForm((prev) => ({
                 ...prev,
                 branchName:
@@ -1190,6 +1273,10 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                     ? selectedBranch
                     : prev.branchName || defaultBranchName || branches[0] || '',
               }));
+              setShowMonthlyModal(true);
+            }}
+            onEditMonthlyReport={(report) => {
+              setEditingMonthlyReport(report);
               setShowMonthlyModal(true);
             }}
             onSwitchToPlans={() => setActiveTab('plans')}
@@ -1276,9 +1363,12 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             fromBudgetMutation={fromBudgetMutation}
             showMonthlyModal={showMonthlyModal}
             setShowMonthlyModal={setShowMonthlyModal}
+            editingMonthlyReport={editingMonthlyReport}
+            setEditingMonthlyReport={setEditingMonthlyReport}
             monthlyForm={monthlyForm}
             setMonthlyForm={setMonthlyForm}
             createMonthlyMutation={createMonthlyMutation}
+            onNotify={setNotice}
             showExcelPreviewModal={showExcelPreviewModal}
             setShowExcelPreviewModal={setShowExcelPreviewModal}
             excelParseResult={excelParseResult}

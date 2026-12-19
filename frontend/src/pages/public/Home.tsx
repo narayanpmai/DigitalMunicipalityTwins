@@ -58,9 +58,9 @@ function getInitials(name: string): string {
 export const Home: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const { settings, tenantId } = useTenant();
+  const { settings, tenantId, isPathAllowed, isRestrictedPackage } = useTenant();
   const [searchQuery, setSearchQuery] = useState('');
-  const [noticeTab, setNoticeTab] = useState<'notices' | 'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
+  const [noticeTab, setNoticeTab] = useState<'notices' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
   const [showCommandDashboard, setShowCommandDashboard] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
@@ -210,17 +210,15 @@ export const Home: React.FC = () => {
   });
 
   // Automatically display a populated tab by default when procurement notices are empty
-  const activeNoticeTab: 'notices' | 'procurement' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' =
+  const activeNoticeTab: 'notices' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' =
     noticeTab ??
     (publicNotices.length > 0
       ? 'notices'
-      : procurements.length > 0
-        ? 'procurement'
-        : projects.length > 0
-          ? 'projects'
-          : vacancies.length > 0
-            ? 'vacancies'
-            : 'badapatra');
+      : projects.length > 0
+        ? 'projects'
+        : vacancies.length > 0
+          ? 'vacancies'
+          : 'badapatra');
 
   const { data: sensors = [] } = useQuery<SensorItem[]>({
     queryKey: ['home-sensors', tenantId],
@@ -412,7 +410,6 @@ export const Home: React.FC = () => {
     const q = searchQuery.toLowerCase();
     if (q.includes('नक्सा') && !q.includes('gis')) navigate(isAuthenticated ? '/ebps' : '/ebps');
     else if (q.includes('दरखास्त') || q.includes('जागिर') || q.includes('विज्ञापन') || q.includes('शिक्षक') || q.includes('recruit') || q.includes('vacancy')) navigate('/recruitment');
-    else if (q.includes('ठेक्का') || q.includes('बोलपत्र') || q.includes('खरिद')) navigate('/procurement');
     else if (q.includes('gis') || q.includes('भू')) navigate('/gis-map');
     else if (q.includes('विपद्') || q.includes('बाढी') || q.includes('सेन्सर')) navigate('/disaster');
     else if (q.includes('योजना') || q.includes('प्रोजेक्ट')) navigate('/projects');
@@ -682,7 +679,7 @@ export const Home: React.FC = () => {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="सिफारिस, घर-नक्सा, बोलपत्र, योजना वा वडा सेवा खोज्नुहोस्..."
+                      placeholder="सिफारिस, घर-नक्सा, योजना वा वडा सेवा खोज्नुहोस्..."
                       style={{ width: '100%', border: 'none', outline: 'none', padding: '0.5rem 0.65rem', fontSize: '0.86rem', color: '#0f172a', backgroundColor: 'transparent' }}
                     />
                   </div>
@@ -709,15 +706,24 @@ export const Home: React.FC = () => {
 
               {/* Quick Tags */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.25rem' }}>
-                {[
-                  { label: `अनलाइन दरखास्त (e-Recruit)${vacancies.length > 0 ? ` • ${toNepaliDigits(vacancies.length)} खुला` : ''}`, path: '/recruitment', highlight: true },
-                  { label: 'ई-सिफारिस', path: '/citizen-services' },
-                  { label: 'डिजिटल नक्सा (GIS)', path: '/gis-map' },
-                  { label: 'घर-नक्सा (e-BPS)', path: '/ebps' },
-                  { label: 'बोलपत्र / खरिद', path: '/procurement' },
-                  { label: 'स्थानीय कर (e-Tax)', path: '/revenue' },
-                  { label: 'नागरिक बडापत्र', path: '/badapatra' },
-                ].map((t: any) => (
+                {(isRestrictedPackage
+                  ? [
+                      { label: 'AI डिजिटल सहायक', path: '/ai-assistant', highlight: true },
+                      { label: 'प्रगति / RTI प्रकाशन', path: '/progress-reports' },
+                      { label: 'सूचना तथा समाचार', path: '/notices' },
+                      { label: 'नागरिक चौतारी', path: '/civic-feed' },
+                      { label: 'गुनासो दर्ता', path: '/complaints' },
+                      { label: 'नागरिक बडापत्र', path: '/badapatra' },
+                    ]
+                  : [
+                      { label: `अनलाइन दरखास्त (e-Recruit)${vacancies.length > 0 ? ` • ${toNepaliDigits(vacancies.length)} खुला` : ''}`, path: '/recruitment', highlight: true },
+                      { label: 'ई-सिफारिस', path: '/citizen-services' },
+                      { label: 'डिजिटल नक्सा (GIS)', path: '/gis-map' },
+                      { label: 'घर-नक्सा (e-BPS)', path: '/ebps' },
+                      { label: 'स्थानीय कर (e-Tax)', path: '/revenue' },
+                      { label: 'नागरिक बडापत्र', path: '/badapatra' },
+                    ]
+                ).filter((t: any) => isPathAllowed(t.path)).map((t: any) => (
                   <Link
                     key={t.path}
                     to={t.path}
@@ -938,13 +944,19 @@ export const Home: React.FC = () => {
                 द्रुत अनलाइन नागरिक सेवाहरू (Citizen E-Services)
               </h2>
             </div>
-            <Link to="/citizen-services" style={{ fontSize: '0.82rem', fontWeight: 700, color: GOV.crimson, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              अनलाइन ई-सिफारिस पोर्टलमा जानुहोस् <ArrowRight size={14} />
-            </Link>
+            {isPathAllowed('/citizen-services') ? (
+              <Link to="/citizen-services" style={{ fontSize: '0.82rem', fontWeight: 700, color: GOV.crimson, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                अनलाइन ई-सिफारिस पोर्टलमा जानुहोस् <ArrowRight size={14} />
+              </Link>
+            ) : (
+              <Link to="/notices" style={{ fontSize: '0.82rem', fontWeight: 700, color: GOV.crimson, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                सबै सूचना तथा सेवा हेर्नुहोस् <ArrowRight size={14} />
+              </Link>
+            )}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(245px, 1fr))', gap: '0.9rem' }}>
-            {quickServices.map((svc: any) => (
+            {quickServices.filter((svc: any) => isPathAllowed(svc.to)).map((svc: any) => (
               <Link
                 key={svc.title}
                 to={svc.to}
@@ -1006,13 +1018,12 @@ export const Home: React.FC = () => {
             {/* Tabs Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: '#f1f5f9', borderBottom: `2px solid ${GOV.navy}` }}>
               {[
-                { id: 'notices', label: `सूचना, समाचार र गतिविधि (${toNepaliDigits(publicNotices.length)})` },
-                { id: 'vacancies', label: `अनलाइन दरखास्त (${toNepaliDigits(vacancies.length)})`, highlight: true },
-                { id: 'procurement', label: `ई-बोलपत्र / खरिद (${toNepaliDigits(procurements.length)})` },
-                { id: 'projects', label: `योजना तथा कार्यक्रम (${toNepaliDigits(projects.length)})` },
-                { id: 'badapatra', label: 'नागरिक बडापत्र सेवा' },
-                { id: 'tourism', label: `पर्यटन तथा सम्पदा (${toNepaliDigits(destinations.length)})` },
-              ].map((t: any) => {
+                { id: 'notices', label: `सूचना, समाचार र गतिविधि (${toNepaliDigits(publicNotices.length)})`, path: '/notices' },
+                { id: 'vacancies', label: `अनलाइन दरखास्त (${toNepaliDigits(vacancies.length)})`, highlight: true, path: '/recruitment' },
+                { id: 'projects', label: `योजना तथा कार्यक्रम (${toNepaliDigits(projects.length)})`, path: '/projects' },
+                { id: 'badapatra', label: 'नागरिक बडापत्र सेवा', path: '/badapatra' },
+                { id: 'tourism', label: `पर्यटन तथा सम्पदा (${toNepaliDigits(destinations.length)})`, path: '/tourism' },
+              ].filter((t: any) => isPathAllowed(t.path)).map((t: any) => {
                 const active = activeNoticeTab === t.id;
                 return (
                   <button
@@ -1122,73 +1133,6 @@ export const Home: React.FC = () => {
                 </div>
               )}
 
-              {activeNoticeTab === 'procurement' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
-                  {procurements.length > 0 ? procurements.slice(0, 5).map((p: any, i: number) => (
-                    <Link
-                      key={p.id || i}
-                      to="/procurement"
-                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.8rem', borderRadius: '8px', border: '1px solid #e2e8f0', textDecoration: 'none', color: 'inherit', backgroundColor: '#fafcff' }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '2px' }}>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: '#fee2e2', color: GOV.crimson, padding: '1px 6px', borderRadius: '4px' }}>
-                            {p.tenderNumber || p.procurementNo || 'सूचना'}
-                          </span>
-                          <span style={{ fontSize: '0.72rem', color: GOV.muted }}>{p.method || 'बोलपत्र'}</span>
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: '0.86rem', color: GOV.text }}>{p.title}</div>
-                      </div>
-                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669' }}>{p.status || 'सक्रिय'}</div>
-                        <span style={{ fontSize: '0.72rem', color: GOV.navy, fontWeight: 700 }}>विवरण हेर्नुहोस् →</span>
-                      </div>
-                    </Link>
-                  )) : (
-                    <div
-                      style={{
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        textAlign: 'center',
-                        padding: '2rem 1.25rem',
-                        backgroundColor: '#f8fafc',
-                        borderRadius: '10px',
-                        border: '1px dashed #cbd5e1',
-                        gap: '0.6rem',
-                      }}
-                    >
-                      <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#e0f2fe', color: GOV.navy, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Megaphone size={22} />
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: GOV.text }}>
-                        हाल नयाँ ई-बोलपत्र / खरिद सूचना प्रकाशित छैन।
-                      </div>
-                      <div style={{ fontSize: '0.8rem', color: GOV.muted, maxWidth: '420px', lineHeight: 1.5 }}>
-                        पालिकाका विगतका ठेक्कापट्टा, वार्षिक खरिद योजना तथा बोलपत्रसम्बन्धी सम्पूर्ण विवरण खरिद पोर्टलबाट हेर्न सकिन्छ।
-                      </div>
-                      <Link
-                        to="/procurement"
-                        style={{
-                          marginTop: '0.35rem',
-                          backgroundColor: GOV.navy,
-                          color: '#ffffff',
-                          padding: '0.45rem 0.95rem',
-                          borderRadius: '6px',
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
-                          textDecoration: 'none',
-                        }}
-                      >
-                        खरिद तथा बोलपत्र पोर्टल हेर्नुहोस् →
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
-
               {activeNoticeTab === 'projects' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', flex: 1 }}>
                   {projects.length > 0 ? projects.slice(0, 5).map((pr: any, i: number) => {
@@ -1287,7 +1231,9 @@ export const Home: React.FC = () => {
             <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
               <div style={{ backgroundColor: GOV.navy, color: '#ffffff', padding: '0.72rem 1rem', fontWeight: 800, fontSize: '0.88rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>वडा कार्यालयहरू ({toNepaliDigits(wardList.length)} वडा)</span>
-                <Link to="/gis-map" style={{ color: '#fde047', fontSize: '0.74rem', textDecoration: 'none' }}>नक्सामा हेर्नुहोस्</Link>
+                {isPathAllowed('/gis-map') && (
+                  <Link to="/gis-map" style={{ color: '#fde047', fontSize: '0.74rem', textDecoration: 'none' }}>नक्सामा हेर्नुहोस्</Link>
+                )}
               </div>
               <div style={{ maxHeight: '250px', overflowY: 'auto', padding: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                 {wardList.map((w) => (

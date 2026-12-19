@@ -1,38 +1,32 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { sectoralApi } from '../../api/sectoral';
 import {
   Sprout,
   Milk,
   Coins,
   Warehouse,
   Search,
-  Bot,
-  TrendingUp,
-  Calculator,
   Plus,
   Download,
   FileSpreadsheet,
   Volume2,
   Square,
   Loader2,
-  Users,
-  Store,
-  Pill,
-  ShieldAlert,
   Map,
-  UserCheck,
-  CheckCircle2,
-  Sparkles,
-  Layers,
-  ArrowRight,
-  Filter,
-  Activity,
-  Radio
+  ClipboardList,
+  Store,
+  ShieldAlert,
 } from 'lucide-react';
+import { sectoralApi } from '../../api/sectoral';
 import { agricultureApi } from '../../api/agriculture';
+import { useTenant } from '../../context/TenantContext';
+import { useFiscalYear } from '../../context/FiscalYearContext';
+import { useTenantWards } from '../../hooks/useTenantWards';
+import { useLetterheadConfig } from '../../components/common/CentralLetterhead';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
+import { AgriMaterialRequisitionTab } from './components/AgriMaterialRequisitionTab';
 import './agriculture-pro.css';
 
 const CropModal = lazy(() =>
@@ -41,18 +35,6 @@ const CropModal = lazy(() =>
 const AgricultureExcelImportModal = lazy(() =>
   import('./components/AgricultureExcelImportModal').then((m) => ({ default: m.AgricultureExcelImportModal })),
 );
-const FarmerRegistryTab = lazy(() =>
-  import('./components/FarmerRegistryTab').then((m) => ({ default: m.FarmerRegistryTab })),
-);
-const MarketPricesTab = lazy(() =>
-  import('./components/MarketPricesTab').then((m) => ({ default: m.MarketPricesTab })),
-);
-const VetMedicineTab = lazy(() =>
-  import('./components/VetMedicineTab').then((m) => ({ default: m.VetMedicineTab })),
-);
-const AgriAdvisoryTab = lazy(() =>
-  import('./components/AgriAdvisoryTab').then((m) => ({ default: m.AgriAdvisoryTab })),
-);
 const FertilizerQuotaTab = lazy(() =>
   import('./components/FertilizerQuotaTab').then((m) => ({ default: m.FertilizerQuotaTab })),
 );
@@ -60,23 +42,26 @@ const SubsidyManagementTab = lazy(() =>
   import('./components/SubsidyManagementTab').then((m) => ({ default: m.SubsidyManagementTab })),
 );
 
-interface ForecastResult {
-  crop_name: string;
-  cultivated_area_hectares: number;
-  predicted_yield_ton_per_ha: number;
-  total_estimated_production_metric_tons: number;
-  projected_revenue_npr: number;
-}
-
 export const AgriculturePage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
+  const { activeFiscalYear } = useFiscalYear();
+  const { wardNumbers, wardRangeLabelNp } = useTenantWards();
+  const lh = useLetterheadConfig();
+
   const [activeTab, setActiveTab] = useState<
-    'crops' | 'livestock' | 'farmers' | 'subsidies' | 'fertilizer' | 'market' | 'vet' | 'advisories' | 'ai-predictor'
-  >('crops');
+    'requisitions' | 'crops' | 'livestock' | 'fertilizer' | 'subsidies'
+  >('requisitions');
   const [selectedWard, setSelectedWard] = useState<number>(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+
+  // Live Requisition Summary KPIs
+  const { data: reqData } = useQuery({
+    queryKey: ['agri-requisitions-kpis'],
+    queryFn: () => agricultureApi.getRequisitions(),
+  });
 
   // Live Farmers & Agriculture KPIs
   const { data: farmerSummary } = useQuery({
@@ -95,7 +80,6 @@ export const AgriculturePage: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
 
-  // Stop Audio
   const stopAudio = () => {
     if (audio) {
       audio.pause();
@@ -103,44 +87,6 @@ export const AgriculturePage: React.FC = () => {
       setIsPlaying(false);
     }
   };
-
-  const handlePlayAudio = async () => {
-    if (isPlaying) {
-      stopAudio();
-      return;
-    }
-
-    try {
-      setIsGeneratingAudio(true);
-      const totalCrops = crops.length;
-      const totalLivestock = livestock.length;
-      
-      const summaryText = `नमस्कार! पाँचपोखरी थाङपाल कृषि, पशुपन्छी तथा खाद्य सुरक्षा कमाण्ड सेन्टरमा स्वागत छ। हाल पालिकामा ${totalCrops} प्रकारका मुख्य बाली र ${totalLivestock} पशुपालन सम्बन्धी रेकर्डहरू दर्ता भएका छन्। एआई प्रविधिको प्रयोगबाट बाली उत्पादन अनुमान गर्न सकिन्छ। थप जानकारीका लागि स्थानीय कृषि शाखामा सम्पर्क गर्नुहोस्। धन्यवाद!`;
-
-      const blob = await agricultureApi.generateSpeech(summaryText);
-      const url = URL.createObjectURL(blob);
-      const newAudio = new Audio(url);
-      
-      newAudio.onended = () => {
-        setIsPlaying(false);
-      };
-      
-      setAudio(newAudio);
-      newAudio.play();
-      setIsPlaying(true);
-    } catch (error) {
-      console.error('TTS Error:', error);
-      toast.error('अडियो बनाउन समस्या भयो, कृपया पछि प्रयास गर्नुहोस्।');
-    } finally {
-      setIsGeneratingAudio(false);
-    }
-  };
-
-  // AI Predictor State
-  const [selectedCrop, setSelectedCrop] = useState<string>('आलु');
-  const [areaHectares, setAreaHectares] = useState<number>(5.0);
-  const [rainfallFactor, setRainfallFactor] = useState<number>(1.0);
-  const [fertilizerApplied, setFertilizerApplied] = useState<boolean>(true);
 
   const { data: crops = [] } = useQuery({
     queryKey: ['agriculture-crops', selectedWard],
@@ -152,6 +98,32 @@ export const AgriculturePage: React.FC = () => {
     queryFn: () => sectoralApi.getLivestockRecords(),
   });
 
+  const handlePlayAudio = async () => {
+    if (isPlaying) {
+      stopAudio();
+      return;
+    }
+
+    try {
+      setIsGeneratingAudio(true);
+      const reqTotal = reqData?.summary?.totalRequests ?? 0;
+      const summaryText = `नमस्कार! ${lh.palikaName}, कृषि विकास तथा पशु सेवा शाखामा स्वागत छ। आर्थिक वर्ष ${activeFiscalYear} मा कुल ${crops.length} बाली अभिलेख, ${livestock.length} पशुपन्छी विवरण र ${reqTotal} सामग्री तथा पशु औषधि माग अभिलेख दर्ता भएका छन्। धन्यवाद!`;
+
+      const blob = await agricultureApi.generateSpeech(summaryText);
+      const url = URL.createObjectURL(blob);
+      const newAudio = new Audio(url);
+      newAudio.onended = () => setIsPlaying(false);
+      setAudio(newAudio);
+      newAudio.play();
+      setIsPlaying(true);
+    } catch (error) {
+      console.error('TTS Error:', error);
+      toast.error('अडियो बुलेटिन तयार गर्न समस्या भयो।');
+    } finally {
+      setIsGeneratingAudio(false);
+    }
+  };
+
   const createCropMutation = useMutation({
     mutationFn: (data: any) => sectoralApi.createAgricultureRecord(data),
     onSuccess: () => {
@@ -160,22 +132,32 @@ export const AgriculturePage: React.FC = () => {
     },
   });
 
-  // FastAPI Prediction Mutation
-  const forecastMutation = useMutation<
-    ForecastResult,
-    Error,
-    {
-      crop_name: string;
-      area_hectares: number;
-      rainfall_factor: number;
-      fertilizer_applied: boolean;
-    }
-  >({
-    mutationFn: (params) => sectoralApi.forecastCropYield(params) as Promise<ForecastResult>,
-  });
+  const filteredCrops = useMemo(
+    () =>
+      crops.filter((c) => {
+        if (!searchTerm) return true;
+        return c.cropName.toLowerCase().includes(searchTerm.toLowerCase());
+      }),
+    [crops, searchTerm]
+  );
+
+  const filteredLivestock = useMemo(
+    () =>
+      livestock.filter((l) => {
+        if (!searchTerm) return true;
+        return l.animalNameNepali.toLowerCase().includes(searchTerm.toLowerCase());
+      }),
+    [livestock, searchTerm]
+  );
+
+  const livestockStats = useMemo(() => {
+    const totalAnimals = livestock.reduce((acc, l) => acc + Number(l.count || 0), 0);
+    const dailyMilk = livestock.reduce((acc, l) => acc + Number(l.milkProductionLitersPerDay || 0), 0);
+    return { totalAnimals, dailyMilk };
+  }, [livestock]);
 
   const handleExportCrops = () => {
-    const headers = ['बालीको नाम,वडा नं,वर्ग,खेती क्षेत्रफल (हेक्टर),वार्षिक उत्पादन (मे.टन),उत्पादकत्व (टन/हेक्टर),कृषक परिवार'];
+    const headers = ['बालीको नाम,वडा नं,वर्ग (Category),खेती क्षेत्रफल (हेक्टर),वार्षिक उत्पादन (मे.टन),उत्पादकत्व (टन/हेक्टर),कृषक परिवार'];
     const rows = filteredCrops.map((c) =>
       `"${c.cropName}","${c.wardNo}","${c.category}","${c.cultivatedAreaHectares}","${c.annualProductionMetricTons}","${c.yieldPerHectare}","${c.farmerHouseholds}"`
     );
@@ -183,329 +165,297 @@ export const AgriculturePage: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Panchpokhari_Agriculture_W${selectedWard || 'All'}.csv`);
+    link.setAttribute('download', `${tenantId || 'municipality'}_agriculture_w${selectedWard || 'all'}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  const handlePredict = (e: React.FormEvent) => {
-    e.preventDefault();
-    forecastMutation.mutate({
-      crop_name: selectedCrop,
-      area_hectares: areaHectares,
-      rainfall_factor: rainfallFactor,
-      fertilizer_applied: fertilizerApplied,
-    });
-  };
-
-  const filteredCrops = crops.filter((c) => {
-    if (!searchTerm) return true;
-    return c.cropName.toLowerCase().includes(searchTerm.toLowerCase());
-  });
-
-  const filteredLivestock = livestock.filter((l) => {
-    if (!searchTerm) return true;
-    return l.animalNameNepali.toLowerCase().includes(searchTerm.toLowerCase());
-  });
+  const reqSummary = reqData?.summary;
+  const totalLandRopani = Number(farmerSummary?.totalLandRopani || 0);
+  const totalFertTons = Number(fertSummary?.totalDistributedMetricTons || 0);
+  const totalCombinedSubsidyNpr =
+    Number(farmerSummary?.totalSubsidiesDisbursedNPR || 0) +
+    Number(fertSummary?.totalSubsidyDisbursedNpr || 0) +
+    Number(reqSummary?.totalSubsidyNpr || 0);
 
   return (
-    <div className="gov-content-wrapper" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-      {/* COMMAND CENTER HERO BANNER */}
-      <div className="agri-hero-banner">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', position: 'relative', zIndex: 2 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.55rem', flexWrap: 'wrap' }}>
-              <span className="agri-telemetry-badge">
-                <span className="agri-pulse-dot"></span>
-                एकीकृत कृषि कमाण्ड प्रणाली
-              </span>
-              <span style={{ fontSize: '0.78rem', color: '#a7f3d0', fontWeight: 600 }}>
-                नेपाल सरकार • पाँचपोखरी थाङपाल गाउँ कार्यपालिका
-              </span>
-              <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.12)', color: '#ffffff' }}>
-                खाद्य सुरक्षा तथा कृषि आधुनिकीकरण
-              </span>
+    <div className="agri-gov-shell">
+      {/* OFFICIAL GOVERNMENT OF NEPAL HEADER BANNER */}
+      <div className="agri-gov-header">
+        <div className="agri-gov-crimson-bar" />
+        <div className="agri-gov-header-body">
+          <div className="agri-gov-brand-row">
+            <img
+              src={lh.emblemUrl || '/emblem-of-nepal.png'}
+              alt="नेपाल सरकारको निशान छाप"
+              className="agri-gov-emblem"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+            />
+            <div>
+              <div className="agri-gov-meta-line">
+                <span style={{ color: '#DC143C' }}>{lh.provinceCountry || 'नेपाल सरकार'}</span>
+                <span style={{ color: '#cbd5e1' }}>•</span>
+                <span style={{ color: '#003893' }}>{lh.palikaName}</span>
+                <span className="agri-gov-chip">आ.व. {activeFiscalYear}</span>
+                <span className="agri-gov-chip agri-gov-chip-blue">वडा {wardRangeLabelNp}</span>
+              </div>
+              <h1 className="agri-gov-title">कृषि विकास तथा पशु सेवा शाखा व्यवस्थापन पोर्टल</h1>
+              <p className="agri-gov-subtitle">
+                कृषि सामग्री एवं पशु औषधि माग/वितरण, बाली तथा पशुपालन अभिलेख, अनुदानित मलखाद कोटा र अनुदान व्यवस्थापन प्रणाली
+              </p>
             </div>
-
-            <h1 style={{ fontSize: '1.9rem', fontWeight: 900, margin: 0, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#ffffff' }}>
-              <Sprout size={36} className="text-emerald-300" />
-              कृषि, पशुपन्छी तथा खाद्य सुरक्षा विकास पोर्टल
-            </h1>
-            <p style={{ fontSize: '0.92rem', color: '#d1fae5', margin: '0.5rem 0 0', maxWidth: '840px', lineHeight: 1.5 }}>
-              पाँचपोखरी थाङपालका मुख्य बालीहरू (हिमाली आलु, किवी, मकै), पशुपालन (याक/चौँरी, रेन्बो ट्राउट), अनुदानित मलखाद कोटा, दैनिक बजार भाउ र AI उत्पादन प्रक्षेपण प्रणाली
-            </p>
           </div>
 
-          {/* Quick Action Ribbon inside Hero */}
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="agri-gov-actions">
             <button
               type="button"
               onClick={handlePlayAudio}
               disabled={isGeneratingAudio}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1rem',
-                borderRadius: '9px',
-                backgroundColor: isPlaying ? '#ef4444' : 'rgba(255, 255, 255, 0.95)',
-                color: isPlaying ? '#ffffff' : '#065f46',
-                border: 'none',
-                fontWeight: 800,
-                fontSize: '0.84rem',
-                cursor: isGeneratingAudio ? 'not-allowed' : 'pointer',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-              }}
+              className={`agri-gov-btn ${isPlaying ? 'agri-gov-btn-crimson' : ''}`}
             >
               {isGeneratingAudio ? (
-                <Loader2 size={16} className="dt-spin" />
+                <Loader2 size={14} className="dt-spin" />
               ) : isPlaying ? (
-                <Square size={16} fill="currentColor" />
+                <Square size={14} fill="currentColor" />
               ) : (
-                <Volume2 size={16} className="text-purple-600" />
+                <Volume2 size={14} style={{ color: '#003893' }} />
               )}
-              {isGeneratingAudio ? 'अडियो बन्दैछ...' : isPlaying ? 'रोक्नुहोस्' : 'अडियो बुलेटिन'}
+              <span>{isGeneratingAudio ? 'बन्दैछ...' : isPlaying ? 'रोक्नुहोस्' : 'अडियो सारांश'}</span>
             </button>
 
-            <a
-              href="/gis-map?filter=agriculture"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1rem',
-                borderRadius: '9px',
-                backgroundColor: '#10b981',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '0.84rem',
-                textDecoration: 'none',
-                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.35)',
-              }}
-            >
-              <Map size={16} /> जीआईएस कृषि नक्सा
-            </a>
+            <Link to="/gis-map?filter=agriculture" className="agri-gov-btn">
+              <Map size={14} style={{ color: '#059669' }} /> <span>जीआईएस नक्सा</span>
+            </Link>
+
+            <Link to="/app/agri-market" className="agri-gov-btn">
+              <Store size={14} style={{ color: '#003893' }} /> <span>बजार भाउ</span>
+            </Link>
+
+            <Link to="/app/agri-advisory" className="agri-gov-btn">
+              <ShieldAlert size={14} style={{ color: '#d97706' }} /> <span>कृषि-मौसम सल्लाह</span>
+            </Link>
 
             <button
               type="button"
               onClick={() => setIsExcelModalOpen(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1rem',
-                borderRadius: '9px',
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                color: '#ffffff',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                backdropFilter: 'blur(8px)',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-              }}
+              className="agri-gov-btn"
             >
-              <FileSpreadsheet size={16} /> एक्सेल आयात
+              <FileSpreadsheet size={14} style={{ color: '#059669' }} /> <span>एक्सेल आयात</span>
             </button>
+          </div>
+        </div>
+      </div>
 
+      {/* OFFICIAL 4-KPI STRIP */}
+      <div className="agri-gov-kpi-grid">
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#003893' }}>
+          <div className="agri-gov-kpi-top">
+            <div>
+              <div className="agri-gov-kpi-label">सामग्री / पशु औषधि माग</div>
+              <div className="agri-gov-kpi-val" style={{ color: '#003893' }}>
+                {toNepaliDigits(reqSummary?.totalRequests ?? 0)} <span className="agri-gov-kpi-unit">निवेदन</span>
+              </div>
+            </div>
+            <div className="agri-gov-kpi-icon" style={{ background: '#eff6ff', color: '#003893' }}>
+              <ClipboardList size={20} />
+            </div>
+          </div>
+          <div className="agri-gov-kpi-foot">
+            <span className="agri-gov-chip agri-gov-chip-green">वितरित: {toNepaliDigits(reqSummary?.distributedCount ?? 0)}</span>
+            <span>प्रतिक्षारत: {toNepaliDigits(reqSummary?.pendingCount ?? 0)}</span>
+          </div>
+        </div>
+
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#059669' }}>
+          <div className="agri-gov-kpi-top">
+            <div>
+              <div className="agri-gov-kpi-label">कृषियोग्य जमिन र बाली</div>
+              <div className="agri-gov-kpi-val" style={{ color: '#065f46' }}>
+                {toNepaliDigits(totalLandRopani)} <span className="agri-gov-kpi-unit">रोपनी</span>
+              </div>
+            </div>
+            <div className="agri-gov-kpi-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
+              <Sprout size={20} />
+            </div>
+          </div>
+          <div className="agri-gov-kpi-foot">
+            <span className="agri-gov-chip agri-gov-chip-green">{toNepaliDigits(crops.length)} बाली अभिलेख</span>
+            <span>वडा {wardRangeLabelNp}</span>
+          </div>
+        </div>
+
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#DC143C' }}>
+          <div className="agri-gov-kpi-top">
+            <div>
+              <div className="agri-gov-kpi-label">पशुपालन तथा दुग्ध अभिलेख</div>
+              <div className="agri-gov-kpi-val" style={{ color: '#0f172a' }}>
+                {toNepaliDigits(livestockStats.totalAnimals.toLocaleString())} <span className="agri-gov-kpi-unit">संख्या</span>
+              </div>
+            </div>
+            <div className="agri-gov-kpi-icon" style={{ background: '#fef2f2', color: '#DC143C' }}>
+              <Milk size={20} />
+            </div>
+          </div>
+          <div className="agri-gov-kpi-foot">
+            <span className="agri-gov-chip">{toNepaliDigits(livestock.length)} प्रजाति</span>
+            <span>दैनिक दुग्ध: {toNepaliDigits(livestockStats.dailyMilk.toLocaleString())} लि.</span>
+          </div>
+        </div>
+
+        <div className="agri-gov-kpi-card" style={{ borderLeftColor: '#d97706' }}>
+          <div className="agri-gov-kpi-top">
+            <div>
+              <div className="agri-gov-kpi-label">एकीकृत अनुदान र मलखाद</div>
+              <div className="agri-gov-kpi-val" style={{ color: '#b45309' }}>
+                रु. {toNepaliDigits(Math.round(totalCombinedSubsidyNpr).toLocaleString())}
+              </div>
+            </div>
+            <div className="agri-gov-kpi-icon" style={{ background: '#fffbeb', color: '#d97706' }}>
+              <Coins size={20} />
+            </div>
+          </div>
+          <div className="agri-gov-kpi-foot">
+            <span className="agri-gov-chip agri-gov-chip-amber">मल वितरण: {toNepaliDigits(totalFertTons)} मे.टन</span>
+            <span>अनुदान अभिलेख</span>
+          </div>
+        </div>
+      </div>
+
+      {/* RECRUITMENT-STYLE CARD TAB GRID */}
+      <div className="agri-rec-tabs-grid cols-5">
+        {[
+          {
+            id: 'requisitions',
+            title: 'सामग्री / औषधि माग र वितरण',
+            subtitle: 'कृषि र पशु सेवा म.ले.प. फारम',
+            badge: `${toNepaliDigits(reqSummary?.totalRequests ?? 0)} माग`,
+            icon: <ClipboardList size={20} />,
+            iconBg: '#eff6ff',
+            iconColor: '#003893',
+          },
+          {
+            id: 'crops',
+            title: 'बाली तथा फलफूल',
+            subtitle: 'उत्पादन, क्षेत्रफल र वडागत रेकर्ड',
+            badge: `${toNepaliDigits(crops.length)} बाली`,
+            icon: <Sprout size={20} />,
+            iconBg: '#ecfdf5',
+            iconColor: '#059669',
+          },
+          {
+            id: 'livestock',
+            title: 'पशुपालन अभिलेख',
+            subtitle: 'पशुपन्छी संख्या र दैनिक दुग्ध उत्पादन',
+            badge: `${toNepaliDigits(livestock.length)} प्रजाति`,
+            icon: <Milk size={20} />,
+            iconBg: '#fef2f2',
+            iconColor: '#DC143C',
+          },
+          {
+            id: 'fertilizer',
+            title: 'मलखाद कोटा र डिपो',
+            subtitle: 'युरिया, डीएपी, पोटास र सहकारी कोटा',
+            badge: `${toNepaliDigits(totalFertTons)} मे.टन`,
+            icon: <Warehouse size={20} />,
+            iconBg: '#f0fdfa',
+            iconColor: '#0d9488',
+          },
+          {
+            id: 'subsidies',
+            title: 'अनुदान तथा राहत',
+            subtitle: 'यन्त्र/उपकरण र किसान अनुदान विवरण',
+            badge: 'अनुदान',
+            icon: <Coins size={20} />,
+            iconBg: '#fffbeb',
+            iconColor: '#d97706',
+          },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => setIsCropModalOpen(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1rem',
-                borderRadius: '9px',
-                backgroundColor: '#f59e0b',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 800,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
-              }}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`agri-rec-tab-card ${isActive ? 'is-active' : ''}`}
             >
-              <Plus size={16} /> नयाँ बाली दर्ता
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* GLOWING KPI CARDS ROW */}
-      <div className="agri-kpi-grid">
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#10b981' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>कुल कृषियोग्य जमिन</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px' }}>
-                {farmerSummary?.totalLandRopani || 81.3} <span style={{ fontSize: '1rem', fontWeight: 600 }}>रोपनी</span>
-              </div>
-            </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#ecfdf5', '--icon-color': '#059669', '--icon-shadow': 'rgba(5, 150, 105, 0.2)' } as any}>
-              <Sprout size={24} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-success">{crops.length} मुख्य बाली</span>
-            <span style={{ color: '#64748b' }}>८ वटै वडामा</span>
-          </div>
-        </div>
-
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#2563eb' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>पशुपालन तथा दैनिक दुग्ध</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#1e40af' }}>
-                {livestock.length} <span style={{ fontSize: '1rem', fontWeight: 600 }}>प्रजाति</span>
-              </div>
-            </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#eff6ff', '--icon-color': '#2563eb', '--icon-shadow': 'rgba(37, 99, 235, 0.2)' } as any}>
-              <Milk size={24} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-info">दैनिक ३,०५०+ लिटर</span>
-            <span style={{ color: '#64748b' }}>चौँरी, गाई र भैंसी</span>
-          </div>
-        </div>
-
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#0d9488' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>अनुदानित मलखाद कोटा</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#0d9488' }}>
-                {fertSummary?.totalDistributedMetricTons || 0.85} <span style={{ fontSize: '1rem', fontWeight: 600 }}>मे.टन</span>
-              </div>
-            </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#f0fdfa', '--icon-color': '#0d9488', '--icon-shadow': 'rgba(13, 148, 136, 0.2)' } as any}>
-              <Warehouse size={24} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', fontSize: '0.78rem' }}>
-            <span className="agri-badge agri-badge-success">८ सहकारी डिपो</span>
-            <span style={{ color: '#64748b' }}>युरिया, डीएपी, पोटास</span>
-          </div>
-        </div>
-
-        <div className="agri-kpi-glow-card" style={{ '--kpi-accent': '#c2410c' } as any}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>वितरित कृषि तथा मल अनुदान</div>
-              <div className="agri-kpi-value-text" style={{ marginTop: '4px', color: '#c2410c' }}>
-                रु. {(((farmerSummary?.totalSubsidiesDisbursedNPR || 174000) + (fertSummary?.totalSubsidyDisbursedNpr || 24150))).toLocaleString()}
-              </div>
-            </div>
-            <div className="agri-kpi-icon-wrap" style={{ '--icon-bg': '#fff7ed', '--icon-color': '#c2410c', '--icon-shadow': 'rgba(194, 65, 12, 0.2)' } as any}>
-              <Coins size={24} />
-            </div>
-          </div>
-          <div style={{ marginTop: '0.85rem', fontSize: '0.75rem', color: '#64748b' }}>
-            यन्त्र: रु. {(farmerSummary?.totalSubsidiesDisbursedNPR || 174000).toLocaleString()} + मल: रु. {(fertSummary?.totalSubsidyDisbursedNpr || 24150).toLocaleString()}
-          </div>
-        </div>
-      </div>
-
-      {/* UNIFIED 8-SUBSYSTEM TAB SWITCHER */}
-      <div className="agri-glass-card" style={{ padding: '0.65rem 0.85rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div className="agri-tab-ribbon" style={{ flex: 1, minWidth: '320px' }}>
-            {[
-              { id: 'crops', label: 'बाली तथा फलफूल', badge: crops.length, icon: <Sprout size={16} /> },
-              { id: 'livestock', label: 'पशुपालन', badge: livestock.length, icon: <Milk size={16} /> },
-              { id: 'farmers', label: 'कृषक दर्ता तथा माटो कार्ड', icon: <Users size={16} /> },
-              { id: 'subsidies', label: 'अनुदान तथा राहत', icon: <Coins size={16} /> },
-              { id: 'fertilizer', label: 'मलखाद कोटा', badge: `${fertSummary?.totalDistributedMetricTons || 0.85} टन`, icon: <Warehouse size={16} /> },
-              { id: 'market', label: 'दैनिक बजार भाउ', badge: 'लाइभ', icon: <Store size={16} /> },
-              { id: 'vet', label: 'भेटेरिनरी औषधि/खोप', icon: <Pill size={16} /> },
-              { id: 'advisories', label: 'कृषि-मौसम सल्लाह', icon: <ShieldAlert size={16} /> },
-              { id: 'ai-predictor', label: 'AI उत्पादन क्यालकुलेटर', icon: <Bot size={16} />, highlight: true },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id as any);
-                    if (tab.id === 'ai-predictor' && !forecastMutation.data) {
-                      forecastMutation.mutate({
-                        crop_name: selectedCrop,
-                        area_hectares: areaHectares,
-                        rainfall_factor: rainfallFactor,
-                        fertilizer_applied: fertilizerApplied,
-                      });
-                    }
-                  }}
-                  className={`agri-tab-pill ${isActive ? (tab.highlight ? 'active' : 'active emerald') : ''}`}
-                  style={tab.highlight && isActive ? { background: '#10b981', color: '#ffffff' } : {}}
-                >
+              <div className="agri-rec-tab-left">
+                <div className="agri-rec-tab-icon" style={{ background: tab.iconBg, color: tab.iconColor }}>
                   {tab.icon}
-                  <span>{tab.label}</span>
-                  {tab.badge !== undefined && (
-                    <span className="agri-tab-badge">{tab.badge}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                </div>
+                <div className="agri-rec-tab-text">
+                  <div className="agri-rec-tab-title">{tab.title}</div>
+                  <div className="agri-rec-tab-subtitle">{tab.subtitle}</div>
+                </div>
+              </div>
+              <span className="agri-rec-tab-badge">{tab.badge}</span>
+            </button>
+          );
+        })}
+      </div>
 
-          {/* Quick Search & Ward Select for Data Tabs */}
-          {(activeTab === 'crops' || activeTab === 'livestock') && (
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ position: 'relative', width: '200px' }}>
-                <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+      {/* TAB 1 (DEFAULT): MATERIAL & VETERINARY MEDICINE REQUISITION WORKFLOW */}
+      {activeTab === 'requisitions' && (
+        <AgriMaterialRequisitionTab
+          onRefreshParent={() => {
+            queryClient.invalidateQueries({ queryKey: ['agri-requisitions-kpis'] });
+          }}
+        />
+      )}
+
+      {/* TAB 2: CROPS TABLE */}
+      {activeTab === 'crops' && (
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
+            <div>
+              <h3 className="agri-gov-panel-title">
+                <Sprout size={17} style={{ color: '#059669' }} />
+                मुख्य बाली, फलफूल तथा कृषि उत्पादन विवरण
+              </h3>
+              <p className="agri-gov-panel-desc">वडागत खेती क्षेत्रफल, वार्षिक उत्पादन, उत्पादकत्व र कृषक घरधुरी अभिलेख</p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+              <div style={{ position: 'relative' }}>
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                 <input
                   type="text"
-                  placeholder="खोज्नुहोस्..."
+                  placeholder="बाली खोज्नुहोस्..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.45rem 0.75rem 0.45rem 2rem',
-                    borderRadius: '8px',
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.82rem',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
+                  className="agri-gov-input"
+                  style={{ paddingLeft: '2rem', width: '185px' }}
                 />
               </div>
-
-              {activeTab === 'crops' && (
-                <select
-                  value={selectedWard}
-                  onChange={(e) => setSelectedWard(Number(e.target.value))}
-                  style={{
-                    padding: '0.45rem 0.75rem',
-                    borderRadius: '8px',
-                    border: '1.5px solid #cbd5e1',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    outline: 'none',
-                  }}
-                >
-                  <option value={0}>सबै वडाहरू (All Wards)</option>
-                  {getTenantWardNumbers().map((w) => (
-                    <option key={w} value={w}>वडा नं. {w}</option>
-                  ))}
-                </select>
-              )}
+              <select
+                value={selectedWard}
+                onChange={(e) => setSelectedWard(Number(e.target.value))}
+                className="agri-gov-select"
+              >
+                <option value={0}>सबै वडाहरू</option>
+                {wardNumbers.map((w) => (
+                  <option key={w} value={w}>
+                    वडा नं. {toNepaliDigits(w)}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={handleExportCrops} className="agri-gov-btn">
+                <Download size={14} /> <span>CSV निर्यात</span>
+              </button>
+              <button type="button" onClick={() => setIsCropModalOpen(true)} className="agri-gov-btn agri-gov-btn-primary">
+                <Plus size={14} /> <span>नयाँ बाली दर्ता</span>
+              </button>
             </div>
-          )}
-        </div>
-      </div>
+          </div>
 
-      {/* TAB 1: CROPS */}
-      {activeTab === 'crops' && (
-        <div className="agri-glass-card" style={{ padding: 0 }}>
           <div style={{ overflowX: 'auto' }}>
             <table className="agri-pro-table">
               <thead>
                 <tr>
                   <th>बालीको नाम</th>
                   <th>वडा नं.</th>
-                  <th>वर्ग (Category)</th>
+                  <th>वर्ग</th>
                   <th>खेती क्षेत्रफल</th>
                   <th>वार्षिक उत्पादन</th>
                   <th>उत्पादकत्व</th>
@@ -516,38 +466,36 @@ export const AgriculturePage: React.FC = () => {
               <tbody>
                 {filteredCrops.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ padding: '3.5rem 1rem', textAlign: 'center', color: '#64748b' }}>
-                      कुनै बाली रेकर्ड फेला परेन।
+                    <td colSpan={8} style={{ padding: '3rem 1rem', textAlign: 'center', color: '#64748b' }}>
+                      कुनै बाली रेकर्ड फेला परेन। माथिको &quot;+ नयाँ बाली दर्ता&quot; बटनबाट विवरण थप्नुहोस्।
                     </td>
                   </tr>
                 ) : (
                   filteredCrops.map((c) => (
                     <tr key={c.id}>
-                      <td style={{ fontWeight: 800, color: '#0f172a' }}>{c.cropName}</td>
+                      <td style={{ fontWeight: 700, color: '#0f172a' }}>{c.cropName}</td>
                       <td>
-                        <span style={{ padding: '2px 8px', borderRadius: '4px', backgroundColor: '#f1f5f9', fontSize: '0.75rem', fontWeight: 700 }}>
-                          वडा {c.wardNo}
-                        </span>
+                        <span className="agri-gov-chip">वडा {toNepaliDigits(c.wardNo)}</span>
                       </td>
                       <td>
-                        <span className="agri-badge agri-badge-info">
-                          {c.category === 'cash_crop' ? 'नगदे बाली' : c.category === 'fruit' ? 'फलफूल' : c.category === 'spices' ? 'मसला' : 'अन्नबाली'}
+                        <span className="agri-gov-chip agri-gov-chip-blue">
+                          {c.category === 'cash_crop'
+                            ? 'नगदे बाली'
+                            : c.category === 'fruit'
+                            ? 'फलफूल'
+                            : c.category === 'spices'
+                            ? 'मसला'
+                            : 'अन्नबाली'}
                         </span>
                       </td>
-                      <td>{c.cultivatedAreaHectares} हेक्टर</td>
-                      <td style={{ fontWeight: 800, color: '#047857' }}>
-                        {c.annualProductionMetricTons} मे.टन
+                      <td>{toNepaliDigits(c.cultivatedAreaHectares)} हेक्टर</td>
+                      <td style={{ fontWeight: 700, color: '#065f46' }}>
+                        {toNepaliDigits(c.annualProductionMetricTons)} मे.टन
                       </td>
-                      <td>{c.yieldPerHectare} टन/हेक्टर</td>
-                      <td>{c.farmerHouseholds} घरधुरी</td>
-                      <td style={{ textAlign: 'right' }}>
-                        {c.subsidiesProvidedNpr ? (
-                          <span style={{ fontWeight: 800, color: '#b45309' }}>
-                            रु. {c.subsidiesProvidedNpr.toLocaleString()}
-                          </span>
-                        ) : (
-                          <span style={{ color: '#94a3b8' }}>-</span>
-                        )}
+                      <td>{toNepaliDigits(c.yieldPerHectare)} टन/हेक्टर</td>
+                      <td>{toNepaliDigits(c.farmerHouseholds)} घरधुरी</td>
+                      <td style={{ textAlign: 'right', fontWeight: 700, color: '#b45309' }}>
+                        {c.subsidiesProvidedNpr ? `रु. ${toNepaliDigits(c.subsidiesProvidedNpr.toLocaleString())}` : '-'}
                       </td>
                     </tr>
                   ))
@@ -558,229 +506,89 @@ export const AgriculturePage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: LIVESTOCK */}
+      {/* TAB 3: LIVESTOCK RECORDS */}
       {activeTab === 'livestock' && (
-        <div className="agri-grid-auto">
-          {filteredLivestock.map((l) => (
-            <div key={l.id} className="agri-glass-card" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-                  {l.animalNameNepali}
-                </h3>
-                <span className="agri-badge agri-badge-success">वडा {l.wardNo}</span>
-              </div>
-              <div style={{ fontSize: '0.88rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div>कुल संख्या: <strong style={{ color: '#0f172a', fontSize: '1.1rem' }}>{l.count.toLocaleString()} वटा</strong></div>
-                <div>सञ्चालित व्यावसायिक फार्म: <strong>{l.farmsCount} वटा</strong></div>
-              </div>
-              {l.milkProductionLitersPerDay && (
-                <div style={{ padding: '0.65rem 0.85rem', borderRadius: '10px', backgroundColor: '#eff6ff', color: '#1d4ed8', fontSize: '0.82rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  🥛 दैनिक दुध: {l.milkProductionLitersPerDay.toLocaleString()} लिटर
-                </div>
-              )}
-              {l.meatProductionKg && (
-                <div style={{ padding: '0.65rem 0.85rem', borderRadius: '10px', backgroundColor: '#fef2f2', color: '#991b1b', fontSize: '0.82rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  🐟 वार्षिक माछा/मासु: {l.meatProductionKg.toLocaleString()} के.जी.
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* TAB 3: AI YIELD PREDICTOR */}
-      {activeTab === 'ai-predictor' && (
-        <div className="agri-responsive-split-layout">
-          <div className="agri-glass-card" style={{ padding: '1.5rem' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0f172a', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Calculator size={22} className="text-emerald-600" />
-              <span>बाली तथा क्षेत्रफल प्यारामिटर</span>
-            </h2>
-
-            <form onSubmit={handlePredict} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '0.35rem', color: '#0f172a' }}>
-                  बालीको नाम छान्नुहोस्:
-                </label>
-                <select
-                  value={selectedCrop}
-                  onChange={(e) => setSelectedCrop(e.target.value)}
-                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.9rem', fontWeight: 700 }}
-                >
-                  <option value="आलु">हिमाली रातो आलु (Organic Potato)</option>
-                  <option value="किबी">किबी फल (Kiwi Fruit)</option>
-                  <option value="स्याउ">स्याउ (Apple)</option>
-                  <option value="मकै">मकै तथा कोदो (Maize & Millet)</option>
-                  <option value="अलैँची">अग्र्यानिक अलैँची (Cardamom)</option>
-                </select>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-                  <span>खेती क्षेत्रफल:</span>
-                  <span style={{ color: '#065f46' }}>{areaHectares} हेक्टर (≈ {(areaHectares * 19.65).toFixed(1)} रोपनी)</span>
-                </div>
-                <input
-                  type="number"
-                  min="0.5"
-                  max="100"
-                  step="0.5"
-                  value={areaHectares}
-                  onChange={(e) => setAreaHectares(Number(e.target.value))}
-                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '0.9rem' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, marginBottom: '0.35rem', color: '#0f172a' }}>
-                  वर्षा / मौसमी अनुकूलता फ्याक्टर:
-                </label>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  {[
-                    { label: 'कम वर्षा (0.85)', val: 0.85 },
-                    { label: 'सामान्य (1.0)', val: 1.0 },
-                    { label: 'अनुकूल वर्षा (1.15)', val: 1.15 },
-                  ].map((item) => (
-                    <button
-                      key={item.val}
-                      type="button"
-                      onClick={() => setRainfallFactor(item.val)}
-                      style={{
-                        flex: 1,
-                        padding: '0.55rem',
-                        borderRadius: '8px',
-                        border: '1.5px solid',
-                        borderColor: rainfallFactor === item.val ? '#0284c7' : '#cbd5e1',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        backgroundColor: rainfallFactor === item.val ? '#e0f2fe' : '#ffffff',
-                        color: rainfallFactor === item.val ? '#0284c7' : '#475569',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.4rem 0' }}>
-                <input
-                  type="checkbox"
-                  id="fert"
-                  checked={fertilizerApplied}
-                  onChange={(e) => setFertilizerApplied(e.target.checked)}
-                  style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                />
-                <label htmlFor="fert" style={{ fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', color: '#0f172a' }}>
-                  उन्नत प्राङ्गारिक मल तथा सूक्ष्म पोषक तत्व प्रयोग गरिनेछ (+१५% लाभ)
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                disabled={forecastMutation.isPending}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  padding: '0.8rem',
-                  borderRadius: '10px',
-                  backgroundColor: '#10b981',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontWeight: 900,
-                  fontSize: '0.95rem',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)'
-                }}
-              >
-                <TrendingUp size={18} />
-                <span>{forecastMutation.isPending ? 'गणना हुँदैछ...' : 'FastAPI AI प्रक्षेपण चलाउनुहोस्'}</span>
-              </button>
-            </form>
-          </div>
-
-          {/* Results Box */}
-          <div className="agri-glass-card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div className="agri-gov-panel">
+          <div className="agri-gov-panel-head">
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.65rem' }}>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#047857', margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Bot size={24} />
-                  <span>AI प्रक्षेपण प्रतिवेदन (FastAPI ML)</span>
-                </h2>
-                <span className="agri-badge agri-badge-success">Live ML Microservice</span>
+              <h3 className="agri-gov-panel-title">
+                <Milk size={17} style={{ color: '#DC143C' }} />
+                पशुपन्छी तथा व्यावसायिक फार्म अभिलेख
+              </h3>
+              <p className="agri-gov-panel-desc">वडागत पशुपन्छी संख्या, फार्म दर्ता तथा दुग्ध/मासु उत्पादन विवरण</p>
+            </div>
+            <div style={{ position: 'relative' }}>
+              <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input
+                type="text"
+                placeholder="पशु प्रजाति खोज्नुहोस्..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="agri-gov-input"
+                style={{ paddingLeft: '2rem', width: '210px' }}
+              />
+            </div>
+          </div>
+          <div style={{ padding: '1rem' }}>
+            {filteredLivestock.length === 0 ? (
+              <div style={{ padding: '2.5rem 1rem', textAlign: 'center', fontSize: '0.84rem', color: '#64748b' }}>
+                कुनै पशुपालन अभिलेख फेला परेन।
               </div>
-
-              {forecastMutation.data ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div className="agri-grid-2">
-                    <div style={{ padding: '0.85rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>बाली / हेक्टर</div>
-                      <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0f172a', marginTop: '2px' }}>
-                        {forecastMutation.data.crop_name} ({forecastMutation.data.cultivated_area_hectares} ha)
+            ) : (
+              <div className="agri-grid-3">
+                {filteredLivestock.map((l) => (
+                  <div
+                    key={l.id}
+                    style={{
+                      background: '#f8fafc',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '10px',
+                      padding: '1rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.55rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
+                        {l.animalNameNepali}
+                      </h3>
+                      <span className="agri-gov-chip agri-gov-chip-blue">वडा {toNepaliDigits(l.wardNo)}</span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: '#475569' }}>
+                      <div>
+                        कुल संख्या:{' '}
+                        <strong style={{ color: '#0f172a', fontSize: '0.94rem' }}>
+                          {toNepaliDigits(l.count.toLocaleString())} वटा
+                        </strong>
+                      </div>
+                      <div>
+                        व्यावसायिक फार्म: <strong>{toNepaliDigits(l.farmsCount)} वटा</strong>
                       </div>
                     </div>
-
-                    <div style={{ padding: '0.85rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>अनुमानित उत्पादकत्व</div>
-                      <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#0284c7', marginTop: '2px' }}>
-                        {forecastMutation.data.predicted_yield_ton_per_ha} टन/हेक्टर
+                    {l.milkProductionLitersPerDay && (
+                      <div className="agri-gov-chip agri-gov-chip-blue" style={{ padding: '0.4rem 0.65rem' }}>
+                        दैनिक दुग्ध उत्पादन: {toNepaliDigits(l.milkProductionLitersPerDay.toLocaleString())} लिटर
                       </div>
-                    </div>
+                    )}
+                    {l.meatProductionKg && (
+                      <div className="agri-gov-chip agri-gov-chip-red" style={{ padding: '0.4rem 0.65rem' }}>
+                        वार्षिक माछा/मासु: {toNepaliDigits(l.meatProductionKg.toLocaleString())} के.जी.
+                      </div>
+                    )}
                   </div>
-
-                  <div style={{ padding: '1.25rem', borderRadius: '12px', backgroundColor: '#ecfdf5', border: '1.5px solid #a7f3d0', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.85rem', color: '#065f46', fontWeight: 800 }}>कुल सम्भावित उत्पादन</div>
-                    <div style={{ fontSize: '2.4rem', fontWeight: 900, color: '#047857', margin: '0.25rem 0' }}>
-                      {forecastMutation.data.total_estimated_production_metric_tons} मे.टन
-                    </div>
-                    <div style={{ fontSize: '0.95rem', color: '#059669' }}>
-                      अनुमानित आम्दानी: <strong>रु. {forecastMutation.data.projected_revenue_npr.toLocaleString()}</strong>
-                    </div>
-                  </div>
-
-                  <div style={{ fontSize: '0.82rem', color: '#334155', padding: '0.9rem', borderRadius: '10px', backgroundColor: '#f1f5f9', borderLeft: '4px solid #065f46', lineHeight: 1.6 }}>
-                    <strong>💡 कृषि प्राविधिक सल्लाह:</strong> उच्च पहाडी भू-भागमा आलु र फलफूलको उत्पादकत्व बढाउन थोपा सिँचाइ र मल्चिङ प्रविधि प्रयोग गर्दा थप १०-२०% उत्पादन वृद्धि गर्न सकिन्छ।
-                  </div>
-                </div>
-              ) : (
-                <div style={{ padding: '4rem 1rem', textAlign: 'center', color: '#64748b' }}>
-                  <Calculator size={40} style={{ margin: '0 auto 0.6rem', opacity: 0.35 }} />
-                  बायाँ फारम भरेर <strong>FastAPI AI प्रक्षेपण चलाउनुहोस्</strong> बटन थिच्नुहोस्।
-                </div>
-              )}
-            </div>
-
-            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem', fontSize: '0.75rem', color: '#94a3b8' }}>
-              Microservice: <code>/api/v1/analytics/crop-yield-forecast</code>
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</div>}>
-        {/* TAB 4: Digital Farmer Registry & Soil Health */}
-        {activeTab === 'farmers' && <FarmerRegistryTab />}
-
-        {/* TAB 4.1: Subsidy Management */}
-        {activeTab === 'subsidies' && <SubsidyManagementTab />}
-
-        {/* TAB 4.5: Subsidized Fertilizer Quota & Depots */}
+      <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>विवरण लोड हुँदैछ...</div>}>
         {activeTab === 'fertilizer' && <FertilizerQuotaTab />}
-
-        {/* TAB 5: Daily Agri Market Prices */}
-        {activeTab === 'market' && <MarketPricesTab />}
-
-        {/* TAB 6: Vet Medicine & Free Distribution */}
-        {activeTab === 'vet' && <VetMedicineTab />}
-
-        {/* TAB 7: Agro-Met Advisories & Pest Alerts */}
-        {activeTab === 'advisories' && <AgriAdvisoryTab />}
+        {activeTab === 'subsidies' && <SubsidyManagementTab />}
       </Suspense>
 
-      {/* Crop Registration Modal */}
       {isCropModalOpen && (
         <Suspense fallback={null}>
           <CropModal
@@ -793,7 +601,6 @@ export const AgriculturePage: React.FC = () => {
         </Suspense>
       )}
 
-      {/* Agriculture Excel Bulk Import Modal */}
       {isExcelModalOpen && (
         <Suspense fallback={null}>
           <AgricultureExcelImportModal

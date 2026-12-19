@@ -16,7 +16,7 @@ import { Link } from 'react-router-dom';
 
 type ReportType = '1_year' | '5_year' | '10_year';
 
-const DEFAULT_FISCAL_YEARS = ['२०८२/०८३', '२०८१/०८२', '२०८०/०८१', '२०७९/०८०', '२०७८/०७९'];
+const DEFAULT_FISCAL_YEARS = ['२०८३/०८४', '२०८२/०८३', '२०८१/०८२', '२०८०/०८१', '२०७९/०८०', '२०७८/०७९'];
 const REPORT_TYPE_LABELS: Record<ReportType, string> = {
   '1_year': 'वार्षिक (१ वर्ष)',
   '5_year': 'पञ्चवर्षीय (५ वर्ष)',

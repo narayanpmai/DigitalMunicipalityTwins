@@ -257,60 +257,13 @@ function setStored<T>(key: string, value: T): void {
 
 export const tourismApi = {
   // Destinations
-  getDestinations: async () => {
+  getDestinations: async (): Promise<Destination[]> => {
     try {
       const res = await api.get<Destination[]>('/tourism/destinations');
       const list = (res as any)?.data || res;
-      if (Array.isArray(list) && (list.length > 0 || !isPanchpokhariTenant())) return list;
+      if (Array.isArray(list)) return list;
     } catch {}
-    if (!isPanchpokhariTenant()) return getStored<Destination[]>('p5_tourism_destinations', []);
-    return getStored('p5_tourism_destinations', [
-      {
-        id: 'dest-1',
-        name: 'पाँचपोखरी ताल (Panchpokhari Lakes)',
-        nameEn: 'Panchpokhari',
-        wardNo: 3,
-        altitudeMeters: 4100,
-        category: 'तीर्थस्थल तथा ताल',
-        description: 'विश्वको नवौं अग्लो स्थानमा रहेको ५ वटा पवित्र कुण्डहरूको संगम, जनैपूर्णिमा मेलाको प्रमुख गन्तव्य।',
-        bestSeason: 'भदौ - कात्तिक',
-        trekDuration: '५-६ दिन',
-        highlights: ['५ वटा कुण्ड', 'शिव मन्दिर', 'जुगल हिमाल दर्शन', 'ह्योल्मो संस्कृति'],
-        imageUrl: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=600&q=80',
-        lat: 27.973,
-        lng: 85.712
-      },
-      {
-        id: 'dest-2',
-        name: 'आमायांग्री चुचुरो (Ama Yangri Peak)',
-        nameEn: 'Ama Yangri',
-        wardNo: 2,
-        altitudeMeters: 3771,
-        category: 'भ्यू पोइन्ट तथा पदयात्रा',
-        description: 'ह्योल्मो संस्कृतिको रक्षक देवी मानिने आमायांग्री चुचुरोबाट जुगल, लाङटाङ र गणेश हिमालको मनोरम दृश्य देखिन्छ।',
-        bestSeason: 'असोज - वैशाख',
-        trekDuration: '२-३ दिन',
-        highlights: ['३६० डिग्री हिमाल दर्शन', 'ह्योल्मो स्तूप', 'सूर्योदय अवलोकन'],
-        imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=80',
-        lat: 27.950,
-        lng: 85.650
-      },
-      {
-        id: 'dest-3',
-        name: 'तार्केघ्याङ ऐतिहासिक गुम्बा',
-        nameEn: 'Tarkeghyang Monastery',
-        wardNo: 3,
-        altitudeMeters: 2600,
-        category: 'धार्मिक तथा सांस्कृतिक सम्पदा',
-        description: 'प्राचीन बौद्ध धर्म गुरुहरूले तपस्या गरेको ऐतिहासिक गुम्बा र मौलिक ह्योल्मो परम्परागत बस्ती।',
-        bestSeason: 'बाह्रै महिना',
-        trekDuration: '१-२ दिन',
-        highlights: ['ऐतिहासिक गुम्बा', 'ह्योल्मो होमस्टे', 'स्याउका बगैंचा'],
-        imageUrl: 'https://images.unsplash.com/photo-1518684079-3c830dcef090?w=600&q=80',
-        lat: 27.940,
-        lng: 85.620
-      }
-    ]);
+    return [];
   },
   createDestination: (data: Partial<Destination>) => api.post<Destination>('/tourism/destinations', data).then(res => (res as any).data || res),
   updateDestination: (id: string, data: Partial<Destination>) => api.put<Destination>(`/tourism/destinations/${id}`, data).then(res => (res as any).data || res),

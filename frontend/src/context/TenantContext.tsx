@@ -3,6 +3,11 @@ import type { PublicSettings, TenantContextType } from '../types/tenant';
 import { tenantApi } from '../api/tenant';
 import { getTenantId } from '../api/client';
 import { setActiveTenantWardCount } from '../hooks/useTenantWards';
+import {
+  getTenantPackage,
+  isTenantFeatureAllowed,
+  isTenantPathAllowed,
+} from '../config/tenantModules';
 
 // ─── Per-tenant default settings (module-level constants) ────────────────────
 const TENANT_DEFAULTS: Record<string, Partial<PublicSettings>> = {
@@ -424,8 +429,33 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [settings?.total_wards]);
 
+  const tenantPkg = getTenantPackage(tenantId);
+  const isRestrictedPackage = !!tenantPkg;
+  const allowedFeatures = tenantPkg ? tenantPkg.allowedFeatures : null;
+  const isFeatureAllowed = useCallback(
+    (featureId?: string) => isTenantFeatureAllowed(tenantId, featureId),
+    [tenantId],
+  );
+  const isPathAllowed = useCallback(
+    (path?: string) => isTenantPathAllowed(tenantId, path),
+    [tenantId],
+  );
+
   return (
-    <TenantContext.Provider value={{ tenantId, setTenantId, settings, isLoading, reloadSettings, updateSettings }}>
+    <TenantContext.Provider
+      value={{
+        tenantId,
+        setTenantId,
+        settings,
+        isLoading,
+        reloadSettings,
+        updateSettings,
+        isRestrictedPackage,
+        allowedFeatures,
+        isFeatureAllowed,
+        isPathAllowed,
+      }}
+    >
       {children}
     </TenantContext.Provider>
   );

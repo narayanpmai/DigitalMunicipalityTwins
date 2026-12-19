@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   TrendingUp,
   Award,
@@ -98,6 +98,11 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
   const [generatorViewMode, setGeneratorViewMode] = useState<'presentation' | 'summary' | 'book'>(
     reportType === '1_year' ? 'presentation' : 'book'
   );
+  useEffect(() => {
+    if (reportType === '10_year' || reportType === '5_year' || reportType === 'best_practice') {
+      setGeneratorViewMode('book');
+    }
+  }, [reportType]);
   const periodOptions = [
     { id: '1_year', label: `१ वर्षे वार्षिक प्रगति (${activeFyDefault})` },
     { id: '5_year', label: '५ वर्षे जनप्रतिनिधि आवधिक' },

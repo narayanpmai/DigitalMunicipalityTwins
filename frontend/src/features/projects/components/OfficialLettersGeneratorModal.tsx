@@ -64,19 +64,21 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
     tenantSettings = tenantCtx?.settings;
   } catch {}
 
-  const todayBs = adToBs(new Date().toISOString().split('T')[0]) || '२०८१-०४-०१';
+  const todayBs = adToBs(new Date().toISOString().split('T')[0]) || '२०८३-०४-०१';
   const [selectedLetter, setSelectedLetter] = useState<LetterType>('work_order');
   const [chalaniNo, setChalaniNo] = useState<string>('');
   const [verificationCode, setVerificationCode] = useState<string>('');
-  const [patraSankhya, setPatraSankhya] = useState<string>('२०८१/०८२');
+  const [patraSankhya, setPatraSankhya] = useState<string>(lh.activeFiscalYear || '२०८३/०८४');
   const [issueDateBs, setIssueDateBs] = useState<string>(todayBs);
   const [extendedDateBs, setExtendedDateBs] = useState<string>('');
   const [isRegisteringChalani, setIsRegisteringChalani] = useState(false);
   const [chalaniNotice, setChalaniNotice] = useState<string | null>(null);
 
   // Bank selection for bank recommendation letter
-  const [selectedBank, setSelectedBank] = useState<string>('राष्ट्रिय वाणिज्य बैंक लिमिटेड (थाङपालधाप शाखा)');
-  const [bankBranchAddress, setBankBranchAddress] = useState<string>('थाङपालधाप, सिन्धुपाल्चोक');
+  const [selectedBank, setSelectedBank] = useState<string>(
+    `राष्ट्रिय वाणिज्य बैंक लिमिटेड (${lh.location ? lh.location.split(',')[0] : 'स्थानीय'} शाखा)`
+  );
+  const [bankBranchAddress, setBankBranchAddress] = useState<string>(lh.location || 'नेपाल');
   const [customBankName, setCustomBankName] = useState<string>('');
 
   const { data: palikaProfile } = useQuery({
@@ -114,7 +116,7 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
         dispatchDate: issueDateBs,
         subject: `${project.name} — ${LETTER_SUBJECTS[letterType]}`,
         receiverName: project.committeeName || `${project.name} उपभोक्ता समिति`,
-        receiverAddress: `वडा नं. ${project.wardNumber}, ${palikaProfile?.name || 'पाँचपोखरी थाङपाल गाउँपालिका'}`,
+        receiverAddress: `वडा नं. ${project.wardNumber}, ${palikaProfile?.name || lh.palikaName || 'स्थानीय तह'}`,
         department: 'योजना तथा पूर्वाधार विकास शाखा',
         signedBy: chiefOfficerName,
         forceNew: force,
@@ -140,17 +142,17 @@ export const OfficialLettersGeneratorModal: React.FC<OfficialLettersGeneratorMod
     if (!isOpen || !project) return;
     const targetLetter = initialLetter || 'work_order';
     setSelectedLetter(targetLetter);
-    setPatraSankhya(project.fiscalYear || '२०८१/०८२');
+    setPatraSankhya(project.fiscalYear || lh.activeFiscalYear || '२०८३/०८४');
     setIssueDateBs(todayBs);
     setExtendedDateBs(project.completionDateBs || todayBs);
     setChalaniNotice(null);
 
     if (project.committeeBankDetails?.bankName) {
       setSelectedBank(project.committeeBankDetails.bankName);
-      setBankBranchAddress(project.committeeBankDetails.branchName || 'थाङपालधाप, सिन्धुपाल्चोक');
+      setBankBranchAddress(project.committeeBankDetails.branchName || lh.location || '');
     } else {
-      setSelectedBank('राष्ट्रिय वाणिज्य बैंक लिमिटेड (थाङपालधाप शाखा)');
-      setBankBranchAddress('थाङपालधाप, सिन्धुपाल्चोक');
+      setSelectedBank(`राष्ट्रिय वाणिज्य बैंक लिमिटेड (${lh.location ? lh.location.split(',')[0] : 'स्थानीय'} शाखा)`);
+      setBankBranchAddress(lh.location || '');
     }
 
     // Auto-fetch or reserve central Chalani number for this letter

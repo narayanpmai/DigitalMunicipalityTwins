@@ -2,7 +2,7 @@
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
@@ -183,7 +183,98 @@ def get_knowledge_base_list(
     return [d.to_dict() for d in docs]
 
 
-# ─── 4. AI CHAT / ASSISTANT INTERACTION (LIVE POSTGRESQL ENGINE) ────────────
+@router.post("/documents/ingest", status_code=status.HTTP_201_CREATED)
+async def ingest_knowledge_document(
+    document_title: str = Form(...),
+    document_type: str = Form("Guideline"),
+    content_text: str = Form(""),
+    file_url: str = Form(""),
+    file: Optional[UploadFile] = File(None),
+    current_user: User = Depends(require_tenant_roles(*_AI_ADMIN_ROLES)),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Ingest municipal acts/guidelines/text into chunked AI RAG storage."""
+    from services.hybrid_ai_rag import chunk_text_segments, compute_gemini_embedding, extract_keywords
+
+    raw_text = (content_text or "").strip()
+    resolved_url = (file_url or "").strip() or "/app/security-audit"
+    if file is not None:
+        raw_bytes = await file.read()
+        if not resolved_url or resolved_url == "/app/security-audit":
+            resolved_url = file.filename or "uploaded_doc"
+        decoded = ""
+        if (file.filename or "").lower().endswith(".pdf"):
+            try:
+                import io
+                from pypdf import PdfReader
+                reader = PdfReader(io.BytesIO(raw_bytes))
+                decoded = "\n".join(page.extract_text() or "" for page in reader.pages)
+            except Exception:
+                decoded = raw_bytes.decode("utf-8", errors="ignore")
+        else:
+            decoded = raw_bytes.decode("utf-8", errors="ignore")
+        if decoded.strip():
+            raw_text = f"{raw_text}\n{decoded}".strip() if raw_text else decoded.strip()
+
+    if not raw_text:
+        raise HTTPException(status_code=400, detail="दस्तावेजको पाठ (content_text) वा पाठयुक्त फाइल आवश्यक छ।")
+
+    segments = chunk_text_segments(raw_text)
+    doc = models.AIKnowledgeBaseDocument(
+        tenant_id=ctx.write_tenant_id,
+        document_title=document_title.strip(),
+        file_url=resolved_url,
+        document_type=document_type.strip() or "Guideline",
+        indexing_status="Indexed",
+        vector_reference_id=f"chunks:{len(segments)}",
+        uploaded_by=getattr(current_user, "full_name", None) or getattr(current_user, "email", "Admin"),
+    )
+    db.add(doc)
+    db.flush()
+
+    for idx, seg in enumerate(segments):
+        emb = compute_gemini_embedding(seg)
+        chunk_row = models.AIKnowledgeChunk(
+            tenant_id=ctx.write_tenant_id,
+            document_id=doc.id,
+            document_title=doc.document_title,
+            document_type=doc.document_type,
+            chunk_index=idx,
+            chunk_text=seg,
+            keywords=extract_keywords(seg),
+            embedding_json=emb,
+        )
+        db.add(chunk_row)
+
+    db.commit()
+    db.refresh(doc)
+    return {"success": True, "document": doc.to_dict(), "chunksIndexed": len(segments)}
+
+
+@router.post("/logs/{log_id}/feedback")
+def submit_ai_feedback(
+    log_id: str,
+    payload: dict = Body(...),
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    """Record user thumbs-up/down feedback on a specific AI reply."""
+    row = ctx.filter_query(db.query(models.AIPromptLog), models.AIPromptLog).filter(models.AIPromptLog.id == log_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Log entry not found")
+    fb = str(payload.get("feedback") or "").strip().lower()
+    if fb in ("positive", "up", "like", "good", "1", "true"):
+        row.user_feedback = "Positive"
+    elif fb in ("negative", "down", "dislike", "bad", "0", "false"):
+        row.user_feedback = "Negative"
+    else:
+        raise HTTPException(status_code=400, detail="feedback must be Positive or Negative")
+    db.commit()
+    return {"success": True, "id": row.id, "userFeedback": row.user_feedback}
+
+
+# ─── 4. AI CHAT / ASSISTANT INTERACTION (LIVE POSTGRESQL + HYBRID RAG) ──────
 @router.post("/chat/")
 @router.post("/chat")
 def ai_chat(
@@ -198,18 +289,21 @@ def ai_chat(
         "AI च्याट अनुरोध अत्यधिक भयो। कृपया केही सेकेन्डपछि प्रयास गर्नुहोस्।",
     )
 
+    history = data.get("messages") if isinstance(data.get("messages"), list) else data.get("history")
     prompt = data.get("prompt")
-    if not prompt and "messages" in data and isinstance(data["messages"], list) and len(data["messages"]) > 0:
-        last_msg = data["messages"][-1]
-        prompt = last_msg.get("content") or last_msg.get("text", "")
+    if not prompt and isinstance(history, list) and len(history) > 0:
+        last_msg = history[-1]
+        if isinstance(last_msg, dict):
+            prompt = last_msg.get("content") or last_msg.get("text", "")
 
     prompt = str(prompt or "").strip() or "नमस्ते"
     user_id = str(data.get("user_id", "public_user"))
-    session_id = str(data.get("session_id", "session_default"))
+    session_id = str(data.get("session_id") or data.get("sessionId") or "session_default")
 
-    result = answer_municipal_query(db, ctx, prompt)
-    intent_cat = f"{ctx.tenant_subdomain}_Live_DB"
+    result = answer_municipal_query(db, ctx, prompt, history=history if isinstance(history, list) else None, session_id=session_id)
+    intent_cat = f"{ctx.tenant_subdomain}_{result.get('mode', 'Live_DB')}"
 
+    saved_log_id = None
     try:
         token_count = max(15, (len(prompt) + len(result["reply"])) // 3)
         db_log = models.AIPromptLog(
@@ -223,17 +317,21 @@ def ai_chat(
         )
         db.add(db_log)
         db.commit()
+        db.refresh(db_log)
+        saved_log_id = db_log.id
     except Exception as e:
         db.rollback()
         print(f"[AI Assistant] Warning saving prompt log: {e}")
 
     return {
+        "logId": saved_log_id,
         "reply": result["reply"],
         "answer": result["reply"],
         "sources": result["sources"],
         "actions": result["actions"],
         "navigationUrl": result.get("navigationUrl") or result.get("navigation_url"),
         "confidence": result.get("confidence", "high"),
+        "mode": result.get("mode", "live_ssot_db"),
     }
 
 

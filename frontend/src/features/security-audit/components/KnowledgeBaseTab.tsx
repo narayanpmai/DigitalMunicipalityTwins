@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, FileText, CheckCircle2, Clock, UploadCloud, ExternalLink, ShieldCheck } from 'lucide-react';
 import type { AIKnowledgeDoc } from '../../../types/admin';
+import { useTenant } from '../../../context/TenantContext';
 
 interface KnowledgeBaseTabProps {
   documents: AIKnowledgeDoc[];
@@ -8,6 +9,8 @@ interface KnowledgeBaseTabProps {
 }
 
 export const KnowledgeBaseTab: React.FC<KnowledgeBaseTabProps> = ({ documents, isLoading }) => {
+  const { settings } = useTenant();
+  const palikaName = settings?.palika_name || 'स्थानीय तह';
   if (isLoading) {
     return (
       <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
@@ -53,7 +56,7 @@ export const KnowledgeBaseTab: React.FC<KnowledgeBaseTabProps> = ({ documents, i
               एआई सहायक ज्ञान भण्डार (AI RAG Knowledge Base)
             </h3>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#cbd5e1' }}>
-              पाँचपोखरी थाङपाल गाउँपालिकाका ऐन, नियम, कार्यविधि तथा राजपत्रहरू भेक्टर इन्डेक्सिङ गरी सुरक्षित गरिएको।
+              {palikaName}का ऐन, नियम, कार्यविधि तथा राजपत्रहरू एआई ज्ञान भण्डारमा सुरक्षित गरिएको।
             </p>
           </div>
         </div>
@@ -70,7 +73,7 @@ export const KnowledgeBaseTab: React.FC<KnowledgeBaseTabProps> = ({ documents, i
               fontWeight: 600,
             }}
           >
-            ८ वटा दस्तावेज पूर्ण इन्डेक्स (100% Vectorized)
+            {documents.length} वटा दस्तावेज ज्ञान भण्डारमा संलग्न
           </span>
         </div>
       </div>

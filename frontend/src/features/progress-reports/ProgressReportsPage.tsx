@@ -6,6 +6,7 @@ import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   TrendingUp,
   Award,
+  BookOpen,
   Layers,
   FileText,
   Plus,
@@ -59,6 +60,7 @@ import {
   cardSurface,
   CONDITION_BADGES,
   formatNprShort,
+  npNum,
   type ActiveTabType,
 } from './progressReportsShared';
 import { useTenant } from '../../context/TenantContext';
@@ -384,31 +386,26 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
 
   const tabItems: Array<{ id: ActiveTabType; label: string; badge?: string | number; icon: React.FC<any> }> = [
     {
+      id: 'generator',
+      label: '१-वर्षे प्रस्तुति र प्रतिवेदन (DCC / MoFAGA)',
+      icon: FileText,
+    },
+    {
       id: 'forms',
-      label: `विषयगत LGOA क्षेत्र (${THEMATIC_MODULE_SCHEMAS.length})`,
+      label: `विषयगत प्रगति अभिलेख`,
       badge: reportStats?.totalIndicators ?? 0,
       icon: Layers,
     },
     {
-      id: 'best_practices',
-      label: tenureConfig.achievementTabLabel,
-      badge: kpiData?.bestPracticesCount ?? reportStats?.bestPracticesCount ?? 0,
-      icon: Award,
-    },
-    {
       id: 'kpis',
-      label: 'समग्र ड्यासबोर्ड तथा सूचकाङ्क',
+      label: 'समग्र ड्यासबोर्ड र सूचकाङ्क',
       icon: PieChart,
     },
     {
-      id: 'generator',
-      label: '१-वर्षे प्रतिवेदन र Presentation',
-      icon: FileText,
-    },
-    {
-      id: 'before_after',
-      label: 'तुलनात्मक प्रगति (Before vs After)',
-      icon: TrendingUp,
+      id: 'best_practices',
+      label: 'असल अभ्यास र गौरव',
+      badge: reportStats?.bestPracticesCount ?? kpiData?.bestPracticesCount ?? 0,
+      icon: Award,
     },
   ];
 
@@ -525,6 +522,52 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               ))}
             </select>
 
+            <button
+              type="button"
+              onClick={() => {
+                setReportType('10_year');
+                setActiveTab('generator');
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.52rem 0.9rem',
+                borderRadius: '9px',
+                border: '1px solid rgba(251, 191, 36, 0.75)',
+                background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(217, 119, 6, 0.45))',
+                color: '#FEF3C7',
+                fontWeight: 800,
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+              }}
+            >
+              <BookOpen size={15} />
+              <span>१० वर्षे पुस्तक (Book)</span>
+            </button>
+
+            <a
+              href={onePagerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.52rem 0.85rem',
+                borderRadius: '9px',
+                border: '1px solid rgba(253, 186, 116, 0.55)',
+                backgroundColor: 'rgba(255, 247, 237, 0.14)',
+                color: '#FFEDD5',
+                fontWeight: 700,
+                fontSize: '0.8rem',
+                textDecoration: 'none',
+              }}
+            >
+              <ExternalLink size={15} />
+              <span>One-Pager पोष्टर</span>
+            </a>
+
             {isAdmin && (
               <>
                 <button
@@ -581,56 +624,71 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
           </div>
         </div>
 
-        {/* Live PostgreSQL Snapshot Strip (Zero hardcoded numbers) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))',
-            gap: '0.6rem',
-            backgroundColor: 'rgba(255, 255, 255, 0.1)',
-            border: '1px solid rgba(255, 255, 255, 0.18)',
-            borderRadius: '12px',
-            padding: '0.65rem 0.9rem',
-            fontSize: '0.78rem',
-          }}
-        >
-          <div>
-            <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>कुल जनसंख्या / घरधुरी</div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {(kpiData?.totalPopulation ?? 0).toLocaleString()} जना • {(kpiData?.totalHouseholds ?? 0).toLocaleString()} घर
+        {/* Live PostgreSQL Snapshot Strip (Real Dynamic Numbers) */}
+        {(() => {
+          const fyAct = generatedReport?.currentFyActivities;
+          const totalBudgetVal = fyAct?.budgets?.allocated || kpiData?.allocatedBudgetTotal || 0;
+          const spentBudgetVal = fyAct?.budgets?.spent || kpiData?.spentBudgetTotal || 0;
+          const burnPct = fyAct?.budgets?.burnRate ?? kpiData?.budgetUtilizationPercent ?? 0;
+          const totalPrograms = fyAct?.actionPlans?.totalPrograms ?? 0;
+          const totalProjects = fyAct?.projects?.total ?? ((kpiData?.completedProjectsCount ?? 0) + (kpiData?.ongoingProjectsCount ?? 0));
+          const totalThematic = reportStats?.totalIndicators || kpiData?.thematicRecordsCount || 0;
+          const totalBest = reportStats?.bestPracticesCount || kpiData?.bestPracticesCount || 0;
+          return (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gap: '0.65rem',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
+                borderRadius: '12px',
+                padding: '0.75rem 1rem',
+                fontSize: '0.8rem',
+              }}
+            >
+              <div>
+                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>कुल जनसंख्या / घरधुरी</div>
+                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#FFFFFF', marginTop: '2px' }}>
+                  {npNum(kpiData?.totalPopulation ?? 0)} जना • {npNum(kpiData?.totalHouseholds ?? 0)} घर
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>चालु आ.व. कुल बजेट / खर्च</div>
+                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#6EE7B7', marginTop: '2px' }}>
+                  {formatNprShort(totalBudgetVal)} ({npNum(burnPct)}% • {formatNprShort(spentBudgetVal)})
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>कार्ययोजना / विकास आयोजना</div>
+                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#FFFFFF', marginTop: '2px' }}>
+                  {npNum(totalPrograms)} कार्यक्रम • {npNum(totalProjects)} आयोजना
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>प्रगति अभिलेख / असल अभ्यास</div>
+                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#FDE68A', marginTop: '2px' }}>
+                  {npNum(totalThematic)} अभिलेख • {npNum(totalBest)} असल अभ्यास
+                </div>
+              </div>
             </div>
-          </div>
-          <div>
-            <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>योजना (सम्पन्न / चालु)</div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {kpiData?.completedProjectsCount ?? 0} सम्पन्न / {kpiData?.ongoingProjectsCount ?? 0} चालु
-            </div>
-          </div>
-          <div>
-            <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>वित्तीय प्रगति (बजेट उपयोग)</div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#6EE7B7' }}>
-              {kpiData?.budgetUtilizationPercent ?? 0}% ({formatNprShort(kpiData?.spentBudgetTotal ?? 0)})
-            </div>
-          </div>
-          <div>
-            <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>न्यायिक मेलमिलाप / ई-सेवा</div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>
-              {kpiData?.judicialCasesResolved ?? 0}/{kpiData?.judicialCasesTotal ?? 0} मुद्दा • {kpiData?.eServicesIssuedCount ?? 0} प्रमाणपत्र
-            </div>
-          </div>
-          <div>
-            <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>विषयगत अभिलेख / असल अभ्यास</div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FDE68A' }}>
-              {kpiData?.thematicRecordsCount ?? reportStats?.totalIndicators ?? 0} अभिलेख • {kpiData?.bestPracticesCount ?? 0} असल अभ्यास
-            </div>
-          </div>
-        </div>
+          );
+        })()}
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* BALANCED TWO-ROW EXECUTIVE TAB DOCK (Official Nepal Gov 3×2 GRID)      */}
+      {/* CLEAN SINGLE-ROW 4-TAB NAVIGATION                                      */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      <div className="no-print gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="प्रगति प्रतिवेदन खण्डहरू">
+      <div
+        className="no-print"
+        role="tablist"
+        aria-label="प्रगति प्रतिवेदन खण्डहरू"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: '0.6rem',
+        }}
+      >
         {tabItems.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -642,38 +700,20 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`gov-tab-btn${active ? ' active' : ''}`}
+              style={{
+                justifyContent: 'center',
+                fontSize: '0.88rem',
+                padding: '0.75rem 1rem',
+              }}
             >
-              <Icon size={16} />
+              <Icon size={17} />
               <span>{tab.label}</span>
               {tab.badge !== undefined && (
-                <span className="gov-tab-badge">{tab.badge}</span>
+                <span className="gov-tab-badge">{npNum(tab.badge)}</span>
               )}
             </button>
           );
         })}
-
-        <a
-          href={onePagerUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            padding: '0.68rem 0.85rem',
-            borderRadius: '10px',
-            border: '1px solid #FDBA74',
-            backgroundColor: '#FFF7ED',
-            color: '#C2410C',
-            fontWeight: 700,
-            fontSize: '0.82rem',
-            textDecoration: 'none',
-          }}
-        >
-          <ExternalLink size={16} />
-          <span>सार्वजनिक One-Pager पोष्टर खोल्नुहोस्</span>
-        </a>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}

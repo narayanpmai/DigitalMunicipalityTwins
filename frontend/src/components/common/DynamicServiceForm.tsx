@@ -266,6 +266,47 @@ export const DynamicServiceForm: React.FC = () => {
     }
   };
 
+  const [kycLoading, setKycLoading] = useState(false);
+  const [kycReusableDocs, setKycReusableDocs] = useState<Array<{ name?: string; url?: string }>>([]);
+  const [kycReturningInfo, setKycReturningInfo] = useState<{ totalServices: number; recent: Array<{ applicationNo: string; serviceName: string; status: string; date: string }> } | null>(null);
+
+  const handleOnceOnlyKycLookup = async () => {
+    const idVal = String(formData.citizenshipNo || '').trim();
+    if (idVal.length < 3) {
+      toast.error('कृपया पहिले नागरिकता वा राष्ट्रिय परिचयपत्र नम्बर प्रविष्टि गर्नुहोस्।');
+      return;
+    }
+    setKycLoading(true);
+    try {
+      const client = createApiClient();
+      const res = await client.get('/citizen-services/kyc-lookup', { params: { identifier: idVal } });
+      const data = res.data || res;
+      if (!data?.found) {
+        toast('यस नम्बरको पूर्व-अभिलेख भेटिएन। पहिलो पटक विवरण भर्नुहोस् (अर्को पटक स्वतः भरिनेछ)।');
+        setKycReusableDocs([]);
+        setKycReturningInfo(null);
+        return;
+      }
+      setFormData((prev: any) => ({
+        ...prev,
+        fullName: data.fullName || prev.fullName,
+        contactPhone: data.phone || prev.contactPhone,
+        wardNumber: data.wardNumber || prev.wardNumber,
+        toleVillage: data.tole || prev.toleVillage,
+      }));
+      setKycReusableDocs(Array.isArray(data.reusableDocuments) ? data.reusableDocuments : []);
+      setKycReturningInfo({
+        totalServices: Number(data.totalPreviousServices || 0),
+        recent: Array.isArray(data.recentServices) ? data.recentServices : [],
+      });
+      toast.success('पुनः सेवाग्राही स्वागत छ — Once-Only KYC विवरण स्वतः भरियो!');
+    } catch {
+      toast.error('KYC विवरण खोज्न सकिएन।');
+    } finally {
+      setKycLoading(false);
+    }
+  };
+
   const resetForm = () => {
     setCurrentStep(1);
     setReceiptData(null);
@@ -580,15 +621,52 @@ export const DynamicServiceForm: React.FC = () => {
               </div>
 
               <div className="form-input-wrapper">
-                <label className="form-group-label">नागरिकता वा राष्ट्रिय परिचयपत्र नं.</label>
-                <input
-                  type="text"
-                  name="citizenshipNo"
-                  className="form-control"
-                  placeholder="उदा: २७-०१-७५-०१२३४"
-                  value={formData.citizenshipNo || ''}
-                  onChange={handleInputChange}
-                />
+                <label className="form-group-label">नागरिकता वा राष्ट्रिय परिचयपत्र नं. (Once-Only KYC)</label>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input
+                    type="text"
+                    name="citizenshipNo"
+                    className="form-control"
+                    placeholder="उदा: २७-०१-७५-०१२३४"
+                    value={formData.citizenshipNo || ''}
+                    onChange={handleInputChange}
+                  />
+                  <button
+                    type="button"
+                    disabled={kycLoading}
+                    onClick={handleOnceOnlyKycLookup}
+                    style={{
+                      whiteSpace: 'nowrap',
+                      padding: '0 0.9rem',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#0f4c81',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {kycLoading ? 'खोजिँदै...' : 'KYC अटो-फिल'}
+                  </button>
+                </div>
+                {kycReturningInfo && (
+                  <div style={{ marginTop: '0.55rem', padding: '0.65rem 0.75rem', borderRadius: '8px', background: '#f0fdf4', border: '1px solid #86efac', fontSize: '0.8rem', color: '#14532d' }}>
+                    <div style={{ fontWeight: 800 }}>
+                      ✓ पुनः सेवाग्राही पहिचान भयो (अघिल्ला सेवाहरू: {kycReturningInfo.totalServices} | सुरक्षित कागजात: {kycReusableDocs.length})
+                    </div>
+                    {kycReturningInfo.recent.length > 0 && (
+                      <div style={{ marginTop: '0.3rem', fontSize: '0.75rem', color: '#166534' }}>
+                        पछिल्लो सेवा: {kycReturningInfo.recent[0].serviceName} ({kycReturningInfo.recent[0].applicationNo} — {kycReturningInfo.recent[0].status})
+                      </div>
+                    )}
+                    {kycReusableDocs.length > 0 && (
+                      <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: '#15803d', fontWeight: 700 }}>
+                        Once-Only Policy अनुसार तपाईंको अघिल्लो प्रमाणित कागजात प्रणालीमा सुरक्षित छ, पुनः अपलोड गर्नु पर्दैन।
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

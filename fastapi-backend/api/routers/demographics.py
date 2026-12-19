@@ -767,6 +767,413 @@ def get_ward_analytics(db: Session = Depends(get_db), ctx: TenantContext = Depen
         
     return results
 
+
+@router.get("/ward-profile-summary/{ward_number}")
+def get_ward_profile_summary(
+    ward_number: int,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """
+    Comprehensive Ward Profile Summary (वडा वस्तुस्थिति अध्ययन) combining:
+      - 14 Population Data indicators (जनसांख्यिक तथ्याङ्क)
+      - 10 Household & Economic Status indicators (घरधुरी तथा आर्थिक अवस्था)
+    Dynamically aggregated from Household Matrix Registry (`households`),
+    Ward Profile (`wards`), Census 2021, Vital Events, Businesses & Cooperatives.
+    """
+    from models.ward import Ward
+
+    hh_rows = (
+        ctx.filter_query(db.query(Household).filter(Household.deleted_at.is_(None)), Household)
+        .filter(Household.ward_number == ward_number)
+        .all()
+    )
+    ward_rec = (
+        ctx.filter_query(db.query(Ward), Ward)
+        .filter(Ward.ward_number == ward_number)
+        .first()
+    )
+
+    # ── Population accumulators ────────────────────────────────────────────
+    surveyed_hh = len(hh_rows)
+    total_pop = 0
+    male_pop = 0
+    female_pop = 0
+    other_pop = 0
+
+    age_0_5 = 0
+    age_6_15 = 0
+    age_16_40 = 0
+    age_41_59 = 0
+    age_60_plus = 0
+
+    disability_total = 0
+    disability_by_class: Dict[str, int] = {"क (पूर्ण)": 0, "ख (अति)": 0, "ग (मध्यम)": 0, "घ (सामान्य)": 0}
+    single_women = 0
+    single_men = 0
+
+    caste_counts: Dict[str, int] = {}
+    language_counts: Dict[str, int] = {}
+    religion_counts: Dict[str, int] = {}
+
+    permanent_pop = 0
+    temporary_pop = 0
+    in_migration_hh = 0
+    out_migration_hh = 0
+
+    # ── Household & Economic accumulators ──────────────────────────────────
+    house_pakki = 0
+    house_ardhapakki = 0
+    house_kachhi = 0
+
+    landless_hh = 0
+    own_house_hh = 0
+    rented_house_hh = 0
+
+    income_bands: Dict[str, int] = {
+        "रु. १५,००० भन्दा कम": 0,
+        "रु. १५,००० – ३०,०००": 0,
+        "रु. ३०,००० – ५०,०००": 0,
+        "रु. ५०,००० माथि": 0,
+    }
+    below_poverty_hh = 0
+    foreign_migrants = 0
+    remittance_hh = 0
+    unemployed_youth = 0
+    unemployed_women = 0
+    self_employed = 0
+    bank_account_hh = 0
+    cooperative_hh = 0
+    social_security_total = 0
+
+    def _safe_int(val, default=0):
+        try:
+            return int(float(val))
+        except Exception:
+            return default
+
+    for h in hh_rows:
+        meta = h.meta_data if isinstance(h.meta_data, dict) else {}
+        members = h.family_members if isinstance(h.family_members, list) else []
+
+        # Members & gender & age breakdown
+        if members:
+            h_pop = len(members)
+            for m in members:
+                if not isinstance(m, dict):
+                    continue
+                g = str(m.get("gender") or m.get("sex") or "").strip().lower()
+                if g in ("male", "m", "पुरुष"):
+                    male_pop += 1
+                elif g in ("female", "f", "महिला"):
+                    female_pop += 1
+                else:
+                    other_pop += 1
+
+                age = _safe_int(m.get("age"), -1)
+                if 0 <= age <= 5:
+                    age_0_5 += 1
+                elif 6 <= age <= 15:
+                    age_6_15 += 1
+                elif 16 <= age <= 40:
+                    age_16_40 += 1
+                elif 41 <= age <= 59:
+                    age_41_59 += 1
+                elif age >= 60:
+                    age_60_plus += 1
+
+                marital = str(m.get("marital_status") or m.get("maritalStatus") or "").lower()
+                if any(k in marital for k in ("widow", "single_woman", "एकल महिला", "विधवा")):
+                    single_women += 1
+                elif any(k in marital for k in ("widower", "single_man", "एकल पुरुष", "विधुर")):
+                    single_men += 1
+
+                occ = str(m.get("occupation") or m.get("employmentStatus") or "").lower()
+                if any(k in occ for k in ("unemployed", "बेरोजगार", "नभएको")):
+                    if 16 <= age <= 40:
+                        unemployed_youth += 1
+                    if g in ("female", "f", "महिला"):
+                        unemployed_women += 1
+                elif any(k in occ for k in ("business", "self", "entrepreneur", "स्वरोजगार", "उद्यम", "व्यापार")):
+                    self_employed += 1
+        else:
+            h_pop = _safe_int(meta.get("total_members") or meta.get("family_size"), 4)
+            hm = _safe_int(meta.get("male_count"), h_pop // 2)
+            hf = _safe_int(meta.get("female_count"), h_pop - hm)
+            male_pop += hm
+            female_pop += hf
+
+        total_pop += h_pop
+
+        # Disability
+        d_cnt = _safe_int(h.disability_count, 0)
+        disability_total += d_cnt
+        if d_cnt > 0:
+            dc = str(h.disability_card_type or "").lower()
+            if "क" in dc or "red" in dc or "रातो" in dc or "a" == dc:
+                disability_by_class["क (पूर्ण)"] += d_cnt
+            elif "ख" in dc or "blue" in dc or "निलो" in dc or "b" == dc:
+                disability_by_class["ख (अति)"] += d_cnt
+            elif "ग" in dc or "yellow" in dc or "पहेंलो" in dc or "c" == dc:
+                disability_by_class["ग (मध्यम)"] += d_cnt
+            else:
+                disability_by_class["घ (सामान्य)"] += d_cnt
+
+        # Caste / Ethnicity, Language, Religion
+        eth = (h.ethnicity or meta.get("caste") or meta.get("ethnicity") or "").strip()
+        if eth:
+            caste_counts[eth] = caste_counts.get(eth, 0) + 1
+        lang = (meta.get("mother_tongue") or meta.get("language") or "").strip()
+        if lang:
+            language_counts[lang] = language_counts.get(lang, 0) + 1
+        rel = (meta.get("religion") or "").strip()
+        if rel:
+            religion_counts[rel] = religion_counts.get(rel, 0) + 1
+
+        # Residence & Migration
+        res_type = str(meta.get("residence_type") or meta.get("residenceStatus") or "permanent").lower()
+        if "temp" in res_type or "अस्थायी" in res_type or "rent" in res_type or "भाडा" in res_type:
+            temporary_pop += h_pop
+        else:
+            permanent_pop += h_pop
+        mig = str(meta.get("migration_status") or "").lower()
+        if "in" in mig or "आएको" in mig:
+            in_migration_hh += 1
+        elif "out" in mig or "गएको" in mig or "बाहिर" in mig:
+            out_migration_hh += 1
+
+        # House type
+        ht = str(h.house_type or "").lower()
+        if any(k in ht for k in ("rcc", "permanent", "पक्की")) and "अर्ध" not in ht and "semi" not in ht:
+            house_pakki += 1
+        elif any(k in ht for k in ("semi", "अर्धपक्की", "अर्ध")):
+            house_ardhapakki += 1
+        else:
+            house_kachhi += 1
+
+        # Land / House ownership
+        lo = str(h.land_ownership or meta.get("ownership") or "").lower()
+        if any(k in lo for k in ("landless", "squatter", "सुकुम्बासी", "भूमिहीन", "अव्यवस्थित", "घरविहीन")):
+            landless_hh += 1
+        elif any(k in lo for k in ("rent", "भाडा", "डेरा")):
+            rented_house_hh += 1
+        else:
+            own_house_hh += 1
+
+        # Income & Poverty
+        inc = _safe_int(meta.get("monthly_income_npr") or meta.get("monthlyIncome"), -1)
+        if inc >= 0:
+            if inc < 15000:
+                income_bands["रु. १५,००० भन्दा कम"] += 1
+                below_poverty_hh += 1
+            elif inc < 30000:
+                income_bands["रु. १५,००० – ३०,०००"] += 1
+            elif inc < 50000:
+                income_bands["रु. ३०,००० – ५०,०००"] += 1
+            else:
+                income_bands["रु. ५०,००० माथि"] += 1
+        elif meta.get("below_poverty") or meta.get("is_poor"):
+            below_poverty_hh += 1
+
+        # Foreign Employment / Remittance
+        fm = _safe_int(h.foreign_migrants_count, 0)
+        foreign_migrants += fm
+        if fm > 0 or meta.get("remittance_dependent"):
+            remittance_hh += 1
+
+        # Bank & Cooperative & Social Security
+        if meta.get("has_bank_account") or meta.get("bank_account"):
+            bank_account_hh += 1
+        if meta.get("in_cooperative") or meta.get("cooperative_member"):
+            cooperative_hh += 1
+        social_security_total += _safe_int(h.social_security_count, 0)
+
+    # Fallback / Enrich from Ward Profile & Cross-Module Live Tables
+    ward_pop = int(getattr(ward_rec, "population", 0) or 0) if ward_rec else 0
+    ward_hh = int(getattr(ward_rec, "households", 0) or 0) if ward_rec else 0
+    ward_male = int(getattr(ward_rec, "male_population", 0) or 0) if ward_rec else 0
+    ward_female = int(getattr(ward_rec, "female_population", 0) or 0) if ward_rec else 0
+
+    eff_hh = max(surveyed_hh, ward_hh)
+    eff_pop = max(total_pop, ward_pop)
+    eff_male = male_pop if male_pop > 0 else ward_male
+    eff_female = female_pop if female_pop > 0 else ward_female
+    avg_family_size = round(eff_pop / eff_hh, 2) if eff_hh > 0 else 0.0
+
+    if not caste_counts and ward_rec and isinstance(getattr(ward_rec, "caste_distribution", None), dict):
+        caste_counts = {str(k): _safe_int(v) for k, v in ward_rec.caste_distribution.items() if _safe_int(v) > 0}
+    if not language_counts and ward_rec and isinstance(getattr(ward_rec, "mother_tongues", None), dict):
+        language_counts = {str(k): _safe_int(v) for k, v in ward_rec.mother_tongues.items() if _safe_int(v) > 0}
+
+    # Cross-module counts for this ward (Businesses, Vital Migration, Cooperatives)
+    try:
+        from models.business import Business
+        ward_businesses = ctx.filter_query(db.query(Business), Business).filter(Business.ward_number == ward_number).count()
+        self_employed = max(self_employed, ward_businesses)
+    except Exception:
+        pass
+    try:
+        from models.vital_registration import VitalEvent
+        mig_events = (
+            ctx.filter_query(db.query(VitalEvent).filter(VitalEvent.deleted_at.is_(None)), VitalEvent)
+            .filter(VitalEvent.ward_number == ward_number)
+            .all()
+        )
+        for ev in mig_events:
+            et = (ev.event_type or "").lower()
+            if "बसाइँसराइ" in et or "migration" in et:
+                if "बाहिर" in et or "out" in et:
+                    out_migration_hh += 1
+                else:
+                    in_migration_hh += 1
+    except Exception:
+        pass
+
+    def _top_list(d: Dict[str, int], limit: int = 6):
+        return [{"label": k, "count": v} for k, v in sorted(d.items(), key=lambda x: -x[1])[:limit] if v > 0]
+
+    result = {
+        "wardNumber": ward_number,
+        "wardName": getattr(ward_rec, "name", None) or f"वडा नं. {ward_number}",
+        "surveyedHouseholds": surveyed_hh,
+        "hasManualOverride": False,
+        "population": {
+            "totalPopulation": eff_pop,
+            "male": eff_male,
+            "female": eff_female,
+            "otherGender": other_pop,
+            "totalHouseholds": eff_hh,
+            "averageFamilySize": avg_family_size,
+            "children0To5": age_0_5,
+            "children6To15": age_6_15,
+            "youth16To40": age_16_40,
+            "adult41To59": age_41_59,
+            "senior60Plus": age_60_plus,
+            "disabilityTotal": disability_total,
+            "disabilityByClass": disability_by_class,
+            "singleWomen": single_women,
+            "singleMen": single_men,
+            "casteCommunities": _top_list(caste_counts, 8),
+            "languageCommunities": _top_list(language_counts, 6),
+            "religionCommunities": _top_list(religion_counts, 6),
+            "permanentPopulation": permanent_pop if permanent_pop > 0 else eff_pop,
+            "temporaryPopulation": temporary_pop,
+            "inMigrationHouseholds": in_migration_hh,
+            "outMigrationHouseholds": out_migration_hh,
+        },
+        "economic": {
+            "houseTypes": {
+                "pakki": house_pakki,
+                "ardhapakki": house_ardhapakki,
+                "kachhi": house_kachhi,
+            },
+            "landlessHouseholds": landless_hh,
+            "ownHouseHouseholds": own_house_hh,
+            "rentedHouseHouseholds": rented_house_hh,
+            "incomeBands": [{"label": k, "count": v} for k, v in income_bands.items()],
+            "belowPovertyHouseholds": below_poverty_hh,
+            "foreignMigrantsCount": foreign_migrants,
+            "remittanceDependentHouseholds": remittance_hh,
+            "unemployedYouth": unemployed_youth,
+            "unemployedWomen": unemployed_women,
+            "selfEmployedEntrepreneurs": self_employed,
+            "bankAccountHouseholds": bank_account_hh,
+            "cooperativeHouseholds": cooperative_hh,
+            "socialSecurityBeneficiaries": social_security_total,
+        },
+    }
+
+    # Merge any admin/ward-secretary saved overrides from SystemSetting
+    try:
+        import json as _json
+        from models.setting import SystemSetting
+
+        ov_key = f"ward_profile_override_{ward_number}"
+        ov_row = (
+            ctx.filter_query(db.query(SystemSetting), SystemSetting)
+            .filter(SystemSetting.key == ov_key)
+            .first()
+        )
+        if ov_row and ov_row.value:
+            ov = _json.loads(ov_row.value)
+            if isinstance(ov, dict):
+                result["hasManualOverride"] = True
+                if isinstance(ov.get("population"), dict):
+                    for k, v in ov["population"].items():
+                        if k in result["population"] and v is not None:
+                            result["population"][k] = v
+                if isinstance(ov.get("economic"), dict):
+                    for k, v in ov["economic"].items():
+                        if k in result["economic"] and v is not None:
+                            result["economic"][k] = v
+                # Recompute averageFamilySize if pop/hh updated
+                p_tot = _safe_int(result["population"].get("totalPopulation"), 0)
+                h_tot = _safe_int(result["population"].get("totalHouseholds"), 0)
+                if p_tot > 0 and h_tot > 0:
+                    result["population"]["averageFamilySize"] = round(p_tot / h_tot, 2)
+    except Exception:
+        pass
+
+    return result
+
+
+@router.put("/ward-profile-summary/{ward_number}", dependencies=[Depends(require_staff_access)])
+def update_ward_profile_summary(
+    ward_number: int,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Saves admin / ward-secretary edits to the 24 Ward Profile Population & Economic indicators."""
+    import json as _json
+    from models.setting import SystemSetting
+
+    ov_key = f"ward_profile_override_{ward_number}"
+    existing = (
+        ctx.filter_query(db.query(SystemSetting), SystemSetting)
+        .filter(SystemSetting.key == ov_key)
+        .first()
+    )
+    clean_payload = {
+        "population": payload.get("population") if isinstance(payload.get("population"), dict) else {},
+        "economic": payload.get("economic") if isinstance(payload.get("economic"), dict) else {},
+    }
+    serialized = _json.dumps(clean_payload, ensure_ascii=False)
+    if existing:
+        existing.value = serialized
+        existing.updated_at = datetime.utcnow()
+    else:
+        db.add(
+            SystemSetting(
+                id=str(uuid.uuid4()),
+                tenant_id=ctx.write_tenant_id,
+                key=ov_key,
+                value=serialized,
+                category="ward_profile",
+            )
+        )
+    db.commit()
+    return get_ward_profile_summary(ward_number=ward_number, db=db, ctx=ctx)
+
+
+@router.get("/ward-profile-summary-all")
+def get_all_ward_profile_summaries(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Returns full Population & Household/Economic summaries for all wards (for Book Publication)."""
+    from models.ward import Ward
+
+    wards = (
+        ctx.filter_query(db.query(Ward), Ward)
+        .order_by(Ward.ward_number.asc())
+        .all()
+    )
+    ward_nums = sorted({int(w.ward_number) for w in wards if getattr(w, "ward_number", None)})
+    if not ward_nums:
+        ward_nums = list(range(1, 9))
+    return [get_ward_profile_summary(ward_number=wn, db=db, ctx=ctx) for wn in ward_nums]
+
 # ─── Baseline Indicators (indicators table) ────────────────────────────────────
 
 @router.get("/baseline-indicators")

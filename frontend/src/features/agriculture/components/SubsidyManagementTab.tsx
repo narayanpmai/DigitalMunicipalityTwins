@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { demographicsApi, type HouseholdRecord } from '../../../api/demographics';
 import { agricultureApi, type AgricultureProfile, type SubsidyRecord } from '../../../api/agriculture';
+import { useFiscalYear } from '../../../context/FiscalYearContext';
 import { Coins, Filter, Search, Plus, TrendingUp, CheckCircle, ArrowRight, Wheat, Tractor, Users } from 'lucide-react';
 
 export const SubsidyManagementTab: React.FC = () => {
+  const { activeFiscalYear } = useFiscalYear();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFiscalYear, setSelectedFiscalYear] = useState('all');
@@ -14,7 +16,7 @@ export const SubsidyManagementTab: React.FC = () => {
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>('');
   const [newSubsidy, setNewSubsidy] = useState<SubsidyRecord>({
     date: new Date().toISOString().split('T')[0],
-    fiscalYear: '२०८१/०८२',
+    fiscalYear: activeFiscalYear || '२०८३/०८४',
     purpose: '',
     amount: 0,
   });
@@ -36,7 +38,7 @@ export const SubsidyManagementTab: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['households'] });
       queryClient.invalidateQueries({ queryKey: ['agriProfile'] });
       setIsModalOpen(false);
-      setNewSubsidy({ date: new Date().toISOString().split('T')[0], fiscalYear: '२०८१/०८२', purpose: '', amount: 0 });
+      setNewSubsidy({ date: new Date().toISOString().split('T')[0], fiscalYear: activeFiscalYear || '२०८३/०८४', purpose: '', amount: 0 });
     }
   });
 

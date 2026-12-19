@@ -1,5 +1,6 @@
 from datetime import datetime
 import io
+import json
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 import uuid
@@ -944,6 +945,124 @@ def generate_report(
 
     records_cap = (500 if is_one_year else 1500) if includeAllRecords else 60
 
+    # Comprehensive Current-FY Live Activities across all municipal modules (for DCC / MoFAGA 1-Year Presentation)
+    current_fy_activities: Dict[str, Any] = {
+        "fiscalYear": target_fy,
+        "actionPlans": {"totalPrograms": 0, "totalBudgetNpr": 0.0, "topBranches": []},
+        "budgets": {"allocated": 0.0, "spent": 0.0, "capital": 0.0, "recurrent": 0.0, "burnRate": 0.0, "count": 0},
+        "projects": {"total": 0, "completed": 0, "ongoing": 0, "totalBudget": 0.0, "paidAmount": 0.0},
+        "governance": {
+            "employees": 0,
+            "branches": 0,
+            "darta": 0,
+            "chalani": 0,
+            "circulars": 0,
+            "publicNotices": 0,
+            "procurement": 0,
+            "vacancies": 0,
+            "buildingPermits": 0,
+            "vitalEvents": 0,
+            "libraryBooks": 0,
+            "museumAssets": 0,
+            "openData": 0,
+        },
+    }
+    try:
+        from models.action_plan import ActionPlanItem
+        from models.branch import Branch
+        from models.employee import Employee
+        from models.darta_chalani import Darta, Chalani
+        from models.circular import OfficialCircular
+        from models.public_notice import PublicNoticeNews
+        from models.procurement import Procurement
+        from models.recruitment import VacancyAnnouncement
+        from models.building_permit import BuildingPermit
+        from models.vital_registration import VitalEvent
+        from models.library import DigitalBook
+        from models.heritage import MuseumAsset
+        from models.open_data import OpenDataRecord
+
+        fy_vars = _fy_match_variants(target_fy)
+
+        # 1. Action Plans (वार्षिक कार्ययोजना)
+        ap_q = ctx.filter_query(db.query(ActionPlanItem), ActionPlanItem)
+        ap_rows = ap_q.filter(ActionPlanItem.fiscal_year.in_(fy_vars)).all() if fy_vars else []
+        if not ap_rows:
+            ap_rows = ap_q.all()
+        ap_non_heading = [r for r in ap_rows if not getattr(r, "is_heading", False)]
+        ap_total_budget = sum(_safe_float(r.annual_budget_npr) for r in ap_non_heading)
+        branch_buckets: Dict[str, Dict[str, Any]] = {}
+        for r in ap_non_heading:
+            bname = (r.branch_name or r.sector or "अन्य शाखा").strip()
+            b = branch_buckets.setdefault(bname, {"branchName": bname, "programCount": 0, "budgetNpr": 0.0})
+            b["programCount"] += 1
+            b["budgetNpr"] += _safe_float(r.annual_budget_npr)
+        top_branches = sorted(branch_buckets.values(), key=lambda x: (-x["budgetNpr"], -x["programCount"]))[:6]
+        for tb in top_branches:
+            tb["budgetNpr"] = round(tb["budgetNpr"], 2)
+        current_fy_activities["actionPlans"] = {
+            "totalPrograms": len(ap_non_heading),
+            "totalBudgetNpr": round(ap_total_budget, 2),
+            "topBranches": top_branches,
+        }
+
+        # 2. Budgets (बजेट तथा खर्च)
+        b_q = ctx.filter_query(db.query(Budget).filter(Budget.deleted_at.is_(None)), Budget)
+        b_rows = b_q.filter(Budget.fiscal_year.in_(fy_vars)).all() if fy_vars else []
+        if not b_rows:
+            b_rows = b_q.all()
+        b_alloc = sum(_safe_float(b.allocated_amount) for b in b_rows)
+        b_spent = sum(_safe_float(b.spent_amount) for b in b_rows)
+        b_cap = sum(_safe_float(b.allocated_amount) for b in b_rows if (b.type or "").lower() == "capital")
+        b_rec = sum(_safe_float(b.allocated_amount) for b in b_rows if (b.type or "").lower() == "recurrent")
+        current_fy_activities["budgets"] = {
+            "allocated": round(b_alloc, 2),
+            "spent": round(b_spent, 2),
+            "capital": round(b_cap, 2),
+            "recurrent": round(b_rec, 2),
+            "burnRate": round((b_spent / b_alloc * 100.0), 1) if b_alloc > 0 else 0.0,
+            "count": len(b_rows),
+        }
+
+        # 3. Projects (योजना तथा आयोजना)
+        p_q = ctx.filter_query(db.query(Project), Project)
+        p_rows = p_q.filter(Project.fiscal_year.in_(fy_vars)).all() if fy_vars else []
+        if not p_rows:
+            p_rows = p_q.all()
+        p_comp = sum(1 for p in p_rows if str(p.status or "").lower() in ("completed", "सम्पन्न") or _safe_float(p.progress_percentage) >= 100)
+        current_fy_activities["projects"] = {
+            "total": len(p_rows),
+            "completed": p_comp,
+            "ongoing": max(0, len(p_rows) - p_comp),
+            "totalBudget": round(sum(_safe_float(p.budget or p.total_agreement_amount) for p in p_rows), 2),
+            "paidAmount": round(sum(_safe_float(p.paid_amount) for p in p_rows), 2),
+        }
+
+        # 4. Cross-Module Governance & Service Delivery Counts
+        def _safe_cnt(model_cls):
+            try:
+                return int(ctx.filter_query(db.query(model_cls), model_cls).count())
+            except Exception:
+                return 0
+
+        current_fy_activities["governance"] = {
+            "employees": _safe_cnt(Employee),
+            "branches": _safe_cnt(Branch),
+            "darta": _safe_cnt(Darta),
+            "chalani": _safe_cnt(Chalani),
+            "circulars": _safe_cnt(OfficialCircular),
+            "publicNotices": _safe_cnt(PublicNoticeNews),
+            "procurement": _safe_cnt(Procurement),
+            "vacancies": _safe_cnt(VacancyAnnouncement),
+            "buildingPermits": _safe_cnt(BuildingPermit),
+            "vitalEvents": _safe_cnt(VitalEvent),
+            "libraryBooks": _safe_cnt(DigitalBook),
+            "museumAssets": _safe_cnt(MuseumAsset),
+            "openData": _safe_cnt(OpenDataRecord),
+        }
+    except Exception:
+        pass
+
     return {
         "metadata": {
             "reportType": type,
@@ -969,6 +1088,7 @@ def generate_report(
         "bestPractices": best_practice_records,
         "fiveYearHighlights": five_year_records,
         "records": [r.to_dict() for r in records_list[:records_cap]],
+        "currentFyActivities": current_fy_activities,
     }
 
 
@@ -1096,6 +1216,84 @@ def create_report(
     db.commit()
     db.refresh(new_rec)
     return new_rec.to_dict()
+
+
+BOOK_EDITORIAL_KEY = "progress_book_editorial"
+DEFAULT_BOOK_EDITORIAL: Dict[str, str] = {
+    "publicationEdition": "प्रथम संस्करण • वि.सं. २०८३/०८४",
+    "chairForeword": "",
+    "viceChairForeword": "",
+    "caoForeword": "",
+    "introNarrative": "",
+    "geoNarrative": "",
+    "demoNarrative": "",
+    "closingNote": "",
+}
+
+
+@router.get("/book-editorial")
+def get_book_editorial(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    from models.setting import SystemSetting
+    row = (
+        ctx.filter_query(db.query(SystemSetting), SystemSetting)
+        .filter(SystemSetting.key == BOOK_EDITORIAL_KEY)
+        .first()
+    )
+    merged = dict(DEFAULT_BOOK_EDITORIAL)
+    if row and row.value:
+        try:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, dict):
+                for k in DEFAULT_BOOK_EDITORIAL:
+                    if k in parsed and parsed[k] is not None:
+                        merged[k] = str(parsed[k])
+        except Exception:
+            pass
+    return merged
+
+
+@router.put("/book-editorial", dependencies=[Depends(require_staff_access)])
+def save_book_editorial(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    from models.setting import SystemSetting
+    clean_data: Dict[str, str] = {}
+    for k, default_v in DEFAULT_BOOK_EDITORIAL.items():
+        clean_data[k] = str(payload.get(k) if payload.get(k) is not None else default_v).strip()
+
+    row = (
+        db.query(SystemSetting)
+        .filter(
+            SystemSetting.tenant_id == ctx.write_tenant_id,
+            SystemSetting.key == BOOK_EDITORIAL_KEY,
+        )
+        .first()
+    )
+    if not row:
+        row = (
+            ctx.filter_query(db.query(SystemSetting), SystemSetting)
+            .filter(SystemSetting.key == BOOK_EDITORIAL_KEY)
+            .first()
+        )
+    if row:
+        row.value = json.dumps(clean_data, ensure_ascii=False)
+        row.updated_at = datetime.utcnow()
+    else:
+        row = SystemSetting(
+            id=str(uuid.uuid4()),
+            tenant_id=ctx.write_tenant_id,
+            key=BOOK_EDITORIAL_KEY,
+            value=json.dumps(clean_data, ensure_ascii=False),
+            description="10-Year Progress Report Book Editorial Forewords & Narrative Prose",
+        )
+        db.add(row)
+    db.commit()
+    return {"success": True, "data": clean_data}
 
 
 @router.get("/{id}")

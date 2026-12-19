@@ -88,10 +88,10 @@ export const AIPromptLogsTab: React.FC<AIPromptLogsTabProps> = ({ logs, stats, i
             <Zap size={16} /> खपत टोकन (Tokens Consumed)
           </div>
           <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.4rem' }}>
-            {stats?.totalTokensConsumed?.toLocaleString() || '२,०५५'}
+            {(stats?.totalTokensConsumed ?? 0).toLocaleString()}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
-            औसत: {stats?.avgTokensPerQuery || 293} tokens / query
+            औसत: {stats?.avgTokensPerQuery ?? 0} tokens / query
           </div>
         </div>
 
@@ -108,10 +108,10 @@ export const AIPromptLogsTab: React.FC<AIPromptLogsTabProps> = ({ logs, stats, i
             <ThumbsUp size={16} /> नागरिक सन्तुष्टि (Satisfaction)
           </div>
           <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#4ade80', marginTop: '0.4rem' }}>
-            {stats?.satisfactionRate || 100}%
+            {stats?.satisfactionRate ?? 100}%
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
-            {stats?.positiveFeedbackCount || logs.length} सकारात्मक प्रतिक्रिया
+            {stats?.positiveFeedbackCount ?? logs.length} सकारात्मक प्रतिक्रिया
           </div>
         </div>
 
@@ -128,10 +128,10 @@ export const AIPromptLogsTab: React.FC<AIPromptLogsTabProps> = ({ logs, stats, i
             <Layers size={16} /> इन्डेक्स भएका दस्तावेज (RAG Docs)
           </div>
           <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.4rem' }}>
-            {stats?.indexedKnowledgeDocuments || 8}
+            {stats?.indexedKnowledgeDocuments ?? 0}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
-            मोडेल: {stats?.aiModel?.split(' ')[0] || 'Llama-3 P5'}
+            मोडेल: {stats?.aiModel?.split(' ')[0] || 'Live-DB NLP'}
           </div>
         </div>
       </div>
@@ -294,7 +294,7 @@ export const AIPromptLogsTab: React.FC<AIPromptLogsTabProps> = ({ logs, stats, i
               }}
             >
               <div style={{ fontSize: '0.7rem', color: '#f472b6', textTransform: 'uppercase', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <Sparkles size={12} /> पालिका एआई सहायकको प्रत्युत्तर (P5 AI Response):
+                <Sparkles size={12} /> पालिका एआई सहायकको प्रत्युत्तर (Municipal AI Response):
               </div>
               {item.aiResponse}
             </div>

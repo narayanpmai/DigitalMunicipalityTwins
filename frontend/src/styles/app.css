@@ -204,10 +204,10 @@ body {
   box-sizing: border-box;
 }
 
-/* Card Styles */
+/* Card Styles (Nepal Gov DoIT Standard) */
 .dt-card {
   background: var(--surface);
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   padding: 1.5rem;
@@ -216,7 +216,7 @@ body {
 
 .dt-card:hover {
   box-shadow: var(--shadow-md);
-  border-color: #cbd5e1;
+  border-color: #93c5fd;
 }
 
 /* Buttons */
@@ -235,12 +235,13 @@ body {
 }
 
 .dt-btn-primary {
-  background-color: var(--primary);
+  background-color: #003893;
   color: #ffffff;
+  border-radius: 8px;
 }
 
 .dt-btn-primary:hover {
-  background-color: var(--primary-hover);
+  background-color: #19478c;
 }
 
 .dt-btn-outline {
@@ -285,12 +286,13 @@ body {
   color: #991b1b;
 }
 
-/* Data Table */
+/* Data Table (Nepal Gov Institutional Standard) */
 .dt-table-wrapper {
   overflow-x: auto;
   background: var(--surface);
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   border: 1px solid var(--border);
+  border-top: 3px solid #003893;
   box-shadow: var(--shadow-sm);
 }
 
@@ -302,29 +304,35 @@ body {
 }
 
 .dt-table th {
-  background-color: #f8fafc;
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
+  background-color: #eff6ff;
+  padding: 0.8rem 1rem;
+  font-weight: 700;
+  color: #003893;
+  border-bottom: 2px solid #bfdbfe;
+  white-space: nowrap;
 }
 
 .dt-table td {
-  padding: 0.875rem 1rem;
+  padding: 0.82rem 1rem;
   border-bottom: 1px solid var(--border);
   color: var(--text-main);
 }
 
-.dt-table tr:hover td {
-  background-color: #f8fafc;
+.dt-table tbody tr:nth-child(even) td {
+  background-color: #fafcff;
 }
 
-/* Form Inputs */
+.dt-table tr:hover td {
+  background-color: #eff6ff;
+}
+
+/* Form Inputs (Nepal Gov Uniform Controls) */
 .dt-input {
   width: 100%;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  min-height: 38px;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
   background: var(--surface);
   font-size: 0.875rem;
   color: var(--text-main);
@@ -333,19 +341,25 @@ body {
 }
 
 .dt-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+  border-color: #003893;
+  box-shadow: 0 0 0 3px rgba(0, 56, 147, 0.14);
 }
 
 .dt-select {
-  padding: 0.5rem 2rem 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  min-height: 38px;
+  padding: 0.5rem 2rem 0.5rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
   background: var(--surface);
   font-size: 0.875rem;
   color: var(--text-main);
   outline: none;
   cursor: pointer;
+}
+
+.dt-select:focus {
+  border-color: #003893;
+  box-shadow: 0 0 0 3px rgba(0, 56, 147, 0.14);
 }
 
 /* ─────────────────────────────────────────

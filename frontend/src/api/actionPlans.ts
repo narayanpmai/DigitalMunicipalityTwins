@@ -48,7 +48,73 @@ export interface ActionPlanItem {
   linkedProjectId?: string | null;
   linkedProjectCode?: string | null;
   status: string;
+  implementationStage?: string;
+  actualExpenditureNpr?: number;
+  physicalProgressPercent?: number;
+  lastProgressNote?: string | null;
   remarks?: string | null;
+}
+
+export type ImplementationStage =
+  | 'not_started'
+  | 'estimate_design'
+  | 'procurement_contract'
+  | 'ongoing'
+  | 'completed'
+  | 'stalled';
+
+export type ReportingUnitType =
+  | 'branch'
+  | 'ward'
+  | 'health'
+  | 'livestock'
+  | 'agriculture'
+  | 'education'
+  | 'infrastructure'
+  | 'social';
+
+export interface ProgressAccessProfile {
+  userId: string;
+  role: string;
+  isCaoOrAdmin: boolean;
+  isInfoOfficer: boolean;
+  isOversightViewer: boolean;
+  ownBranches: string[];
+}
+
+export interface ProgramProgressRow {
+  actionPlanId: string;
+  subHeadNo: string;
+  programTitle: string;
+  sector: string;
+  wardNumber: number;
+  measurableUnit?: string;
+  annualPhysicalTarget?: number;
+  annualBudgetNpr: number;
+  quarterTargetNpr: number;
+  implementationStage: ImplementationStage | string;
+  expenditureNpr: number;
+  physicalProgressPercent: number;
+  remarks: string;
+}
+
+export interface BranchProgramPrefillResponse {
+  fiscalYear: string;
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  branchName: string;
+  branchHeadName: string;
+  unitType: ReportingUnitType;
+  wardNumber: number;
+  programItems: ProgramProgressRow[];
+  unitIndicators: Record<string, number>;
+  totals: {
+    programCount: number;
+    annualBudgetNpr: number;
+    quarterTargetNpr: number;
+    expenditureNpr: number;
+    avgPhysicalProgressPercent: number;
+    stageCounts: Record<string, number>;
+  };
 }
 
 export interface WorksSyncCandidate extends ActionPlanItem {
@@ -130,6 +196,10 @@ export interface BranchMonthlyReportItem {
   challengesFaced?: string | null;
   correctiveActions?: string | null;
   nextMonthPlan?: string | null;
+  unitType?: ReportingUnitType | string;
+  programUpdates?: ProgramProgressRow[];
+  unitIndicators?: Record<string, number>;
+  submittedByUserId?: string | null;
   submittedByName?: string | null;
   submittedAt?: string | null;
   slaDueDateAd?: string | null;
@@ -165,6 +235,10 @@ export interface QuarterlyRollupResponse {
     approvedReportsCount: number;
     onTimeReportsCount: number;
     freezeRiskPlansCount: number;
+    completedPlansCount?: number;
+    ongoingPlansCount?: number;
+    notStartedPlansCount?: number;
+    stalledPlansCount?: number;
   }>;
 }
 
@@ -272,6 +346,7 @@ export interface BranchQuarterlyReportItem {
   challengesFaced: string;
   nextQuarterPlan: string;
   branchHeadName: string;
+  submittedByUserId?: string | null;
   submittedByName?: string;
   submittedAt?: string | null;
   reviewStatus: 'draft' | 'submitted' | 'approved' | 'revision_requested';
@@ -279,6 +354,9 @@ export interface BranchQuarterlyReportItem {
   reviewedByName?: string;
   reviewedAt?: string | null;
   includeInProactiveDisclosure: boolean;
+  unitType?: ReportingUnitType | string;
+  programUpdates?: ProgramProgressRow[];
+  unitIndicators?: Record<string, number>;
   createdAt?: string | null;
   updatedAt?: string | null;
 }
@@ -555,6 +633,7 @@ export const actionPlansApi = {
     caoReviewStatus?: string;
   }): Promise<{
     items: BranchMonthlyReportItem[];
+    accessProfile?: ProgressAccessProfile;
     slaSummary: {
       totalReports: number;
       onTimeCount: number;
@@ -566,6 +645,15 @@ export const actionPlansApi = {
 
   createMonthlyReport: (payload: Partial<BranchMonthlyReportItem> & { submitImmediately?: boolean; slaDueDateAd?: string }): Promise<BranchMonthlyReportItem> =>
     api.post('/action-plans/monthly-reports', payload),
+
+  updateMonthlyReport: (
+    id: string,
+    payload: Partial<BranchMonthlyReportItem> & { submitImmediately?: boolean }
+  ): Promise<BranchMonthlyReportItem> =>
+    api.put(`/action-plans/monthly-reports/${id}`, payload),
+
+  deleteMonthlyReport: (id: string): Promise<{ success: boolean; id: string }> =>
+    api.delete(`/action-plans/monthly-reports/${id}`),
 
   submitMonthlyReport: (id: string): Promise<BranchMonthlyReportItem> =>
     api.post(`/action-plans/monthly-reports/${id}/submit`, {}),
@@ -590,6 +678,8 @@ export const actionPlansApi = {
     quartersMeta: QuarterMetaItem[];
     officialBranches: string[];
     quarterTracker: QuarterTrackerItem[];
+    accessProfile?: ProgressAccessProfile;
+    publishedQuarters?: string[];
     items: BranchQuarterlyReportItem[];
     summary: {
       totalReports: number;
@@ -600,11 +690,25 @@ export const actionPlansApi = {
     };
   }> => api.get('/action-plans/quarterly-branch-reports', { params }),
 
+  prefillBranchPrograms: (params: {
+    fiscalYear?: string;
+    branchName: string;
+    quarter?: string;
+    monthNepali?: string;
+  }): Promise<BranchProgramPrefillResponse> =>
+    api.get('/action-plans/branch-programs/prefill', { params }),
+
   prefillBranchQuarterlyReport: (params: {
     fiscalYear?: string;
     quarter: string;
     branchName: string;
-  }): Promise<Partial<BranchQuarterlyReportItem> & { monthlyReportsCount?: number }> =>
+  }): Promise<Partial<BranchQuarterlyReportItem> & {
+    monthlyReportsCount?: number;
+    unitType?: ReportingUnitType;
+    wardNumber?: number;
+    programItems?: ProgramProgressRow[];
+    unitIndicators?: Record<string, number>;
+  }> =>
     api.get('/action-plans/quarterly-branch-reports/prefill', { params }),
 
   saveBranchQuarterlyReport: (
@@ -635,6 +739,7 @@ export const actionPlansApi = {
     fiscalYear: string;
     quartersMeta: QuarterMetaItem[];
     quarterCards: ProactiveDisclosureQuarterCard[];
+    accessProfile?: ProgressAccessProfile;
     items: ProactiveDisclosureItem[];
   }> => api.get('/action-plans/proactive-disclosures', { params }),
 

@@ -1,11 +1,18 @@
 import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
   Camera,
+  Edit3,
   Printer,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
+import { api } from '../../../api/client';
+import { municipalityApi } from '../../../api/municipality';
+import { representativesApi, type Representative } from '../../../api/representatives';
 import type { GeneratedReportData, ThematicRecordItem } from '../../../api/reports';
+import type { WardProfileSummaryData } from '../../palika-profile/components/WardSocioEconomicProfilePanel';
 import {
   LGOA_DOMAINS,
   THEMATIC_MODULE_SCHEMAS,
@@ -195,6 +202,129 @@ const chapterMasthead = (
   </div>
 );
 
+interface PalikaIntroSection {
+  num: string;
+  title: string;
+  body: string;
+}
+
+function buildSevenIntroSections(
+  palikaName: string,
+  district: string,
+  province: string,
+  geo: NonNullable<GeneratedReportData['foundationContext']>['geography'] | undefined,
+  demo: NonNullable<GeneratedReportData['foundationContext']>['demographics'] | undefined,
+): PalikaIntroSection[] {
+  const rawIntro = (geo?.introduction || '').trim();
+
+  const headingPatterns: Array<{ key: string; patterns: string[] }> = [
+    { key: 'intro', patterns: ['#पालिका : परिचय', '# पालिका : परिचय', 'पालिका : परिचय', 'परिचय'] },
+    { key: 'geo', patterns: ['#भौगोलिक अवस्था र प्राकृतिक सम्पदा', '# भौगोलिक अवस्था र प्राकृतिक सम्पदा', 'भौगोलिक अवस्था र प्राकृतिक सम्पदा'] },
+    { key: 'religious', patterns: ['#धार्मिक तथा पर्यटकीय महत्व', '# धार्मिक तथा पर्यटकीय महत्व', 'धार्मिक तथा पर्यटकीय महत्व'] },
+    { key: 'culture', patterns: ['#भाषा, कला, संस्कृति र परम्परा', '# भाषा, कला, संस्कृति र परम्परा', 'भाषा, कला, संस्कृति र परम्परा'] },
+    { key: 'economy', patterns: ['#कृषि, पशुपालन तथा आर्थिक सम्भावना', '# कृषि, पशुपालन तथा आर्थिक सम्भावना', 'कृषि, पशुपालन तथा आर्थिक सम्भावना'] },
+    { key: 'challenges', patterns: ['#विकासका सम्भावना र चुनौती', '# विकासका सम्भावना र चुनौती', 'विकासका सम्भावना र चुनौती'] },
+    { key: 'conclusion', patterns: ['#निष्कर्ष', '# निष्कर्ष', 'निष्कर्ष'] },
+  ];
+
+  // Attempt to extract sections if the municipality's stored introduction already contains these headings
+  const extracted: Record<string, string> = {};
+  if (rawIntro) {
+    const hits: Array<{ key: string; idx: number; len: number }> = [];
+    for (const hp of headingPatterns) {
+      for (const pat of hp.patterns) {
+        const pos = rawIntro.indexOf(pat);
+        if (pos !== -1) {
+          hits.push({ key: hp.key, idx: pos, len: pat.length });
+          break;
+        }
+      }
+    }
+    hits.sort((a, b) => a.idx - b.idx);
+    if (hits.length >= 2) {
+      hits.forEach((h, i) => {
+        const start = h.idx + h.len;
+        const end = i + 1 < hits.length ? hits[i + 1].idx : rawIntro.length;
+        const chunk = rawIntro.slice(start, end).replace(/^[:：\-\s]+/, '').trim();
+        if (chunk) extracted[h.key] = chunk;
+      });
+    } else {
+      extracted.intro = rawIntro;
+    }
+  }
+
+  const areaStr = geo?.areaSqKm ? `${npText(geo.areaSqKm)} वर्ग कि.मि.` : 'उल्लेखनीय क्षेत्रफल';
+  const wardStr = geo?.totalWards ? `${npNum(geo.totalWards)} वटा वडा` : 'विभिन्न वडाहरू';
+  const hqStr = geo?.headquarters ? `प्रशासनिक केन्द्र ${geo.headquarters} रहेको` : '';
+  const locStr = [province, district ? `${district} जिल्ला` : ''].filter(Boolean).join(' अन्तर्गत ');
+  const topCastes = (demo?.casteEthnicity || []).slice(0, 4).map((c) => c.name_np).filter(Boolean).join(', ');
+  const topLangs = (demo?.motherTongue || []).slice(0, 3).map((m) => m.name_np).filter(Boolean).join(', ');
+  const topReligions = (demo?.religion || []).slice(0, 3).map((r) => r.name_np).filter(Boolean).join(', ');
+
+  return [
+    {
+      num: '१.१',
+      title: 'पालिका : परिचय',
+      body:
+        extracted.intro ||
+        `${locStr ? `${locStr}मा अवस्थित ` : ''}${palikaName} प्राकृतिक सौन्दर्य, सांस्कृतिक विविधता र विकासका प्रचुर सम्भावनाले भरिपूर्ण स्थानीय तह हो। ${hqStr ? `${hqStr} यस पालिकामा ` : 'यस पालिकामा '}जम्मा ${wardStr} रहेका छन् भने कुल क्षेत्रफल ${areaStr} फैलिएको छ। स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम नागरिकमैत्री सेवा प्रवाह, सुशासन र दिगो विकासमा यो पालिका निरन्तर क्रियाशील छ।`,
+    },
+    {
+      num: '१.२',
+      title: 'भौगोलिक अवस्था र प्राकृतिक सम्पदा',
+      body:
+        extracted.geo ||
+        [
+          geo?.geographyNote,
+          `${palikaName}को भौगोलिक बनावट विविधतायुक्त छ${geo?.elevationMeters ? ` (उचाइ सीमा: ${npText(geo.elevationMeters)})` : ''}।`,
+          geo?.majorRivers ? `यहाँका प्रमुख नदीनालाहरूमा ${geo.majorRivers} पर्दछन्।` : 'हरियाली वनजङ्गल, स्वच्छ पानीका मुहान, खोलानाला र जैविक विविधता यहाँका प्रमुख प्राकृतिक सम्पदा हुन्।',
+        ]
+          .filter(Boolean)
+          .join(' '),
+    },
+    {
+      num: '१.३',
+      title: 'धार्मिक तथा पर्यटकीय महत्व',
+      body:
+        extracted.religious ||
+        [
+          geo?.majorReligiousSites || geo?.majorTouristSites
+            ? `${palikaName} भित्र रहेका प्रमुख धार्मिक तथा पर्यटकीय स्थलहरूमा ${[geo?.majorReligiousSites, geo?.majorTouristSites].filter(Boolean).join(', ')} पर्दछन्।`
+            : `${palikaName} धार्मिक आस्था, ऐतिहासिक सम्पदा र प्राकृतिक पर्यटनको दृष्टिले अत्यन्त महत्वपूर्ण स्थानीय तह हो।`,
+          'यी धार्मिक, सांस्कृतिक तथा प्राकृतिक गन्तव्यहरूको संरक्षण, प्रवर्द्धन र पर्यटकीय पूर्वाधार विकासमार्फत आन्तरिक तथा बाह्य पर्यटन विस्तार गर्ने प्रशस्त सम्भावना रहेको छ।',
+        ].join(' '),
+    },
+    {
+      num: '१.४',
+      title: 'भाषा, कला, संस्कृति र परम्परा',
+      body:
+        extracted.culture ||
+        `${palikaName} जातीय, भाषिक, धार्मिक तथा सांस्कृतिक विविधताले सम्पन्न क्षेत्र हो। ${topCastes ? `यहाँ मुख्य रूपमा ${topCastes} लगायत विभिन्न समुदायको बसोबास रहेको छ। ` : ''}${topLangs ? `प्रमुख मातृभाषाहरूमा ${topLangs} बोलिन्छन् ` : ''}${topReligions ? `भने ${topReligions} लगायतका धर्म तथा संस्कृति मान्ने नागरिकहरूबीच आपसी सद्भाव र सहअस्तित्व कायम छ।` : 'परम्परागत मेलापर्व, मौलिक लोकसंस्कृति, भेषभूषा र रीतिरिवाज यस पालिकाको अमूल्य पहिचान हुन्।'}`,
+    },
+    {
+      num: '१.५',
+      title: 'कृषि, पशुपालन तथा आर्थिक सम्भावना',
+      body:
+        extracted.economy ||
+        `${palikaName}का अधिकांश घरधुरीको मुख्य जीविकोपार्जनको आधार कृषि तथा पशुपालन हो। स्थानीय हावापानी अनुकूल खाद्यान्न, नगदे बाली, तरकारी, फलफूल खेती, पशुपालन, सहकारी प्रवर्द्धन, स्थानीय उद्यमशीलता तथा पर्या-पर्यटनको एकीकृत विकासमार्फत रोजगारी सिर्जना र आर्थिक समृद्धि हासिल गर्ने बलियो आधार रहेको छ।`,
+    },
+    {
+      num: '१.६',
+      title: 'विकासका सम्भावना र चुनौती',
+      body:
+        extracted.challenges ||
+        `भौगोलिक विविधता, छरिएको बस्ती संरचना, सडक सञ्जालको स्तरोन्नति, गुणस्तरीय शिक्षा र स्वास्थ्य सेवामा समतामूलक पहुँच, विपद् जोखिम न्यूनीकरण तथा युवा पलायन रोक्नु प्रमुख चुनौतीका रूपमा रहेका छन्। अर्कोतर्फ डिजिटल सुशासन, कृषि आधुनिकीकरण, पर्यटन प्रवर्द्धन र वडागत तथ्याङ्कमा आधारित योजना तर्जुमाले दिगो र समावेशी विकासको स्पष्ट अवसर प्रदान गरेको छ।`,
+    },
+    {
+      num: '१.७',
+      title: 'निष्कर्ष',
+      body:
+        extracted.conclusion ||
+        `समग्रमा, ${palikaName} प्राकृतिक सम्पदा, सांस्कृतिक विविधता र सक्रिय जनसहभागिताको संगम हो। वडागत वास्तविक जनसाङ्ख्यिक तथा आर्थिक तथ्याङ्कलाई आधार मानी पारदर्शी, जवाफदेही र परिणाममुखी बजेट तथा कार्यक्रम कार्यान्वयन गर्न सकेमा यस पालिकालाई समृद्ध, सुशासनयुक्त र नमुना स्थानीय तहका रूपमा स्थापित गर्न सकिन्छ।`,
+    },
+  ];
+}
+
 export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
   report,
   reportType,
@@ -202,17 +332,106 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
   isTenYearTenure,
   termRangeLabel,
 }) => {
-  const { settings } = useTenant();
+  const { settings, tenantId } = useTenant();
+  const queryClient = useQueryClient();
   const [trimSize, setTrimSize] = useState<BookTrimSize>('A4');
   const [showSectionOptions, setShowSectionOptions] = useState(false);
+  const [showEditorialModal, setShowEditorialModal] = useState(false);
+  const [editorialDraft, setEditorialDraft] = useState<Record<string, string>>({});
+  const [editorialStatus, setEditorialStatus] = useState<string | null>(null);
+
+  const { data: allWardSummaries = [] } = useQuery<WardProfileSummaryData[]>({
+    queryKey: ['book-ward-profile-summary-all', tenantId],
+    queryFn: () => api.get('/demographics/ward-profile-summary-all'),
+    staleTime: 60 * 1000,
+  });
+
+  const { data: liveWardsList = [] } = useQuery<any[]>({
+    queryKey: ['book-wards-directory', tenantId],
+    queryFn: () => municipalityApi.getWards(),
+    staleTime: 60 * 1000,
+  });
+
+  const { data: livePalikaProfile } = useQuery<any>({
+    queryKey: ['book-palika-profile', tenantId],
+    queryFn: async () => {
+      try {
+        return await municipalityApi.getProfile();
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const { data: liveRepresentatives = [] } = useQuery<Representative[]>({
+    queryKey: ['book-representatives', tenantId],
+    queryFn: async () => {
+      try {
+        return await representativesApi.getAll();
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const { data: bookEditorial } = useQuery<Record<string, string>>({
+    queryKey: ['book-editorial', tenantId],
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/reports/book-editorial');
+        return res?.data || res || {};
+      } catch {
+        return {};
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const saveEditorialMutation = useMutation({
+    mutationFn: async (payload: Record<string, string>) => {
+      return await api.put('/reports/book-editorial', payload);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['book-editorial', tenantId] });
+      setEditorialStatus('मन्तव्य र भाषागत पाठ सफलतापूर्वक सुरक्षित गरियो!');
+      setTimeout(() => {
+        setShowEditorialModal(false);
+        setEditorialStatus(null);
+      }, 900);
+    },
+    onError: (err: any) => {
+      setEditorialStatus(err?.response?.data?.detail || 'सुरक्षित गर्न सकिएन। कृपया एडमिन/कर्मचारी खाताबाट लग-इन गर्नुहोस्।');
+    },
+  });
+
+  const filteredWardSummaries = useMemo(() => {
+    if (selectedWard > 0) {
+      return allWardSummaries.filter((w) => w.wardNumber === selectedWard);
+    }
+    return allWardSummaries;
+  }, [allWardSummaries, selectedWard]);
+
+  const filteredLiveWards = useMemo(() => {
+    const sorted = [...(liveWardsList || [])].sort(
+      (a: any, b: any) => Number(a.wardNo ?? a.wardNumber ?? 0) - Number(b.wardNo ?? b.wardNumber ?? 0)
+    );
+    if (selectedWard > 0) {
+      return sorted.filter((w: any) => Number(w.wardNo ?? w.wardNumber) === selectedWard);
+    }
+    return sorted;
+  }, [liveWardsList, selectedWard]);
 
   const [includeCover, setIncludeCover] = useState(true);
+  const [includeForewords, setIncludeForewords] = useState(true);
   const [includeToc, setIncludeToc] = useState(true);
   const [includeGeography, setIncludeGeography] = useState(true);
   const [includeDemographics, setIncludeDemographics] = useState(true);
   const [includeSurvey, setIncludeSurvey] = useState(true);
   const [includeBeforeAfter, setIncludeBeforeAfter] = useState(true);
   const [includeBestPracticesChapter, setIncludeBestPracticesChapter] = useState(true);
+  const [includeWardSnapshots, setIncludeWardSnapshots] = useState(true);
   const [includeStoriesAndPhotos, setIncludeStoriesAndPhotos] = useState(true);
 
   const foundation = report.foundationContext;
@@ -242,6 +461,35 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
 
   const coverHeroPhoto = geo?.panoramaUrl || geo?.galleryPhotos?.[0]?.imageUrl || '';
   const palikaGallery = geo?.galleryPhotos || [];
+
+  const sevenIntroSections = useMemo(() => {
+    const base = buildSevenIntroSections(palikaName, district, province, geo, demo);
+    return base.map((sec, idx) => {
+      if (idx === 0 && bookEditorial?.introNarrative?.trim()) {
+        return { ...sec, body: bookEditorial.introNarrative.trim() };
+      }
+      if (idx === 1 && bookEditorial?.geoNarrative?.trim()) {
+        return { ...sec, body: bookEditorial.geoNarrative.trim() };
+      }
+      return sec;
+    });
+  }, [palikaName, district, province, geo, demo, bookEditorial]);
+
+  const demographicNarrativeProse = useMemo(() => {
+    if (bookEditorial?.demoNarrative?.trim()) {
+      return bookEditorial.demoNarrative.trim();
+    }
+    if (!demo) return '';
+    const wardsArr = demo.wardDemographics || [];
+    const largest = wardsArr.length > 0 ? [...wardsArr].sort((a, b) => (b.population || 0) - (a.population || 0))[0] : null;
+    const smallest = wardsArr.length > 0 ? [...wardsArr].sort((a, b) => (a.population || 0) - (b.population || 0))[0] : null;
+    const p1 = `${npText(demo.censusYear || '२०७८')} को जनगणना तथा पालिकागत अद्यावधिक अभिलेखअनुसार ${palikaName}को कुल जनसंख्या ${npNum(demo.totalPopulation)} जना रहेको छ, जसमध्ये पुरुष ${npNum(demo.malePopulation)} जना (${npText(demo.malePercent)}%) र महिला ${npNum(demo.femalePopulation)} जना (${npText(demo.femalePercent)}%) रहेका छन्। पालिकाको लैङ्गिक अनुपात प्रति १०० महिलामा ${npText(demo.sexRatio)} पुरुष रहेको छ।`;
+    const p2 = `यस पालिकामा कुल ${npNum(demo.totalHouseholds)} घरधुरी बसोबास गर्दछन् भने औसत परिवार संख्या ${npText(demo.averageHouseholdSize)} जना र जनघनत्व प्रति वर्ग कि.मि. ${npText(demo.populationDensity)} जना रहेको छ।${demo.literacyRate > 0 ? ` समग्र साक्षरता दर ${npText(demo.literacyRate)}% (पुरुष ${npText(demo.maleLiteracyRate)}% र महिला ${npText(demo.femaleLiteracyRate)}%) रहेको छ।` : ''}`;
+    const p3 = largest && smallest && largest.wardNumber !== smallest.wardNumber
+      ? `वडागत वितरणका दृष्टिले वडा नं. ${npNum(largest.wardNumber)} (${largest.name}) मा सबैभन्दा बढी ${npNum(largest.population)} जना (${npText(largest.sharePercent)}%) तथा वडा नं. ${npNum(smallest.wardNumber)} (${smallest.name}) मा सबैभन्दा कम ${npNum(smallest.population)} जना (${npText(smallest.sharePercent)}%) जनसंख्या बसोबास गर्दछन्। यस जनसाङ्ख्यिक संरचनालाई आधार मानी पालिकाले शिक्षा, स्वास्थ्य, खानेपानी, कृषि तथा सामाजिक सुरक्षाका कार्यक्रमहरू सन्तुलित रूपमा सञ्चालन गर्दै आएको छ।`
+      : '';
+    return [p1, p2, p3].filter(Boolean).join('\n\n');
+  }, [demo, palikaName, bookEditorial]);
 
   const sourceRecords: ThematicRecordItem[] = useMemo(() => {
     if (reportType === 'best_practice') {
@@ -320,8 +568,128 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
       ? `${palikaName}को भौगोलिक परिचय, जनसाङ्ख्यिक संरचना, सर्वेक्षण विवरण तथा प्रथम र दोस्रो कार्यकाल (वि.सं. २०७४–२०८४) को समग्र क्षेत्रगत उपलब्धि र असल अभ्यास`
       : `${palikaName}को भौगोलिक, जनसाङ्ख्यिक र सर्वेक्षण विवरण सहित स्थानीय सरकार सञ्चालन ऐन, २०७४ अनुरूप प्रमाणित प्रतिवेदन`;
 
-  const mayorLeader = geo?.leaders?.[0];
-  const caoLeader = geo?.leaders?.[2];
+  // Unified leadership derived from Palika Digital Profile (municipality/profile) + Representatives + report foundationContext
+  const resolvedLeaders = useMemo(() => {
+    const reps = Array.isArray(liveRepresentatives) ? liveRepresentatives : [];
+    const savedLd = (livePalikaProfile as any)?.leadership || {};
+    const apiLeaders = Array.isArray((livePalikaProfile as any)?.leaders) ? (livePalikaProfile as any).leaders : [];
+    const geoLeaders = Array.isArray(geo?.leaders) ? geo.leaders : [];
+    const isMun = Boolean(geo?.isUrban || (palikaName.includes('नगरपालिका') && !palikaName.includes('गाउँपालिका')));
+
+    const findPhotoUrl = (personName?: string, fallbackUrl?: string) => {
+      const clean = personName?.trim();
+      const norm = clean?.replace(/ा+$/g, '');
+      if (!clean) return fallbackUrl || '';
+      const repMatch = reps.find(
+        (r) =>
+          (r.name?.trim() === clean || (norm && r.name?.trim().replace(/ा+$/g, '') === norm)) && r.photoUrl
+      );
+      if (repMatch?.photoUrl) return repMatch.photoUrl;
+      return fallbackUrl || '';
+    };
+
+    const validName = (val?: string) => {
+      const s = (val || '').trim();
+      return s && s !== 'प्रविष्ट गर्न बाँकी' ? s : '';
+    };
+
+    const repChair = reps.find((r) =>
+      r.isCurrent !== false && !r.wardNo && (
+        r.designation === 'अध्यक्ष' ||
+        r.designation === 'गाउँपालिका अध्यक्ष' ||
+        r.designation === 'नगर प्रमुख' ||
+        r.designation?.toLowerCase().includes('mayor') ||
+        (r.designation?.includes('अध्यक्ष') && !r.designation?.includes('वडा') && !r.designation?.includes('उपाध्यक्ष')) ||
+        (r.designation?.includes('प्रमुख') && !r.designation?.includes('उपप्रमुख') && !r.designation?.includes('प्रशासकीय'))
+      )
+    );
+    const repVice = reps.find((r) =>
+      r.isCurrent !== false && !r.wardNo && r.designation &&
+      (r.designation === 'उपाध्यक्ष' || r.designation?.includes('उपाध्यक्ष') || r.designation?.includes('उपप्रमुख'))
+    );
+    const repCao = reps.find((r) =>
+      r.isCurrent !== false && !r.wardNo &&
+      (r.designation === 'प्रमुख प्रशासकीय अधिकृत' || r.designation?.includes('प्रशासकीय'))
+    );
+    const repSpokes = reps.find((r) =>
+      r.isCurrent !== false && r.designation?.includes('प्रवक्ता')
+    );
+
+    const mayorName =
+      validName(apiLeaders[0]?.name) ||
+      validName(savedLd.mayor?.name) ||
+      validName(geoLeaders[0]?.name) ||
+      validName(repChair?.name) ||
+      (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष');
+
+    const deputyName =
+      validName(apiLeaders[1]?.name) ||
+      validName(savedLd.deputyMayor?.name) ||
+      validName(geoLeaders[1]?.name) ||
+      validName(repVice?.name) ||
+      (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष');
+
+    const caoName =
+      validName(apiLeaders[2]?.name) ||
+      validName(savedLd.chiefOfficer?.name) ||
+      validName(geoLeaders[2]?.name) ||
+      validName(repCao?.name) ||
+      'प्रमुख प्रशासकीय अधिकृत';
+
+    const spokesName =
+      validName(apiLeaders[3]?.name) ||
+      validName(savedLd.spokesperson?.name) ||
+      validName(geoLeaders[3]?.name) ||
+      validName(repSpokes?.name) ||
+      '';
+
+    const list = [
+      {
+        name: mayorName,
+        role: apiLeaders[0]?.role || savedLd.mayor?.designation || geoLeaders[0]?.role || repChair?.designation || (isMun ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष'),
+        phone: apiLeaders[0]?.phone || savedLd.mayor?.phone || geoLeaders[0]?.phone || repChair?.phone || '',
+        email: apiLeaders[0]?.email || savedLd.mayor?.email || repChair?.email || '',
+        initials: mayorName.slice(0, 2),
+        photoUrl: findPhotoUrl(mayorName, apiLeaders[0]?.photoUrl || savedLd.mayor?.photoUrl || geoLeaders[0]?.photoUrl || repChair?.photoUrl),
+      },
+      {
+        name: deputyName,
+        role: apiLeaders[1]?.role || savedLd.deputyMayor?.designation || geoLeaders[1]?.role || repVice?.designation || (isMun ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष'),
+        phone: apiLeaders[1]?.phone || savedLd.deputyMayor?.phone || geoLeaders[1]?.phone || repVice?.phone || '',
+        email: apiLeaders[1]?.email || savedLd.deputyMayor?.email || repVice?.email || '',
+        initials: deputyName.slice(0, 2),
+        photoUrl: findPhotoUrl(deputyName, apiLeaders[1]?.photoUrl || savedLd.deputyMayor?.photoUrl || geoLeaders[1]?.photoUrl || repVice?.photoUrl),
+      },
+      {
+        name: caoName,
+        role: apiLeaders[2]?.role || savedLd.chiefOfficer?.designation || geoLeaders[2]?.role || repCao?.designation || 'प्रमुख प्रशासकीय अधिकृत',
+        phone: apiLeaders[2]?.phone || savedLd.chiefOfficer?.phone || geoLeaders[2]?.phone || repCao?.phone || '',
+        email: apiLeaders[2]?.email || savedLd.chiefOfficer?.email || repCao?.email || '',
+        initials: caoName.slice(0, 2),
+        photoUrl: findPhotoUrl(caoName, apiLeaders[2]?.photoUrl || savedLd.chiefOfficer?.photoUrl || geoLeaders[2]?.photoUrl || repCao?.photoUrl),
+      },
+    ];
+
+    if (spokesName) {
+      list.push({
+        name: spokesName,
+        role: apiLeaders[3]?.role || savedLd.spokesperson?.designation || geoLeaders[3]?.role || repSpokes?.designation || 'प्रवक्ता',
+        phone: apiLeaders[3]?.phone || savedLd.spokesperson?.phone || geoLeaders[3]?.phone || repSpokes?.phone || '',
+        email: apiLeaders[3]?.email || savedLd.spokesperson?.email || repSpokes?.email || '',
+        initials: spokesName.slice(0, 2),
+        photoUrl: findPhotoUrl(spokesName, apiLeaders[3]?.photoUrl || savedLd.spokesperson?.photoUrl || geoLeaders[3]?.photoUrl || repSpokes?.photoUrl),
+      });
+    }
+    return list;
+  }, [livePalikaProfile, liveRepresentatives, geo, palikaName]);
+
+  const mayorLeader = resolvedLeaders[0];
+  const deputyLeader = resolvedLeaders[1];
+  const caoLeader = resolvedLeaders[2];
+
+  const defaultChairForeword = `संघीय लोकतान्त्रिक गणतन्त्रको संस्थागत विकाससँगै वि.सं. २०७४ देखि सुरु भएको स्थानीय सरकारको ${isTenYearContext ? '१० वर्षे निरन्तर यात्रामा' : 'कार्यकालमा'} ${palikaName}ले पूर्वाधार, शिक्षा, स्वास्थ्य, कृषि, पर्यटन र डिजिटल सुशासनका क्षेत्रमा उल्लेखनीय फड्को मारेको छ। नागरिकको विश्वास, जनप्रतिनिधिहरूको सामूहिक संकल्प र कर्मचारी साथीहरूको निरन्तर परिश्रमबाट हासिल भएका यी उपलब्धि तथा असल अभ्यासहरूलाई एक आधिकारिक पुस्तकका रूपमा सार्वजनिक गर्न पाउँदा मलाई अत्यन्त खुसी लागेको छ।`;
+  const defaultViceChairForeword = `स्थानीय तहको योजना तर्जुमा, न्यायिक निरूपण, अनुगमन तथा सामाजिक समावेशीकरणको मर्मलाई आत्मसात् गर्दै ${palikaName}ले महिला, बालबालिका, ज्येष्ठ नागरिक, दलित तथा सीमान्तकृत समुदायको सशक्तीकरणलाई प्राथमिकतामा राखेको छ। यस प्रगति पुस्तकले विगतका सिकाइ र भावी समृद्धिको स्पष्ट मार्गचित्र प्रस्तुत गर्ने विश्वास लिएको छु।`;
+  const defaultCaoForeword = `स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम तथ्य र प्रमाणमा आधारित योजना, पारदर्शी वित्तीय व्यवस्थापन र प्रविधिमैत्री सार्वजनिक सेवा प्रवाह हाम्रो प्रमुख प्रतिबद्धता हो। पालिकाको परिचय, भौगोलिक एवं जनसाङ्ख्यिक यथार्थ र क्षेत्रगत प्रगतिलाई एउटै डिजिटल तथा मुद्रणीय पुस्तिकामा समेटिएको यो प्रकाशन सबै सरोकारवालाका लागि उपयोगी सन्दर्भ सामग्री बन्नेछ।`;
 
   const displayPop = demo?.totalPopulation || report.kpis?.totalPopulation || 0;
   const displayHh = demo?.totalHouseholds || report.kpis?.totalHouseholds || 0;
@@ -363,6 +731,40 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorialStatus(null);
+                setEditorialDraft({
+                  publicationEdition: bookEditorial?.publicationEdition || 'प्रथम संस्करण • वि.सं. २०८३/०८४',
+                  chairForeword: bookEditorial?.chairForeword || '',
+                  viceChairForeword: bookEditorial?.viceChairForeword || '',
+                  caoForeword: bookEditorial?.caoForeword || '',
+                  introNarrative: bookEditorial?.introNarrative || '',
+                  geoNarrative: bookEditorial?.geoNarrative || '',
+                  demoNarrative: bookEditorial?.demoNarrative || '',
+                  closingNote: bookEditorial?.closingNote || '',
+                });
+                setShowEditorialModal(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.44rem 0.78rem',
+                borderRadius: '8px',
+                border: '1px solid #F59E0B',
+                backgroundColor: '#FFFBEB',
+                color: '#92400E',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Edit3 size={14} />
+              <span>मन्तव्य र भाषागत पाठ सम्पादन</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowSectionOptions((v) => !v)}
@@ -448,16 +850,20 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
               कभर र नेतृत्व
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={includeForewords} onChange={(e) => setIncludeForewords(e.target.checked)} />
+              शुभकामना र मन्तव्य
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeToc} onChange={(e) => setIncludeToc(e.target.checked)} />
               विषय सूची
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeGeography} onChange={(e) => setIncludeGeography(e.target.checked)} />
-              १. भौगोलिक परिचय
+              १. पालिका चिनारी (७ खण्ड)
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeDemographics} onChange={(e) => setIncludeDemographics(e.target.checked)} />
-              २. जनसाङ्ख्यिक विवरण
+              २. वडागत जनसाङ्ख्यिक र आर्थिक विवरण
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeSurvey} onChange={(e) => setIncludeSurvey(e.target.checked)} />
@@ -470,6 +876,10 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeBestPracticesChapter} onChange={(e) => setIncludeBestPracticesChapter(e.target.checked)} />
               ५. असल अभ्यास ({npNum(bestPracticesList.length)})
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={includeWardSnapshots} onChange={(e) => setIncludeWardSnapshots(e.target.checked)} />
+              वडा विशेष चिनारी ({npNum(filteredLiveWards.length)})
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeStoriesAndPhotos} onChange={(e) => setIncludeStoriesAndPhotos(e.target.checked)} />
@@ -664,13 +1074,13 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
           />
 
           {/* Executive Leadership Roster */}
-          {includeCover && (geo?.leaders?.length ?? 0) > 0 && (
+          {includeCover && resolvedLeaders.length > 0 && (
             <div className="book-avoid-break">
               <div style={{ fontSize: '0.92rem', fontWeight: 900, color: '#0B3B66', borderBottom: '1.5px solid #0B3B66', paddingBottom: '0.3rem', marginBottom: '0.75rem' }}>
                 {palikaName} — कार्यपालिका प्रमुख नेतृत्व तथा पदाधिकारीहरू
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
-                {geo!.leaders.slice(0, 4).map((ld, idx) => (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, resolvedLeaders.length)}, 1fr)`, gap: '0.75rem' }}>
+                {resolvedLeaders.slice(0, 4).map((ld, idx) => (
                   <div
                     key={idx}
                     style={{
@@ -742,6 +1152,107 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             </div>
           )}
 
+          {/* Forewords / Messages from Palika Leadership */}
+          {includeForewords && (
+            <div className="book-page-break" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <div style={{ borderBottom: '2px solid #0B3B66', paddingBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <h2 style={{ fontSize: '1.08rem', fontWeight: 900, color: '#0B3B66', margin: 0 }}>
+                  शुभकामना तथा मन्तव्य
+                </h2>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700 }}>
+                  {bookEditorial?.publicationEdition || 'प्रथम संस्करण'}
+                </span>
+              </div>
+
+              {[
+                {
+                  leader: mayorLeader,
+                  fallbackTitle: geo?.isUrban ? 'नगर प्रमुख' : 'गाउँपालिका अध्यक्ष',
+                  heading: geo?.isUrban ? 'नगर प्रमुखको मन्तव्य' : 'गाउँपालिका अध्यक्षको मन्तव्य',
+                  message: bookEditorial?.chairForeword?.trim() || defaultChairForeword,
+                  accent: '#0B3B66',
+                },
+                {
+                  leader: deputyLeader,
+                  fallbackTitle: geo?.isUrban ? 'नगर उपप्रमुख' : 'गाउँपालिका उपाध्यक्ष',
+                  heading: geo?.isUrban ? 'नगर उपप्रमुखको मन्तव्य' : 'गाउँपालिका उपाध्यक्षको मन्तव्य',
+                  message: bookEditorial?.viceChairForeword?.trim() || defaultViceChairForeword,
+                  accent: '#059669',
+                },
+                {
+                  leader: caoLeader,
+                  fallbackTitle: 'प्रमुख प्रशासकीय अधिकृत',
+                  heading: 'प्रमुख प्रशासकीय अधिकृतको भनाइ',
+                  message: bookEditorial?.caoForeword?.trim() || defaultCaoForeword,
+                  accent: '#B45309',
+                },
+              ].map((fw, idx) => (
+                <div
+                  key={idx}
+                  className="book-avoid-break"
+                  style={{
+                    border: '1px solid #E2E8F0',
+                    borderLeft: `4px solid ${fw.accent}`,
+                    borderRadius: '8px',
+                    padding: '0.85rem 1rem',
+                    backgroundColor: '#FFFFFF',
+                    display: 'flex',
+                    gap: '0.9rem',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <div style={{ width: '74px', flexShrink: 0, textAlign: 'center' }}>
+                    {fw.leader?.photoUrl ? (
+                      <img
+                        src={fw.leader.photoUrl}
+                        alt={fw.leader.name}
+                        style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: `2px solid ${fw.accent}` }}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: '64px',
+                          height: '64px',
+                          borderRadius: '50%',
+                          backgroundColor: '#EFF6FF',
+                          color: fw.accent,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 900,
+                          fontSize: '0.95rem',
+                          margin: '0 auto',
+                          border: `2px solid ${fw.accent}`,
+                        }}
+                      >
+                        {fw.leader?.initials || (fw.leader?.name ? fw.leader.name.slice(0, 2) : 'पा')}
+                      </div>
+                    )}
+                    <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0F172A', marginTop: '4px', lineHeight: 1.25 }}>
+                      {fw.leader?.name && fw.leader.name !== 'प्रविष्ट गर्न बाँकी' ? fw.leader.name : fw.fallbackTitle}
+                    </div>
+                    <div style={{ fontSize: '0.64rem', color: '#64748B', marginTop: '1px' }}>
+                      {fw.leader?.role || fw.fallbackTitle}
+                    </div>
+                    {fw.leader?.phone && fw.leader.phone !== '-' && (
+                      <div style={{ fontSize: '0.62rem', color: '#0284C7', fontWeight: 600, marginTop: '2px' }}>
+                        {npText(fw.leader.phone)}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 800, color: fw.accent, marginBottom: '0.35rem' }}>
+                      {fw.heading}
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.79rem', color: '#1E293B', lineHeight: 1.75, textAlign: 'justify', whiteSpace: 'pre-line' }}>
+                      “{fw.message}”
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Classic Dotted Table of Contents */}
           {includeToc && (
             <div className="book-avoid-break" style={{ padding: '0.95rem 1.1rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
@@ -751,13 +1262,13 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.82rem' }}>
                 {includeGeography && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                    <strong>भाग १: {palikaName}को भौगोलिक तथा प्रशासनिक परिचय</strong>
-                    <span style={{ color: '#475569' }}>आधारभूत खण्ड</span>
+                    <strong>भाग १: {palikaName} — परिचय, भूगोल, सम्पदा, संस्कृति, अर्थतन्त्र, सम्भावना र निष्कर्ष (७ खण्ड)</strong>
+                    <span style={{ color: '#475569' }}>आधारभूत चिनारी</span>
                   </div>
                 )}
                 {includeDemographics && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                    <strong>भाग २: पालिकाको जनसाङ्ख्यिक तथा सामाजिक संरचना</strong>
+                    <strong>भाग २: वडागत जनसाङ्ख्यिक तथा घरधुरी आर्थिक विवरण (२४ सूचक)</strong>
                     <span style={{ color: '#475569' }}>{npText(demo?.censusYear || '२०७८')}</span>
                   </div>
                 )}
@@ -790,8 +1301,14 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
                     </div>
                   </div>
                 ))}
+                {includeWardSnapshots && filteredLiveWards.length > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
+                    <strong>भाग ७: वडागत संक्षिप्त चिनारी तथा प्रोफाइल ({npNum(filteredLiveWards.length)} वडा)</strong>
+                    <span style={{ color: '#0B3B66', fontWeight: 700 }}>वडा खण्ड</span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.1rem' }}>
-                  <strong>भाग ७: प्रतिवेदन प्रमाणीकरण तथा प्रकाशन अभिलेख</strong>
+                  <strong>अन्तिम खण्ड: प्रतिवेदन प्रमाणीकरण तथा प्रकाशन अभिलेख</strong>
                   <span style={{ color: '#475569' }}>अन्तिम पृष्ठ</span>
                 </div>
               </div>
@@ -800,52 +1317,69 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
         </div>
 
         {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* PART 1: CLEAN PHOTO-READY GEOGRAPHICAL & ADMINISTRATIVE PROFILE      */}
+        {/* PART 1: PALIKA 7-PART INTRODUCTION & GEOGRAPHICAL PROFILE            */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {includeGeography && geo && (
-          <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+          <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
             {chapterMasthead(
-              'भाग १ • भौगोलिक तथा प्रशासनिक पार्श्वचित्र',
-              `१. ${palikaName}को भौगोलिक परिचय, सिमाना तथा प्रशासनिक विवरण`,
+              'भाग १ • पालिका चिनारी, भौगोलिक अवस्था तथा विकास पृष्ठभूमि',
+              `१. ${palikaName} : परिचय, सम्पदा, संस्कृति र आर्थिक सम्भावना`,
               `${[district ? `${district} जिल्ला` : '', province, geo.headquarters ? `केन्द्र: ${geo.headquarters}` : ''].filter(Boolean).join(' • ')}`,
             )}
 
-            {/* Editorial Introduction + Optional Feature Photo Side-by-Side */}
-            <div
-              className="book-avoid-break"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: coverHeroPhoto ? '1.35fr 1fr' : '1fr',
-                gap: '1rem',
-                alignItems: 'start',
-              }}
-            >
-              <div style={{ fontSize: '0.84rem', lineHeight: 1.75, color: '#1E293B', textAlign: 'justify' }}>
-                {geo.introduction && <p style={{ margin: 0 }}>{npText(geo.introduction)}</p>}
-                {geo.geographyNote && (
-                  <p style={{ margin: geo.introduction ? '0.6rem 0 0' : 0, color: '#334155' }}>{npText(geo.geographyNote)}</p>
-                )}
-              </div>
-
-              {coverHeroPhoto && (
-                <figure style={{ margin: 0 }}>
-                  <img
-                    src={coverHeroPhoto}
-                    alt={palikaName}
-                    style={{ width: '100%', height: '165px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #CBD5E1' }}
-                  />
-                  <figcaption style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '0.3rem', textAlign: 'center' }}>
-                    तस्बिर: {palikaName}को भौगोलिक तथा प्राकृतिक परिदृश्य
-                  </figcaption>
-                </figure>
-              )}
+            {/* 7 Official Narrative Sections */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {sevenIntroSections.map((sec, idx) => (
+                <div
+                  key={sec.num}
+                  className="book-avoid-break"
+                  style={{
+                    borderLeft: '3px solid #0B3B66',
+                    paddingLeft: '0.85rem',
+                    paddingTop: '0.15rem',
+                    paddingBottom: '0.15rem',
+                  }}
+                >
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 900, color: '#0B3B66', margin: '0 0 0.32rem' }}>
+                    {sec.num} {sec.title}
+                  </h3>
+                  {idx === 0 && coverHeroPhoto ? (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1.35fr 1fr',
+                        gap: '1rem',
+                        alignItems: 'start',
+                      }}
+                    >
+                      <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.75, color: '#1E293B', textAlign: 'justify' }}>
+                        {npText(sec.body)}
+                      </p>
+                      <figure style={{ margin: 0 }}>
+                        <img
+                          src={coverHeroPhoto}
+                          alt={palikaName}
+                          style={{ width: '100%', height: '155px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #CBD5E1' }}
+                        />
+                        <figcaption style={{ fontSize: '0.68rem', color: '#64748B', marginTop: '0.25rem', textAlign: 'center' }}>
+                          तस्बिर: {palikaName}को भौगोलिक तथा प्राकृतिक परिदृश्य
+                        </figcaption>
+                      </figure>
+                    </div>
+                  ) : (
+                    <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.75, color: '#1E293B', textAlign: 'justify' }}>
+                      {npText(sec.body)}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
 
             {/* Clean Administrative Facts + 4 Boundaries Side-by-Side */}
             <div className="book-avoid-break" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '1rem' }}>
               <div>
                 <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: '0 0 0.45rem' }}>
-                  १.१ मुख्य प्रशासनिक तथा भौगोलिक विवरण
+                  १.८ मुख्य प्रशासनिक तथा भौगोलिक विवरण
                 </h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <tbody>
@@ -879,7 +1413,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
 
               <div>
                 <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: '0 0 0.45rem' }}>
-                  १.२ चार किल्ला भौगोलिक सिमाना
+                  १.९ चार किल्ला भौगोलिक सिमाना
                 </h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <tbody>
@@ -922,7 +1456,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             {((geo.culturalIdentity?.length ?? 0) > 0 || palikaGallery.length > 0) && (
               <div className="book-avoid-break" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: 0 }}>
-                  १.३ प्राकृतिक, धार्मिक तथा सांस्कृतिक पहिचान
+                  १.१० प्राकृतिक, धार्मिक तथा सांस्कृतिक पहिचान
                 </h3>
 
                 {(geo.culturalIdentity?.length ?? 0) > 0 && (
@@ -977,7 +1511,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             {(geo.wards?.length ?? 0) > 0 && (
               <div className="book-avoid-break">
                 <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: '0.1rem 0 0.45rem' }}>
-                  १.४ वडागत प्रशासनिक केन्द्र, क्षेत्रफल तथा जनप्रतिनिधि विवरण
+                  १.११ वडागत प्रशासनिक केन्द्र, क्षेत्रफल तथा जनप्रतिनिधि विवरण
                 </h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.74rem' }}>
                   <thead>
@@ -1023,6 +1557,26 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
               `भाग २ • जनसाङ्ख्यिक तथा सामाजिक संरचना (${npText(demo.censusYear)})`,
               `२. ${palikaName}को जनसाङ्ख्यिक विवरण`,
               `स्रोत: ${npText(demo.sourceAgency)}`,
+            )}
+
+            {/* Narrative Demographic Analysis (भाषागत जनसाङ्ख्यिक विवरण) */}
+            {demographicNarrativeProse && (
+              <div
+                className="book-avoid-break"
+                style={{
+                  borderLeft: '3.5px solid #0B3B66',
+                  backgroundColor: '#F8FAFC',
+                  padding: '0.8rem 1rem',
+                  borderRadius: '0 8px 8px 0',
+                }}
+              >
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0B3B66', marginBottom: '0.35rem' }}>
+                  जनसाङ्ख्यिक संरचनाको भाषागत विश्लेषण
+                </div>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: '#1E293B', lineHeight: 1.78, textAlign: 'justify', whiteSpace: 'pre-line' }}>
+                  {demographicNarrativeProse}
+                </p>
+              </div>
             )}
 
             {/* Clean 4-Column Stat Grid */}
@@ -1135,6 +1689,212 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Ward-wise 14 Population Indicators Matrix (Dynamic + Editable from Ward Profile) */}
+            {filteredWardSummaries.length > 0 && (
+              <div className="book-avoid-break">
+                <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: '0.25rem 0 0.45rem' }}>
+                  २.३ वडागत जनसाङ्ख्यिक सूचक विवरण (उमेर समूह, अपाङ्गता, एकल तथा बसाइँसराइ)
+                </h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.69rem' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#0B3B66', color: '#FFFFFF', textAlign: 'right' }}>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66', textAlign: 'center', width: '48px' }}>वडा</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>जनसंख्या</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>पु. / म.</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>घरधुरी (औसत)</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>बाल (०–१५)</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>युवा (१६–४०)</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>ज्येष्ठ (६०+)</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>अपाङ्गता</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>एकल म./पु.</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #0B3B66' }}>बसाइँसराइ (आ/बा)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredWardSummaries.map((ws) => {
+                      const p = ws.population;
+                      const childrenTotal = (p.children0To5 || 0) + (p.children6To15 || 0);
+                      return (
+                        <tr key={ws.wardNumber}>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'center', fontWeight: 800 }}>
+                            वडा {npNum(ws.wardNumber)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right', fontWeight: 800 }}>
+                            {npNum(p.totalPopulation)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.male)} / {npNum(p.female)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.totalHouseholds)} ({npText(p.averageFamilySize)})
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(childrenTotal)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.youth16To40)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.senior60Plus)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.disabilityTotal)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.singleWomen)} / {npNum(p.singleMen)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(p.inMigrationHouseholds)} / {npNum(p.outMigrationHouseholds)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filteredWardSummaries.length > 1 && (
+                      <tr style={{ backgroundColor: '#F1F5F9', fontWeight: 900 }}>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'center' }}>जम्मा</td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right', color: '#0B3B66' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.totalPopulation || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.male || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.female || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.totalHouseholds || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(
+                            filteredWardSummaries.reduce(
+                              (s, w) => s + (w.population.children0To5 || 0) + (w.population.children6To15 || 0),
+                              0,
+                            ),
+                          )}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.youth16To40 || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.senior60Plus || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.disabilityTotal || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.singleWomen || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.singleMen || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.inMigrationHouseholds || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.population.outMigrationHouseholds || 0), 0))}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Ward-wise 10 Household & Economic Indicators Matrix */}
+            {filteredWardSummaries.length > 0 && (
+              <div className="book-avoid-break">
+                <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: '0.25rem 0 0.45rem' }}>
+                  २.४ वडागत घरधुरी तथा आर्थिक अवस्था (आवास, रोजगारी, वित्तीय पहुँच तथा सामाजिक सुरक्षा)
+                </h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.68rem' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#065F46', color: '#FFFFFF', textAlign: 'right' }}>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46', textAlign: 'center', width: '48px' }}>वडा</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>पक्की / अर्ध / कच्ची</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>भूमिहीन</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>आफ्नै / भाडा</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>गरिबी रेखामुनि</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>वैदेशिक रोजगारी</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>बेरोजगार यु./म.</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>स्वरोजगार</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>बैंक / सहकारी</th>
+                      <th style={{ padding: '0.35rem', border: '1px solid #065F46' }}>सा.सु. भत्ता</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredWardSummaries.map((ws) => {
+                      const e = ws.economic;
+                      return (
+                        <tr key={ws.wardNumber}>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'center', fontWeight: 800 }}>
+                            वडा {npNum(ws.wardNumber)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.houseTypes?.pakki)} / {npNum(e.houseTypes?.ardhapakki)} / {npNum(e.houseTypes?.kachhi)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.landlessHouseholds)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.ownHouseHouseholds)} / {npNum(e.rentedHouseHouseholds)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.belowPovertyHouseholds)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.foreignMigrantsCount)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.unemployedYouth)} / {npNum(e.unemployedWomen)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.selfEmployedEntrepreneurs)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                            {npNum(e.bankAccountHouseholds)} / {npNum(e.cooperativeHouseholds)}
+                          </td>
+                          <td style={{ padding: '0.3rem 0.35rem', border: '1px solid #CBD5E1', textAlign: 'right', fontWeight: 800 }}>
+                            {npNum(e.socialSecurityBeneficiaries)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filteredWardSummaries.length > 1 && (
+                      <tr style={{ backgroundColor: '#F1F5F9', fontWeight: 900 }}>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'center' }}>जम्मा</td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.houseTypes?.pakki || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.houseTypes?.ardhapakki || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.houseTypes?.kachhi || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.landlessHouseholds || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.ownHouseHouseholds || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.rentedHouseHouseholds || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.belowPovertyHouseholds || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.foreignMigrantsCount || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.unemployedYouth || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.unemployedWomen || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.selfEmployedEntrepreneurs || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.bankAccountHouseholds || 0), 0))} /{' '}
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.cooperativeHouseholds || 0), 0))}
+                        </td>
+                        <td style={{ padding: '0.35rem', border: '1px solid #CBD5E1', textAlign: 'right', color: '#065F46' }}>
+                          {npNum(filteredWardSummaries.reduce((s, w) => s + (w.economic.socialSecurityBeneficiaries || 0), 0))}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             )}
           </section>
@@ -1657,13 +2417,91 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
         )}
 
         {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* PART 7: OFFICIAL SIGN-OFF & COLOPHON                                 */}
+        {/* PART 7: WARD-WISE PROFILE SNAPSHOTS (वडा १–८ विशेष चिनारी)            */}
+        {/* ════════════════════════════════════════════════════════════════════ */}
+        {includeWardSnapshots && filteredLiveWards.length > 0 && (
+          <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {chapterMasthead(
+              'भाग ७ • वडागत संक्षिप्त चिनारी तथा आधारभूत प्रोफाइल',
+              `वडा नं. १ देखि ${npNum(filteredLiveWards.length)} सम्मको विस्तृत वडा परिचय`,
+              `${palikaName} • वडा कार्यालयगत अद्यावधिक अभिलेख`,
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              {filteredLiveWards.map((w: any) => {
+                const wNo = Number(w.wardNo ?? w.wardNumber ?? 0);
+                const bounds = w.boundaries || {};
+                const hasBounds = bounds.east || bounds.west || bounds.north || bounds.south;
+                return (
+                  <div
+                    key={wNo}
+                    className="book-avoid-break"
+                    style={{
+                      border: '1px solid #CBD5E1',
+                      borderTop: '3.5px solid #0B3B66',
+                      borderRadius: '8px',
+                      padding: '0.85rem 1rem',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.4rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.55rem' }}>
+                      <div style={{ fontSize: '0.94rem', fontWeight: 900, color: '#0B3B66' }}>
+                        वडा नं. {npNum(wNo)} — {w.name || `वडा नं. ${npNum(wNo)}`}
+                      </div>
+                      <div style={{ fontSize: '0.73rem', color: '#475569', fontWeight: 700 }}>
+                        क्षेत्रफल: {w.areaSqKm ? `${npText(w.areaSqKm)} व.कि.मि.` : '—'} • जनसंख्या: {npNum(w.totalPopulation || w.population || 0)} • घरधुरी: {npNum(w.households || 0)}
+                      </div>
+                    </div>
+
+                    {w.description && (
+                      <p style={{ margin: '0 0 0.55rem', fontSize: '0.78rem', color: '#1E293B', lineHeight: 1.7, textAlign: 'justify', whiteSpace: 'pre-line' }}>
+                        {w.description}
+                      </p>
+                    )}
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', fontSize: '0.73rem', backgroundColor: '#F8FAFC', padding: '0.55rem 0.7rem', borderRadius: '6px' }}>
+                      <div><strong>वडा अध्यक्ष:</strong> {w.wardChairName || w.chairperson || '—'}</div>
+                      <div><strong>वडा सचिव:</strong> {w.secretary || '—'}</div>
+                      <div><strong>सम्पर्क:</strong> {w.phone ? npText(w.phone) : '—'}</div>
+                      <div><strong>कार्यालय स्थान:</strong> {w.officeLocation || '—'}</div>
+                      <div><strong>साक्षरता दर:</strong> {w.literacyRate ? `${npText(w.literacyRate)}%` : '—'}</div>
+                      <div><strong>विद्यालय / स्वास्थ्य:</strong> {npNum(w.schools || 0)} / {npNum(w.healthPosts || 0)}</div>
+                    </div>
+
+                    {w.mainSettlement && (
+                      <div style={{ marginTop: '0.45rem', fontSize: '0.74rem', color: '#334155' }}>
+                        <strong>मुख्य बस्ती तथा टोलहरू:</strong> {w.mainSettlement}
+                      </div>
+                    )}
+
+                    {hasBounds && (
+                      <div style={{ marginTop: '0.4rem', fontSize: '0.72rem', color: '#475569', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.25rem 0.8rem' }}>
+                        <span><strong>पूर्व:</strong> {bounds.east || '—'}</span>
+                        <span><strong>पश्चिम:</strong> {bounds.west || '—'}</span>
+                        <span><strong>उत्तर:</strong> {bounds.north || '—'}</span>
+                        <span><strong>दक्षिण:</strong> {bounds.south || '—'}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════════ */}
+        {/* FINAL PART: OFFICIAL SIGN-OFF, DIGITAL VERIFICATION & COLOPHON       */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         <div className="book-page-break book-avoid-break" style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '2px solid #0B3B66' }}>
-          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0B3B66', margin: '0 0 1.25rem', textAlign: 'center' }}>
-            भाग ७: प्रतिवेदन प्रमाणीकरण तथा आधिकारिक प्रकाशन अभिलेख ({palikaName})
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0B3B66', margin: '0 0 0.85rem', textAlign: 'center' }}>
+            प्रतिवेदन प्रमाणीकरण तथा आधिकारिक प्रकाशन अभिलेख ({palikaName})
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', paddingTop: '2.25rem', textAlign: 'center', fontSize: '0.8rem', color: '#334155' }}>
+          {bookEditorial?.closingNote?.trim() && (
+            <p style={{ margin: '0 0 1rem', padding: '0.7rem 0.95rem', backgroundColor: '#F8FAFC', borderLeft: '3px solid #0B3B66', fontSize: '0.78rem', color: '#334155', lineHeight: 1.7, whiteSpace: 'pre-line' }}>
+              {bookEditorial.closingNote.trim()}
+            </p>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', paddingTop: '2rem', textAlign: 'center', fontSize: '0.8rem', color: '#334155' }}>
             <div>
               <div style={{ borderTop: '1px solid #64748B', paddingTop: '0.45rem', fontWeight: 800, color: '#0F172A' }}>
                 योजना, अनुगमन तथा तथ्याङ्क शाखा प्रमुख
@@ -1691,11 +2529,112 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
               </div>
             </div>
           </div>
-          <div style={{ marginTop: '2rem' }}>
+
+          <div style={{ marginTop: '1.5rem', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px dashed #94A3B8', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', fontSize: '0.73rem', color: '#475569' }}>
+            <div>
+              <strong style={{ color: '#0B3B66' }}>डिजिटल संस्करण तथा प्रकाशन विवरण:</strong> {bookEditorial?.publicationEdition || 'प्रथम संस्करण'} • प्रकाशन मिति: {todayBs}
+              <div style={{ marginTop: '2px' }}>लाइभ डिजिटल पोर्टल: <strong>{typeof window !== 'undefined' ? window.location.origin : ''}/progress-reports</strong></div>
+            </div>
+            <div style={{ fontWeight: 700, color: '#065F46' }}>✓ डिजिटल नगरपालिका ट्विन प्रणालीबाट प्रमाणित</div>
+          </div>
+
+          <div style={{ marginTop: '1.5rem' }}>
             <CentralLetterheadFooter />
           </div>
         </div>
       </div>
+
+      {/* ── EDITORIAL MODAL (Forewords & Narrative Prose Editor) ─────────── */}
+      {showEditorialModal && (
+        <div
+          className="no-print"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15,23,42,0.68)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: '1rem',
+          }}
+        >
+          <div style={{ maxWidth: '760px', width: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: '#FFFFFF', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 25px 50px rgba(0,0,0,0.28)' }}>
+            <div style={{ padding: '1rem 1.35rem', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h4 style={{ margin: 0, fontWeight: 900, fontSize: '1.05rem', color: '#0F172A' }}>
+                  पुस्तक सम्पादन — मन्तव्य तथा भाषागत पाठ ({palikaName})
+                </h4>
+                <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                  खाली छोडिएका खण्डहरूमा डेटाबेसबाट स्वतः नेपाली भाषागत पाठ तयार हुनेछ।
+                </span>
+              </div>
+              <button type="button" onClick={() => setShowEditorialModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ padding: '1.15rem 1.35rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem', flex: 1 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>प्रकाशन संस्करण</label>
+                <input
+                  type="text"
+                  value={editorialDraft.publicationEdition || ''}
+                  onChange={(e) => setEditorialDraft({ ...editorialDraft, publicationEdition: e.target.value })}
+                  style={{ width: '100%', padding: '0.48rem 0.7rem', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.85rem', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              {[
+                { key: 'chairForeword', label: 'गाउँपालिका अध्यक्षको मन्तव्य', rows: 3 },
+                { key: 'viceChairForeword', label: 'गाउँपालिका उपाध्यक्षको मन्तव्य', rows: 3 },
+                { key: 'caoForeword', label: 'प्रमुख प्रशासकीय अधिकृतको भनाइ', rows: 3 },
+                { key: 'introNarrative', label: 'पालिका : परिचय (भाषागत पाठ — खाली छोडे स्वतः भरिने)', rows: 3 },
+                { key: 'geoNarrative', label: 'भौगोलिक अवस्था र प्राकृतिक सम्पदा (भाषागत पाठ — खाली छोडे स्वतः भरिने)', rows: 3 },
+                { key: 'demoNarrative', label: 'जनसाङ्ख्यिक संरचना (भाषागत विश्लेषण — खाली छोडे स्वतः भरिने)', rows: 3 },
+                { key: 'closingNote', label: 'अन्तिम पृष्ठ आभार / समापन नोट (ऐच्छिक)', rows: 2 },
+              ].map((fld) => (
+                <div key={fld.key}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>{fld.label}</label>
+                  <textarea
+                    rows={fld.rows}
+                    value={editorialDraft[fld.key] || ''}
+                    onChange={(e) => setEditorialDraft({ ...editorialDraft, [fld.key]: e.target.value })}
+                    style={{ width: '100%', padding: '0.5rem 0.7rem', borderRadius: '8px', border: '1.5px solid #CBD5E1', fontSize: '0.84rem', boxSizing: 'border-box', fontFamily: 'inherit', lineHeight: 1.55 }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div style={{ padding: '0.9rem 1.35rem', borderTop: '1px solid #E2E8F0', background: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: '180px' }}>
+                {editorialStatus && (
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: editorialStatus.includes('सफलतापूर्वक') ? '#065F46' : '#B91C1C' }}>
+                    {editorialStatus.includes('सफलतापूर्वक') ? '✓ ' : '⚠️ '}{editorialStatus}
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" onClick={() => setShowEditorialModal(false)} style={{ padding: '0.48rem 1rem', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#475569', fontWeight: 700, cursor: 'pointer' }}>
+                  रद्द
+                </button>
+                <button
+                  type="button"
+                  disabled={saveEditorialMutation.isPending}
+                  onClick={() => {
+                    setEditorialStatus(null);
+                    saveEditorialMutation.mutate(editorialDraft);
+                  }}
+                  style={{ padding: '0.48rem 1.2rem', borderRadius: '8px', border: 'none', background: '#0B3B66', color: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}
+                >
+                  {saveEditorialMutation.isPending ? 'सुरक्षित हुँदैछ...' : 'परिवर्तन सुरक्षित गर्नुहोस्'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -308,7 +308,15 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
       ),
     });
 
-    // 2. EXECUTIVE KPI + SECTOR CHART SLIDE
+    // 2. EXECUTIVE KPI + SECTOR CHART SLIDE (DCC / MoFAGA Presentation Typography)
+    const fyAct = report.currentFyActivities;
+    const totalAlloc = fyAct?.budgets?.allocated || kpis?.allocatedBudgetTotal || 0;
+    const totalSpent = fyAct?.budgets?.spent || kpis?.spentBudgetTotal || 0;
+    const burnPct = fyAct?.budgets?.burnRate ?? kpis?.budgetUtilizationPercent ?? 0;
+    const totalPrograms = fyAct?.actionPlans?.totalPrograms ?? 0;
+    const totalProjects = fyAct?.projects?.total ?? ((kpis?.completedProjectsCount ?? 0) + (kpis?.ongoingProjectsCount ?? 0));
+    const completedProjects = fyAct?.projects?.completed ?? kpis?.completedProjectsCount ?? 0;
+    const ongoingProjects = fyAct?.projects?.ongoing ?? kpis?.ongoingProjectsCount ?? 0;
     const maxCount = Math.max(1, ...sectors.map((s) => Number(s.targetCount || 0)));
     list.push({
       id: 'kpi-overview',
@@ -318,34 +326,34 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
         <div style={{ width: '100%', height: '100%', backgroundColor: '#FFFFFF', position: 'relative', display: 'flex', flexDirection: 'column' }}>
           {slideHeader(
             `कार्यकारी सारांश तथा वित्तीय-भौतिक स्थिति (आ.व. ${fyLabel})`,
-            `${wardLabel} • वास्तविक PostgreSQL तथ्याङ्कमा आधारित`,
+            `${wardLabel} • जि.स.स. / MoFAGA प्रस्तुति सारांश (वास्तविक तथ्याङ्कमा आधारित)`,
           )}
 
           <div style={{ padding: '18px 28px 46px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px' }}>
               {[
                 {
                   title: 'कुल विनियोजित बजेट',
-                  val: formatNprShort(kpis?.allocatedBudgetTotal || 0),
-                  sub: `पुँजीगत: ${kpis?.capitalExpenditurePercent ?? 0}% • चालु: ${kpis?.recurrentExpenditurePercent ?? 0}%`,
+                  val: formatNprShort(totalAlloc),
+                  sub: `पुँजीगत: ${toNepaliDigits(kpis?.capitalExpenditurePercent ?? 0)}% • चालु: ${toNepaliDigits(kpis?.recurrentExpenditurePercent ?? 0)}%`,
                   accent: '#0F4C81',
                 },
                 {
                   title: 'वित्तीय खर्च प्रगति',
-                  val: `${kpis?.budgetUtilizationPercent ?? 0}%`,
-                  sub: `खर्च रकम: ${formatNprShort(kpis?.spentBudgetTotal || 0)}`,
+                  val: `${toNepaliDigits(burnPct)}%`,
+                  sub: `खर्च रकम: ${formatNprShort(totalSpent)}`,
                   accent: '#059669',
                 },
                 {
-                  title: 'आयोजना कार्यान्वयन',
-                  val: `${toNepaliDigits(kpis?.completedProjectsCount ?? 0)} सम्पन्न`,
-                  sub: `चालु: ${toNepaliDigits(kpis?.ongoingProjectsCount ?? 0)} • लाभग्राही: ${(kpis?.totalBeneficiaries ?? 0).toLocaleString()}`,
+                  title: 'कार्ययोजना र आयोजना',
+                  val: `${toNepaliDigits(totalPrograms)} कार्यक्रम`,
+                  sub: `आयोजना: ${toNepaliDigits(totalProjects)} (सम्पन्न ${toNepaliDigits(completedProjects)} / चालु ${toNepaliDigits(ongoingProjects)})`,
                   accent: '#D97706',
                 },
                 {
-                  title: 'राजस्व, न्यायिक र ई-सेवा',
-                  val: formatNprShort(kpis?.totalRevenueCollected || 0),
-                  sub: `न्यायिक: ${kpis?.judicialCasesResolved ?? 0}/${kpis?.judicialCasesTotal ?? 0} • ई-सेवा: ${kpis?.eServicesIssuedCount ?? 0}`,
+                  title: 'राजस्व, सेवा र अभिलेख',
+                  val: totalAlloc > 0 && (kpis?.totalRevenueCollected || 0) > 0 ? formatNprShort(kpis?.totalRevenueCollected || 0) : `${toNepaliDigits(fyAct?.governance?.employees ?? 0)} कर्मचारी`,
+                  sub: `शाखा: ${toNepaliDigits(fyAct?.governance?.branches ?? 0)} • चलानी: ${toNepaliDigits(fyAct?.governance?.chalani ?? 0)} • सूचना: ${toNepaliDigits(fyAct?.governance?.publicNotices ?? 0)}`,
                   accent: '#B91C1C',
                 },
               ].map((card, i) => (
@@ -353,40 +361,40 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
                   key={i}
                   style={{
                     backgroundColor: '#F8FAFC',
-                    borderRadius: '10px',
+                    borderRadius: '12px',
                     border: '1px solid #CBD5E1',
                     borderTop: `4px solid ${card.accent}`,
-                    padding: '12px 14px',
+                    padding: '14px 16px',
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748B' }}>{card.title}</div>
-                  <div style={{ fontSize: '21px', fontWeight: 900, color: card.accent, margin: '4px 0 2px' }}>{card.val}</div>
-                  <div style={{ fontSize: '10.5px', color: '#334155', fontWeight: 600 }}>{card.sub}</div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#475569' }}>{card.title}</div>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: card.accent, margin: '6px 0 4px', lineHeight: 1.15 }}>{card.val}</div>
+                  <div style={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>{card.sub}</div>
                 </div>
               ))}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1.55fr 1fr', gap: '16px', flex: 1 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '16px', flex: 1 }}>
               {/* Visual Horizontal Bar Chart across Top Sectors */}
-              <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px 16px', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
+              <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '16px 18px', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
                   विषयगत क्षेत्र अनुसार अभिलेख र सम्पन्न अवस्था
                 </div>
                 {!sectors.length ? (
-                  <div style={{ margin: 'auto', fontSize: '12.5px', color: '#64748B', textAlign: 'center' }}>
+                  <div style={{ margin: 'auto', fontSize: '14px', color: '#64748B', textAlign: 'center' }}>
                     आ.व. {fyLabel} का लागि विषयगत अभिलेख वा योजनाहरू थपिँदै गर्दा चार्ट यहाँ स्वतः देखिनेछ।
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
-                    {sectors.slice(0, 7).map((sec) => {
-                      const totPct = Math.max(8, Math.round((sec.targetCount / maxCount) * 100));
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '11px', marginTop: '4px' }}>
+                    {sectors.slice(0, 6).map((sec) => {
+                      const totPct = Math.max(10, Math.round((sec.targetCount / maxCount) * 100));
                       const doneRatio = sec.targetCount > 0 ? Math.round((sec.completedCount / sec.targetCount) * 100) : 0;
                       return (
-                        <div key={sec.moduleKey} style={{ display: 'grid', gridTemplateColumns: '210px 1fr 82px', gap: '10px', alignItems: 'center', fontSize: '11px' }}>
+                        <div key={sec.moduleKey} style={{ display: 'grid', gridTemplateColumns: '235px 1fr 95px', gap: '12px', alignItems: 'center', fontSize: '13px' }}>
                           <div style={{ fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {sec.title}
                           </div>
-                          <div style={{ height: '14px', backgroundColor: '#F1F5F9', borderRadius: '999px', overflow: 'hidden', position: 'relative' }}>
+                          <div style={{ height: '16px', backgroundColor: '#F1F5F9', borderRadius: '999px', overflow: 'hidden', position: 'relative' }}>
                             <div style={{ width: `${totPct}%`, height: '100%', backgroundColor: '#BFDBFE', borderRadius: '999px', position: 'relative' }}>
                               <div style={{ width: `${doneRatio}%`, height: '100%', backgroundColor: '#0F4C81', borderRadius: '999px' }} />
                             </div>
@@ -402,22 +410,22 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
               </div>
 
               {/* Key Municipality Metrics Panel */}
-              <div style={{ border: '1px solid #BFDBFE', borderRadius: '12px', padding: '14px 16px', backgroundColor: '#EFF6FF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ border: '1px solid #BFDBFE', borderRadius: '12px', padding: '16px 18px', backgroundColor: '#EFF6FF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F4C81', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Building2 size={15} /> मुख्य पालिका सूचकाङ्क
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F4C81', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Building2 size={17} /> मुख्य पालिका सूचकाङ्क
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '11.5px', color: '#0F172A' }}>
-                    <div>• जनसंख्या / घरधुरी: <strong>{(kpis?.totalPopulation ?? 0).toLocaleString()} जना / {(kpis?.totalHouseholds ?? 0).toLocaleString()} घर</strong></div>
-                    <div>• विद्यालय / स्वास्थ्य संस्था: <strong>{kpis?.schoolCount ?? 0} / {kpis?.healthFacilityCount ?? 0}</strong></div>
-                    <div>• औसत भौतिक प्रगति: <strong>{kpis?.representativePerformanceIndex ?? 0}%</strong></div>
-                    <div>• गुनासो समाधान दर: <strong>{kpis?.citizenSatisfactionIndex ?? 0}%</strong></div>
-                    <div>• सहकारी / व्यवसाय दर्ता: <strong>{kpis?.cooperativesCount ?? 0} / {kpis?.businessesCount ?? 0}</strong></div>
-                    <div>• असल अभ्यास संख्या: <strong>{kpis?.bestPracticesCount ?? 0} वटा</strong></div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', fontSize: '13.5px', color: '#0F172A' }}>
+                    <div>• जनसंख्या / घरधुरी: <strong>{toNepaliDigits((kpis?.totalPopulation ?? 0).toLocaleString())} जना / {toNepaliDigits((kpis?.totalHouseholds ?? 0).toLocaleString())} घर</strong></div>
+                    <div>• विद्यालय / स्वास्थ्य संस्था: <strong>{toNepaliDigits(kpis?.schoolCount ?? 0)} / {toNepaliDigits(kpis?.healthFacilityCount ?? 0)}</strong></div>
+                    <div>• डिजिटल पुस्तकालय / सङ्ग्रहालय: <strong>{toNepaliDigits(fyAct?.governance?.libraryBooks ?? 0)} पुस्तक / {toNepaliDigits(fyAct?.governance?.museumAssets ?? 0)} सामग्री</strong></div>
+                    <div>• खुला तथ्याङ्क / खरिद: <strong>{toNepaliDigits(fyAct?.governance?.openData ?? 0)} डेटासेट / {toNepaliDigits(fyAct?.governance?.procurement ?? 0)} खरिद</strong></div>
+                    <div>• घटना दर्ता / नक्सा पास: <strong>{toNepaliDigits(fyAct?.governance?.vitalEvents ?? 0)} / {toNepaliDigits(fyAct?.governance?.buildingPermits ?? 0)}</strong></div>
+                    <div>• परिपत्र / सार्वजनिक सूचना: <strong>{toNepaliDigits(fyAct?.governance?.circulars ?? 0)} / {toNepaliDigits(fyAct?.governance?.publicNotices ?? 0)}</strong></div>
                   </div>
                 </div>
-                <div style={{ fontSize: '10.5px', color: '#1E40AF', fontWeight: 700, borderTop: '1px solid #BFDBFE', paddingTop: '6px' }}>
-                  प्रकाशन मिति: वि.सं. {todayBs}
+                <div style={{ fontSize: '12px', color: '#1E40AF', fontWeight: 700, borderTop: '1px solid #BFDBFE', paddingTop: '8px' }}>
+                  प्रकाशन मिति: वि.सं. {todayBs} • प्रस्तुति: जि.स.स. / MoFAGA
                 </div>
               </div>
             </div>
@@ -425,6 +433,76 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
         </div>
       ),
     });
+
+    // 2B. CURRENT FY ACTION PLANS & ALL MUNICIPAL ACTIVITIES SLIDE (DCC / MoFAGA Special)
+    if (fyAct && (fyAct.actionPlans.totalPrograms > 0 || fyAct.governance.employees > 0)) {
+      const topBranches = fyAct.actionPlans.topBranches || [];
+      const maxBranchBudget = Math.max(1, ...topBranches.map((b) => Number(b.budgetNpr || 0)));
+      list.push({
+        id: 'fy-activities',
+        label: 'कार्ययोजना र गतिविधि',
+        showFooter: true,
+        render: () => (
+          <div style={{ width: '100%', height: '100%', backgroundColor: '#FFFFFF', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+            {slideHeader(
+              `चालु आ.व. ${fyLabel} का कार्ययोजना, शाखागत कार्यक्रम तथा सेवा प्रवाह`,
+              'जि.स.स. (DCC) तथा सङ्घीय मामिला मन्त्रालय (MoFAGA) प्रस्तुति विवरण',
+            )}
+            <div style={{ padding: '18px 28px 46px', display: 'grid', gridTemplateColumns: '1.25fr 1fr', gap: '18px', flex: 1 }}>
+              {/* Left: Top Branches by Action Plan Budget */}
+              <div style={{ border: '1px solid #CBD5E1', borderRadius: '12px', padding: '16px 18px', backgroundColor: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                    शाखागत वार्षिक कार्ययोजना ({toNepaliDigits(fyAct.actionPlans.totalPrograms)} कार्यक्रम)
+                  </div>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F4C81', background: '#DBEAFE', padding: '3px 10px', borderRadius: '999px' }}>
+                    {formatNprShort(fyAct.actionPlans.totalBudgetNpr)}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, justifyContent: 'center' }}>
+                  {topBranches.map((tb, idx) => {
+                    const wPct = Math.max(12, Math.round((Number(tb.budgetNpr || 0) / maxBranchBudget) * 100));
+                    return (
+                      <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 700, color: '#1E293B' }}>
+                          <span>{tb.branchName} ({toNepaliDigits(tb.programCount)} कार्यक्रम)</span>
+                          <span style={{ color: '#0F4C81', fontWeight: 800 }}>{formatNprShort(tb.budgetNpr)}</span>
+                        </div>
+                        <div style={{ height: '13px', backgroundColor: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
+                          <div style={{ width: `${wPct}%`, height: '100%', background: 'linear-gradient(90deg, #0F4C81, #0284C7)', borderRadius: '999px' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right: All Other Municipal Activities Grid */}
+              <div style={{ border: '1px solid #CBD5E1', borderRadius: '12px', padding: '16px 18px', backgroundColor: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                  प्रशासनिक, डिजिटल तथा सार्वजनिक क्रियाकलापहरू
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', flex: 1 }}>
+                  {[
+                    { label: 'कर्मचारी / शाखा', val: `${toNepaliDigits(fyAct.governance.employees)} / ${toNepaliDigits(fyAct.governance.branches)}`, bg: '#EFF6FF', color: '#0F4C81' },
+                    { label: 'दर्ता / चलानी', val: `${toNepaliDigits(fyAct.governance.darta)} / ${toNepaliDigits(fyAct.governance.chalani)}`, bg: '#ECFDF5', color: '#047857' },
+                    { label: 'परिपत्र / सूचना', val: `${toNepaliDigits(fyAct.governance.circulars)} / ${toNepaliDigits(fyAct.governance.publicNotices)}`, bg: '#FFFBEB', color: '#B45309' },
+                    { label: 'खरिद / विज्ञापन', val: `${toNepaliDigits(fyAct.governance.procurement)} / ${toNepaliDigits(fyAct.governance.vacancies)}`, bg: '#FEF2F2', color: '#B91C1C' },
+                    { label: 'घटना दर्ता / नक्सा पास', val: `${toNepaliDigits(fyAct.governance.vitalEvents)} / ${toNepaliDigits(fyAct.governance.buildingPermits)}`, bg: '#F5F3FF', color: '#6D28D9' },
+                    { label: 'पुस्तकालय / सङ्ग्रहालय', val: `${toNepaliDigits(fyAct.governance.libraryBooks)} / ${toNepaliDigits(fyAct.governance.museumAssets)}`, bg: '#F0FDFA', color: '#0F766E' },
+                  ].map((box, i) => (
+                    <div key={i} style={{ backgroundColor: box.bg, borderRadius: '10px', padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>{box.label}</div>
+                      <div style={{ fontSize: '21px', fontWeight: 900, color: box.color, marginTop: '3px' }}>{box.val}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ),
+      });
+    }
 
     // 3. SECTOR SUMMARY SLIDE(S)
     if (sectors.length > 0) {
@@ -802,7 +880,7 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
             <ChevronLeft size={16} /> अघिल्लो
           </button>
 
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'nowrap', overflowX: 'auto', maxWidth: 'calc(100% - 210px)', padding: '2px 0' }}>
             {slides.map((sl, idx) => (
               <button
                 key={sl.id}

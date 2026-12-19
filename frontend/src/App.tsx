@@ -87,6 +87,13 @@ const DashboardOverview = lazyNamed(() => import('./features/dashboard/Dashboard
 const OrganizationsPage = lazyNamed(() => import('./features/organizations/OrganizationsPage'), 'OrganizationsPage');
 const BadapatraPage = lazyNamed(() => import('./features/badapatra/BadapatraPage'), 'BadapatraPage');
 const BadapatraTvPage = lazyNamed(() => import('./features/badapatra/BadapatraTvPage'), 'BadapatraTvPage');
+const OssdQueueConsolePage = lazyNamed(() => import('./features/ossd/OssdQueueConsolePage'), 'OssdQueueConsolePage');
+const OssdLiveDisplayPage = lazyNamed(() => import('./features/ossd/OssdLiveDisplayPage'), 'OssdLiveDisplayPage');
+const OssdPublicFeedbackPage = lazyNamed(() => import('./features/ossd/OssdPublicFeedbackPage'), 'OssdPublicFeedbackPage');
+const AgricultureHubPage = lazyNamed(() => import('./features/agriculture/AgricultureHubPage'), 'AgricultureHubPage');
+const EOfficeHubPage = lazyNamed(() => import('./features/e-office/EOfficeHubPage'), 'EOfficeHubPage');
+const ProgressReportsHubPage = lazyNamed(() => import('./features/progress-reports/ProgressReportsHubPage'), 'ProgressReportsHubPage');
+const DemographicsHubPage = lazyNamed(() => import('./features/demographics/DemographicsHubPage'), 'DemographicsHubPage');
 const TvBoardPage = lazyNamed(() => import('./features/open-portal/TvBoardPage'), 'TvBoardPage');
 const ComplaintsPage = lazyNamed(() => import('./features/complaints/ComplaintsPage'), 'ComplaintsPage');
 const Agriculture = lazyNamed(() => import('./pages/public/Agriculture'), 'Agriculture');
@@ -119,7 +126,6 @@ const Organizations = lazyNamed(() => import('./pages/public/Organizations'), 'O
 const SocialDev = lazyNamed(() => import('./pages/public/SocialDev'), 'SocialDev');
 const StrategicPriorities = lazyNamed(() => import('./pages/public/StrategicPriorities'), 'StrategicPriorities');
 const ProjectAgreement = lazyNamed(() => import('./pages/public/ProjectAgreement'), 'ProjectAgreement');
-const PublicProcurement = lazyNamed(() => import('./pages/public/PublicProcurement'), 'PublicProcurement');
 const PrivacyPolicy = lazyNamed(() => import('./pages/PrivacyPolicy'), 'PrivacyPolicy');
 const PublicBuildingPermit = lazyNamed(() => import('./pages/public/PublicBuildingPermit'), 'PublicBuildingPermit');
 const LegalRepository = lazyNamed(() => import('./pages/public/LegalRepository'), 'LegalRepository');
@@ -166,7 +172,6 @@ const EmploymentPage = lazyNamed(() => import('./features/employment/EmploymentP
 const RecruitmentPage = lazyNamed(() => import('./features/recruitment/RecruitmentPage'), 'RecruitmentPage');
 const BuildingPermitPage = lazyNamed(() => import('./features/building-permit/BuildingPermitPage'), 'BuildingPermitPage');
 const RevenueTaxPage = lazyNamed(() => import('./features/revenue/RevenueTaxPage'), 'RevenueTaxPage');
-const ProcurementPage = lazyNamed(() => import('./features/procurement/ProcurementPage'), 'ProcurementPage');
 const AssetsPamsPage = lazyNamed(() => import('./features/assets/AssetsPamsPage'), 'AssetsPamsPage');
 const JudicialCommitteePage = lazyNamed(() => import('./features/judicial/JudicialCommitteePage'), 'JudicialCommitteePage');
 const VitalRegistrationPage = lazyNamed(() => import('./features/vital-registration/VitalRegistrationPage'), 'VitalRegistrationPage');
@@ -195,7 +200,6 @@ const CircularCorrespondencePage = lazyNamed(() => import('./features/circulars/
 const LgoaCompliancePage = lazyNamed(() => import('./features/lgoa/LgoaCompliancePage'), 'LgoaCompliancePage');
 const GonSyncHubPage = lazyNamed(() => import('./features/gon-sync/GonSyncHubPage'), 'GonSyncHubPage');
 const ActionPlansPage = lazyNamed(() => import('./features/action-plans/ActionPlansPage'), 'ActionPlansPage');
-const OpenProcurementPortalPage = lazyNamed(() => import('./features/open-portal/OpenProcurementPortalPage'), 'OpenProcurementPortalPage');
 const OpenTrainingPortalPage = lazyNamed(() => import('./features/open-portal/OpenTrainingPortalPage'), 'OpenTrainingPortalPage');
 const PublicNoticesNewsPage = lazyNamed(() => import('./features/open-portal/PublicNoticesNewsPage'), 'PublicNoticesNewsPage');
 const WardProfileSettingsPage = lazyNamed(() => import('./features/profile/WardProfileSettingsPage'), 'WardProfileSettingsPage');
@@ -362,6 +366,8 @@ export const App: React.FC = () => {
         <Routes>
         {/* STANDALONE FULLSCREEN PRESENTATION / TV SIGNAGE ROUTES */}
         <Route path="/badapatra-tv" element={<ErrorBoundary><BadapatraTvPage /></ErrorBoundary>} />
+        <Route path="/ossd-tv" element={<ErrorBoundary><OssdLiveDisplayPage /></ErrorBoundary>} />
+        <Route path="/ossd-feedback" element={<ErrorBoundary><OssdPublicFeedbackPage /></ErrorBoundary>} />
         <Route path="/tv-board" element={<ErrorBoundary><TvBoardPage /></ErrorBoundary>} />
 
         {/* PUBLIC PORTAL ROUTES */}
@@ -391,8 +397,6 @@ export const App: React.FC = () => {
           <Route path="/disaster" element={<Disaster />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/opendata" element={<Navigate to="/open-data" replace />} />
-          <Route path="/procurement" element={<PublicProcurement />} />
-          <Route path="/open-procurement" element={<ErrorBoundary><OpenProcurementPortalPage isPublic={true} /></ErrorBoundary>} />
           <Route path="/open-training" element={<ErrorBoundary><OpenTrainingPortalPage isPublic={true} /></ErrorBoundary>} />
           <Route path="/notices" element={<ErrorBoundary><PublicNoticesNewsPage isPublic={true} /></ErrorBoundary>} />
           <Route path="/news-events" element={<Navigate to="/notices" replace />} />
@@ -427,7 +431,6 @@ export const App: React.FC = () => {
           <Route path="/disaster.html" element={<Navigate to="/disaster" replace />} />
           <Route path="/projects.html" element={<Navigate to="/projects" replace />} />
           <Route path="/opendata.html" element={<Navigate to="/opendata" replace />} />
-          <Route path="/procurement.html" element={<Navigate to="/procurement" replace />} />
           {/* PUBLIC PORTAL REPORTS & CORE MODULES (read-only public access) */}
           <Route path="/progress-reports" element={<ErrorBoundary><ProgressReportsPage isReadOnly={true} /></ErrorBoundary>} />
           <Route path="/ai-assistant" element={<ErrorBoundary><AiAssistantPage /></ErrorBoundary>} />
@@ -588,12 +591,12 @@ export const App: React.FC = () => {
           <Route path="/app.html" element={<Navigate to="/app" replace />} />
 
           {/* Admin Feature Routes under /app/... (Matrix-driven featureId + System requiredRoles) */}
-          <Route path="/app/progress-reports" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ProgressReportsPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/progress-reports" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ProgressReportsHubPage defaultTab="annual" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/admin" element={<PrivateRoute requiredRoles={['super_admin', 'admin', 'it_admin']}><ErrorBoundary><AdminConsolePage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/fiscal-years" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/fiscal-years" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><AdminConsolePage defaultTab="fiscal-year" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/mdm" element={<PrivateRoute featureId="f_mdm"><ErrorBoundary><MasterDataManagement /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/e-office" element={<PrivateRoute featureId="f_eoffice"><ErrorBoundary><EOfficeManagement /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/e-office" element={<PrivateRoute featureId="f_eoffice"><ErrorBoundary><EOfficeHubPage defaultTab="eoffice" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/project-lifecycle" element={<PrivateRoute featureId="f_project_lifecycle"><ErrorBoundary><ProjectLifecycle /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/sifaris" element={<Navigate to="/app/citizen-services" replace />} />
           <Route path="/app/engineers" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><EngineersDirectoryPage /></ErrorBoundary></PrivateRoute>} />
@@ -603,8 +606,9 @@ export const App: React.FC = () => {
           <Route path="/app/asset-twin" element={<PrivateRoute featureId="f_asset_twin"><ErrorBoundary><AssetGisTwin /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/ai-portal" element={<PrivateRoute featureId="f_ai"><ErrorBoundary><AiAssistantPortal /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/badapatra" element={<PrivateRoute featureId="f_charter"><ErrorBoundary><BadapatraPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/citizen-portal" element={<PrivateRoute featureId="f_portal"><ErrorBoundary><CitizenPortalPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/citizen-portal" element={<PrivateRoute featureId="f_portal"><ErrorBoundary><OssdQueueConsolePage defaultTab="citizens" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/citizen-services" element={<PrivateRoute featureId="f_digital_sifaris"><ErrorBoundary><CitizenServicesPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/ossd" element={<PrivateRoute><ErrorBoundary><OssdQueueConsolePage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/health" element={<PrivateRoute featureId="f_health"><ErrorBoundary><HealthPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/education" element={<PrivateRoute featureId="f_education"><ErrorBoundary><EducationPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/library" element={<PrivateRoute featureId="f_library"><ErrorBoundary><LibraryPage /></ErrorBoundary></PrivateRoute>} />
@@ -613,8 +617,7 @@ export const App: React.FC = () => {
           <Route path="/app/budget-tracker" element={<PrivateRoute featureId="f_planning"><ErrorBoundary><BudgetTrackerPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/action-plans" element={<PrivateRoute featureId="f_planning"><ErrorBoundary><ActionPlansPage standaloneMode="plans" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/procurement-plan" element={<PrivateRoute featureId="f_procurement"><ErrorBoundary><ActionPlansPage standaloneMode="procurement" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/branch-progress" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ActionPlansPage standaloneMode="reporting" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/open-procurement" element={<PrivateRoute featureId="f_procurement"><ErrorBoundary><OpenProcurementPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/branch-progress" element={<PrivateRoute featureId="f_progress"><ErrorBoundary><ProgressReportsHubPage defaultTab="branch" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/open-training" element={<PrivateRoute featureId="f_open_training"><ErrorBoundary><OpenTrainingPortalPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/notices-news" element={<PrivateRoute requiredRoles={SECTORAL_BRANCH_ROLES}><ErrorBoundary><PublicNoticesNewsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/meetings" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><MeetingDecisionPage /></ErrorBoundary></PrivateRoute>} />
@@ -626,9 +629,9 @@ export const App: React.FC = () => {
           <Route path="/app/gis-map" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><GisMapPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/land-classification" element={<PrivateRoute featureId="f_gis"><ErrorBoundary><LandClassificationPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/event-calendar" element={<ErrorBoundary><EventCalendarPage /></ErrorBoundary>} />
-          <Route path="/app/agriculture" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgriculturePage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/farmer-profile" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><FarmerProfileAdminPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/vet-medicine" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><VetMedicinePage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/agriculture" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgricultureHubPage defaultTab="agriculture" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/farmer-profile" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgricultureHubPage defaultTab="farmer" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/vet-medicine" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgricultureHubPage defaultTab="vet" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/agri-market" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgriMarketAdminPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/agri-advisory" element={<PrivateRoute featureId="f_agriculture"><ErrorBoundary><AgriAdvisoryAdminPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/projects" element={<PrivateRoute featureId="f_planning"><ErrorBoundary><ProjectsPage /></ErrorBoundary></PrivateRoute>} />
@@ -638,10 +641,10 @@ export const App: React.FC = () => {
           <Route path="/app/representatives" element={<PrivateRoute featureId="f_master"><ErrorBoundary><RepresentativesPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/wards" element={<ErrorBoundary><PalikaProfileMasterPage /></ErrorBoundary>} />
           <Route path="/app/demographics" element={<Navigate to="/app/demographics/households" replace />} />
-          <Route path="/app/demographics/households" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="households" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/demographics/analytics" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="analytics" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/demographics/survey" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="survey_engine" /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/demographics/raw-data" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsPage standaloneTab="raw_data" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/households" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsHubPage defaultTab="households" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/analytics" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsHubPage defaultTab="analytics" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/survey" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsHubPage defaultTab="survey_engine" /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/demographics/raw-data" element={<PrivateRoute featureId="f_master"><ErrorBoundary><DemographicsHubPage defaultTab="raw_data" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/households" element={<PrivateRoute featureId="f_master"><ErrorBoundary><HouseholdMasterPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/organizations" element={<PrivateRoute featureId="f_master"><ErrorBoundary><OrganizationsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/ai-assistant" element={<PrivateRoute featureId="f_ai"><ErrorBoundary><AiAssistantPage /></ErrorBoundary></PrivateRoute>} />
@@ -653,7 +656,7 @@ export const App: React.FC = () => {
           <Route path="/darta-chalani.html" element={<Navigate to="/app/darta-chalani" replace />} />
           <Route path="/admin-info.html" element={<Navigate to="/app/admin-info" replace />} />
           <Route path="/app/complaints" element={<PrivateRoute featureId="f_grievance"><ErrorBoundary><ComplaintsPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/darta-chalani" element={<PrivateRoute featureId="f_darta"><ErrorBoundary><DartaChalaniPage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/darta-chalani" element={<PrivateRoute featureId="f_darta"><ErrorBoundary><EOfficeHubPage defaultTab="darta" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/businesses" element={<PrivateRoute featureId="f_business"><ErrorBoundary><BusinessRegistrationPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/cooperatives" element={<PrivateRoute featureId="f_revenue"><ErrorBoundary><CooperativesPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/social-security" element={<Navigate to="/app/vital-events?tab=beneficiaries" replace />} />
@@ -661,7 +664,6 @@ export const App: React.FC = () => {
           <Route path="/app/recruitment" element={<PrivateRoute featureId="f_recruitment"><ErrorBoundary><RecruitmentPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/building-permits" element={<PrivateRoute featureId="f_ebps"><ErrorBoundary><BuildingPermitPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/revenue" element={<PrivateRoute featureId="f_revenue"><ErrorBoundary><RevenueTaxPage /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/procurement" element={<PrivateRoute featureId="f_procurement"><ErrorBoundary><ProcurementPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/assets" element={<PrivateRoute featureId="f_assets"><ErrorBoundary><AssetsPamsPage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/judicial" element={<PrivateRoute featureId="f_judicial"><ErrorBoundary><JudicialCommitteePage /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/vital-events" element={<PrivateRoute featureId="f_vital"><ErrorBoundary><VitalRegistrationPage /></ErrorBoundary></PrivateRoute>} />
@@ -676,7 +678,7 @@ export const App: React.FC = () => {
           <Route path="/app/audit" element={<Navigate to="/app/audit-logs" replace />} />
           <Route path="/app/document-archive" element={<ErrorBoundary><DocumentArchivePage /></ErrorBoundary>} />
           <Route path="/app/documents" element={<Navigate to="/app/document-archive" replace />} />
-          <Route path="/app/citizen-360" element={<PrivateRoute featureId="f_master"><ErrorBoundary><Citizen360Page /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/citizen-360" element={<PrivateRoute featureId="f_master"><ErrorBoundary><OssdQueueConsolePage defaultTab="citizens" defaultCitizenView="360" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/citizen-360" element={<Navigate to="/app/citizen-360" replace />} />
           <Route path="/app/c360" element={<Navigate to="/app/citizen-360" replace />} />
 
@@ -687,7 +689,7 @@ export const App: React.FC = () => {
           <Route path="/app/market-inspection" element={<PrivateRoute featureId="f_business"><ErrorBoundary><MarketInspectionPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/cflg-sports" element={<PrivateRoute featureId="f_vital"><ErrorBoundary><CflgSportsPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/social-audit" element={<PrivateRoute featureId="f_social_audit"><ErrorBoundary><SocialAuditPage isPublic={false} /></ErrorBoundary></PrivateRoute>} />
-          <Route path="/app/circulars" element={<PrivateRoute featureId="f_darta"><ErrorBoundary><CircularCorrespondencePage /></ErrorBoundary></PrivateRoute>} />
+          <Route path="/app/circulars" element={<PrivateRoute featureId="f_darta"><ErrorBoundary><EOfficeHubPage defaultTab="circulars" /></ErrorBoundary></PrivateRoute>} />
           <Route path="/app/lgoa-compliance" element={<ErrorBoundary><LgoaCompliancePage /></ErrorBoundary>} />
           <Route path="/app/gon-sync" element={<PrivateRoute requiredRoles={CENTRAL_ADMIN_ROLES}><ErrorBoundary><GonSyncHubPage /></ErrorBoundary></PrivateRoute>} />
 

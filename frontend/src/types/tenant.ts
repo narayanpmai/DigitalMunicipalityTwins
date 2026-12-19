@@ -50,4 +50,8 @@ export interface TenantContextType {
   isLoading: boolean;
   reloadSettings: () => Promise<void>;
   updateSettings: (updates: Record<string, string>) => Promise<boolean>;
+  isRestrictedPackage: boolean;
+  allowedFeatures: string[] | null;
+  isFeatureAllowed: (featureId?: string) => boolean;
+  isPathAllowed: (path?: string) => boolean;
 }

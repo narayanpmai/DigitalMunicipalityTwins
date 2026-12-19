@@ -1108,5 +1108,9 @@ def forecast_revenue(
 
 
 @router.get('/realtime')
-def get_analytics_realtime():
-    return {'total': 0}
+def get_analytics_realtime(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    summary = get_dashboard_summary(db=db, ctx=ctx)
+    return {"total": summary.get("totalCitizens", 0), **summary}

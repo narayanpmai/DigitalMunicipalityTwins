@@ -964,5 +964,18 @@ def delete_cultural_record(
 
 
 @router.get('/stats')
-def get_heritage_stats():
-    return {'total': 0}
+def get_heritage_stats(
+    ctx: TenantContext = Depends(get_tenant_context),
+    db: Session = Depends(get_db),
+):
+    sites = ctx.filter_query(db.query(HeritageSite), HeritageSite).count()
+    assets = ctx.filter_query(db.query(MuseumAsset), MuseumAsset).count()
+    records = ctx.filter_query(db.query(CulturalRecord), CulturalRecord).count()
+    books = ctx.filter_query(db.query(DigitalBook), DigitalBook).count()
+    return {
+        "total": sites + assets + records,
+        "heritageSites": sites,
+        "museumAssets": assets,
+        "culturalRecords": records,
+        "digitalBooks": books,
+    }

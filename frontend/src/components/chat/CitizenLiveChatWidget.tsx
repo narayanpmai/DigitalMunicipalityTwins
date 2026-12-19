@@ -82,6 +82,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
   const [trackError, setTrackError] = useState('');
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const widgetSessionIdRef = useRef<string>(`wgt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
 
   useEffect(() => {
     setMessages([
@@ -122,7 +123,17 @@ export const CitizenLiveChatWidget: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await aiApi.chat(text);
+      const historyPayload = messages
+        .filter((m) => m.id !== 'welcome' && m.sender !== 'system')
+        .slice(-6)
+        .map((m) => ({
+          role: (m.sender === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+          content: m.text,
+        }));
+      const response = await aiApi.chat(text, 'ne', {
+        sessionId: widgetSessionIdRef.current,
+        history: historyPayload,
+      });
       const aiMsg: ChatMessage = {
         id: 'ai-' + Date.now(),
         sender: 'ai',
@@ -666,7 +677,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                       ३ मिनेटमा जनगुनासो दर्ता
                     </div>
                     <div style={{ marginTop: '2px', color: '#047857' }}>
-                      तपाईंको गुनासो सिधै गुनासो सुन्ने अधिकृत (राम बहादुर थापा) समक्ष पेश हुन्छ।
+                      तपाईंको गुनासो सिधै गुनासो सुन्ने अधिकृत ({liveCtx?.grievanceOfficerName || settings?.grievance_officer_name || liveCtx?.informationOfficerName || settings?.information_officer_name || 'गुनासो व्यवस्थापन इकाइ'}) समक्ष पेश हुन्छ।
                     </div>
                   </div>
 
@@ -853,7 +864,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   type="text"
                   value={trackQuery}
                   onChange={(e) => setTrackQuery(e.target.value)}
-                  placeholder="दर्ता नं (उदा: PPK-G-2081-0011)"
+                  placeholder="दर्ता नं / फोन नं (उदा: CMP-2083-0001)"
                   style={{
                     flex: 1,
                     fontSize: '0.75rem',

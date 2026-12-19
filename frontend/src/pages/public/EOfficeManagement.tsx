@@ -1,23 +1,17 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   FileText,
   Send,
   CheckCircle2,
-  Clock,
   ShieldCheck,
   Search,
   Plus,
   ArrowRight,
-  UserCheck,
   Building2,
-  Calendar,
   Layers,
   KeyRound,
-  FileCheck,
-  AlertCircle,
-  Eye,
   RefreshCw,
   FolderTree,
   Printer,
@@ -28,26 +22,9 @@ import QRCode from 'qrcode';
 import './EOfficeManagement.css';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
-import { isPanchpokhariTenant } from '../../api/client';
+import { api, isPanchpokhariTenant } from '../../api/client';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
-
-interface Darta {
-  id: string;
-  darta_no: string;
-  sender_name: string;
-  subject: string;
-  document_date: string;
-  status: string;
-}
-
-interface Chalani {
-  id: string;
-  chalani_no: string;
-  receiver_name: string;
-  subject: string;
-  dispatch_date: string;
-}
 
 interface Tippani {
   id: string;
@@ -148,9 +125,27 @@ interface EOfficeStats {
   pendingTippani: number;
   totalMovements: number;
   totalDigitalSignatures: number;
-  totalDarta: number;
-  totalChalani: number;
 }
+
+type SubTabKey = 'movements' | 'branches' | 'tippani' | 'signatures';
+
+const FILE_STATUS_LABELS: Record<string, { label: string; bg: string; color: string }> = {
+  Open: { label: 'खुला (Open)', bg: '#ECFDF5', color: '#047857' },
+  'In Progress': { label: 'प्रक्रियामा', bg: '#EFF6FF', color: '#19478C' },
+  Closed: { label: 'सम्पन्न', bg: '#F1F5F9', color: '#475569' },
+};
+
+const TIPPANI_STATUS_LABELS: Record<string, { label: string; bg: string; color: string }> = {
+  Approved: { label: 'स्वीकृत', bg: '#ECFDF5', color: '#059669' },
+  Pending: { label: 'विचाराधीन', bg: '#FFFBEB', color: '#D97706' },
+  Draft: { label: 'मस्यौदा', bg: '#F1F5F9', color: '#475569' },
+  Rejected: { label: 'अस्वीकृत', bg: '#FEF2F2', color: '#DC2626' },
+};
+
+const stripHtml = (raw?: string): string => {
+  if (!raw) return '';
+  return raw.replace(/<[^>]*>/g, '').trim();
+};
 
 export default function EOfficeManagement() {
   const { settings, tenantId } = useTenant();
@@ -159,7 +154,8 @@ export default function EOfficeManagement() {
   const isPanchpokhari = isPanchpokhariTenant(tenantId);
   const palikaName = settings?.palika_name || (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह');
   const initialBranchParam = searchParams.get('branch') || 'all';
-  const [activeTab, setActiveTab] = useState<'movements' | 'branches' | 'signatures' | 'tippani' | 'darta' | 'chalani'>(
+
+  const [activeTab, setActiveTab] = useState<SubTabKey>(
     initialBranchParam !== 'all' ? 'branches' : 'movements'
   );
   const [selectedBranchFilter, setSelectedBranchFilter] = useState<string>(initialBranchParam);
@@ -175,19 +171,15 @@ export default function EOfficeManagement() {
   const [movements, setMovements] = useState<FileMovement[]>([]);
   const [signatures, setSignatures] = useState<DigitalSignature[]>([]);
   const [tippanis, setTippanis] = useState<Tippani[]>([]);
-  const [dartas, setDartas] = useState<Darta[]>([]);
-  const [chalanis, setChalanis] = useState<Chalani[]>([]);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Modals
   const [showDispatchModal, setShowDispatchModal] = useState(false);
   const [showNewFileModal, setShowNewFileModal] = useState(false);
-  const [showSignModal, setShowSignModal] = useState<Tippani | null>(null);
   const [showVerifyModal, setShowVerifyModal] = useState<any | null>(null);
   const [showTippaniModal, setShowTippaniModal] = useState(false);
-  const [showDartaModal, setShowDartaModal] = useState(false);
-  const [showChalaniModal, setShowChalaniModal] = useState(false);
   const [printTippani, setPrintTippani] = useState<Tippani | null>(null);
   const [printQrUrl, setPrintQrUrl] = useState<string>('');
 
@@ -223,140 +215,146 @@ export default function EOfficeManagement() {
     remarks: '',
   });
 
-  const [dartaForm, setDartaForm] = useState({ darta_no: '', sender_name: '', subject: '', document_date: '', received_by: user?.fullName || 'Admin' });
-  const [chalaniForm, setChalaniForm] = useState({ chalani_no: '', receiver_name: '', subject: '', dispatched_by: user?.fullName || 'Admin' });
-  const [tippaniForm, setTippaniForm] = useState({ tippani_no: '', subject: '', content_text: '', initiated_by: user?.fullName || 'प्रशासकीय अधिकृत' });
+  const [tippaniForm, setTippaniForm] = useState({
+    file_id: '',
+    subject: '',
+    content_text: '',
+    initiated_by: user?.fullName || 'प्रशासकीय अधिकृत',
+  });
 
   // Helper: pick branch head label for a branch
-  const getBranchDefaultRecipient = (branchName: string, emps: EmpDirItem[], branchList: BranchDirItem[]): string => {
-    const clean = branchName.trim().toLowerCase();
-    const headEmp = emps.find(
-      (e) => e.isDepartmentHead && (e.department || '').trim().toLowerCase() === clean
-    ) || emps.find(
-      (e) => e.isDepartmentHead && ((e.department || '').toLowerCase().includes(clean) || clean.includes((e.department || '').toLowerCase()))
-    );
-    if (headEmp) return headEmp.label;
-    const br = branchList.find((b) => b.name.trim().toLowerCase() === clean);
-    if (br?.headEmployeeName) return `${br.headEmployeeName} (शाखा प्रमुख — ${br.name})`;
-    const anyBranchEmp = emps.find((e) => (e.department || '').trim().toLowerCase() === clean);
-    if (anyBranchEmp) return anyBranchEmp.label;
-    return emps[0]?.label || '';
-  };
+  const getBranchDefaultRecipient = useCallback(
+    (branchName: string, emps: EmpDirItem[], branchList: BranchDirItem[]): string => {
+      const clean = branchName.trim().toLowerCase();
+      if (!clean) return emps[0]?.label || '';
+      const headEmp =
+        emps.find((e) => e.isDepartmentHead && (e.department || '').trim().toLowerCase() === clean) ||
+        emps.find(
+          (e) =>
+            e.isDepartmentHead &&
+            ((e.department || '').toLowerCase().includes(clean) || clean.includes((e.department || '').toLowerCase()))
+        );
+      if (headEmp) return headEmp.label;
+      const br = branchList.find((b) => b.name.trim().toLowerCase() === clean);
+      if (br?.headEmployeeName) return `${br.headEmployeeName} (शाखा प्रमुख — ${br.name})`;
+      const anyBranchEmp = emps.find((e) => (e.department || '').trim().toLowerCase() === clean);
+      if (anyBranchEmp) return anyBranchEmp.label;
+      return emps[0]?.label || '';
+    },
+    []
+  );
 
   // Fetch Real Directory (Branches + HRMS Employees + Files + Branch Summary)
-  const fetchDirectoryAndFiles = async () => {
+  const fetchDirectoryAndFiles = useCallback(async () => {
     try {
-      const [dirRes, filesRes, sumRes] = await Promise.all([
-        fetch('/api/v1/e-office/directory'),
-        fetch('/api/v1/e-office/files/'),
-        fetch('/api/v1/e-office/branch-summary'),
+      const [dirData, filesData, sumData] = await Promise.all([
+        api.get<any>('/e-office/directory').catch(() => null),
+        api.get<EOfficeFileItem[]>('/e-office/files/').catch(() => []),
+        api.get<any>('/e-office/branch-summary').catch(() => null),
       ]);
-      let dirBranches: BranchDirItem[] = [];
-      let dirEmps: EmpDirItem[] = [];
-      let curEmp: EmpDirItem | null = null;
-      let curDisp = user?.fullName || 'प्रशासकीय अधिकृत';
 
-      if (dirRes.ok) {
-        const d = await dirRes.json();
-        dirBranches = d.branches || [];
-        dirEmps = d.employees || [];
-        curEmp = d.currentEmployee || null;
-        curDisp = d.currentUserDisplay || curDisp;
+      const dirBranches: BranchDirItem[] = dirData?.branches || [];
+      const dirEmps: EmpDirItem[] = dirData?.employees || [];
+      const curEmp: EmpDirItem | null = dirData?.currentEmployee || null;
+      const curDisp: string = dirData?.currentUserDisplay || user?.fullName || 'प्रशासकीय अधिकृत';
+
+      if (dirData) {
         setBranches(dirBranches);
         setEmployees(dirEmps);
         setCurrentEmp(curEmp);
         setCurrentUserDisplay(curDisp);
       }
 
-      let loadedFiles: EOfficeFileItem[] = [];
-      if (filesRes.ok) {
-        loadedFiles = await filesRes.json();
-        setFiles(loadedFiles);
+      const loadedFiles: EOfficeFileItem[] = Array.isArray(filesData) ? filesData : [];
+      setFiles(loadedFiles);
+
+      if (sumData?.branches) {
+        setBranchSummary(sumData.branches);
       }
 
-      if (sumRes.ok) {
-        const s = await sumRes.json();
-        setBranchSummary(s.branches || []);
-      }
-
-      // Auto-initialize dispatch/new-file/tippani forms with real data (never hardcoded demo names)
       const defaultFromBranch = curEmp?.department || dirBranches[0]?.name || '';
-      const defaultFromEmp = curEmp?.label || getBranchDefaultRecipient(defaultFromBranch, dirEmps, dirBranches) || curDisp;
-      const adminBranch = dirBranches.find((b) => b.code === 'ADM' || b.name.includes('सामान्य प्रशासन')) || dirBranches[0];
+      const defaultFromEmp =
+        curEmp?.label || getBranchDefaultRecipient(defaultFromBranch, dirEmps, dirBranches) || curDisp;
+      const adminBranch =
+        dirBranches.find((b) => b.code === 'ADM' || b.name.includes('सामान्य प्रशासन')) || dirBranches[0];
       const defaultToBranch = adminBranch?.name || defaultFromBranch;
       const defaultToEmp = getBranchDefaultRecipient(defaultToBranch, dirEmps, dirBranches);
 
       setDispatchForm((prev) => ({
         ...prev,
-        file_id: prev.file_id && loadedFiles.some((f) => f.id === prev.file_id) ? prev.file_id : (loadedFiles[0]?.id || ''),
+        file_id:
+          prev.file_id && loadedFiles.some((f) => f.id === prev.file_id)
+            ? prev.file_id
+            : loadedFiles[0]?.id || '',
         from_branch: prev.from_branch || defaultFromBranch,
         from_employee_id: prev.from_employee_id || defaultFromEmp,
         to_branch: prev.to_branch || defaultToBranch,
         to_employee_id: prev.to_employee_id || defaultToEmp,
       }));
+
       setNewFileForm((prev) => ({
         ...prev,
-        file_no: prev.file_no || `FILE-${new Date().getFullYear()}-${String((loadedFiles.length || 0) + 1).padStart(3, '0')}`,
+        file_no:
+          prev.file_no ||
+          `FILE-${new Date().getFullYear()}-${String((loadedFiles.length || 0) + 1).padStart(3, '0')}`,
         created_by_branch: prev.created_by_branch || defaultFromBranch,
         current_owner_id: prev.current_owner_id || defaultFromEmp,
       }));
+
       setTippaniForm((prev) => ({
         ...prev,
         initiated_by: curEmp?.label || curDisp,
       }));
     } catch (e) {
-      console.error('Failed to load E-Office real directory/files', e);
+      console.error('Failed to load E-Office directory/files', e);
     }
-  };
+  }, [getBranchDefaultRecipient, user?.fullName]);
 
   // Fetch Stats
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/e-office/stats');
-      if (res.ok) setStats(await res.json());
+      const data = await api.get<EOfficeStats>('/e-office/stats');
+      if (data) setStats(data);
     } catch (e) {
       console.error('Failed to fetch e-office stats', e);
     }
-  };
+  }, []);
 
   // Fetch Active Tab Data
-  const fetchData = async (branchOverride?: string) => {
-    setLoading(true);
-    const activeBranch = branchOverride !== undefined ? branchOverride : selectedBranchFilter;
-    const branchQs = activeBranch && activeBranch !== 'all' ? `?branch=${encodeURIComponent(activeBranch)}` : '';
-    try {
-      if (activeTab === 'movements' || activeTab === 'branches') {
-        const res = await fetch(`/api/v1/e-office/movements/${branchQs}`);
-        if (res.ok) setMovements(await res.json());
+  const fetchData = useCallback(
+    async (branchOverride?: string) => {
+      setLoading(true);
+      const activeBranch = branchOverride !== undefined ? branchOverride : selectedBranchFilter;
+      const branchQs =
+        activeBranch && activeBranch !== 'all' ? `?branch=${encodeURIComponent(activeBranch)}` : '';
+      try {
+        if (activeTab === 'movements' || activeTab === 'branches') {
+          const data = await api.get<FileMovement[]>(`/e-office/movements/${branchQs}`);
+          setMovements(Array.isArray(data) ? data : []);
+        } else if (activeTab === 'signatures') {
+          const data = await api.get<DigitalSignature[]>('/e-office/signatures/');
+          setSignatures(Array.isArray(data) ? data : []);
+        } else if (activeTab === 'tippani') {
+          const data = await api.get<Tippani[]>('/e-office/tippani/');
+          setTippanis(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        console.error('Failed to fetch e-office tab data:', error);
+      } finally {
+        setLoading(false);
       }
-      if (activeTab === 'signatures') {
-        const res = await fetch('/api/v1/e-office/signatures/');
-        if (res.ok) setSignatures(await res.json());
-      } else if (activeTab === 'tippani') {
-        const res = await fetch('/api/v1/e-office/tippani/');
-        if (res.ok) setTippanis(await res.json());
-      } else if (activeTab === 'darta') {
-        const res = await fetch('/api/v1/e-office/darta/');
-        if (res.ok) setDartas(await res.json());
-      } else if (activeTab === 'chalani') {
-        const res = await fetch('/api/v1/e-office/chalani/');
-        if (res.ok) setChalanis(await res.json());
-      }
-    } catch (error) {
-      console.error('Failed to fetch data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [activeTab, selectedBranchFilter]
+  );
 
   useEffect(() => {
     fetchDirectoryAndFiles();
     fetchStats();
-  }, [tenantId]);
+  }, [tenantId, fetchDirectoryAndFiles, fetchStats]);
 
   useEffect(() => {
     fetchData();
-  }, [activeTab, selectedBranchFilter, tenantId]);
+  }, [activeTab, selectedBranchFilter, tenantId, fetchData]);
 
   const handleSelectBranchFilter = (branchName: string) => {
     setSelectedBranchFilter(branchName);
@@ -371,42 +369,38 @@ export default function EOfficeManagement() {
   // Create Standalone New Digital File
   const submitNewFile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      const res = await fetch('/api/v1/e-office/files/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...newFileForm,
-          current_branch: newFileForm.created_by_branch,
-          status: 'Open',
-        }),
+      const created = await api.post<EOfficeFileItem>('/e-office/files/', {
+        ...newFileForm,
+        subject: newFileForm.subject.trim(),
+        current_branch: newFileForm.created_by_branch,
+        status: 'Open',
       });
-      if (res.ok) {
-        const created: EOfficeFileItem = await res.json();
-        setShowNewFileModal(false);
-        setNewFileForm({
-          file_no: `FILE-${new Date().getFullYear()}-${String(files.length + 2).padStart(3, '0')}`,
-          subject: '',
-          classification: 'General',
-          created_by_branch: currentEmp?.department || branches[0]?.name || '',
-          current_owner_id: currentEmp?.label || currentUserDisplay,
-        });
-        await fetchDirectoryAndFiles();
-        await fetchStats();
-        setDispatchForm((prev) => ({ ...prev, file_id: created.id }));
-        toast.success(`नयाँ डिजिटल फाइल (${created.file_no}) सफलतापूर्वक खोलियो!`);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        toast.error(err?.detail || 'फाइल खोल्न सकिएन। फाइल नं. अद्वितीय हुनुपर्छ।');
-      }
-    } catch {
-      toast.error('नयाँ फाइल सिर्जना गर्दा त्रुटि भयो।');
+      setShowNewFileModal(false);
+      setNewFileForm({
+        file_no: `FILE-${new Date().getFullYear()}-${String(files.length + 2).padStart(3, '0')}`,
+        subject: '',
+        classification: 'General',
+        created_by_branch: currentEmp?.department || branches[0]?.name || '',
+        current_owner_id: currentEmp?.label || currentUserDisplay,
+      });
+      await Promise.all([fetchDirectoryAndFiles(), fetchStats()]);
+      setDispatchForm((prev) => ({ ...prev, file_id: created.id }));
+      toast.success(`नयाँ डिजिटल फाइल (${created.file_no}) सफलतापूर्वक खोलियो!`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'फाइल खोल्न सकिएन। फाइल नं. अद्वितीय हुनुपर्छ।');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   // Submit Movement (Dispatch / Forward) — supports creating file inline if none selected
   const submitMovement = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       let targetFileId = dispatchForm.file_id;
       if (createFileInline || !targetFileId) {
@@ -414,62 +408,42 @@ export default function EOfficeManagement() {
           toast.error('कृपया नयाँ फाइलको विषय लेख्नुहोस् वा अवस्थित फाइल छान्नुहोस्।');
           return;
         }
-        const fRes = await fetch('/api/v1/e-office/files/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            file_no: newFileForm.file_no || `FILE-${Date.now().toString().slice(-6)}`,
-            subject: newFileForm.subject.trim(),
-            classification: newFileForm.classification || 'General',
-            created_by_branch: dispatchForm.from_branch || newFileForm.created_by_branch,
-            current_branch: dispatchForm.from_branch || newFileForm.created_by_branch,
-            current_owner_id: dispatchForm.from_employee_id,
-            status: 'Open',
-          }),
+        const createdFile = await api.post<EOfficeFileItem>('/e-office/files/', {
+          file_no: newFileForm.file_no || `FILE-${Date.now().toString().slice(-6)}`,
+          subject: newFileForm.subject.trim(),
+          classification: newFileForm.classification || 'General',
+          created_by_branch: dispatchForm.from_branch || newFileForm.created_by_branch,
+          current_branch: dispatchForm.from_branch || newFileForm.created_by_branch,
+          current_owner_id: dispatchForm.from_employee_id,
+          status: 'Open',
         });
-        if (!fRes.ok) {
-          const ferr = await fRes.json().catch(() => ({}));
-          toast.error(ferr?.detail || 'नयाँ फाइल सिर्जना गर्न सकिएन।');
-          return;
-        }
-        const createdFile = await fRes.json();
         targetFileId = createdFile.id;
       }
 
-      const res = await fetch('/api/v1/e-office/movements/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...dispatchForm,
-          file_id: targetFileId,
-        }),
+      await api.post('/e-office/movements/', {
+        ...dispatchForm,
+        file_id: targetFileId,
       });
-      if (res.ok) {
-        setShowDispatchModal(false);
-        setCreateFileInline(false);
-        setNewFileForm((prev) => ({ ...prev, subject: '' }));
-        setDispatchForm((prev) => ({ ...prev, remarks: '', file_id: targetFileId }));
-        await fetchDirectoryAndFiles();
-        await fetchData();
-        await fetchStats();
-        toast.success(`फाइल सफलतापूर्वक ${dispatchForm.to_branch || 'सम्बन्धित शाखा'} मा चालचलन गरियो!`);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        toast.error(err?.detail || 'फाइल चालचलन गर्न त्रुटि भयो।');
-      }
-    } catch (e) {
-      toast.error('फाइल चालचलन गर्न त्रुटि भयो।');
+
+      setShowDispatchModal(false);
+      setCreateFileInline(false);
+      setNewFileForm((prev) => ({ ...prev, subject: '' }));
+      setDispatchForm((prev) => ({ ...prev, remarks: '', file_id: targetFileId }));
+      await Promise.all([fetchDirectoryAndFiles(), fetchData(), fetchStats()]);
+      toast.success(`फाइल सफलतापूर्वक ${dispatchForm.to_branch || 'सम्बन्धित शाखा'} मा चालचलन गरियो!`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'फाइल चालचलन गर्न त्रुटि भयो।');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   // Acknowledge / Receive movement in target branch
   const handleAcknowledgeMovement = async (movementId: string) => {
     try {
-      const res = await fetch(`/api/v1/e-office/movements/${movementId}/acknowledge`, { method: 'POST' });
-      if (res.ok) {
-        await fetchDirectoryAndFiles();
-        await fetchData();
-      }
+      await api.post(`/e-office/movements/${movementId}/acknowledge`);
+      await Promise.all([fetchDirectoryAndFiles(), fetchData()]);
+      toast.success('फाइल बुझिलिइएको पुष्टि भयो।');
     } catch {
       toast.error('बुझिलिने स्थिति अद्यावधिक गर्न सकिएन।');
     }
@@ -479,22 +453,14 @@ export default function EOfficeManagement() {
   const handleSignDocument = async (docId: string, docType = 'TIPPANI') => {
     try {
       const signerLabel = currentEmp?.label || currentUserDisplay || 'प्रमुख प्रशासकीय अधिकृत';
-      const res = await fetch('/api/v1/e-office/signatures/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          document_id: docId,
-          document_type: docType,
-          signed_by: signerLabel,
-        }),
+      await api.post('/e-office/signatures/', {
+        document_id: docId,
+        document_type: docType,
+        signed_by: signerLabel,
       });
-      if (res.ok) {
-        setShowSignModal(null);
-        fetchData();
-        fetchStats();
-        toast.success('कागजातमा डिजिटल हस्ताक्षर सफलतापूर्वक प्रमाणित गरियो!');
-      }
-    } catch (e) {
+      await Promise.all([fetchData(), fetchStats()]);
+      toast.success('कागजातमा डिजिटल हस्ताक्षर सफलतापूर्वक प्रमाणित गरियो!');
+    } catch {
       toast.error('डिजिटल हस्ताक्षर गर्न त्रुटि भयो।');
     }
   };
@@ -502,116 +468,134 @@ export default function EOfficeManagement() {
   // Verify Signature
   const handleVerify = async (docId: string) => {
     try {
-      const res = await fetch(`/api/v1/e-office/signatures/verify/${docId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setShowVerifyModal(data);
-      }
-    } catch (e) {
+      const data = await api.get<any>(`/e-office/signatures/verify/${docId}`);
+      setShowVerifyModal(data);
+    } catch {
       toast.error('हस्ताक्षर प्रमाणीकरण जाँच गर्न सकिएन।');
-    }
-  };
-
-  // Submit Darta
-  const submitDarta = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/v1/e-office/darta/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dartaForm),
-      });
-      if (res.ok) {
-        setShowDartaModal(false);
-        setDartaForm({ darta_no: '', sender_name: '', subject: '', document_date: '', received_by: 'Admin' });
-        fetchData();
-        fetchStats();
-        toast.success('दर्ता सफलतापूर्वक सम्पन्न भयो!');
-      }
-    } catch (error) {
-      toast.error('दर्ता गर्दा समस्या आयो।');
-    }
-  };
-
-  // Submit Chalani
-  const submitChalani = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/v1/e-office/chalani/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(chalaniForm),
-      });
-      if (res.ok) {
-        setShowChalaniModal(false);
-        setChalaniForm({ chalani_no: '', receiver_name: '', subject: '', dispatched_by: 'Admin' });
-        fetchData();
-        fetchStats();
-        toast.success('चलानी सफलतापूर्वक सम्पन्न भयो!');
-      }
-    } catch (error) {
-      toast.error('चलानी गर्दा समस्या आयो।');
     }
   };
 
   // Submit Tippani
   const submitTippani = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      const res = await fetch('/api/v1/e-office/tippani/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(tippaniForm),
+      await api.post('/e-office/tippani/', {
+        file_id: tippaniForm.file_id || undefined,
+        subject: tippaniForm.subject.trim(),
+        content_text: tippaniForm.content_text.trim(),
+        initiated_by: tippaniForm.initiated_by || currentEmp?.label || currentUserDisplay,
       });
-      if (res.ok) {
-        setShowTippaniModal(false);
-        setTippaniForm({ tippani_no: '', subject: '', content_text: '', initiated_by: 'प्रशासकीय अधिकृत' });
-        fetchData();
-        fetchStats();
-        toast.success('टिप्पणी सफलतापूर्वक उठाइयो!');
-      }
-    } catch (error) {
-      toast.error('टिप्पणी सिर्जना गर्दा समस्या आयो।');
+      setShowTippaniModal(false);
+      setTippaniForm({
+        file_id: '',
+        subject: '',
+        content_text: '',
+        initiated_by: currentEmp?.label || currentUserDisplay,
+      });
+      await Promise.all([fetchDirectoryAndFiles(), fetchData(), fetchStats()]);
+      toast.success('टिप्पणी सफलतापूर्वक उठाइयो!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'टिप्पणी सिर्जना गर्दा समस्या आयो।');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Filtered movements & branch files
-  const filteredMovements = movements.filter((m) => {
-    if (!searchTerm) return true;
-    const s = searchTerm.toLowerCase();
-    return (
-      (m.file_no && m.file_no.toLowerCase().includes(s)) ||
-      (m.file_subject && m.file_subject.toLowerCase().includes(s)) ||
-      (m.from_employee_id && m.from_employee_id.toLowerCase().includes(s)) ||
-      (m.to_employee_id && m.to_employee_id.toLowerCase().includes(s)) ||
-      (m.remarks && m.remarks.toLowerCase().includes(s))
+  // Filtered Lists
+  const filteredMovements = useMemo(() => {
+    if (!searchTerm.trim()) return movements;
+    const s = searchTerm.trim().toLowerCase();
+    return movements.filter(
+      (m) =>
+        (m.file_no && m.file_no.toLowerCase().includes(s)) ||
+        (m.file_subject && m.file_subject.toLowerCase().includes(s)) ||
+        (m.from_employee_id && m.from_employee_id.toLowerCase().includes(s)) ||
+        (m.to_employee_id && m.to_employee_id.toLowerCase().includes(s)) ||
+        (m.from_branch && m.from_branch.toLowerCase().includes(s)) ||
+        (m.to_branch && m.to_branch.toLowerCase().includes(s)) ||
+        (m.remarks && m.remarks.toLowerCase().includes(s))
     );
-  });
+  }, [movements, searchTerm]);
 
   const filteredBranchFiles = useMemo(() => {
     return files.filter((f) => {
-      if (selectedBranchFilter === 'all') return true;
-      const sel = selectedBranchFilter.toLowerCase();
-      const cur = (f.current_branch || f.created_by_branch || '').toLowerCase();
-      const orig = (f.created_by_branch || '').toLowerCase();
-      return cur.includes(sel) || sel.includes(cur) || orig.includes(sel) || sel.includes(orig);
+      if (selectedBranchFilter !== 'all') {
+        const sel = selectedBranchFilter.toLowerCase();
+        const cur = (f.current_branch || f.created_by_branch || '').toLowerCase();
+        const orig = (f.created_by_branch || '').toLowerCase();
+        if (!cur.includes(sel) && !sel.includes(cur) && !orig.includes(sel) && !sel.includes(orig)) {
+          return false;
+        }
+      }
+      if (!searchTerm.trim()) return true;
+      const s = searchTerm.trim().toLowerCase();
+      return (
+        (f.file_no || '').toLowerCase().includes(s) ||
+        (f.subject || '').toLowerCase().includes(s) ||
+        (f.current_owner_id || '').toLowerCase().includes(s)
+      );
     });
-  }, [files, selectedBranchFilter]);
+  }, [files, selectedBranchFilter, searchTerm]);
 
+  const filteredTippanis = useMemo(() => {
+    if (!searchTerm.trim()) return tippanis;
+    const s = searchTerm.trim().toLowerCase();
+    return tippanis.filter(
+      (t) =>
+        (t.tippani_no || '').toLowerCase().includes(s) ||
+        (t.subject || '').toLowerCase().includes(s) ||
+        (t.initiated_by || '').toLowerCase().includes(s)
+    );
+  }, [tippanis, searchTerm]);
+
+  const filteredSignatures = useMemo(() => {
+    if (!searchTerm.trim()) return signatures;
+    const s = searchTerm.trim().toLowerCase();
+    return signatures.filter(
+      (sig) =>
+        (sig.document_id || '').toLowerCase().includes(s) ||
+        (sig.signed_by || '').toLowerCase().includes(s) ||
+        (sig.document_type || '').toLowerCase().includes(s)
+    );
+  }, [signatures, searchTerm]);
+
+  // Dedicated Pagination per tab
   const movementPagination = usePagination(filteredMovements, 20, `${selectedBranchFilter}-${searchTerm}`);
-  const branchFilePagination = usePagination(filteredBranchFiles, 20, selectedBranchFilter);
+  const branchFilePagination = usePagination(filteredBranchFiles, 20, `${selectedBranchFilter}-${searchTerm}`);
+  const tippaniPagination = usePagination(filteredTippanis, 20, searchTerm);
+  const signaturePagination = usePagination(filteredSignatures, 20, searchTerm);
+
+  const tabs: { key: SubTabKey; label: string; icon: React.ReactNode; count: number }[] = [
+    {
+      key: 'movements',
+      label: 'फाइल चालचलन ट्र्याकर',
+      icon: <Send size={15} />,
+      count: stats?.totalMovements ?? movements.length,
+    },
+    {
+      key: 'branches',
+      label: 'शाखागत फाइल डेस्क',
+      icon: <Building2 size={15} />,
+      count: branches.length,
+    },
+    {
+      key: 'tippani',
+      label: 'टिप्पणी तथा निर्णय',
+      icon: <FileText size={15} />,
+      count: stats?.totalTippani ?? tippanis.length,
+    },
+    {
+      key: 'signatures',
+      label: 'डिजिटल हस्ताक्षर लग',
+      icon: <ShieldCheck size={15} />,
+      count: stats?.totalDigitalSignatures ?? signatures.length,
+    },
+  ];
 
   return (
-    <div
-      className="eoffice-container"
-      style={{
-        padding: '20px 24px',
-        background: '#F1F5F9',
-        minHeight: '100vh',
-        fontFamily: "'Noto Sans Devanagari', 'Mukta', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-        color: '#0F172A',
-      }}
-    >
+    <div className="eoffice-container">
       {/* Official Nepal Gov Top Title Banner */}
       <div
         style={{
@@ -619,21 +603,21 @@ export default function EOfficeManagement() {
           borderRadius: '14px',
           border: '1px solid #E2E8F0',
           borderTop: '4px solid #2460B9',
-          padding: '18px 22px',
+          padding: '16px 20px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '20px',
+          marginBottom: '16px',
           flexWrap: 'wrap',
-          gap: '16px',
+          gap: '14px',
           boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div
             style={{
-              width: '48px',
-              height: '48px',
+              width: '46px',
+              height: '46px',
               borderRadius: '12px',
               background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
               borderBottom: '3px solid #DC143C',
@@ -641,16 +625,17 @@ export default function EOfficeManagement() {
               alignItems: 'center',
               justifyContent: 'center',
               color: '#FFFFFF',
-              boxShadow: '0 4px 12px rgba(36, 96, 185, 0.28)',
+              boxShadow: '0 4px 12px rgba(36, 96, 185, 0.25)',
+              flexShrink: 0,
             }}
           >
-            <Layers size={25} />
+            <Layers size={23} />
           </div>
           <div>
             <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#DC143C', letterSpacing: '0.2px' }}>
               नेपाल सरकार • स्थानीय तह ई-कार्यालय प्रणाली
             </div>
-            <h1 style={{ fontSize: '21px', fontWeight: 800, color: '#0F172A', margin: '1px 0 2px', lineHeight: 1.3 }}>
+            <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: '1px 0 2px', lineHeight: 1.3 }}>
               एकीकृत ई-अफिस, डिजिटल हस्ताक्षर तथा फाइल चालचलन
             </h1>
             <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontWeight: 500 }}>
@@ -659,8 +644,9 @@ export default function EOfficeManagement() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
           <button
+            type="button"
             onClick={() => {
               fetchDirectoryAndFiles();
               fetchStats();
@@ -670,7 +656,7 @@ export default function EOfficeManagement() {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '9px 14px',
+              padding: '8px 13px',
               borderRadius: '8px',
               border: '1px solid #CBD5E1',
               background: '#FFFFFF',
@@ -686,12 +672,13 @@ export default function EOfficeManagement() {
           {(activeTab === 'movements' || activeTab === 'branches') && (
             <>
               <button
+                type="button"
                 onClick={() => setShowNewFileModal(true)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  padding: '9px 14px',
+                  padding: '8px 14px',
                   borderRadius: '8px',
                   border: '1.5px solid #2460B9',
                   background: '#EFF6FF',
@@ -704,6 +691,7 @@ export default function EOfficeManagement() {
                 <Plus size={15} /> नयाँ डिजिटल फाइल
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setCreateFileInline(files.length === 0);
                   setShowDispatchModal(true);
@@ -712,7 +700,7 @@ export default function EOfficeManagement() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  padding: '9px 16px',
+                  padding: '8px 16px',
                   borderRadius: '8px',
                   border: 'none',
                   background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
@@ -730,12 +718,13 @@ export default function EOfficeManagement() {
 
           {activeTab === 'tippani' && (
             <button
+              type="button"
               onClick={() => setShowTippaniModal(true)}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '9px 16px',
+                padding: '8px 16px',
                 borderRadius: '8px',
                 border: 'none',
                 background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
@@ -748,48 +737,6 @@ export default function EOfficeManagement() {
               <Plus size={15} /> नयाँ टिप्पणी उठाउनुहोस्
             </button>
           )}
-
-          {activeTab === 'darta' && (
-            <button
-              onClick={() => setShowDartaModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #047857 0%, #065F46 100%)',
-                color: '#FFFFFF',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={15} /> नयाँ दर्ता
-            </button>
-          )}
-
-          {activeTab === 'chalani' && (
-            <button
-              onClick={() => setShowChalaniModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #DC143C 0%, #B91C1C 100%)',
-                color: '#FFFFFF',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={15} /> नयाँ चलानी
-            </button>
-          )}
         </div>
       </div>
 
@@ -798,28 +745,30 @@ export default function EOfficeManagement() {
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          marginBottom: '20px',
+          gap: '14px',
+          marginBottom: '16px',
         }}
       >
-        {/* Card 1 */}
         <div
+          onClick={() => setActiveTab('branches')}
           style={{
             background: '#FFFFFF',
             borderRadius: '12px',
-            padding: '16px 20px',
+            padding: '15px 18px',
             border: '1px solid #E2E8F0',
             borderLeft: '4px solid #2460B9',
             boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            cursor: 'pointer',
           }}
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>कुल डिजिटल फाइलहरू</div>
-            <div style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalFiles ?? 0} <span style={{ fontSize: '15px', fontWeight: 700, color: '#475569' }}>फाइल</span>
+            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
+              {stats?.totalFiles ?? 0}{' '}
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>फाइल</span>
             </div>
             <div style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>
               सक्रिय / खुला: {stats?.openFiles ?? 0}
@@ -827,8 +776,8 @@ export default function EOfficeManagement() {
           </div>
           <div
             style={{
-              width: '46px',
-              height: '46px',
+              width: '44px',
+              height: '44px',
               borderRadius: '10px',
               background: '#EFF6FF',
               color: '#2460B9',
@@ -838,35 +787,37 @@ export default function EOfficeManagement() {
               justifyContent: 'center',
             }}
           >
-            <FolderTree size={22} />
+            <FolderTree size={21} />
           </div>
         </div>
 
-        {/* Card 2 */}
         <div
+          onClick={() => setActiveTab('movements')}
           style={{
             background: '#FFFFFF',
             borderRadius: '12px',
-            padding: '16px 20px',
+            padding: '15px 18px',
             border: '1px solid #E2E8F0',
             borderLeft: '4px solid #0284C7',
             boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            cursor: 'pointer',
           }}
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>फाइल चालचलन इतिहास</div>
-            <div style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalMovements ?? 0} <span style={{ fontSize: '15px', fontWeight: 700, color: '#475569' }}>पटक</span>
+            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
+              {stats?.totalMovements ?? 0}{' '}
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>पटक</span>
             </div>
             <div style={{ fontSize: '12px', color: '#19478C', fontWeight: 600 }}>शाखा तथा अधिकृत हस्तान्तरण</div>
           </div>
           <div
             style={{
-              width: '46px',
-              height: '46px',
+              width: '44px',
+              height: '44px',
               borderRadius: '10px',
               background: '#F0F9FF',
               color: '#0284C7',
@@ -876,28 +827,30 @@ export default function EOfficeManagement() {
               justifyContent: 'center',
             }}
           >
-            <Send size={22} />
+            <Send size={21} />
           </div>
         </div>
 
-        {/* Card 3 */}
         <div
+          onClick={() => setActiveTab('tippani')}
           style={{
             background: '#FFFFFF',
             borderRadius: '12px',
-            padding: '16px 20px',
+            padding: '15px 18px',
             border: '1px solid #E2E8F0',
             borderLeft: '4px solid #047857',
             boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            cursor: 'pointer',
           }}
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>टिप्पणी तथा निर्णय आदेश</div>
-            <div style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalTippani ?? 0} <span style={{ fontSize: '15px', fontWeight: 700, color: '#475569' }}>वटा</span>
+            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
+              {stats?.totalTippani ?? 0}{' '}
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>वटा</span>
             </div>
             <div style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>
               स्वीकृत: {stats?.approvedTippani ?? 0} | विचाराधीन: {stats?.pendingTippani ?? 0}
@@ -905,8 +858,8 @@ export default function EOfficeManagement() {
           </div>
           <div
             style={{
-              width: '46px',
-              height: '46px',
+              width: '44px',
+              height: '44px',
               borderRadius: '10px',
               background: '#ECFDF5',
               color: '#047857',
@@ -916,35 +869,37 @@ export default function EOfficeManagement() {
               justifyContent: 'center',
             }}
           >
-            <FileText size={22} />
+            <FileText size={21} />
           </div>
         </div>
 
-        {/* Card 4 */}
         <div
+          onClick={() => setActiveTab('signatures')}
           style={{
             background: '#FFFFFF',
             borderRadius: '12px',
-            padding: '16px 20px',
+            padding: '15px 18px',
             border: '1px solid #E2E8F0',
             borderLeft: '4px solid #DC143C',
             boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            cursor: 'pointer',
           }}
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>डिजिटल हस्ताक्षर प्रमाणित</div>
-            <div style={{ fontSize: '26px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalDigitalSignatures ?? 0} <span style={{ fontSize: '15px', fontWeight: 700, color: '#475569' }}>सहि</span>
+            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
+              {stats?.totalDigitalSignatures ?? 0}{' '}
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सहि</span>
             </div>
             <div style={{ fontSize: '12px', color: '#991B1B', fontWeight: 600 }}>SHA-256 सुरक्षित प्रमाणीकरण</div>
           </div>
           <div
             style={{
-              width: '46px',
-              height: '46px',
+              width: '44px',
+              height: '44px',
               borderRadius: '10px',
               background: '#FEF2F2',
               color: '#DC143C',
@@ -954,41 +909,45 @@ export default function EOfficeManagement() {
               justifyContent: 'center',
             }}
           >
-            <KeyRound size={22} />
+            <KeyRound size={21} />
           </div>
         </div>
       </div>
 
-      {/* Official Gov Tabs Strip + Clean Branch Filter Toolbar */}
+      {/* Official Gov 4-Tab Strip + Dynamic Branch Filter Toolbar */}
       <div
         style={{
           background: '#FFFFFF',
           borderRadius: '12px',
           border: '1px solid #E2E8F0',
-          marginBottom: '20px',
+          marginBottom: '16px',
           overflow: 'hidden',
           boxShadow: '0 2px 6px rgba(15, 23, 42, 0.03)',
         }}
       >
-        {/* Row 1: Balanced 2-Line (3x2) Official Gov Tabs */}
         <div className="eoffice-tabs-grid">
-          {[
-            { key: 'movements', label: 'फाइल चालचलन ट्र्याकर', icon: <Send size={15} />, count: movements.length },
-            { key: 'branches', label: 'शाखागत फाइल डेस्क', icon: <Building2 size={15} />, count: branches.length },
-            { key: 'signatures', label: 'डिजिटल हस्ताक्षर लग', icon: <ShieldCheck size={15} />, count: signatures.length },
-            { key: 'tippani', label: 'टिप्पणी तथा निर्णय', icon: <FileText size={15} />, count: tippanis.length },
-            { key: 'darta', label: 'दर्ता किताब', icon: <FileCheck size={15} />, count: dartas.length },
-            { key: 'chalani', label: 'चलानी किताब', icon: <Send size={15} />, count: chalanis.length },
-          ].map((tab) => {
+          {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key as any)}
+                onClick={() => {
+                  setActiveTab(tab.key);
+                  setSearchTerm('');
+                }}
                 className={`eoffice-tab-btn ${isActive ? 'active' : ''}`}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {tab.icon}
                   <span>{tab.label}</span>
                 </span>
@@ -1011,11 +970,11 @@ export default function EOfficeManagement() {
           })}
         </div>
 
-        {/* Row 2: Dedicated Branch Filter Bar (Shown cleanly on Movements / Branch Desk) */}
+        {/* Dedicated Branch Filter Bar (Shown on Movements / Branch Desk) */}
         {(activeTab === 'movements' || activeTab === 'branches') && (
           <div
             style={{
-              padding: '11px 18px',
+              padding: '11px 16px',
               background: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
@@ -1025,8 +984,18 @@ export default function EOfficeManagement() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 360px' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 700, color: '#19478C', whiteSpace: 'nowrap' }}>
-                <Building2 size={16} color="#2460B9" /> सम्बन्धित शाखा छान्नुहोस्:
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#19478C',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Building2 size={16} color="#2460B9" /> सम्बन्धित शाखा:
               </span>
               <select
                 value={selectedBranchFilter}
@@ -1070,7 +1039,8 @@ export default function EOfficeManagement() {
               )}
             </div>
             <div style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
-              सक्रिय फाइल: <strong style={{ color: '#19478C' }}>{files.length}</strong> • कुल चालचलन: <strong style={{ color: '#19478C' }}>{movements.length}</strong>
+              सक्रिय फाइल: <strong style={{ color: '#19478C' }}>{files.length}</strong> • कुल चालचलन:{' '}
+              <strong style={{ color: '#19478C' }}>{movements.length}</strong>
             </div>
           </div>
         )}
@@ -1081,7 +1051,7 @@ export default function EOfficeManagement() {
         <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
           <div
             style={{
-              padding: '14px 18px',
+              padding: '13px 16px',
               borderBottom: '1px solid #e2e8f0',
               display: 'flex',
               justifyContent: 'space-between',
@@ -1090,11 +1060,14 @@ export default function EOfficeManagement() {
               gap: '12px',
             }}
           >
-            <div style={{ position: 'relative', minWidth: '280px', flex: 1 }}>
-              <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+            <div style={{ position: 'relative', minWidth: '260px', flex: 1 }}>
+              <Search
+                size={15}
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}
+              />
               <input
                 type="text"
-                placeholder="फाइल नं, विषय, पठाउने वा पाउने अधिकृत खोज्नुहोस्..."
+                placeholder="फाइल नं, विषय, शाखा वा पठाउने/पाउने अधिकृत खोज्नुहोस्..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{
@@ -1104,11 +1077,12 @@ export default function EOfficeManagement() {
                   border: '1px solid #cbd5e1',
                   fontSize: '13px',
                   outline: 'none',
+                  boxSizing: 'border-box',
                 }}
               />
             </div>
             <div style={{ fontSize: '13px', color: '#64748b' }}>
-              कुल अभिलेख: <strong>{filteredMovements.length}</strong>
+              {loading ? 'लोड हुँदैछ...' : <>कुल अभिलेख: <strong>{filteredMovements.length}</strong></>}
             </div>
           </div>
 
@@ -1128,7 +1102,8 @@ export default function EOfficeManagement() {
                 {filteredMovements.length === 0 ? (
                   <tr>
                     <td colSpan={6} style={{ padding: '44px', textAlign: 'center', color: '#475569', fontWeight: 600 }}>
-                      कुनै फाइल चालचलन अभिलेख फेला परेन। माथिको <strong>“नयाँ फाइल चालचलन (Dispatch)”</strong> बाट फाइल पठाउन सक्नुहुन्छ।
+                      कुनै फाइल चालचलन अभिलेख फेला परेन। माथिको{' '}
+                      <strong>“नयाँ फाइल चालचलन (Dispatch)”</strong> बाट फाइल पठाउन सक्नुहुन्छ।
                     </td>
                   </tr>
                 ) : (
@@ -1138,14 +1113,30 @@ export default function EOfficeManagement() {
                         <div style={{ fontWeight: 800, color: '#19478C' }}>{m.file_no || 'FILE'}</div>
                         <div style={{ fontSize: '12.5px', color: '#334155', maxWidth: '250px' }}>{m.file_subject}</div>
                         {m.current_branch && (
-                          <span style={{ display: 'inline-block', marginTop: '4px', fontSize: '11.5px', background: '#EFF6FF', color: '#19478C', border: '1px solid #BFDBFE', padding: '1px 7px', borderRadius: '6px', fontWeight: 700 }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              marginTop: '4px',
+                              fontSize: '11.5px',
+                              background: '#EFF6FF',
+                              color: '#19478C',
+                              border: '1px solid #BFDBFE',
+                              padding: '1px 7px',
+                              borderRadius: '6px',
+                              fontWeight: 700,
+                            }}
+                          >
                             हालको शाखा: {m.current_branch}
                           </span>
                         )}
                       </td>
                       <td style={{ padding: '12px 16px', color: '#1E293B', fontWeight: 600 }}>
                         <div>{m.from_employee_id}</div>
-                        {m.from_branch && <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>शाखा: {m.from_branch}</div>}
+                        {m.from_branch && (
+                          <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>
+                            शाखा: {m.from_branch}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         <span
@@ -1186,14 +1177,35 @@ export default function EOfficeManagement() {
                       <td style={{ padding: '12px 16px', color: '#475569', fontSize: '12px' }}>
                         <div>{m.dispatched_at ? new Date(m.dispatched_at).toLocaleString('ne-NP') : '—'}</div>
                         {m.is_read ? (
-                          <span style={{ display: 'inline-block', marginTop: '4px', fontSize: '11.5px', color: '#047857', background: '#ECFDF5', padding: '1px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              marginTop: '4px',
+                              fontSize: '11.5px',
+                              color: '#047857',
+                              background: '#ECFDF5',
+                              padding: '1px 7px',
+                              borderRadius: '999px',
+                              fontWeight: 700,
+                            }}
+                          >
                             ✓ बुझिलिइएको
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleAcknowledgeMovement(m.id)}
-                            style={{ marginTop: '4px', padding: '3px 9px', fontSize: '11.5px', fontWeight: 700, borderRadius: '6px', border: '1px solid #2460B9', background: '#EFF6FF', color: '#19478C', cursor: 'pointer' }}
+                            style={{
+                              marginTop: '4px',
+                              padding: '3px 9px',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                              borderRadius: '6px',
+                              border: '1px solid #2460B9',
+                              background: '#EFF6FF',
+                              color: '#19478C',
+                              cursor: 'pointer',
+                            }}
                           >
                             बुझिलिनुहोस्
                           </button>
@@ -1218,11 +1230,10 @@ export default function EOfficeManagement() {
         </div>
       )}
 
-      {/* TAB 1B: BRANCH FILE DESK (वास्तविक शाखागत फाइल डेस्क) */}
+      {/* TAB 2: BRANCH FILE DESK */}
       {activeTab === 'branches' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Branch Summary Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(255px, 1fr))', gap: '12px' }}>
             {branchSummary.map((bs) => {
               const isSelected = selectedBranchFilter === bs.branchName;
               return (
@@ -1241,9 +1252,21 @@ export default function EOfficeManagement() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                    <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '14.5px', lineHeight: 1.35 }}>{bs.branchName}</div>
+                    <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '14px', lineHeight: 1.35 }}>
+                      {bs.branchName}
+                    </div>
                     {bs.unreadCount > 0 && (
-                      <span style={{ background: '#DC143C', color: '#FFFFFF', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{
+                          background: '#DC143C',
+                          color: '#FFFFFF',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {bs.unreadCount} नयाँ
                       </span>
                     )}
@@ -1267,9 +1290,18 @@ export default function EOfficeManagement() {
             })}
           </div>
 
-          {/* Tracked Files currently in selected branch (or all) */}
           <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-            <div style={{ padding: '14px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div
+              style={{
+                padding: '14px 18px',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px',
+              }}
+            >
               <div>
                 <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
                   {selectedBranchFilter === 'all'
@@ -1283,7 +1315,7 @@ export default function EOfficeManagement() {
               <button
                 type="button"
                 onClick={() => {
-                  const targetB = selectedBranchFilter !== 'all' ? selectedBranchFilter : (branches[0]?.name || '');
+                  const targetB = selectedBranchFilter !== 'all' ? selectedBranchFilter : branches[0]?.name || '';
                   setDispatchForm((prev) => ({
                     ...prev,
                     from_branch: targetB,
@@ -1292,7 +1324,19 @@ export default function EOfficeManagement() {
                   setCreateFileInline(files.length === 0);
                   setShowDispatchModal(true);
                 }}
-                style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', background: '#2460B9', color: '#FFFFFF', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                style={{
+                  padding: '8px 15px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: '#2460B9',
+                  color: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
               >
                 <Send size={14} /> यो शाखाबाट फाइल पठाउनुहोस्
               </button>
@@ -1312,42 +1356,81 @@ export default function EOfficeManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {branchFilePagination.paginatedItems.map((f) => (
-                      <tr key={f.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                        <td style={{ padding: '10px 14px', fontWeight: 800, color: '#19478C' }}>{f.file_no}</td>
-                        <td style={{ padding: '10px 14px', fontWeight: 600, color: '#0F172A' }}>{f.subject}</td>
-                        <td style={{ padding: '10px 14px', color: '#334155' }}>{f.created_by_branch || '—'}</td>
-                        <td style={{ padding: '10px 14px' }}>
-                          <span style={{ background: '#EFF6FF', color: '#19478C', border: '1px solid #BFDBFE', padding: '2px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 700 }}>
-                            {f.current_branch || f.created_by_branch || '—'}
-                          </span>
-                        </td>
-                        <td style={{ padding: '10px 14px', color: '#1E293B' }}>{f.current_owner_id || '—'}</td>
-                        <td style={{ padding: '10px 14px' }}>
-                          <span style={{ background: '#ECFDF5', color: '#047857', padding: '2px 8px', borderRadius: '999px', fontSize: '11.5px', fontWeight: 700 }}>
-                            {f.status}
-                          </span>
-                        </td>
-                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCreateFileInline(false);
-                              setDispatchForm((prev) => ({
-                                ...prev,
-                                file_id: f.id,
-                                from_branch: f.current_branch || f.created_by_branch || prev.from_branch,
-                                from_employee_id: f.current_owner_id || prev.from_employee_id,
-                              }));
-                              setShowDispatchModal(true);
-                            }}
-                            style={{ padding: '4px 11px', borderRadius: '6px', border: '1px solid #2460B9', background: '#EFF6FF', color: '#19478C', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                          >
-                            अगाडि पठाउनुहोस् →
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                  {filteredBranchFiles.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ padding: '38px', textAlign: 'center', color: '#64748b', fontWeight: 600 }}>
+                        यस शाखामा हाल कुनै डिजिटल फाइल फेला परेन। माथिको <strong>“+ नयाँ डिजिटल फाइल”</strong> बाट फाइल खोल्न सक्नुहुन्छ।
+                      </td>
+                    </tr>
+                  ) : (
+                    branchFilePagination.paginatedItems.map((f) => {
+                      const st = FILE_STATUS_LABELS[f.status] || { label: f.status, bg: '#ECFDF5', color: '#047857' };
+                      return (
+                        <tr key={f.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          <td style={{ padding: '10px 14px', fontWeight: 800, color: '#19478C' }}>{f.file_no}</td>
+                          <td style={{ padding: '10px 14px', fontWeight: 600, color: '#0F172A' }}>{f.subject}</td>
+                          <td style={{ padding: '10px 14px', color: '#334155' }}>{f.created_by_branch || '—'}</td>
+                          <td style={{ padding: '10px 14px' }}>
+                            <span
+                              style={{
+                                background: '#EFF6FF',
+                                color: '#19478C',
+                                border: '1px solid #BFDBFE',
+                                padding: '2px 8px',
+                                borderRadius: '6px',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                              }}
+                            >
+                              {f.current_branch || f.created_by_branch || '—'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 14px', color: '#1E293B' }}>{f.current_owner_id || '—'}</td>
+                          <td style={{ padding: '10px 14px' }}>
+                            <span
+                              style={{
+                                background: st.bg,
+                                color: st.color,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                              }}
+                            >
+                              {st.label}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCreateFileInline(false);
+                                setDispatchForm((prev) => ({
+                                  ...prev,
+                                  file_id: f.id,
+                                  from_branch: f.current_branch || f.created_by_branch || prev.from_branch,
+                                  from_employee_id: f.current_owner_id || prev.from_employee_id,
+                                }));
+                                setShowDispatchModal(true);
+                              }}
+                              style={{
+                                padding: '4px 11px',
+                                borderRadius: '6px',
+                                border: '1px solid #2460B9',
+                                background: '#EFF6FF',
+                                color: '#19478C',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              अगाडि पठाउनुहोस् →
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1365,43 +1448,245 @@ export default function EOfficeManagement() {
         </div>
       )}
 
-      {/* TAB 2: DIGITAL SIGNATURES */}
-      {activeTab === 'signatures' && (
+      {/* TAB 3: TIPPANI */}
+      {activeTab === 'tippani' && (
         <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#0f172a' }}>
-              डिजिटल हस्ताक्षर तथा सुरक्षा प्रमाणीकरण अभिलेख (Cryptographic Signatures)
-            </h3>
-            <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#64748b' }}>
-              नेपाल डिजिटल हस्ताक्षर तथा प्रमाणीकरण नियमावली बमोजिम सुरक्षित डिजिटल सहिहरूको आधिकारिक अभिलेख
-            </p>
+          <div
+            style={{
+              padding: '14px 18px',
+              borderBottom: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800, color: '#0f172a' }}>
+                डिजिटल टिप्पणी तथा कार्यपालिका निर्णय आदेश
+              </h3>
+            </div>
+            <div style={{ position: 'relative', minWidth: '240px', maxWidth: '340px', flex: 1 }}>
+              <Search
+                size={15}
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}
+              />
+              <input
+                type="text"
+                placeholder="टिप्पणी नं., विषय वा अधिकृत खोज्नुहोस्..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '7px 12px 7px 34px',
+                  borderRadius: '7px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '13px',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
           </div>
 
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                 <tr>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>प्रमाणित कागजात</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>कागजात प्रकार</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>डिजिटल हस्ताक्षरकर्ता</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>प्रमाणपत्र थम्बप्रिन्ट (SHA-256)</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>हस्ताक्षर मिति</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>प्रमाणीकरण</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>टिप्पणी नं.</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>विषय</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>उठाउने अधिकृत</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>अवस्था</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>डिजिटल हस्ताक्षर र प्रिन्ट</th>
                 </tr>
               </thead>
               <tbody>
-                {signatures.length === 0 ? (
+                {filteredTippanis.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+                    <td colSpan={5} style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: 600 }}>
+                      कुनै टिप्पणी फेला परेन। माथिको <strong>“+ नयाँ टिप्पणी उठाउनुहोस्”</strong> बाट टिप्पणी सिर्जना गर्नुहोस्।
+                    </td>
+                  </tr>
+                ) : (
+                  tippaniPagination.paginatedItems.map((t) => {
+                    const st = TIPPANI_STATUS_LABELS[t.status] || {
+                      label: t.status,
+                      bg: '#FFFBEB',
+                      color: '#D97706',
+                    };
+                    return (
+                      <tr key={t.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '12px 16px', fontWeight: 700, color: '#1e40af' }}>{t.tippani_no}</td>
+                        <td style={{ padding: '12px 16px', color: '#0f172a', fontWeight: 600 }}>{t.subject}</td>
+                        <td style={{ padding: '12px 16px', color: '#475569' }}>{t.initiated_by}</td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <span
+                            style={{
+                              background: st.bg,
+                              color: st.color,
+                              padding: '3px 10px',
+                              borderRadius: '12px',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            {st.label}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            {t.status !== 'Approved' ? (
+                              <button
+                                type="button"
+                                onClick={() => handleSignDocument(t.id, 'TIPPANI')}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '5px 12px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: '#2460B9',
+                                  color: '#fff',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <KeyRound size={12} /> डिजिटल सहि गर्नुहोस्
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleVerify(t.id)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  border: '1px solid #10b981',
+                                  background: '#ecfdf5',
+                                  color: '#059669',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <CheckCircle2 size={12} /> प्रमाणित सहि हेर्नुहोस्
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenTippaniPrint(t)}
+                              title="QR कोड सहितको आधिकारिक टिप्पणी–आदेश हेर्नुहोस् वा प्रिन्ट गर्नुहोस्"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                background: '#ffffff',
+                                color: '#0f172a',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <QrCode size={12} /> हेर्नुहोस् / QR प्रिन्ट
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            currentPage={tippaniPagination.currentPage}
+            totalPages={tippaniPagination.totalPages}
+            totalItems={tippaniPagination.totalItems}
+            pageSize={tippaniPagination.pageSize}
+            startIndex={tippaniPagination.startIndex}
+            endIndex={tippaniPagination.endIndex}
+            onPageChange={tippaniPagination.setCurrentPage}
+            onPageSizeChange={tippaniPagination.setPageSize}
+          />
+        </div>
+      )}
+
+      {/* TAB 4: DIGITAL SIGNATURES */}
+      {activeTab === 'signatures' && (
+        <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+          <div
+            style={{
+              padding: '14px 18px',
+              borderBottom: '1px solid #e2e8f0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800, color: '#0f172a' }}>
+                डिजिटल हस्ताक्षर तथा सुरक्षा प्रमाणीकरण अभिलेख
+              </h3>
+              <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748b' }}>
+                नेपाल डिजिटल हस्ताक्षर तथा प्रमाणीकरण नियमावली बमोजिम सुरक्षित SHA-256 डिजिटल सहिहरूको आधिकारिक अभिलेख
+              </p>
+            </div>
+            <div style={{ position: 'relative', minWidth: '240px', maxWidth: '340px', flex: 1 }}>
+              <Search
+                size={15}
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}
+              />
+              <input
+                type="text"
+                placeholder="कागजात आईडी वा हस्ताक्षरकर्ता खोज्नुहोस्..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '7px 12px 7px 34px',
+                  borderRadius: '7px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '13px',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+              <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                <tr>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>प्रमाणित कागजात</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>कागजात प्रकार</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>डिजिटल हस्ताक्षरकर्ता</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>प्रमाणपत्र थम्बप्रिन्ट (SHA-256)</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>हस्ताक्षर मिति</th>
+                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: 700 }}>प्रमाणीकरण</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSignatures.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: 600 }}>
                       कुनै डिजिटल हस्ताक्षर अभिलेख फेला परेन।
                     </td>
                   </tr>
                 ) : (
-                  signatures.map((s) => (
+                  signaturePagination.paginatedItems.map((s) => (
                     <tr key={s.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '12px 16px', fontWeight: '600', color: '#1e40af' }}>
-                        {s.document_id}
-                      </td>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#1e40af' }}>{s.document_id}</td>
                       <td style={{ padding: '12px 16px' }}>
                         <span
                           style={{
@@ -1410,15 +1695,13 @@ export default function EOfficeManagement() {
                             padding: '3px 8px',
                             borderRadius: '4px',
                             fontSize: '11px',
-                            fontWeight: '700',
+                            fontWeight: 700,
                           }}
                         >
                           {s.document_type}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 16px', fontWeight: '600', color: '#0f172a' }}>
-                        {s.signed_by}
-                      </td>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{s.signed_by}</td>
                       <td style={{ padding: '12px 16px' }}>
                         <code
                           style={{
@@ -1437,6 +1720,7 @@ export default function EOfficeManagement() {
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         <button
+                          type="button"
                           onClick={() => handleVerify(s.document_id)}
                           style={{
                             display: 'inline-flex',
@@ -1448,7 +1732,7 @@ export default function EOfficeManagement() {
                             background: '#ecfdf5',
                             color: '#059669',
                             fontSize: '12px',
-                            fontWeight: '600',
+                            fontWeight: 600,
                             cursor: 'pointer',
                           }}
                         >
@@ -1462,236 +1746,19 @@ export default function EOfficeManagement() {
             </table>
           </div>
           <Pagination
-            currentPage={movementPagination.currentPage}
-            totalPages={movementPagination.totalPages}
-            totalItems={movementPagination.totalItems}
-            pageSize={movementPagination.pageSize}
-            startIndex={movementPagination.startIndex}
-            endIndex={movementPagination.endIndex}
-            onPageChange={movementPagination.setCurrentPage}
-            onPageSizeChange={movementPagination.setPageSize}
+            currentPage={signaturePagination.currentPage}
+            totalPages={signaturePagination.totalPages}
+            totalItems={signaturePagination.totalItems}
+            pageSize={signaturePagination.pageSize}
+            startIndex={signaturePagination.startIndex}
+            endIndex={signaturePagination.endIndex}
+            onPageChange={signaturePagination.setCurrentPage}
+            onPageSizeChange={signaturePagination.setPageSize}
           />
         </div>
       )}
 
-      {/* TAB 3: TIPPANI */}
-      {activeTab === 'tippani' && (
-        <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#0f172a' }}>
-              डिजिटल टिप्पणी तथा कार्यपालिका निर्णय आदेश
-            </h3>
-          </div>
-
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-              <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <tr>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>टिप्पणी नं.</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>विषय</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>उठाउने अधिकृत</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>अवस्था</th>
-                  <th style={{ padding: '12px 16px', color: '#475569', fontWeight: '600' }}>डिजिटल हस्ताक्षर</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tippanis.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
-                      कुनै टिप्पणी फेला परेन।
-                    </td>
-                  </tr>
-                ) : (
-                  tippanis.map((t) => (
-                    <tr key={t.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '12px 16px', fontWeight: '700', color: '#1e40af' }}>{t.tippani_no}</td>
-                      <td style={{ padding: '12px 16px', color: '#0f172a', fontWeight: '600' }}>{t.subject}</td>
-                      <td style={{ padding: '12px 16px', color: '#475569' }}>{t.initiated_by}</td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <span
-                          style={{
-                            background: t.status === 'Approved' ? '#ecfdf5' : '#fffbeb',
-                            color: t.status === 'Approved' ? '#059669' : '#d97706',
-                            padding: '3px 10px',
-                            borderRadius: '12px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                          }}
-                        >
-                          {t.status === 'Approved' ? 'स्वीकृत' : t.status}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          {t.status !== 'Approved' ? (
-                            <button
-                              onClick={() => handleSignDocument(t.id, 'TIPPANI')}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '5px 12px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: '#2460B9',
-                                color: '#fff',
-                                fontSize: '12px',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <KeyRound size={12} /> डिजिटल सहि गर्नुहोस्
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleVerify(t.id)}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 10px',
-                                borderRadius: '6px',
-                                border: '1px solid #10b981',
-                                background: '#ecfdf5',
-                                color: '#059669',
-                                fontSize: '12px',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <CheckCircle2 size={12} /> प्रमाणित सहि हेर्नुहोस्
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenTippaniPrint(t)}
-                            title="QR कोड सहितको आधिकारिक टिप्पणी–आदेश प्रिन्ट गर्नुहोस्"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '4px 10px',
-                              borderRadius: '6px',
-                              border: '1px solid #cbd5e1',
-                              background: '#ffffff',
-                              color: '#0f172a',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <QrCode size={12} /> QR प्रिन्ट
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <Pagination
-            currentPage={movementPagination.currentPage}
-            totalPages={movementPagination.totalPages}
-            totalItems={movementPagination.totalItems}
-            pageSize={movementPagination.pageSize}
-            startIndex={movementPagination.startIndex}
-            endIndex={movementPagination.endIndex}
-            onPageChange={movementPagination.setCurrentPage}
-            onPageSizeChange={movementPagination.setPageSize}
-          />
-        </div>
-      )}
-
-      {/* TAB 4: DARTA */}
-      {activeTab === 'darta' && (
-        <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#0f172a' }}>दर्ता किताब (Incoming Registry)</h3>
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-              <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <tr>
-                  <th style={{ padding: '12px 16px' }}>दर्ता नं.</th>
-                  <th style={{ padding: '12px 16px' }}>पठाउने व्यक्ति/संस्था</th>
-                  <th style={{ padding: '12px 16px' }}>पत्रको विषय</th>
-                  <th style={{ padding: '12px 16px' }}>दर्ता मिति</th>
-                  <th style={{ padding: '12px 16px' }}>अवस्था</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dartas.map((d) => (
-                  <tr key={d.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '12px 16px', fontWeight: '700', color: '#059669' }}>{d.darta_no}</td>
-                    <td style={{ padding: '12px 16px' }}>{d.sender_name}</td>
-                    <td style={{ padding: '12px 16px' }}>{d.subject}</td>
-                    <td style={{ padding: '12px 16px', color: '#64748b' }}>{d.document_date}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ background: '#ecfdf5', color: '#059669', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>
-                        {d.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination
-            currentPage={movementPagination.currentPage}
-            totalPages={movementPagination.totalPages}
-            totalItems={movementPagination.totalItems}
-            pageSize={movementPagination.pageSize}
-            startIndex={movementPagination.startIndex}
-            endIndex={movementPagination.endIndex}
-            onPageChange={movementPagination.setCurrentPage}
-            onPageSizeChange={movementPagination.setPageSize}
-          />
-        </div>
-      )}
-
-      {/* TAB 5: CHALANI */}
-      {activeTab === 'chalani' && (
-        <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0' }}>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#0f172a' }}>चलानी किताब (Outgoing Registry)</h3>
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-              <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <tr>
-                  <th style={{ padding: '12px 16px' }}>चलानी नं.</th>
-                  <th style={{ padding: '12px 16px' }}>पाउने कार्यालय/व्यक्ति</th>
-                  <th style={{ padding: '12px 16px' }}>पत्रको विषय</th>
-                  <th style={{ padding: '12px 16px' }}>चलानी मिति</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chalanis.map((c) => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '12px 16px', fontWeight: '700', color: '#ea580c' }}>{c.chalani_no}</td>
-                    <td style={{ padding: '12px 16px' }}>{c.receiver_name}</td>
-                    <td style={{ padding: '12px 16px' }}>{c.subject}</td>
-                    <td style={{ padding: '12px 16px', color: '#64748b' }}>{c.dispatch_date}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination
-            currentPage={movementPagination.currentPage}
-            totalPages={movementPagination.totalPages}
-            totalItems={movementPagination.totalItems}
-            pageSize={movementPagination.pageSize}
-            startIndex={movementPagination.startIndex}
-            endIndex={movementPagination.endIndex}
-            onPageChange={movementPagination.setCurrentPage}
-            onPageSizeChange={movementPagination.setPageSize}
-          />
-        </div>
-      )}
-
-      {/* DISPATCH FILE MOVEMENT MODAL (Official Nepal Gov Styling) */}
+      {/* DISPATCH FILE MOVEMENT MODAL */}
       {showDispatchModal && (
         <div
           style={{
@@ -1720,7 +1787,6 @@ export default function EOfficeManagement() {
               border: '1px solid #E2E8F0',
             }}
           >
-            {/* Official Gov Modal Header */}
             <div
               style={{
                 padding: '16px 22px',
@@ -1743,7 +1809,18 @@ export default function EOfficeManagement() {
               <button
                 type="button"
                 onClick={() => setShowDispatchModal(false)}
-                style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '32px', height: '32px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  background: 'rgba(255,255,255,0.18)',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: '32px',
+                  height: '32px',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <X size={18} />
               </button>
@@ -1756,7 +1833,16 @@ export default function EOfficeManagement() {
                   <button
                     type="button"
                     onClick={() => setCreateFileInline(!createFileInline)}
-                    style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '6px', padding: '3px 9px', color: '#19478C', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                    style={{
+                      background: '#EFF6FF',
+                      border: '1px solid #BFDBFE',
+                      borderRadius: '6px',
+                      padding: '3px 9px',
+                      color: '#19478C',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
                   >
                     {createFileInline ? '← अवस्थित फाइलबाट छान्नुहोस्' : '+ नयाँ डिजिटल फाइल खोली पठाउनुहोस्'}
                   </button>
@@ -1774,7 +1860,16 @@ export default function EOfficeManagement() {
                         from_branch: selFile?.current_branch || selFile?.created_by_branch || dispatchForm.from_branch,
                       });
                     }}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F172A', fontSize: '13.5px', fontWeight: 600 }}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      color: '#0F172A',
+                      fontSize: '13.5px',
+                      fontWeight: 600,
+                    }}
                   >
                     {files.length === 0 ? (
                       <option value="">कुनै फाइल खोलिएको छैन — माथि '+ नयाँ डिजिटल फाइल' थिच्नुहोस्</option>
@@ -1787,7 +1882,17 @@ export default function EOfficeManagement() {
                     )}
                   </select>
                 ) : (
-                  <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '10px' }}>
+                  <div
+                    style={{
+                      background: '#F8FAFC',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 2fr',
+                      gap: '10px',
+                    }}
+                  >
                     <input
                       type="text"
                       required
@@ -1808,7 +1913,6 @@ export default function EOfficeManagement() {
                 )}
               </div>
 
-              {/* Sending Branch & Officer */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '15px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1E293B', marginBottom: '5px' }}>
@@ -1828,7 +1932,9 @@ export default function EOfficeManagement() {
                   >
                     <option value="">-- पठाउने शाखा --</option>
                     {branches.map((b) => (
-                      <option key={b.id} value={b.name}>{b.name}</option>
+                      <option key={b.id} value={b.name}>
+                        {b.name}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1847,15 +1953,26 @@ export default function EOfficeManagement() {
                     )}
                     {employees.map((emp) => (
                       <option key={emp.id} value={emp.label}>
-                        {emp.isDepartmentHead ? '★ ' : ''}{emp.fullName} ({emp.designation || 'कर्मचारी'} — {emp.department})
+                        {emp.isDepartmentHead ? '★ ' : ''}
+                        {emp.fullName} ({emp.designation || 'कर्मचारी'} — {emp.department})
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              {/* Target Branch & Branch Head / Officer */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '15px', background: '#EFF6FF', padding: '12px 14px', borderRadius: '10px', border: '1px solid #BFDBFE' }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '12px',
+                  marginBottom: '15px',
+                  background: '#EFF6FF',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid #BFDBFE',
+                }}
+              >
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#19478C', marginBottom: '5px' }}>
                     हस्तान्तरण गरिने वास्तविक शाखा *
@@ -1876,7 +1993,8 @@ export default function EOfficeManagement() {
                     <option value="">-- लक्ष्य शाखा छान्नुहोस् --</option>
                     {branches.map((b) => (
                       <option key={b.id} value={b.name}>
-                        {b.name}{b.headEmployeeName ? ` (प्रमुख: ${b.headEmployeeName})` : ''}
+                        {b.name}
+                        {b.headEmployeeName ? ` (प्रमुख: ${b.headEmployeeName})` : ''}
                       </option>
                     ))}
                   </select>
@@ -1898,7 +2016,8 @@ export default function EOfficeManagement() {
                     )}
                     {employees.map((emp) => (
                       <option key={emp.id} value={emp.label}>
-                        {emp.isDepartmentHead ? '★ [शाखा प्रमुख] ' : ''}{emp.fullName} — {emp.designation} ({emp.department})
+                        {emp.isDepartmentHead ? '★ [शाखा प्रमुख] ' : ''}
+                        {emp.fullName} — {emp.designation} ({emp.department})
                       </option>
                     ))}
                   </select>
@@ -1945,9 +2064,20 @@ export default function EOfficeManagement() {
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 10px rgba(36, 96, 185, 0.25)' }}
+                  disabled={submitting}
+                  style={{
+                    padding: '9px 20px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    cursor: submitting ? 'not-allowed' : 'pointer',
+                    opacity: submitting ? 0.7 : 1,
+                    boxShadow: '0 4px 10px rgba(36, 96, 185, 0.25)',
+                  }}
                 >
-                  हस्तान्तरण गर्नुहोस्
+                  {submitting ? 'पठाउँदैछ...' : 'हस्तान्तरण गर्नुहोस्'}
                 </button>
               </div>
             </form>
@@ -1955,26 +2085,56 @@ export default function EOfficeManagement() {
         </div>
       )}
 
-      {/* CREATE NEW E-OFFICE FILE MODAL (Official Nepal Gov Styling) */}
+      {/* CREATE NEW E-OFFICE FILE MODAL */}
       {showNewFileModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px', backdropFilter: 'blur(3px)' }}>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+            backdropFilter: 'blur(3px)',
+          }}
+        >
           <div style={{ background: '#FFFFFF', borderRadius: '16px', maxWidth: '560px', width: '100%', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)' }}>
             <div style={{ padding: '15px 22px', background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)', borderBottom: '3px solid #DC143C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>नयाँ डिजिटल फाइल खोल्नुहोस्</h3>
-              <button type="button" onClick={() => setShowNewFileModal(false)} style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setShowNewFileModal(false)}
+                style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
                 <X size={17} />
               </button>
             </div>
             <form onSubmit={submitNewFile} style={{ padding: '20px 24px' }}>
-              <div style={{ marginBottom: '12px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1E293B', marginBottom: '5px' }}>फाइल नं. *</label>
-                <input
-                  type="text"
-                  required
-                  value={newFileForm.file_no}
-                  onChange={(e) => setNewFileForm({ ...newFileForm, file_no: e.target.value })}
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', color: '#0F172A', boxSizing: 'border-box' }}
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1E293B', marginBottom: '5px' }}>फाइल नं. *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newFileForm.file_no}
+                    onChange={(e) => setNewFileForm({ ...newFileForm, file_no: e.target.value })}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', color: '#0F172A', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1E293B', marginBottom: '5px' }}>वर्गीकरण</label>
+                  <select
+                    value={newFileForm.classification}
+                    onChange={(e) => setNewFileForm({ ...newFileForm, classification: e.target.value })}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F172A' }}
+                  >
+                    <option value="General">सामान्य (General)</option>
+                    <option value="Urgent">जरुरी (Urgent)</option>
+                    <option value="Confidential">गोप्य (Confidential)</option>
+                  </select>
+                </div>
               </div>
               <div style={{ marginBottom: '12px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1E293B', marginBottom: '5px' }}>फाइलको विषय *</label>
@@ -2004,7 +2164,9 @@ export default function EOfficeManagement() {
                 >
                   <option value="">-- शाखा छान्नुहोस् --</option>
                   {branches.map((b) => (
-                    <option key={b.id} value={b.name}>{b.name}</option>
+                    <option key={b.id} value={b.name}>
+                      {b.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -2017,17 +2179,35 @@ export default function EOfficeManagement() {
                 >
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.label}>
-                      {emp.isDepartmentHead ? '★ ' : ''}{emp.fullName} ({emp.designation})
+                      {emp.isDepartmentHead ? '★ ' : ''}
+                      {emp.fullName} ({emp.designation})
                     </option>
                   ))}
                 </select>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '14px' }}>
-                <button type="button" onClick={() => setShowNewFileModal(false)} style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#334155', fontWeight: 700, cursor: 'pointer' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowNewFileModal(false)}
+                  style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#334155', fontWeight: 700, cursor: 'pointer' }}
+                >
                   रद्द
                 </button>
-                <button type="submit" style={{ padding: '9px 18px', borderRadius: '8px', border: 'none', background: '#2460B9', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}>
-                  फाइल सुरक्षित गर्नुहोस्
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2460B9',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    cursor: submitting ? 'not-allowed' : 'pointer',
+                    opacity: submitting ? 0.7 : 1,
+                  }}
+                >
+                  {submitting ? 'सुरक्षित हुँदैछ...' : 'फाइल सुरक्षित गर्नुहोस्'}
                 </button>
               </div>
             </form>
@@ -2075,18 +2255,17 @@ export default function EOfficeManagement() {
               >
                 <CheckCircle2 size={32} />
               </div>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800', color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
                 डिजिटल हस्ताक्षर प्रमाणीकरण सफल
               </h3>
-              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#059669', fontWeight: '600' }}>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#059669', fontWeight: 600 }}>
                 {showVerifyModal.message}
               </p>
             </div>
 
             <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '16px', marginBottom: '18px' }}>
               <div style={{ fontSize: '13px', marginBottom: '8px' }}>
-                <span style={{ color: '#64748b' }}>कागजात आईडी:</span>{' '}
-                <strong>{showVerifyModal.document_id}</strong>
+                <span style={{ color: '#64748b' }}>कागजात आईडी:</span> <strong>{showVerifyModal.document_id}</strong>
               </div>
               <div style={{ fontSize: '13px', marginBottom: '8px' }}>
                 <span style={{ color: '#64748b' }}>डिजिटल हस्ताक्षर संख्या:</span>{' '}
@@ -2103,7 +2282,7 @@ export default function EOfficeManagement() {
                       marginTop: idx > 0 ? '10px' : 0,
                     }}
                   >
-                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#0f172a' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
                       सहि गर्ने: {sig.signed_by}
                     </div>
                     <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
@@ -2118,6 +2297,7 @@ export default function EOfficeManagement() {
 
             <div style={{ textAlign: 'right' }}>
               <button
+                type="button"
                 onClick={() => setShowVerifyModal(null)}
                 style={{
                   padding: '8px 18px',
@@ -2125,7 +2305,7 @@ export default function EOfficeManagement() {
                   border: 'none',
                   background: '#0f172a',
                   color: '#fff',
-                  fontWeight: '600',
+                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
@@ -2154,7 +2334,7 @@ export default function EOfficeManagement() {
             style={{
               background: '#fff',
               borderRadius: '16px',
-              maxWidth: '560px',
+              maxWidth: '580px',
               width: '100%',
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)',
@@ -2162,26 +2342,50 @@ export default function EOfficeManagement() {
           >
             <div style={{ padding: '15px 22px', background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)', borderBottom: '3px solid #DC143C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>नयाँ टिप्पणी उठाउनुहोस्</h3>
-              <button type="button" onClick={() => setShowTippaniModal(false)} style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setShowTippaniModal(false)}
+                style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
                 <X size={17} />
               </button>
             </div>
             <form onSubmit={submitTippani} style={{ padding: '20px 24px' }}>
+              {files.length > 0 && (
+                <div style={{ marginBottom: '14px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                    सम्बन्धित डिजिटल फाइल (ऐच्छिक):
+                  </label>
+                  <select
+                    value={tippaniForm.file_id}
+                    onChange={(e) => setTippaniForm({ ...tippaniForm, file_id: e.target.value })}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff' }}
+                  >
+                    <option value="">-- सामान्य प्रशासनिक फाइल (स्वचालित) --</option>
+                    {files.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.file_no} — {f.subject}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
-                  टिप्पणीको विषय:
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                  टिप्पणीको विषय *
                 </label>
                 <input
                   type="text"
                   required
+                  placeholder="टिप्पणीको संक्षिप्त विषय लेख्नुहोस्"
                   value={tippaniForm.subject}
                   onChange={(e) => setTippaniForm({ ...tippaniForm, subject: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
                 />
               </div>
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
-                  उठाउने अधिकृत/कर्मचारी:
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                  उठाउने अधिकृत/कर्मचारी *
                 </label>
                 <select
                   required
@@ -2194,21 +2398,23 @@ export default function EOfficeManagement() {
                   )}
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.label}>
-                      {emp.isDepartmentHead ? '★ ' : ''}{emp.fullName} ({emp.designation} — {emp.department})
+                      {emp.isDepartmentHead ? '★ ' : ''}
+                      {emp.fullName} ({emp.designation} — {emp.department})
                     </option>
                   ))}
                 </select>
               </div>
               <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
-                  टिप्पणीको व्यहोरा:
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                  टिप्पणीको व्यहोरा *
                 </label>
                 <textarea
                   rows={4}
                   required
+                  placeholder="निर्णय वा आदेशका लागि पेश गरिएको विस्तृत व्यहोरा..."
                   value={tippaniForm.content_text}
                   onChange={(e) => setTippaniForm({ ...tippaniForm, content_text: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
                 />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
@@ -2221,171 +2427,19 @@ export default function EOfficeManagement() {
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '8px 18px', borderRadius: '8px', border: 'none', background: '#0284c7', color: '#fff', fontWeight: '600', cursor: 'pointer' }}
+                  disabled={submitting}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2460B9',
+                    color: '#fff',
+                    fontWeight: 700,
+                    cursor: submitting ? 'not-allowed' : 'pointer',
+                    opacity: submitting ? 0.7 : 1,
+                  }}
                 >
-                  टिप्पणी पेश गर्नुहोस्
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* NEW DARTA MODAL */}
-      {showDartaModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: '16px',
-              maxWidth: '540px',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)',
-            }}
-          >
-            <div style={{ padding: '15px 22px', background: 'linear-gradient(135deg, #047857 0%, #065F46 100%)', borderBottom: '3px solid #2460B9', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>नयाँ दर्ता प्रविष्टि</h3>
-              <button type="button" onClick={() => setShowDartaModal(false)} style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <X size={17} />
-              </button>
-            </div>
-            <form onSubmit={submitDarta} style={{ padding: '20px 24px' }}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>दर्ता नं:</label>
-                <input
-                  type="text"
-                  required
-                  value={dartaForm.darta_no}
-                  onChange={(e) => setDartaForm({ ...dartaForm, darta_no: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>पठाउने व्यक्ति/संस्था:</label>
-                <input
-                  type="text"
-                  required
-                  value={dartaForm.sender_name}
-                  onChange={(e) => setDartaForm({ ...dartaForm, sender_name: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>पत्रको विषय:</label>
-                <input
-                  type="text"
-                  required
-                  value={dartaForm.subject}
-                  onChange={(e) => setDartaForm({ ...dartaForm, subject: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowDartaModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
-                >
-                  रद्द
-                </button>
-                <button
-                  type="submit"
-                  style={{ padding: '8px 18px', borderRadius: '8px', border: 'none', background: '#059669', color: '#fff', fontWeight: '600', cursor: 'pointer' }}
-                >
-                  दर्ता गर्नुहोस्
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* NEW CHALANI MODAL */}
-      {showChalaniModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: '16px',
-              maxWidth: '540px',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)',
-            }}
-          >
-            <div style={{ padding: '15px 22px', background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)', borderBottom: '3px solid #DC143C', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>नयाँ चलानी प्रविष्टि</h3>
-              <button type="button" onClick={() => setShowChalaniModal(false)} style={{ background: 'rgba(255,255,255,0.18)', border: 'none', borderRadius: '50%', width: '30px', height: '30px', color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <X size={17} />
-              </button>
-            </div>
-            <form onSubmit={submitChalani} style={{ padding: '20px 24px' }}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>चलानी नं:</label>
-                <input
-                  type="text"
-                  required
-                  value={chalaniForm.chalani_no}
-                  onChange={(e) => setChalaniForm({ ...chalaniForm, chalani_no: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>पाउने कार्यालय/व्यक्ति:</label>
-                <input
-                  type="text"
-                  required
-                  value={chalaniForm.receiver_name}
-                  onChange={(e) => setChalaniForm({ ...chalaniForm, receiver_name: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>पत्रको विषय:</label>
-                <input
-                  type="text"
-                  required
-                  value={chalaniForm.subject}
-                  onChange={(e) => setChalaniForm({ ...chalaniForm, subject: e.target.value })}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowChalaniModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}
-                >
-                  रद्द
-                </button>
-                <button
-                  type="submit"
-                  style={{ padding: '8px 18px', borderRadius: '8px', border: 'none', background: '#ea580c', color: '#fff', fontWeight: '600', cursor: 'pointer' }}
-                >
-                  चलानी गर्नुहोस्
+                  {submitting ? 'पेश हुँदैछ...' : 'टिप्पणी पेश गर्नुहोस्'}
                 </button>
               </div>
             </form>
@@ -2425,15 +2479,20 @@ export default function EOfficeManagement() {
               <div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#dc2626' }}>स्थानीय सरकार • डिजिटल ई-अफिस प्रणाली</div>
                 <h2 style={{ margin: '2px 0', fontSize: '1.25rem', fontWeight: 900, color: '#0f4c81' }}>
-                  {settings?.palika_name || 'स्थानीय तह'} — टिप्पणी तथा आदेश
+                  {palikaName} — टिप्पणी तथा आदेश
                 </h2>
                 <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-                  टिप्पणी नं.: <strong>{printTippani.tippani_no}</strong> • अवस्था: <strong>{printTippani.status === 'Approved' ? 'स्वीकृत (Approved)' : printTippani.status}</strong>
+                  टिप्पणी नं.: <strong>{printTippani.tippani_no}</strong> • अवस्था:{' '}
+                  <strong>{TIPPANI_STATUS_LABELS[printTippani.status]?.label || printTippani.status}</strong>
                 </div>
               </div>
               {printQrUrl && (
                 <div style={{ textAlign: 'center', flexShrink: 0 }}>
-                  <img src={printQrUrl} alt={`QR ${printTippani.tippani_no}`} style={{ width: '96px', height: '96px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '4px' }} />
+                  <img
+                    src={printQrUrl}
+                    alt={`QR ${printTippani.tippani_no}`}
+                    style={{ width: '96px', height: '96px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '4px' }}
+                  />
                   <div style={{ fontSize: '0.66rem', color: '#475569', fontWeight: 700, marginTop: '2px' }}>QR प्रमाणीकरण</div>
                 </div>
               )}
@@ -2459,11 +2518,13 @@ export default function EOfficeManagement() {
                 whiteSpace: 'pre-wrap',
                 marginBottom: '1.25rem',
               }}
-              dangerouslySetInnerHTML={{ __html: printTippani.content_html || '' }}
-            />
+            >
+              {stripHtml(printTippani.content_html) || 'व्यहोरा उल्लेख गरिएको छैन।'}
+            </div>
 
             <div style={{ fontSize: '0.74rem', color: '#64748b', background: '#f0f9ff', padding: '0.6rem 0.85rem', borderRadius: '8px', border: '1px solid #bae6fd', marginBottom: '1rem' }}>
-              यो टिप्पणीको आधिकारिकता अनलाइन जाँच गर्न QR स्क्यान गर्नुहोस् वा <strong>/verify-certificate?code={printTippani.tippani_no}</strong> खोल्नुहोस्।
+              यो टिप्पणीको आधिकारिकता अनलाइन जाँच गर्न QR स्क्यान गर्नुहोस् वा{' '}
+              <strong>/verify-certificate?code={printTippani.tippani_no}</strong> खोल्नुहोस्।
             </div>
 
             <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>

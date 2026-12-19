@@ -338,6 +338,44 @@ export interface GeneratedReportData {
   bestPractices?: ThematicRecordItem[];
   fiveYearHighlights?: ThematicRecordItem[];
   records: ThematicRecordItem[];
+  currentFyActivities?: {
+    fiscalYear: string;
+    actionPlans: {
+      totalPrograms: number;
+      totalBudgetNpr: number;
+      topBranches: Array<{ branchName: string; programCount: number; budgetNpr: number }>;
+    };
+    budgets: {
+      allocated: number;
+      spent: number;
+      capital: number;
+      recurrent: number;
+      burnRate: number;
+      count: number;
+    };
+    projects: {
+      total: number;
+      completed: number;
+      ongoing: number;
+      totalBudget: number;
+      paidAmount: number;
+    };
+    governance: {
+      employees: number;
+      branches: number;
+      darta: number;
+      chalani: number;
+      circulars: number;
+      publicNotices: number;
+      procurement: number;
+      vacancies: number;
+      buildingPermits: number;
+      vitalEvents: number;
+      libraryBooks: number;
+      museumAssets: number;
+      openData: number;
+    };
+  };
 }
 
 export const reportsApi = {

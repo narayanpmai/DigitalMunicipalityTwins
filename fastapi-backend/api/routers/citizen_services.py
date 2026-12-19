@@ -8,10 +8,12 @@ import time
 import uuid
 
 from core.database import get_db
+from models.citizen import Citizen
 from models.citizen_services import CitizenService
 from core.tenant import TenantContext, get_tenant_context
 from core.permissions import rate_limit_public, require_staff_access
 from models.user import User
+from services.sms_gateway import send_nepal_sms
 
 router = APIRouter(
     prefix="/api/v1/citizen-services",
@@ -275,6 +277,90 @@ def get_service_templates():
     return DEFAULT_TEMPLATES
 
 
+_STATUS_SMS_LABELS = {
+    "applied": "दर्ता भएको छ",
+    "processing": "प्रक्रियामा (सम्बन्धित शाखामा) अघि बढाइएको छ",
+    "approved": "स्वीकृत भएको छ",
+    "delivered": "तयार भई वितरण/सम्पन्न भएको छ",
+    "rejected": "अस्वीकृत भएको छ (थप जानकारीका लागि कार्यालयमा सम्पर्क गर्नुहोला)",
+}
+
+
+@router.get(
+    "/kyc-lookup",
+    dependencies=[Depends(rate_limit_public("citizen_kyc_lookup", 40, 300))],
+)
+def lookup_citizen_once_only_kyc(
+    identifier: str = Query(..., min_length=3, max_length=80),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """
+    अनुसूची-४ ('Once-Only Policy'): नागरिकता वा राष्ट्रिय परिचयपत्र (NID) नम्बरबाट
+    नागरिकको प्रोफाइल र अघिल्ला सेवामा अपलोड गरिएका कागजातहरू पुनः प्रयोगका लागि खोज्ने।
+    """
+    key = identifier.strip()
+    citizen = (
+        ctx.filter_query(db.query(Citizen), Citizen)
+        .filter((Citizen.citizenship_no == key) | (Citizen.national_id == key))
+        .first()
+    )
+
+    # Collect previously uploaded documents and past applications for Once-Only reuse
+    reusable_docs: List[Dict[str, Any]] = []
+    recent_services: List[Dict[str, Any]] = []
+    seen_urls = set()
+    past_apps = (
+        ctx.filter_query(db.query(CitizenService), CitizenService)
+        .order_by(desc(CitizenService.created_at))
+        .limit(100)
+        .all()
+    )
+    for app_rec in past_apps:
+        fd = app_rec.form_data if isinstance(app_rec.form_data, dict) else {}
+        rec_cid = str(fd.get("citizenshipNo") or fd.get("citizenship_no") or "").strip()
+        rec_nid = str(fd.get("nationalId") or fd.get("national_id") or "").strip()
+        rec_phone = str(app_rec.applicant_phone or "").strip()
+        if key not in (rec_cid, rec_nid, rec_phone):
+            continue
+        recent_services.append({
+            "applicationNo": app_rec.application_no,
+            "serviceName": app_rec.purpose or app_rec.service_type or "नागरिक सेवा",
+            "status": app_rec.status,
+            "date": app_rec.created_at.strftime("%Y-%m-%d") if app_rec.created_at else "",
+        })
+        docs = app_rec.documents if isinstance(app_rec.documents, list) else []
+        for doc in docs:
+            url = doc.get("url") if isinstance(doc, dict) else (doc if isinstance(doc, str) else None)
+            if url and url not in seen_urls:
+                seen_urls.add(url)
+                reusable_docs.append(
+                    doc if isinstance(doc, dict) else {"name": "पूर्व-अपलोड कागजात", "url": url}
+                )
+
+    if not citizen and not reusable_docs and not recent_services:
+        return {"found": False, "isReturningCitizen": False, "totalPreviousServices": 0, "recentServices": [], "reusableDocuments": []}
+
+    return {
+        "found": True,
+        "isReturningCitizen": True,
+        "totalPreviousServices": len(recent_services),
+        "citizenId": citizen.id if citizen else None,
+        "fullName": (citizen.full_name if citizen else "") or "",
+        "phone": (citizen.phone if citizen else "") or "",
+        "email": (citizen.email if citizen else "") or "",
+        "wardNumber": int(citizen.ward_number) if (citizen and citizen.ward_number) else 1,
+        "tole": (citizen.tole or citizen.address or "") if citizen else "",
+        "citizenshipNo": (citizen.citizenship_no if citizen else key) or key,
+        "nationalId": (citizen.national_id if citizen else "") or "",
+        "fatherName": (citizen.father_name if citizen else "") or "",
+        "motherName": (citizen.mother_name if citizen else "") or "",
+        "gender": (citizen.gender if citizen else "") or "",
+        "recentServices": recent_services[:6],
+        "reusableDocuments": reusable_docs[:10],
+    }
+
+
 @router.get("/track/{application_no}")
 def track_service_application(
     application_no: str, 
@@ -338,9 +424,61 @@ def create_service_application(
         updated_at=datetime.utcnow()
     )
     db.add(new_app)
+
+    # Once-Only Policy (अनुसूची-४): auto-save/upsert citizen KYC profile if citizenshipNo or nationalId is provided
+    fd = payload.get("formData") if isinstance(payload.get("formData"), dict) else {}
+    c_no = str(payload.get("citizenshipNo") or fd.get("citizenshipNo") or fd.get("citizenship_no") or "").strip()
+    n_id = str(payload.get("nationalId") or fd.get("nationalId") or fd.get("national_id") or "").strip()
+    if c_no or n_id:
+        existing_citizen = None
+        if c_no:
+            existing_citizen = (
+                ctx.filter_query(db.query(Citizen), Citizen)
+                .filter(Citizen.citizenship_no == c_no)
+                .first()
+            )
+        if not existing_citizen and n_id:
+            existing_citizen = (
+                ctx.filter_query(db.query(Citizen), Citizen)
+                .filter(Citizen.national_id == n_id)
+                .first()
+            )
+        if existing_citizen:
+            if new_app.applicant_phone and not existing_citizen.phone:
+                existing_citizen.phone = new_app.applicant_phone
+            if new_app.ward_number and not existing_citizen.ward_number:
+                existing_citizen.ward_number = new_app.ward_number
+        else:
+            db.add(
+                Citizen(
+                    id=str(uuid.uuid4()),
+                    tenant_id=eff_tenant,
+                    full_name=new_app.applicant_name or "नागरिक",
+                    citizenship_no=c_no or None,
+                    national_id=n_id or None,
+                    phone=new_app.applicant_phone,
+                    ward_number=new_app.ward_number,
+                    tole=str(fd.get("toleVillage") or fd.get("tole") or "").strip() or None,
+                    is_active=True,
+                )
+            )
+
     db.commit()
     db.refresh(new_app)
-    return new_app.to_dict()
+
+    # दफा ५(१०): अनलाइन सेवा माग गरेपछि स्वचालित SMS सूचना
+    sms_result = None
+    if new_app.applicant_phone:
+        sms_msg = (
+            f"एकद्वार सेवा प्रणाली: तपाईंको आवेदन (दर्ता नं. {new_app.application_no}) सफलतापूर्वक दर्ता भएको छ। "
+            f"प्रगति हेर्न दर्ता नम्बर सुरक्षित राख्नुहोला।"
+        )
+        sms_result = send_nepal_sms(new_app.applicant_phone, sms_msg)
+
+    res = new_app.to_dict()
+    if sms_result:
+        res["smsNotification"] = sms_result
+    return res
 
 
 def String_pad(n: int, width: int = 5) -> str:
@@ -376,8 +514,12 @@ def update_service_application(
     if ctx.scoped_ward and service.ward_number != ctx.scoped_ward:
         raise HTTPException(status_code=403, detail="अन्य वडाको आवेदन अद्यावधिक गर्न अनुमति छैन।")
 
+    prev_status = service.status
+    status_changed = False
     if "status" in payload:
         new_stat = normalize_status(payload["status"])
+        if new_stat != prev_status:
+            status_changed = True
         service.status = new_stat
         if new_stat in ["approved", "processing"] and not service.processed_at:
             service.processed_at = datetime.utcnow()
@@ -395,7 +537,19 @@ def update_service_application(
     service.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(service)
-    return service.to_dict()
+
+    # दफा ५(१०): सेवाको अवस्था परिवर्तन हुँदा सेवाग्राहीलाई स्वचालित SMS सूचना
+    sms_result = None
+    if status_changed and service.applicant_phone:
+        st_label = _STATUS_SMS_LABELS.get(service.status, service.status)
+        extra = f" प्रमाणपत्र नं.: {service.certificate_no}।" if service.certificate_no else ""
+        sms_msg = f"एकद्वार सेवा प्रणाली: तपाईंको आवेदन {service.application_no} अहिले {st_label}।{extra}"
+        sms_result = send_nepal_sms(service.applicant_phone, sms_msg)
+
+    res = service.to_dict()
+    if sms_result:
+        res["smsNotification"] = sms_result
+    return res
 
 
 @router.delete("/{id}")

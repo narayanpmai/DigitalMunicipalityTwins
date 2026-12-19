@@ -287,6 +287,22 @@ export const GonSyncHubPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Central Systems Lean-Mode Guidance Banner */}
+      <div
+        style={{
+          padding: '0.75rem 1rem',
+          borderRadius: '10px',
+          border: '1px solid #bae6fd',
+          backgroundColor: '#f0f9ff',
+          color: '#0c4a6e',
+          fontSize: '0.83rem',
+          fontWeight: 600,
+          lineHeight: 1.5,
+        }}
+      >
+        नेपाल सरकारका केन्द्रीय प्रणालीहरू (<b>SUTRA, VERSP-MIS, HMIS/DHIS2, IEMIS, COPOMIS</b>) मा दोहोरो प्रविष्टि नहोस् भनी यसै <b>GoN Sync Hub</b> मार्फत API / Excel सिङ्क गरिन्छ।
+      </div>
+
       {/* Status Alert */}
       {statusBanner && (
         <div
