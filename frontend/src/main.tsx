@@ -7,6 +7,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { installTenantFetchInterceptor } from './api/client';
+import './styles/tokens.css';
 import './styles/app.css';
 import './gov-design-system.css';
 import './styles/tailwind-compat.css';

@@ -117,10 +117,10 @@ export default function AssetGisTwin() {
                 <p>सार्वजनिक सम्पत्ति तथा भौगोलिक सूचना प्रणाली (Phase 5 & 7)</p>
             </div>
 
-            <div className="twin-tabs">
-                <button className={`twin-tab-btn ${activeTab === 'asset' ? 'active' : ''}`} onClick={() => setActiveTab('asset')}>१. सम्पत्ति दर्ता (Assets)</button>
-                <button className={`twin-tab-btn ${activeTab === 'maintenance' ? 'active' : ''}`} onClick={() => setActiveTab('maintenance')}>२. मर्मत सम्भार (Maintenance)</button>
-                <button className={`twin-tab-btn ${activeTab === 'gis' ? 'active' : ''}`} onClick={() => setActiveTab('gis')}>३. GIS नक्सा (Spatial Twin)</button>
+            <div className="gov-tab-dock gov-tab-dock--3">
+                <button type="button" className={`gov-tab-btn ${activeTab === 'asset' ? 'active' : ''}`} onClick={() => setActiveTab('asset')}>१. सम्पत्ति दर्ता (Assets)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'maintenance' ? 'active' : ''}`} onClick={() => setActiveTab('maintenance')}>२. मर्मत सम्भार (Maintenance)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'gis' ? 'active' : ''}`} onClick={() => setActiveTab('gis')}>३. GIS नक्सा (Spatial Twin)</button>
             </div>
 
             <div className="twin-content-card">

@@ -33,6 +33,8 @@ import type {
 } from '../../types/citizen360';
 import { HouseholdDetailModal } from './components/HouseholdDetailModal';
 import { AddApplicationModal } from './components/AddApplicationModal';
+import { Pagination } from '../../components/common/Pagination';
+import { usePagination } from '../../hooks/usePagination';
 
 export const Citizen360Page: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'households' | 'citizens' | 'applications'>('households');
@@ -116,6 +118,12 @@ export const Citizen360Page: React.FC = () => {
     if (riskFilter === 'all') return true;
     return h.socioEconomic?.disaster_risk_category?.toLowerCase() === riskFilter.toLowerCase();
   });
+
+  const householdPagination = usePagination(
+    filteredHouseholds,
+    24,
+    `${selectedWard}-${riskFilter}-${searchTerm}`,
+  );
 
   // Filter applications by search term
   const filteredApplications = applicationItems.filter((app) => {
@@ -417,68 +425,41 @@ export const Citizen360Page: React.FC = () => {
           }}
         >
           {/* Main Tabs */}
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="नागरिक ३६० खण्डहरू" style={{ flex: '1 1 620px', marginBottom: 0 }}>
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'households'}
               onClick={() => setActiveTab('households')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: activeTab === 'households' ? '#e0f2fe' : 'transparent',
-                color: activeTab === 'households' ? '#0369a1' : '#64748b',
-                fontWeight: activeTab === 'households' ? '600' : '500',
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={`gov-tab-btn${activeTab === 'households' ? ' active' : ''}`}
             >
               <Home size={16} />
-              घरधुरी प्रोफाइल तथा आर्थिक अवस्था ({householdItems.length})
+              <span>घरधुरी प्रोफाइल तथा आर्थिक अवस्था</span>
+              <span className="gov-tab-badge">{householdItems.length}</span>
             </button>
 
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'citizens'}
               onClick={() => setActiveTab('citizens')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: activeTab === 'citizens' ? '#e0f2fe' : 'transparent',
-                color: activeTab === 'citizens' ? '#0369a1' : '#64748b',
-                fontWeight: activeTab === 'citizens' ? '600' : '500',
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={`gov-tab-btn${activeTab === 'citizens' ? ' active' : ''}`}
             >
               <Users size={16} />
-              नागरिक ३६० निर्देशिका ({citizenItems.length})
+              <span>नागरिक ३६० निर्देशिका</span>
+              <span className="gov-tab-badge">{citizenItems.length}</span>
             </button>
 
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'applications'}
               onClick={() => setActiveTab('applications')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: activeTab === 'applications' ? '#e0f2fe' : 'transparent',
-                color: activeTab === 'applications' ? '#0369a1' : '#64748b',
-                fontWeight: activeTab === 'applications' ? '600' : '500',
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={`gov-tab-btn${activeTab === 'applications' ? ' active' : ''}`}
             >
               <FileCheck2 size={16} />
-              नागरिक सेवा तथा ई-सिफारिस आवेदन ({applicationItems.length})
+              <span>नागरिक सेवा तथा ई-सिफारिस आवेदन</span>
+              <span className="gov-tab-badge">{applicationItems.length}</span>
             </button>
           </div>
 
@@ -644,6 +625,7 @@ export const Citizen360Page: React.FC = () => {
               </p>
             </div>
           ) : (
+            <>
             <div
               style={{
                 display: 'grid',
@@ -651,7 +633,7 @@ export const Citizen360Page: React.FC = () => {
                 gap: '16px',
               }}
             >
-              {filteredHouseholds.map((h) => {
+              {householdPagination.paginatedItems.map((h) => {
                 const se = h.socioEconomic;
                 const riskColor =
                   se?.disaster_risk_category?.toLowerCase() === 'high'
@@ -889,6 +871,20 @@ export const Citizen360Page: React.FC = () => {
                 );
               })}
             </div>
+            <div style={{ marginTop: '16px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+              <Pagination
+                currentPage={householdPagination.currentPage}
+                totalPages={householdPagination.totalPages}
+                totalItems={householdPagination.totalItems}
+                pageSize={householdPagination.pageSize}
+                startIndex={householdPagination.startIndex}
+                endIndex={householdPagination.endIndex}
+                onPageChange={householdPagination.setCurrentPage}
+                onPageSizeChange={householdPagination.setPageSize}
+                pageSizeOptions={[12, 24, 48, 96]}
+              />
+            </div>
+          </>
           )}
         </div>
       )}

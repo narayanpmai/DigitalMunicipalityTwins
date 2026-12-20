@@ -68,10 +68,10 @@
 }
 
 .twin-tab-btn.active {
-    background: #4f46e5;
+    background: #19478C;
     color: white;
-    border-color: #6366f1;
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+    border-color: #2460B9;
+    box-shadow: 0 4px 15px rgba(25, 71, 140, 0.4);
 }
 
 .twin-content-card {
@@ -128,14 +128,14 @@
 .twin-input-group select:focus,
 .twin-input-group textarea:focus {
     outline: none;
-    border-color: #818cf8;
-    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+    border-color: #2460B9;
+    box-shadow: 0 0 0 3px rgba(36, 96, 185, 0.25);
 }
 
 .twin-submit-btn {
     width: 100%;
     padding: 1rem;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    background: linear-gradient(135deg, #19478C 0%, #2460B9 100%);
     color: white;
     border: none;
     border-radius: 10px;
@@ -143,12 +143,12 @@
     font-weight: bold;
     cursor: pointer;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 15px rgba(25, 71, 140, 0.3);
 }
 
 .twin-submit-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    box-shadow: 0 6px 20px rgba(25, 71, 140, 0.48);
 }
 
 .twin-table-container {

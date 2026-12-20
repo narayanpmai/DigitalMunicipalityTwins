@@ -776,153 +776,49 @@ export const ProjectsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2-Row Balanced Tab Navigation Bar (६-६ वटा ट्याब) */}
-      <div
-        className="d-print-none"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.55rem',
-          marginBottom: '1.15rem',
-        }}
-      >
-        {/* Row 1: Core Planning & Execution (६ वटा ट्याब - बराबर चौडाइ) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-            gap: '0.5rem',
-          }}
-        >
-          {[
-            { id: 'dashboard', label: 'ड्यासबोर्ड (Dashboard)', icon: <BarChart3 size={15} /> },
-            { id: 'gis_map', label: 'GIS नक्सा (Spatial Map)', icon: <Map size={15} /> },
-            { id: 'report_list', label: '१. योजना तथा सम्झौता', icon: <FileText size={15} /> },
-            { id: 'committees_list', label: '२. उपभोक्ता समिति', icon: <Users size={15} /> },
-            { id: 'mb_installments', label: '३. किस्ता र नापी किताब', icon: <Calculator size={15} /> },
-            { id: 'monitoring_audit', label: '४. अनुगमन तथा परीक्षण', icon: <Eye size={15} /> },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as any)}
-                title={tab.label}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.65rem 0.5rem',
-                  borderRadius: '10px',
-                  border: isActive ? '1.5px solid #0f4c81' : '1px solid #cbd5e1',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                  background: isActive
-                    ? 'linear-gradient(135deg, #0f4c81 0%, #1e3a8a 100%)'
-                    : '#ffffff',
-                  color: isActive ? '#ffffff' : '#1e293b',
-                  boxShadow: isActive ? '0 4px 12px rgba(15, 76, 129, 0.25)' : '0 1px 3px rgba(0,0,0,0.03)',
-                  transition: 'all 0.15s ease',
-                  minWidth: 0,
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    width: '26px',
-                    height: '26px',
-                    borderRadius: '6px',
-                    background: isActive ? 'rgba(255,255,255,0.2)' : '#f0f9ff',
-                    color: isActive ? '#ffffff' : '#0f4c81',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {tab.icon}
-                </div>
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Row 2: Governance, Quality, Budget & Communication (६ वटा ट्याब - बराबर चौडाइ) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-            gap: '0.5rem',
-          }}
-        >
-          {[
-            { id: 'farfarak_clearance', label: '५. फरफारक र सम्पन्नता', icon: <Award size={15} /> },
-            { id: 'budget_virement', label: '६. बजेट रकमान्तर', icon: <ArrowRightLeft size={15} /> },
-            { id: 'budget_subheads', label: '७. बजेट उप-शीर्षक रकम', icon: <Layers size={15} /> },
-            { id: 'budget_sources', label: '८. बजेट स्रोत सूची', icon: <Coins size={15} /> },
-            { id: 'sms_hub', label: '९. SMS सूचना केन्द्र', icon: <Smartphone size={15} /> },
-            { id: 'sutra_audit', label: '१०. SuTRA तथा अडिट', icon: <FileSpreadsheet size={15} /> },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  if (tab.id === 'sutra_audit') {
-                    setIsSutraModalOpen(true);
-                  } else if (tab.id === 'sms_hub') {
-                    handleOpenSmsModal(projects[0] || null);
-                  } else {
-                    setActiveTab(tab.id as any);
-                  }
-                }}
-                title={tab.label}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.65rem 0.5rem',
-                  borderRadius: '10px',
-                  border: isActive ? '1.5px solid #0f4c81' : '1px solid #cbd5e1',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                  background: isActive
-                    ? 'linear-gradient(135deg, #0f4c81 0%, #1e3a8a 100%)'
-                    : '#ffffff',
-                  color: isActive ? '#ffffff' : '#1e293b',
-                  boxShadow: isActive ? '0 4px 12px rgba(15, 76, 129, 0.25)' : '0 1px 3px rgba(0,0,0,0.03)',
-                  transition: 'all 0.15s ease',
-                  minWidth: 0,
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    width: '26px',
-                    height: '26px',
-                    borderRadius: '6px',
-                    background: isActive ? 'rgba(255,255,255,0.2)' : '#f0f9ff',
-                    color: isActive ? '#ffffff' : '#0f4c81',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {tab.icon}
-                </div>
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Executive Card Tab Navigation Bar (3-Column Grid) */}
+      <div className="d-print-none gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="विकास आयोजना व्यवस्थापन खण्डहरू" style={{ marginBottom: '1.15rem' }}>
+        {[
+          { id: 'dashboard', label: 'ड्यासबोर्ड', sub: 'समग्र योजना विश्लेषण', icon: <BarChart3 size={18} /> },
+          { id: 'gis_map', label: 'GIS नक्सा', sub: 'भू-स्थानिक योजना नक्सा', icon: <Map size={18} /> },
+          { id: 'report_list', label: '१. योजना तथा सम्झौता', sub: 'योजना दर्ता र सम्झौता सूची', icon: <FileText size={18} /> },
+          { id: 'committees_list', label: '२. उपभोक्ता समिति', sub: 'समिति गठन र पदाधिकारी', icon: <Users size={18} /> },
+          { id: 'mb_installments', label: '३. किस्ता र नापी किताब', sub: 'मूल्याङ्कन र भुक्तानी किस्ता', icon: <Calculator size={18} /> },
+          { id: 'monitoring_audit', label: '४. अनुगमन तथा परीक्षण', sub: 'स्थलगत अनुगमन र सामाजिक परीक्षण', icon: <Eye size={18} /> },
+          { id: 'farfarak_clearance', label: '५. फरफारक र सम्पन्नता', sub: 'अन्तिम फरफारक प्रमाणपत्र', icon: <Award size={18} /> },
+          { id: 'budget_virement', label: '६. बजेट रकमान्तर', sub: 'स्रोत र शीर्षक समायोजन', icon: <ArrowRightLeft size={18} /> },
+          { id: 'budget_subheads', label: '७. बजेट उप-शीर्षक रकम', sub: 'उप-शीर्षकगत विनियोजन', icon: <Layers size={18} /> },
+          { id: 'budget_sources', label: '८. बजेट स्रोत सूची', sub: 'संघ/प्रदेश/आन्तरिक स्रोत', icon: <Coins size={18} /> },
+          { id: 'sms_hub', label: '९. SMS सूचना केन्द्र', sub: 'समिति र ठेकेदार SMS', icon: <Smartphone size={18} /> },
+          { id: 'sutra_audit', label: '१०. SuTRA तथा अडिट', sub: 'महालेखा तथा SuTRA निर्यात', icon: <FileSpreadsheet size={18} /> },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => {
+                if (tab.id === 'sutra_audit') {
+                  setIsSutraModalOpen(true);
+                } else if (tab.id === 'sms_hub') {
+                  handleOpenSmsModal(projects[0] || null);
+                } else {
+                  setActiveTab(tab.id as any);
+                }
+              }}
+              title={tab.label}
+              className={`gov-tab-btn${isActive ? ' active' : ''}`}
+            >
+              <span className="gov-tab-icon">{tab.icon}</span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{tab.label}</span>
+                <span className="gov-tab-sub">{tab.sub}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* KPI Stats Bar */}

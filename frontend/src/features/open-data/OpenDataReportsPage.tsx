@@ -518,7 +518,7 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
           onClick={() => setPrimaryTab('indicators')}
           title="सक्रिय पालिका सूचकहरू हेर्न क्लिक गर्नुहोस्"
         >
-          <div className="od-kpi-icon" style={{ backgroundColor: '#f3e8ff', color: '#8b5cf6' }}>
+          <div className="od-kpi-icon" style={{ backgroundColor: '#EFF6FF', color: '#19478C' }}>
             <TrendingUp size={24} />
           </div>
           <div>
@@ -566,83 +566,69 @@ export const OpenDataReportsPage: React.FC<OpenDataReportsPageProps> = ({ isRead
         </div>
       </div>
 
-      {/* ─── 4-PILLAR PRIMARY NAVIGATION TABS (दुई लाईनमा राखिएको आधुनिक इन्टरप्राइज डिजाइन) ─── */}
-      <div className="od-primary-tabs-wrapper" role="tablist">
-        {/* Row 1: खुला तथ्याङ्क तथा पालिका सूचकहरू (२ वटा ट्याब) */}
-        <div className="od-tabs-row">
-          {/* Tab 1: Catalog */}
-          <button
-            onClick={() => setPrimaryTab('catalog')}
-            className={`od-tab-card theme-blue ${primaryTab === 'catalog' ? 'active' : ''}`}
-          >
-            <div className="od-tab-icon-box">
-              <Database size={22} />
-            </div>
-            <div className="od-tab-text-box">
-              <div className="od-tab-title-line">
-                <span className="od-tab-main-title">खुला तथ्याङ्क भण्डार</span>
-                <span className="od-tab-badge-pill">{baseRecords.length} डेटासेट</span>
-              </div>
-              <span className="od-tab-subtitle">Open Data Catalog & Repository</span>
-            </div>
-          </button>
+      {/* ─── 4-PILLAR OFFICIAL NEPAL GOV TAB NAVIGATION (2x2) ─── */}
+      <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="खुला तथ्याङ्क खण्डहरू">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={primaryTab === 'catalog'}
+          onClick={() => setPrimaryTab('catalog')}
+          className={`gov-tab-btn${primaryTab === 'catalog' ? ' active' : ''}`}
+        >
+          <span className="gov-tab-icon"><Database size={18} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">खुला तथ्याङ्क भण्डार</span>
+            <span className="gov-tab-sub">Open Data Catalog & Repository</span>
+          </span>
+          <span className="gov-tab-badge">{baseRecords.length} डेटासेट</span>
+        </button>
 
-          {/* Tab 2: Municipal Indicators */}
-          <button
-            onClick={() => setPrimaryTab('indicators')}
-            className={`od-tab-card theme-teal ${primaryTab === 'indicators' ? 'active' : ''}`}
-          >
-            <div className="od-tab-icon-box">
-              <TrendingUp size={22} />
-            </div>
-            <div className="od-tab-text-box">
-              <div className="od-tab-title-line">
-                <span className="od-tab-main-title">पालिका सूचक तथा SDGs</span>
-                <span className="od-tab-badge-pill">{stats?.activeIndicatorsCount ?? 12} सूचक</span>
-              </div>
-              <span className="od-tab-subtitle">Municipal Indicators & SDG Goals</span>
-            </div>
-          </button>
-        </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={primaryTab === 'indicators'}
+          onClick={() => setPrimaryTab('indicators')}
+          className={`gov-tab-btn${primaryTab === 'indicators' ? ' active' : ''}`}
+        >
+          <span className="gov-tab-icon"><TrendingUp size={18} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">पालिका सूचक तथा SDGs</span>
+            <span className="gov-tab-sub">Municipal Indicators & SDG Goals</span>
+          </span>
+          <span className="gov-tab-badge">{stats?.activeIndicatorsCount ?? 12} सूचक</span>
+        </button>
 
-        {/* Row 2: सार्वजनिक पारदर्शिता तथा नागरिक/प्राविधिक API (२ वटा ट्याब) */}
-        <div className="od-tabs-row">
-          {/* Tab 3: Transparency */}
-          <button
-            onClick={() => setPrimaryTab('transparency')}
-            className={`od-tab-card theme-emerald ${primaryTab === 'transparency' ? 'active' : ''}`}
-          >
-            <div className="od-tab-icon-box">
-              <ShieldCheck size={22} />
-            </div>
-            <div className="od-tab-text-box">
-              <div className="od-tab-title-line">
-                <span className="od-tab-main-title">सार्वजनिक पारदर्शिता तथा RTI</span>
-                <span className="od-tab-badge-pill">स्कोर: {stats?.transparencyScore ?? 88.5}%</span>
-              </div>
-              <span className="od-tab-subtitle">Proactive Disclosure & Transparency</span>
-            </div>
-          </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={primaryTab === 'transparency'}
+          onClick={() => setPrimaryTab('transparency')}
+          className={`gov-tab-btn${primaryTab === 'transparency' ? ' active' : ''}`}
+        >
+          <span className="gov-tab-icon"><ShieldCheck size={18} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">सार्वजनिक पारदर्शिता तथा RTI</span>
+            <span className="gov-tab-sub">Proactive Disclosure & Transparency</span>
+          </span>
+          <span className="gov-tab-badge gov-tab-badge--live">स्कोर: {stats?.transparencyScore ?? 88.5}%</span>
+        </button>
 
-          {/* Tab 4: Developer & Citizen Requests */}
-          <button
-            onClick={() => setPrimaryTab('developer_and_requests')}
-            className={`od-tab-card theme-purple ${primaryTab === 'developer_and_requests' ? 'active' : ''}`}
-          >
-            <div className="od-tab-icon-box">
-              <Terminal size={22} />
-            </div>
-            <div className="od-tab-text-box">
-              <div className="od-tab-title-line">
-                <span className="od-tab-main-title">नागरिक डेटा माग तथा API</span>
-                <span className="od-tab-badge-pill">
-                  {stats?.pendingRequestsCount ? `${stats.pendingRequestsCount} नयाँ माग` : 'Live API'}
-                </span>
-              </div>
-              <span className="od-tab-subtitle">Citizen Requests & Developer REST API</span>
-            </div>
-          </button>
-        </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={primaryTab === 'developer_and_requests'}
+          onClick={() => setPrimaryTab('developer_and_requests')}
+          className={`gov-tab-btn${primaryTab === 'developer_and_requests' ? ' active' : ''}`}
+        >
+          <span className="gov-tab-icon"><Terminal size={18} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">नागरिक डेटा माग तथा API</span>
+            <span className="gov-tab-sub">Citizen Requests & Developer REST API</span>
+          </span>
+          <span className="gov-tab-badge">
+            {stats?.pendingRequestsCount ? `${stats.pendingRequestsCount} नयाँ माग` : 'Live API'}
+          </span>
+        </button>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────────────────────

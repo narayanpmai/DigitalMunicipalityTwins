@@ -417,7 +417,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
       </div>
 
       {/* ── Tabs ── */}
-      <div className="biz-tab-ribbon">
+      <div className="gov-tab-dock gov-tab-dock--4">
         {([
           { key: 'registry', label: 'व्यवसाय अभिलेख', icon: <Store size={17} />, count: businesses.length },
           { key: 'renewals', label: 'नवीकरण इतिहास', icon: <RefreshCw size={17} />, count: renewals.length },
@@ -428,13 +428,14 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
           return (
             <button
               key={tab.key}
+              type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`biz-tab-pill ${isActive ? 'active primary' : ''}`}
+              className={`gov-tab-btn ${isActive ? 'active' : ''}`}
             >
               {tab.icon}
               <span>{tab.label}</span>
               {tab.count !== null && (
-                <span className="biz-tab-badge">
+                <span className="gov-tab-badge">
                   {tab.count}
                 </span>
               )}

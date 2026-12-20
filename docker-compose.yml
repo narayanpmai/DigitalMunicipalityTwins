@@ -52,7 +52,7 @@ services:
       - DB_NAME=${DB_NAME:-p5digital}
       - JWT_SECRET=${JWT_SECRET:-p5digital-jwt-secret-change-in-production}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-p5digital-refresh-secret-change-in-production}
-      - JWT_ACCESS_EXPIRES_DAYS=7
+      - JWT_ACCESS_EXPIRES_MINUTES=${JWT_ACCESS_EXPIRES_MINUTES:-30}
       - JWT_REFRESH_EXPIRES_DAYS=30
       - AI_SERVICE_URL=http://ai_service:8000
       - DEMO_ADMIN_PASSWORD=${DEMO_ADMIN_PASSWORD:-Admin@P5Digital2024!}

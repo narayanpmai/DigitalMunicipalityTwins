@@ -173,29 +173,19 @@ export const CitizenServicesPage: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: '#4f46e5',
+              backgroundColor: '#19478C',
               color: '#ffffff',
-              border: 'none',
+              border: '1px solid #1E3A8A',
               borderRadius: '8px',
-              padding: '0.45rem 0.9rem',
-              fontSize: '0.82rem',
+              padding: '0.5rem 0.95rem',
+              fontSize: '0.84rem',
               fontWeight: 700,
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(79,70,229,0.3)',
             }}
           >
             <Map size={16} />
-            <span>🗺️ GIS डिजिटल ट्विन सेवा डेस्क</span>
+            <span>GIS डिजिटल ट्विन सेवा डेस्क</span>
           </button>
-          <div style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#1d4ed8', fontWeight: 700 }}>
-            ✓ १२+ आधिकारिक ढाँचाहरू
-          </div>
-          <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#166534', fontWeight: 700 }}>
-            ✓ डिजिटल छाप तथा QR कोड
-          </div>
-          <div style={{ backgroundColor: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#7e22ce', fontWeight: 700 }}>
-            ✓ घरमै बसी अनलाइन आवेदन
-          </div>
           {wardLabel && (
             <div style={{ backgroundColor: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '8px', padding: '0.4rem 0.75rem', fontSize: '0.8rem', color: '#92400e', fontWeight: 800 }}>
               🏛️ दफा १२ वडा डेस्क: {wardLabel}
@@ -339,269 +329,70 @@ export const CitizenServicesPage: React.FC = () => {
       </div>
 
       {/* ─── TWO-ROW BALANCED EXECUTIVE TABS ─── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-          gap: '0.85rem',
-          marginBottom: '1rem',
-        }}
-      >
-        {/* Tab 1: Catalog */}
+      <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="नागरिक ई-सेवा खण्डहरू" style={{ marginBottom: '1rem' }}>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'catalog'}
           onClick={() => setActiveTab('catalog')}
-          style={{
-            padding: '0.85rem 1.15rem',
-            borderRadius: '14px',
-            border: activeTab === 'catalog' ? '1.5px solid #1e40af' : '1.5px solid #e2e8f0',
-            background: activeTab === 'catalog'
-              ? 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
-              : '#ffffff',
-            color: activeTab === 'catalog' ? '#ffffff' : '#1e293b',
-            cursor: 'pointer',
-            textAlign: 'left',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.85rem',
-            boxShadow: activeTab === 'catalog'
-              ? '0 6px 20px -4px rgba(37, 99, 235, 0.35)'
-              : '0 2px 6px rgba(0,0,0,0.03)',
-            transition: 'all 0.18s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'catalog' ? ' active' : ''}`}
         >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '11px',
-              background: activeTab === 'catalog' ? 'rgba(255,255,255,0.2)' : '#eff6ff',
-              color: activeTab === 'catalog' ? '#ffffff' : '#2563eb',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Layers size={22} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                १. नागरिक ई-सेवा क्याटलग
-              </div>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  background: activeTab === 'catalog' ? 'rgba(255,255,255,0.25)' : '#dbeafe',
-                  color: activeTab === 'catalog' ? '#ffffff' : '#1d4ed8',
-                  flexShrink: 0,
-                }}
-              >
-                १२+ ढाँचा
-              </span>
-            </div>
-            <div style={{ fontSize: '0.74rem', opacity: activeTab === 'catalog' ? 0.9 : 0.65, marginTop: '2px' }}>
-              अनलाइन दरखास्त तथा सेवा सूची
-            </div>
-          </div>
+          <span className="gov-tab-icon"><Layers size={20} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">१. नागरिक ई-सेवा क्याटलग</span>
+            <span className="gov-tab-sub">अनलाइन दरखास्त तथा सेवा सूची</span>
+          </span>
+          <span className="gov-tab-badge">१२+ ढाँचा</span>
         </button>
 
-        {/* Tab 2: Format Library */}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'templates'}
           onClick={() => setActiveTab('templates')}
-          style={{
-            padding: '0.85rem 1.15rem',
-            borderRadius: '14px',
-            border: activeTab === 'templates' ? '1.5px solid #1e40af' : '1.5px solid #e2e8f0',
-            background: activeTab === 'templates'
-              ? 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
-              : '#ffffff',
-            color: activeTab === 'templates' ? '#ffffff' : '#1e293b',
-            cursor: 'pointer',
-            textAlign: 'left',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.85rem',
-            boxShadow: activeTab === 'templates'
-              ? '0 6px 20px -4px rgba(37, 99, 235, 0.35)'
-              : '0 2px 6px rgba(0,0,0,0.03)',
-            transition: 'all 0.18s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'templates' ? ' active' : ''}`}
         >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '11px',
-              background: activeTab === 'templates' ? 'rgba(255,255,255,0.2)' : '#eff6ff',
-              color: activeTab === 'templates' ? '#ffffff' : '#2563eb',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <FileCheck size={22} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                २. सिफारिस ढाँचा पुस्तकालय
-              </div>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  background: activeTab === 'templates' ? 'rgba(255,255,255,0.25)' : '#dbeafe',
-                  color: activeTab === 'templates' ? '#ffffff' : '#1d4ed8',
-                  flexShrink: 0,
-                }}
-              >
-                ऐन २०७४
-              </span>
-            </div>
-            <div style={{ fontSize: '0.74rem', opacity: activeTab === 'templates' ? 0.9 : 0.65, marginTop: '2px' }}>
-              मानक सिफारिस ढाँचा र मुद्रण
-            </div>
-          </div>
+          <span className="gov-tab-icon"><FileCheck size={20} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">२. सिफारिस ढाँचा पुस्तकालय</span>
+            <span className="gov-tab-sub">मानक सिफारिस ढाँचा र मुद्रण</span>
+          </span>
+          <span className="gov-tab-badge">ऐन २०७४</span>
         </button>
 
-        {/* Tab 4 (New): Open Custom Letterhead Format (खुल्ला ढाँचा) */}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'open_format'}
           onClick={() => setActiveTab('open_format')}
-          style={{
-            padding: '0.85rem 1.15rem',
-            borderRadius: '14px',
-            border: activeTab === 'open_format' ? '1.5px solid #0f766e' : '1.5px solid #e2e8f0',
-            background: activeTab === 'open_format'
-              ? 'linear-gradient(135deg, #0f766e 0%, #059669 100%)'
-              : '#ffffff',
-            color: activeTab === 'open_format' ? '#ffffff' : '#1e293b',
-            cursor: 'pointer',
-            textAlign: 'left',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.85rem',
-            boxShadow: activeTab === 'open_format'
-              ? '0 6px 20px -4px rgba(5, 150, 105, 0.35)'
-              : '0 2px 6px rgba(0,0,0,0.03)',
-            transition: 'all 0.18s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'open_format' ? ' active' : ''}`}
         >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '11px',
-              background: activeTab === 'open_format' ? 'rgba(255,255,255,0.2)' : '#ecfdf5',
-              color: activeTab === 'open_format' ? '#ffffff' : '#059669',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <FileEdit size={22} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                ३. खुल्ला ढाँचा (Open Format)
-              </div>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  background: activeTab === 'open_format' ? 'rgba(255,255,255,0.25)' : '#d1fae5',
-                  color: activeTab === 'open_format' ? '#ffffff' : '#065f46',
-                  flexShrink: 0,
-                }}
-              >
-                कस्टम पत्र
-              </span>
-            </div>
-            <div style={{ fontSize: '0.74rem', opacity: activeTab === 'open_format' ? 0.9 : 0.65, marginTop: '2px' }}>
-              Dynamic Letterhead र खुल्ला पत्राचार
-            </div>
-          </div>
+          <span className="gov-tab-icon"><FileEdit size={20} /></span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">३. खुल्ला ढाँचा (Open Format)</span>
+            <span className="gov-tab-sub">Dynamic Letterhead र खुल्ला पत्राचार</span>
+          </span>
+          <span className="gov-tab-badge">कस्टम पत्र</span>
         </button>
 
-        {/* Tab 3: Applications Queue (Authenticated Staff Only) */}
         {isAuthenticated && (
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('management');
-            fetchApplications();
-          }}
-          style={{
-            padding: '0.85rem 1.15rem',
-            borderRadius: '14px',
-            border: activeTab === 'management' ? '1.5px solid #1e40af' : '1.5px solid #e2e8f0',
-            background: activeTab === 'management'
-              ? 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
-              : '#ffffff',
-            color: activeTab === 'management' ? '#ffffff' : '#1e293b',
-            cursor: 'pointer',
-            textAlign: 'left',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.85rem',
-            boxShadow: activeTab === 'management'
-              ? '0 6px 20px -4px rgba(37, 99, 235, 0.35)'
-              : '0 2px 6px rgba(0,0,0,0.03)',
-            transition: 'all 0.18s ease',
-          }}
-        >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '11px',
-              background: activeTab === 'management' ? 'rgba(255,255,255,0.2)' : '#eff6ff',
-              color: activeTab === 'management' ? '#ffffff' : '#2563eb',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'management'}
+            onClick={() => {
+              setActiveTab('management');
+              fetchApplications();
             }}
+            className={`gov-tab-btn${activeTab === 'management' ? ' active' : ''}`}
           >
-            <FolderPlus size={22} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                ३. प्राप्त अनलाइन आवेदनहरू
-              </div>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  padding: '2px 8px',
-                  borderRadius: '12px',
-                  background: activeTab === 'management' ? '#ffffff' : '#2563eb',
-                  color: activeTab === 'management' ? '#1e3a8a' : '#ffffff',
-                  flexShrink: 0,
-                }}
-              >
-                {applications.length} आवेदन
-              </span>
-            </div>
-            <div style={{ fontSize: '0.74rem', opacity: activeTab === 'management' ? 0.9 : 0.65, marginTop: '2px' }}>
-              वडा निर्णय तथा कार्यसम्पादन सूची
-            </div>
-          </div>
-        </button>
+            <span className="gov-tab-icon"><FolderPlus size={20} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">४. प्राप्त अनलाइन आवेदनहरू</span>
+              <span className="gov-tab-sub">वडा निर्णय तथा कार्यसम्पादन सूची</span>
+            </span>
+            <span className="gov-tab-badge">{applications.length} आवेदन</span>
+          </button>
         )}
       </div>
 

@@ -19,7 +19,6 @@ import {
   HeartHandshake,
   TrendingUp,
   Award,
-  Sparkles,
   MapPin,
   Compass,
   ClipboardList,
@@ -45,7 +44,7 @@ export interface DemographicsPageProps {
 const STANDALONE_HERO_META: Record<DemographicsStandaloneTab, { title: string; subtitle: string }> = {
   households: {
     title: 'घरधुरी म्याट्रिक्स लगत तथा परिवार विवरण',
-    subtitle: 'आधिकारिक ५,३८७+ घरधुरी, सरकारी म्याट्रिक्स नं., Google Plus Code, परिवार सदस्य र डिजिटल QR घर प्लेट।',
+    subtitle: 'आधिकारिक घरधुरी, सरकारी म्याट्रिक्स नं., Google Plus Code, परिवार सदस्य र डिजिटल QR घर प्लेट।',
   },
   analytics: {
     title: 'तथ्याङ्क प्रतिवेदन तथा जनसांख्यिकी विश्लेषण',
@@ -346,74 +345,70 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* Header Banner */}
-      <div
-        data-gov-hero="true"
-        className="dt-card"
-        style={{
-          background: 'linear-gradient(135deg, #2460B9 0%, #19478C 65%, #143A73 100%)',
-          color: '#ffffff',
-          padding: '1.75rem',
-          borderRadius: '16px',
-          border: 'none',
-          boxShadow: '0 10px 25px -5px rgba(36, 96, 185, 0.28)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(255,255,255,0.18)', padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 600 }}>
-                <Sparkles size={14} /> राष्ट्रिय जनगणना २०७८ तथा पालिका घरधुरी सर्वेक्षण २०८१
-              </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {/* Outer Hero Banner (skipped on standalone households view since HouseholdRegistryTab renders the unified header) */}
+      {effectiveTab !== 'households' && (
+        <div
+          data-gov-hero="true"
+          className="dt-card"
+          style={{
+            background: 'linear-gradient(135deg, #2460B9 0%, #19478C 65%, #143A73 100%)',
+            color: '#ffffff',
+            padding: '1.35rem 1.5rem',
+            borderRadius: '14px',
+            border: 'none',
+            boxShadow: '0 8px 20px -5px rgba(36, 96, 185, 0.25)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+            <div>
               {wardLabel && (
-                isWardScopedUser ? (
-                  <span
-                    style={{
-                      backgroundColor: '#fde047',
-                      color: '#0f172a',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontSize: '0.76rem',
-                      fontWeight: 800,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    🔒 तोकिएको कार्यक्षेत्र: {wardLabel} (आफ्नै वडा मात्र)
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setOnlyAssignedWard((v) => !v)}
-                    style={{
-                      backgroundColor: onlyAssignedWard ? '#fde047' : 'rgba(255,255,255,0.18)',
-                      color: onlyAssignedWard ? '#0f172a' : '#ffffff',
-                      border: 'none',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontSize: '0.76rem',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {onlyAssignedWard ? `सक्रिय वडा: ${wardLabel} (सबै हेर्न क्लिक)` : `सबै वडा (${wardLabel} मात्र हेर्न क्लिक)`}
-                  </button>
-                )
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+                  {isWardScopedUser ? (
+                    <span
+                      style={{
+                        backgroundColor: '#fde047',
+                        color: '#0f172a',
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        fontSize: '0.75rem',
+                        fontWeight: 800,
+                      }}
+                    >
+                      तोकिएको कार्यक्षेत्र: {wardLabel} (आफ्नै वडा मात्र)
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setOnlyAssignedWard((v) => !v)}
+                      style={{
+                        backgroundColor: onlyAssignedWard ? '#fde047' : 'rgba(255,255,255,0.18)',
+                        color: onlyAssignedWard ? '#0f172a' : '#ffffff',
+                        border: 'none',
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {onlyAssignedWard ? `सक्रिय वडा: ${wardLabel} (सबै हेर्न क्लिक)` : `सबै वडा (${wardLabel} मात्र हेर्न क्लिक)`}
+                    </button>
+                  )}
+                </div>
               )}
+              <h1 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 0.3rem', letterSpacing: '-0.02em', color: '#ffffff' }}>
+                {standaloneTab ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.title : 'एकीकृत घरधुरी तथा जनसांख्यिकी तथ्याङ्क'}
+              </h1>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: '#DBEAFE', maxWidth: '720px' }}>
+                {standaloneTab
+                  ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.subtitle
+                  : 'KoboToolbox सँग जोडिएको सर्भेक्षण तथा घरधुरी म्याट्रिक्स लगत प्रणाली।'}
+              </p>
             </div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.4rem', letterSpacing: '-0.02em', color: '#ffffff' }}>
-              {standaloneTab ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.title : 'एकिकृत घरधुरी सर्भे (Dynamic Survey Engine)'}
-            </h1>
-            <p style={{ margin: 0, fontSize: '0.92rem', color: '#EFF6FF', maxWidth: '750px' }}>
-              {standaloneTab
-                ? STANDALONE_HERO_META[effectiveTab as DemographicsStandaloneTab]?.subtitle
-                : "KoboToolbox सँग जोडिएको पूर्ण अटोमेटिक (Dynamic) सर्भेक्षण प्रणाली। यहाँबाट भरिएका तथ्याङ्कहरू सिधै 'घरधुरी म्याट्रिक्स लगत' मा जोडिनेछन्।"}
-            </p>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Tabs Navigation Grid (hidden when opened as a standalone Sidebar page) */}
       {!standaloneTab && (
@@ -484,9 +479,8 @@ export const DemographicsPage: React.FC<DemographicsPageProps> = ({ isPublicMode
           <div className="demo-tab-text-wrap">
             <div className="demo-tab-title-row">
               <span className="demo-tab-main-title">घरधुरी म्याट्रिक्स लगत</span>
-              <span className="demo-tab-badge-pill">५,३५७+ लगत</span>
             </div>
-            <span className="demo-tab-sub-title">आधिकारिक Master Records</span>
+            <span className="demo-tab-sub-title">आधिकारिक अभिलेख र GIS नक्सा</span>
           </div>
         </button>
       </div>

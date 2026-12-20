@@ -22,67 +22,50 @@ export const AgricultureHubPage: React.FC<{ defaultTab?: AgricultureHubTab }> = 
     subtitle: string;
     badge: string;
     icon: React.ReactNode;
-    iconBg: string;
-    iconColor: string;
-    activeClass: string;
   }> = [
     {
       id: 'agriculture',
       title: 'कृषि तथा पशुपन्छी शाखा',
       subtitle: 'सामग्री/औषधि माग, बाली, मलखाद र अनुदान',
       badge: 'कृषि पोर्टल',
-      icon: <Sprout size={21} />,
-      iconBg: '#ecfdf5',
-      iconColor: '#059669',
-      activeClass: 'is-active-emerald',
+      icon: <Sprout size={18} />,
     },
     {
       id: 'farmer',
       title: 'कृषक दर्ता र अनुदान',
       subtitle: 'किसान परिचयपत्र, माटो कार्ड र घरधुरी लिंक',
       badge: 'कृषक प्रोफाइल',
-      icon: <UserCheck size={21} />,
-      iconBg: '#eff6ff',
-      iconColor: '#003893',
-      activeClass: 'is-active',
+      icon: <UserCheck size={18} />,
     },
     {
       id: 'vet',
       title: 'भेटेरिनरी तथा औषधि सेवा',
       subtitle: 'OPD, EHR, खोप अभियान, औषधि भण्डार र AI',
       badge: 'पशु अस्पताल',
-      icon: <Stethoscope size={21} />,
-      iconBg: '#fef2f2',
-      iconColor: '#DC143C',
-      activeClass: 'is-active-crimson',
+      icon: <Stethoscope size={18} />,
     },
   ];
 
   return (
     <div style={{ padding: '1rem 1.25rem', maxWidth: '1560px', margin: '0 auto', fontFamily: "'Mukta', 'Noto Sans Devanagari', sans-serif" }}>
-      <div className="agri-rec-tabs-grid" style={{ marginBottom: '1.15rem' }}>
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="कृषि तथा पशुपन्छी हब खण्डहरू" style={{ marginBottom: '1.15rem' }}>
         {hubTabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`agri-rec-tab-card ${active ? tab.activeClass : ''}`}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
             >
-              <div className="agri-rec-tab-left">
-                <div
-                  className="agri-rec-tab-icon"
-                  style={{ background: tab.iconBg, color: tab.iconColor }}
-                >
-                  {tab.icon}
-                </div>
-                <div className="agri-rec-tab-text">
-                  <div className="agri-rec-tab-title">{tab.title}</div>
-                  <div className="agri-rec-tab-subtitle">{tab.subtitle}</div>
-                </div>
-              </div>
-              <span className="agri-rec-tab-badge">{tab.badge}</span>
+              <span className="gov-tab-icon">{tab.icon}</span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{tab.title}</span>
+                <span className="gov-tab-sub">{tab.subtitle}</span>
+              </span>
+              <span className="gov-tab-badge">{tab.badge}</span>
             </button>
           );
         })}

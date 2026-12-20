@@ -147,11 +147,11 @@ export default function ProjectLifecycle() {
                 <p>योजना माग, बजेट विनियोजन, सम्झौता र कार्यन्वयन (Phase 4)</p>
             </div>
 
-            <div className="project-tabs">
-                <button className={`project-tab-btn ${activeTab === 'proposal' ? 'active' : ''}`} onClick={() => setActiveTab('proposal')}>योजना माग (Proposal)</button>
-                <button className={`project-tab-btn ${activeTab === 'budget' ? 'active' : ''}`} onClick={() => setActiveTab('budget')}>बजेट विनियोजन (Budget)</button>
-                <button className={`project-tab-btn ${activeTab === 'contract' ? 'active' : ''}`} onClick={() => setActiveTab('contract')}>सम्झौता (Contract)</button>
-                <button className={`project-tab-btn ${activeTab === 'execution' ? 'active' : ''}`} onClick={() => setActiveTab('execution')}>कार्यन्वयन/भुक्तानी (Execution)</button>
+            <div className="gov-tab-dock gov-tab-dock--4">
+                <button type="button" className={`gov-tab-btn ${activeTab === 'proposal' ? 'active' : ''}`} onClick={() => setActiveTab('proposal')}>योजना माग (Proposal)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'budget' ? 'active' : ''}`} onClick={() => setActiveTab('budget')}>बजेट विनियोजन (Budget)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'contract' ? 'active' : ''}`} onClick={() => setActiveTab('contract')}>सम्झौता (Contract)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'execution' ? 'active' : ''}`} onClick={() => setActiveTab('execution')}>कार्यन्वयन/भुक्तानी (Execution)</button>
             </div>
 
             <div className="project-content-card">

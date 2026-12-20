@@ -1,33 +1,33 @@
 /* Official Government of Nepal Municipal Digital Twins Design System */
 :root {
-  --primary: #2460B9;
-  --primary-hover: #19478C;
-  --primary-light: #EBF3FE;
-  --gov-primary: #2460B9;
-  --gov-primary-hover: #19478C;
-  --gov-primary-light: #EBF3FE;
-  --gov-primary-border: #BFDBFE;
-  --gov-secondary: #DC2626;
-  --secondary: #475569;
-  --success: #16a34a;
-  --success-light: #dcfce7;
-  --warning: #d97706;
-  --warning-light: #fef3c7;
-  --danger: #dc2626;
-  --danger-light: #fee2e2;
-  --background: #f8fafc;
-  --surface: #ffffff;
-  --border: #e2e8f0;
-  --text-main: #0f172a;
-  --text-muted: #475569;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
-  --font-nepali: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
-  --font-latin: 'Inter', 'Outfit', system-ui, sans-serif;
+  --primary: var(--dt-brand-primary, #2460B9);
+  --primary-hover: var(--dt-brand-primary-dark, #19478C);
+  --primary-light: var(--dt-brand-primary-light, #EBF3FE);
+  --gov-primary: var(--dt-brand-primary, #2460B9);
+  --gov-primary-hover: var(--dt-brand-primary-dark, #19478C);
+  --gov-primary-light: var(--dt-brand-primary-light, #EBF3FE);
+  --gov-primary-border: var(--dt-brand-primary-border, #BFDBFE);
+  --gov-secondary: var(--dt-brand-accent, #DC2626);
+  --secondary: var(--dt-text-muted, #475569);
+  --success: var(--dt-success, #16a34a);
+  --success-light: var(--dt-success-light, #dcfce7);
+  --warning: var(--dt-warning, #d97706);
+  --warning-light: var(--dt-warning-light, #fef3c7);
+  --danger: var(--dt-danger, #dc2626);
+  --danger-light: var(--dt-danger-light, #fee2e2);
+  --background: var(--dt-bg, #f8fafc);
+  --surface: var(--dt-surface, #ffffff);
+  --border: var(--dt-border, #e2e8f0);
+  --text-main: var(--dt-text-main, #0f172a);
+  --text-muted: var(--dt-text-muted, #475569);
+  --radius-sm: var(--dt-radius-sm, 6px);
+  --radius-md: var(--dt-radius-md, 8px);
+  --radius-lg: var(--dt-radius-lg, 12px);
+  --shadow-sm: var(--dt-shadow-sm);
+  --shadow-md: var(--dt-shadow-md);
+  --shadow-lg: var(--dt-shadow-lg);
+  --font-nepali: var(--dt-font-nepali);
+  --font-latin: var(--dt-font-latin);
 }
 
 * {
@@ -60,6 +60,21 @@ body {
   flex-direction: column;
   min-width: 0;
   background-color: var(--background);
+}
+
+.dt-staff-shell-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--dt-brand-primary, #2460B9);
+  outline-offset: 2px;
 }
 
 .page-body {
@@ -404,9 +419,15 @@ body {
   }
 }
 
-/* Sidebar search placeholder readability on Nepal Gov Blue */
+/* Sidebar search placeholder & focus styling (Nepal Gov Clean Light Template) */
 .sidebar-search::placeholder {
-  color: rgba(239, 246, 255, 0.78);
+  color: var(--dt-sidebar-muted, #64748B);
+}
+
+.sidebar-search:focus {
+  border-color: var(--dt-brand-primary, #2460B9) !important;
+  box-shadow: 0 0 0 3px rgba(36, 96, 185, 0.14);
+  background-color: #ffffff !important;
 }
 
 /* Smooth spin animation for loading spinners */
@@ -484,56 +505,40 @@ body {
 }
 
 /* ==========================================================================
-   OFFICIAL NEPAL GOVERNMENT UNIFIED TAB SYSTEM (Admin & Public Pages)
-   Balanced equal-width grid rows • Official Blue (#19478C) + Crimson (#DC143C)
+   OFFICIAL NEPAL GOVERNMENT EXECUTIVE CARD TAB SYSTEM (Admin & Public Pages)
+   Matches 2-column White Card Tiles • Top Accent Bar • Soft Blue Active State
    ========================================================================== */
 .gov-tab-dock {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 0.55rem;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 14px;
-  padding: 0.65rem;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 1.35rem;
+  box-shadow: none;
   font-family: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
 }
 
-.gov-tab-dock--2 {
+.gov-tab-dock--2,
+.gov-tab-dock--4 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.gov-tab-dock--3 {
+.gov-tab-dock--3,
+.gov-tab-dock--5 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.gov-tab-dock--4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.gov-tab-dock--5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-@media (max-width: 1180px) {
-  .gov-tab-dock--5 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .gov-tab-dock--4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .gov-tab-dock--3,
-  .gov-tab-dock--4,
   .gov-tab-dock--5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .gov-tab-dock,
   .gov-tab-dock--2,
   .gov-tab-dock--3,
@@ -544,61 +549,150 @@ body {
 }
 
 .gov-tab-btn {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  background-color: #f8fafc;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 1.1rem;
+  min-height: 68px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
   color: #1e293b;
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.16s ease;
-  min-height: 44px;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   font-family: inherit;
 }
 
-.gov-tab-btn:hover {
-  background-color: #eff6ff;
-  border-color: #93c5fd;
-  color: #19478c;
+.gov-tab-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: transparent;
+  transition: background 0.22s ease;
 }
 
-.gov-tab-btn.active {
-  background-color: #19478c;
-  color: #ffffff;
-  border: 1.5px solid #19478c;
-  border-bottom: 3px solid #dc143c;
-  box-shadow: 0 3px 10px rgba(25, 71, 140, 0.22);
-}
-
-.gov-tab-btn.active:hover {
-  background-color: #153c78;
-  color: #ffffff;
-}
-
-.gov-tab-badge {
+.gov-tab-btn > svg,
+.gov-tab-btn .gov-tab-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #0284c7;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  background-color: #e2e8f0;
-  color: #334155;
+  box-sizing: border-box;
+  transition: all 0.22s ease;
+}
+
+.gov-tab-btn .gov-tab-icon > svg {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
-.gov-tab-btn.active .gov-tab-badge {
-  background-color: rgba(255, 255, 255, 0.22);
+.gov-tab-btn .gov-tab-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gov-tab-btn .gov-tab-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.3;
+  transition: color 0.18s ease;
+}
+
+.gov-tab-btn .gov-tab-sub {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.gov-tab-btn > span:not(.gov-tab-icon):not(.gov-tab-badge) {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #1e293b;
+  transition: color 0.18s ease;
+}
+
+.gov-tab-btn .gov-tab-badge {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.3rem 0.78rem;
+  border-radius: 9999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.22s ease;
+}
+
+.gov-tab-btn:hover {
+  transform: translateY(-2px);
+  background: #ffffff;
+  border-color: #93c5fd;
+  box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.09), 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+.gov-tab-btn:hover > span:not(.gov-tab-icon):not(.gov-tab-badge),
+.gov-tab-btn:hover .gov-tab-title {
+  color: #0369a1;
+}
+
+.gov-tab-btn.active {
+  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+  color: #0369a1;
+  border: 1.5px solid #0284c7;
+  box-shadow: 0 10px 24px -4px rgba(2, 132, 199, 0.18), 0 0 0 1px rgba(2, 132, 199, 0.12);
+}
+
+.gov-tab-btn.active::before {
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
+}
+
+.gov-tab-btn.active > svg,
+.gov-tab-btn.active .gov-tab-icon {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+}
+
+.gov-tab-btn.active > span:not(.gov-tab-icon):not(.gov-tab-badge),
+.gov-tab-btn.active .gov-tab-title {
+  color: #0369a1;
+}
+
+.gov-tab-btn.active .gov-tab-badge {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+}
+
+.gov-tab-btn.active:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+  border-color: #0284c7;
+  color: #0369a1;
 }
 
 .gov-tab-badge--alert {
@@ -617,129 +711,128 @@ body {
 }
 
 .gov-tab-btn.active .gov-tab-badge--live {
-  background-color: #10b981;
+  background-color: #15803d;
   color: #ffffff;
 }
 
-/* Global Official Nepal Gov harmonization for legacy .dt-tabs & flat Public/Admin tab bars */
-.dt-tabs,
-.tabs-pills-row,
-.mdm-tabs,
-.sifaris-tabs,
-.ebps-tabs,
-.twin-tabs,
-.project-tabs,
-.facility-tab-nav,
-.eoffice-tabs,
-.unified-tabs-container,
-.reg-subtabs,
-.biz-tab-ribbon,
-.palika-tab-ribbon {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)) !important;
-  gap: 0.5rem !important;
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  border-radius: 14px !important;
-  padding: 0.6rem !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
-  overflow: visible !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
+/* ==========================================================================
+   OFFICIAL NEPAL GOVERNMENT HERO BANNER & METRIC STRIP
+   Clean White / Slate surface • Official Blue (#19478C) + Crimson (#DC143C)
+   ========================================================================== */
+.gov-hero-banner {
+  background-color: var(--dt-surface, #ffffff);
+  border: 1px solid var(--dt-border-strong, #cbd5e1);
+  border-top: 4px solid var(--dt-brand-primary-dark, #19478c);
+  border-radius: 14px;
+  padding: 1.75rem 1.75rem 1.5rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  font-family: var(--dt-font-nepali);
+  position: relative;
 }
 
-.dt-tabs > button,
-.tabs-pills-row > button,
-.mdm-tabs > button,
-.sifaris-tabs > button,
-.ebps-tabs > button,
-.twin-tabs > button,
-.project-tabs > button,
-.facility-tab-nav > button,
-.eoffice-tabs > button,
-.unified-tabs-container > button,
-.reg-subtabs > button,
-.biz-tab-ribbon > button,
-.palika-tab-ribbon > button,
-.agri-tab-ribbon > button,
-.agri-tab-row-grid > button {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.42rem !important;
-  padding: 0.68rem 0.85rem !important;
-  border-radius: 10px !important;
-  border: 1px solid #cbd5e1 !important;
-  background: #f8fafc !important;
-  color: #1e293b !important;
-  font-weight: 700 !important;
-  font-size: 0.82rem !important;
-  line-height: 1.25 !important;
-  min-height: 42px !important;
-  margin-bottom: 0 !important;
-  white-space: normal !important;
-  text-align: center !important;
-  cursor: pointer !important;
-  box-shadow: none !important;
-  transform: none !important;
-  transition: all 0.16s ease !important;
+.gov-hero-banner--navy {
+  background: linear-gradient(135deg, #12366e 0%, #19478c 55%, #2460b9 100%);
+  border: 1px solid #19478c;
+  border-top: none;
+  border-bottom: 4px solid #dc143c;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 10px 26px rgba(25, 71, 140, 0.2);
 }
 
-.dt-tabs > button:hover,
-.tabs-pills-row > button:hover,
-.mdm-tabs > button:hover,
-.sifaris-tabs > button:hover,
-.ebps-tabs > button:hover,
-.twin-tabs > button:hover,
-.project-tabs > button:hover,
-.facility-tab-nav > button:hover,
-.eoffice-tabs > button:hover,
-.unified-tabs-container > button:hover,
-.reg-subtabs > button:hover,
-.biz-tab-ribbon > button:hover,
-.palika-tab-ribbon > button:hover,
-.agri-tab-ribbon > button:hover,
-.agri-tab-row-grid > button:hover {
-  background: #eff6ff !important;
-  border-color: #93c5fd !important;
-  color: #19478c !important;
-  transform: none !important;
+.gov-hero-banner__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: var(--dt-brand-primary-light, #ebf3fe);
+  border: 1px solid var(--dt-brand-primary-border, #bfdbfe);
+  color: var(--dt-brand-primary-dark, #19478c);
+  padding: 0.28rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
-.dt-tabs > button.active,
-.dt-tabs > button[aria-selected="true"],
-.tabs-pills-row > button.active,
-.mdm-tabs > button.active,
-.sifaris-tabs > button.active,
-.ebps-tabs > button.active,
-.twin-tabs > button.active,
-.project-tabs > button.active,
-.facility-tab-nav > button.active,
-.eoffice-tabs > button.active,
-.unified-tabs-container > button.active,
-.reg-subtabs > button.active,
-.biz-tab-ribbon > button.active,
-.palika-tab-ribbon > button.active,
-.agri-tab-ribbon > button.active,
-.agri-tab-row-grid > button.active {
-  background: #19478c !important;
-  color: #ffffff !important;
-  border: 1.5px solid #19478c !important;
-  border-bottom: 3px solid #dc143c !important;
-  box-shadow: 0 3px 10px rgba(25, 71, 140, 0.22) !important;
+.gov-hero-banner__title {
+  font-size: clamp(1.45rem, 3vw, 2.05rem);
+  font-weight: 900;
+  color: var(--dt-text-main, #0f172a);
+  margin: 0.65rem 0 0.45rem;
+  line-height: 1.28;
 }
 
-.dt-tabs > button.active .badge,
-.dt-tabs > button.active .dt-badge,
-.dt-tabs > button.active .gov-tab-badge,
-.tabs-pills-row > button.active .tab-pill-count,
-.mdm-tabs > button.active .mdm-tab-pill,
-.biz-tab-ribbon > button.active .biz-tab-badge,
-.palika-tab-ribbon > button.active .palika-tab-badge,
-.agri-tab-ribbon > button.active .agri-tab-badge,
-.agri-tab-row-grid > button.active .agri-tab-badge {
-  background: rgba(255, 255, 255, 0.22) !important;
-  color: #ffffff !important;
+.gov-hero-banner__title-accent {
+  color: var(--dt-brand-primary-dark, #19478c);
+  border-bottom: 2.5px solid var(--dt-brand-accent, #dc143c);
+  padding-bottom: 1px;
+}
+
+.gov-hero-banner__subtitle {
+  font-size: 0.92rem;
+  color: var(--dt-text-muted, #475569);
+  line-height: 1.6;
+  margin: 0 auto 1.35rem;
+  max-width: 780px;
+}
+
+.gov-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.gov-hero-metric {
+  background-color: var(--dt-bg, #f8fafc);
+  border: 1px solid var(--dt-border, #e2e8f0);
+  border-top: 3px solid var(--dt-brand-primary, #2460b9);
+  border-radius: 10px;
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+}
+
+.gov-hero-metric--green {
+  border-top-color: var(--dt-success, #16a34a);
+}
+
+.gov-hero-metric--amber {
+  border-top-color: var(--dt-warning, #d97706);
+}
+
+.gov-hero-metric--crimson {
+  border-top-color: var(--dt-brand-accent, #dc143c);
+}
+
+.gov-hero-metric__val {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--dt-brand-primary-dark, #19478c);
+  line-height: 1.15;
+}
+
+.gov-hero-metric--green .gov-hero-metric__val {
+  color: #15803d;
+}
+
+.gov-hero-metric--amber .gov-hero-metric__val {
+  color: #b45309;
+}
+
+.gov-hero-metric--crimson .gov-hero-metric__val {
+  color: var(--dt-brand-accent, #dc143c);
+}
+
+.gov-hero-metric__label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--dt-text-secondary, #334155);
+  margin-top: 0.22rem;
+}
+
+@media (max-width: 640px) {
+  .gov-hero-banner {
+    padding: 1.2rem 1rem;
+  }
 }
 
 

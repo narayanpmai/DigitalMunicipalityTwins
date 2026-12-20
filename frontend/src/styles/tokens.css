@@ -1,0 +1,80 @@
+/**
+ * Shared Structural Design Tokens — Web Portal & Staff Workspace (frontend/)
+ * Preserves Nepal Government Official Blue (#2460B9) + Crimson (#DC143C) palette
+ * while aligning typography, spacing, radii, elevation, and z-index layers with mobile-app.
+ */
+:root {
+  /* ── Brand Palette (Web: Nepal Government Standard) ───────────────────── */
+  --dt-brand-primary: #2460B9;
+  --dt-brand-primary-dark: #19478C;
+  --dt-brand-primary-active: #143A73;
+  --dt-brand-primary-light: #EBF3FE;
+  --dt-brand-primary-border: #BFDBFE;
+  --dt-brand-accent: #DC143C;
+  --dt-brand-accent-dark: #B01030;
+
+  /* ── Neutral Surfaces & Text (WCAG AA Contrast) ───────────────────────── */
+  --dt-bg: #F8FAFC;
+  --dt-surface: #FFFFFF;
+  --dt-surface-subtle: #F1F5F9;
+  --dt-border: #E2E8F0;
+  --dt-border-strong: #CBD5E1;
+  --dt-text-main: #0F172A;
+  --dt-text-secondary: #334155;
+  --dt-text-muted: #475569;
+
+  /* ── Semantic Status Tokens ───────────────────────────────────────────── */
+  --dt-success: #16A34A;
+  --dt-success-light: #DCFCE7;
+  --dt-warning: #D97706;
+  --dt-warning-light: #FEF3C7;
+  --dt-danger: #DC2626;
+  --dt-danger-light: #FEE2E2;
+  --dt-info: #0284C7;
+  --dt-info-light: #F0F9FF;
+
+  /* ── Shared Typography Scale ──────────────────────────────────────────── */
+  --dt-font-nepali: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
+  --dt-font-latin: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* ── Shared Spacing, Radii & Shadows ──────────────────────────────────── */
+  --dt-space-1: 0.25rem;
+  --dt-space-2: 0.5rem;
+  --dt-space-3: 0.75rem;
+  --dt-space-4: 1rem;
+  --dt-space-5: 1.25rem;
+  --dt-space-6: 1.5rem;
+
+  --dt-radius-sm: 6px;
+  --dt-radius-md: 8px;
+  --dt-radius-lg: 12px;
+  --dt-radius-xl: 16px;
+  --dt-radius-pill: 9999px;
+
+  --dt-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --dt-shadow-md: 0 4px 10px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --dt-shadow-lg: 0 12px 28px -4px rgb(15 23 42 / 0.16), 0 4px 8px -4px rgb(15 23 42 / 0.06);
+
+  /* ── Shared Layout & Z-Index Contract ─────────────────────────────────── */
+  --dt-navbar-height: 68px;
+  --dt-sidebar-width: 268px;
+  --dt-sidebar-collapsed-width: 68px;
+  --dt-sidebar-bg: #FFFFFF;
+  --dt-sidebar-hover: #F1F5F9;
+  --dt-sidebar-active-bg: #EBF3FE;
+  --dt-sidebar-text: #1E293B;
+  --dt-sidebar-muted: #64748B;
+  --dt-container-max: min(97vw, 1760px);
+
+  --dt-z-sticky: 100;
+  --dt-z-nav-sticky: 110;
+  --dt-z-header-wrap: 120;
+  --dt-z-dropdown: 260;
+  --dt-z-drawer-backdrop: 900;
+  --dt-z-drawer: 950;
+  --dt-z-modal: 1100;
+  --dt-z-toast: 1200;
+
+  /* ── Accessibility Focus Ring ─────────────────────────────────────────── */
+  --dt-focus-ring: 0 0 0 3px rgba(36, 96, 185, 0.28);
+}

@@ -780,10 +780,10 @@ export const ITBranchSecondaryTabs: React.FC<ITBranchSecondaryTabsProps> = ({
           {[
             { icon: <HardDrive size={18} color="#06b6d4" />, title: 'IT पूर्वाधार व्यवस्थापन', desc: 'कम्प्युटर, सर्भर, नेटवर्क उपकरण, UPS, CCTV खरिद, संचालन तथा मर्मत' },
             { icon: <Shield size={18} color="#f43f5e" />, title: 'साइबर सुरक्षा', desc: 'Firewall, Antivirus, Data Backup, Unauthorized Access रोकथाम तथा Incident Response' },
-            { icon: <Globe size={18} color="#6366f1" />, title: 'डिजिटल सेवा संचालन', desc: 'ई-सेवा पोर्टल, डिजिटल ट्विन, GIS, SMS प्रणाली संचालन तथा Uptime निगरानी' },
+            { icon: <Globe size={18} color="#19478C" />, title: 'डिजिटल सेवा संचालन', desc: 'ई-सेवा पोर्टल, डिजिटल ट्विन, GIS, SMS प्रणाली संचालन तथा Uptime निगरानी' },
             { icon: <Key size={18} color="#f59e0b" />, title: 'सफ्टवेयर तथा इजाजत', desc: 'सफ्टवेयर खरिद, License नवीकरण, Antivirus अद्यावधिक, Open Source प्रयोग' },
             { icon: <Users size={18} color="#10b981" />, title: 'क्षमता विकास तथा प्रशिक्षण', desc: 'कर्मचारी IT प्रशिक्षण, साइबर जागरण, Digital Literacy, Help Desk सेवा' },
-            { icon: <Database size={18} color="#8b5cf6" />, title: 'डेटा व्यवस्थापन', desc: 'Database Backup, Recovery, Data Privacy Policy, Record Management' },
+            { icon: <Database size={18} color="#DC143C" />, title: 'डेटा व्यवस्थापन', desc: 'Database Backup, Recovery, Data Privacy Policy, Record Management' },
             { icon: <FileText size={18} color="#0891b2" />, title: 'IT नीति तथा योजना', desc: 'IT Policy निर्माण, Strategic Plan, Annual IT Budget, Procurement Planning' },
             { icon: <Activity size={18} color="#f43f5e" />, title: 'प्रणाली अनुगमन', desc: 'Server Health, Network Monitoring, Alert System, Performance Tuning' },
           ].map((item, i) => (

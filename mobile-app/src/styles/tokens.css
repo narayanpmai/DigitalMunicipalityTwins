@@ -1,0 +1,72 @@
+/**
+ * Shared Structural Design Tokens — DigiPalika Citizen Mobile App (mobile-app/)
+ * Preserves DigiPalika Crimson-Navy identity (#a81c3c -> #253368, dock #1E355B)
+ * while sharing the exact typography, spacing, radii, elevation, and z-index contract with frontend/.
+ */
+:root {
+  /* ── Brand Palette (Mobile: DigiPalika Crimson-Navy Identity) ─────────── */
+  --dt-brand-primary: #a81c3c;
+  --dt-brand-primary-dark: #7c1d4a;
+  --dt-brand-secondary: #253368;
+  --dt-brand-gradient: linear-gradient(135deg, #a81c3c 0%, #7c1d4a 48%, #253368 100%);
+  --dt-dock-bg: linear-gradient(180deg, #243E6B 0%, #172A4A 100%);
+  --dt-dock-active: #F59E0B;
+  --dt-brand-accent: #DC2626;
+
+  /* ── Neutral Surfaces & Text (WCAG AA Contrast) ───────────────────────── */
+  --dt-bg: #F8FAFC;
+  --dt-surface: #FFFFFF;
+  --dt-surface-subtle: #F1F5F9;
+  --dt-border: #E2E8F0;
+  --dt-border-strong: #CBD5E1;
+  --dt-text-main: #0F172A;
+  --dt-text-secondary: #334155;
+  --dt-text-muted: #475569;
+
+  /* ── Semantic Status Tokens ───────────────────────────────────────────── */
+  --dt-success: #16A34A;
+  --dt-success-light: #DCFCE7;
+  --dt-warning: #D97706;
+  --dt-warning-light: #FEF3C7;
+  --dt-danger: #DC2626;
+  --dt-danger-light: #FEE2E2;
+  --dt-info: #0284C7;
+  --dt-info-light: #F0F9FF;
+
+  /* ── Shared Typography Scale ──────────────────────────────────────────── */
+  --dt-font-nepali: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
+  --dt-font-latin: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* ── Shared Spacing, Radii & Shadows ──────────────────────────────────── */
+  --dt-space-1: 0.25rem;
+  --dt-space-2: 0.5rem;
+  --dt-space-3: 0.75rem;
+  --dt-space-4: 1rem;
+  --dt-space-5: 1.25rem;
+  --dt-space-6: 1.5rem;
+
+  --dt-radius-sm: 6px;
+  --dt-radius-md: 8px;
+  --dt-radius-lg: 12px;
+  --dt-radius-xl: 16px;
+  --dt-radius-pill: 9999px;
+
+  --dt-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --dt-shadow-md: 0 4px 12px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --dt-shadow-lg: 0 12px 28px -4px rgb(15 23 42 / 0.22), 0 4px 8px -4px rgb(15 23 42 / 0.08);
+
+  /* ── Shared Safe-Area & Z-Index Contract ──────────────────────────────── */
+  --dt-safe-top: env(safe-area-inset-top, 0px);
+  --dt-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --dt-dock-height: 62px;
+
+  --dt-z-sticky: 90;
+  --dt-z-dock: 100;
+  --dt-z-overlay-page: 400;
+  --dt-z-drawer: 600;
+  --dt-z-modal: 800;
+  --dt-z-chat: 900;
+
+  /* ── Accessibility Focus Ring ─────────────────────────────────────────── */
+  --dt-focus-ring: 0 0 0 3px rgba(168, 28, 60, 0.28);
+}

@@ -121,67 +121,70 @@ export const DocumentArchivePage: React.FC = () => {
   return (
     <div
       style={{
-        padding: '1.75rem',
-        backgroundColor: '#0f172a',
+        padding: '1.5rem',
+        backgroundColor: '#F8FAFC',
         minHeight: '100vh',
-        color: '#f8fafc',
-        fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+        color: '#0F172A',
+        fontFamily: "var(--dt-font-nepali, 'Noto Sans Devanagari', sans-serif)",
       }}
     >
-      {/* ─── Top Header & Title ─── */}
+      {/* ─── Top Header & Title (Official Nepal Gov Clean Standard) ─── */}
       <div
+        className="gov-hero-banner"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          marginBottom: '1.75rem',
+          marginBottom: '1.35rem',
+          padding: '1.25rem 1.5rem',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <div
             style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '14px',
-              backgroundColor: 'rgba(56, 189, 248, 0.15)',
-              border: '1px solid rgba(56, 189, 248, 0.3)',
+              width: '48px',
+              height: '48px',
+              borderRadius: '12px',
+              backgroundColor: '#EBF3FE',
+              border: '1px solid #BFDBFE',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#38bdf8',
+              color: '#19478C',
+              flexShrink: 0,
             }}
           >
-            <BookOpen size={30} />
+            <BookOpen size={26} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#ffffff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#0F172A' }}>
                 डिजिटल दस्ताबेज अभिलेख, राजपत्र तथा OCR निष्कर्षण
               </h1>
               <span
                 style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                  color: '#4ade80',
-                  border: '1px solid rgba(34, 197, 94, 0.3)',
-                  padding: '0.2rem 0.6rem',
+                  fontSize: '0.73rem',
+                  fontWeight: 700,
+                  backgroundColor: '#ECFDF5',
+                  color: '#15803D',
+                  border: '1px solid #BBF7D0',
+                  padding: '0.2rem 0.65rem',
                   borderRadius: '999px',
                 }}
               >
-                विकल्प २६: डिजिटल दस्ताबेज अभिलेख तथा OCR
+                डिजिटल दस्ताबेज अभिलेख तथा OCR
               </span>
             </div>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#94a3b8' }}>
-              पाँचपोखरी थाङपाल गाउँपालिका — स्थानीय राजपत्र, ऐन, नियमावली, कार्यविधि तथा निर्णयहरूको नेपाली OCR स्वचालित डाटा भण्डार
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#475569' }}>
+              स्थानीय राजपत्र, ऐन, नियमावली, कार्यविधि तथा निर्णयहरूको नेपाली OCR स्वचालित आधिकारिक डाटा भण्डार
             </p>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
           <button
             onClick={() => {
               refetchDocs();
@@ -192,14 +195,14 @@ export const DocumentArchivePage: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
-              backgroundColor: 'rgba(30, 41, 59, 0.8)',
-              border: '1px solid rgba(148, 163, 184, 0.25)',
-              color: '#cbd5e1',
-              padding: '0.55rem 0.95rem',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              color: '#1E293B',
+              padding: '0.5rem 0.9rem',
               borderRadius: '8px',
               cursor: 'pointer',
-              fontSize: '0.85rem',
-              fontWeight: 500,
+              fontSize: '0.84rem',
+              fontWeight: 700,
             }}
           >
             <RefreshCw size={15} className={isFetchingDocs ? 'animate-spin' : ''} />
@@ -212,15 +215,15 @@ export const DocumentArchivePage: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
-              backgroundColor: '#3b82f6',
+              backgroundColor: '#19478C',
               border: 'none',
               color: '#ffffff',
-              padding: '0.55rem 1.1rem',
+              padding: '0.52rem 1.05rem',
               borderRadius: '8px',
               cursor: 'pointer',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              boxShadow: '0 2px 8px rgba(25, 71, 140, 0.25)',
             }}
           >
             <UploadCloud size={16} />
@@ -235,154 +238,121 @@ export const DocumentArchivePage: React.FC = () => {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: '1rem',
-          marginBottom: '1.75rem',
+          marginBottom: '1.35rem',
         }}
       >
         <div
           style={{
-            backgroundColor: '#1e293b',
+            backgroundColor: '#FFFFFF',
             borderRadius: '12px',
-            border: '1px solid rgba(148, 163, 184, 0.15)',
-            padding: '1.25rem',
+            border: '1px solid #CBD5E1',
+            borderTop: '3px solid #19478C',
+            padding: '1.15rem',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#38bdf8', fontSize: '0.8rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#19478C', fontSize: '0.8rem', fontWeight: 700 }}>
             <FileText size={16} /> कुल अभिलेखीकृत दस्ताबेज (Documents)
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.4rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', marginTop: '0.4rem' }}>
             {stats?.totalDocuments || documents.length}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '0.2rem' }}>
             राजपत्र, ऐन, बजेट पुस्तिका तथा कार्यविधि
           </div>
         </div>
 
         <div
           style={{
-            backgroundColor: '#1e293b',
+            backgroundColor: '#FFFFFF',
             borderRadius: '12px',
-            border: '1px solid rgba(148, 163, 184, 0.15)',
-            padding: '1.25rem',
+            border: '1px solid #CBD5E1',
+            borderTop: '3px solid #0284C7',
+            padding: '1.15rem',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#c084fc', fontSize: '0.8rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0369A1', fontSize: '0.8rem', fontWeight: 700 }}>
             <Layers size={16} /> कुल OCR निष्कर्षण रेकर्ड (Extracted Data)
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f8fafc', marginTop: '0.4rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0F172A', marginTop: '0.4rem' }}>
             {stats?.totalExtractions || extractions.length}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#cbd5e1', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '0.2rem' }}>
             {stats?.verifiedExtractions || 16} प्रमाणित / {stats?.publishedExtractions || 12} प्रकाशित
           </div>
         </div>
 
         <div
           style={{
-            backgroundColor: '#1e293b',
+            backgroundColor: '#FFFFFF',
             borderRadius: '12px',
-            border: '1px solid rgba(148, 163, 184, 0.15)',
-            padding: '1.25rem',
+            border: '1px solid #CBD5E1',
+            borderTop: '3px solid #D97706',
+            padding: '1.15rem',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#f59e0b', fontSize: '0.8rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#B45309', fontSize: '0.8rem', fontWeight: 700 }}>
             <Clock size={16} /> प्रमाणीकरण बाँकी (Pending Review)
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#f59e0b', marginTop: '0.4rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#B45309', marginTop: '0.4rem' }}>
             {stats?.pendingVerification || 3}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '0.2rem' }}>
             शाखा अधिकृत रुजुको प्रतीक्षामा
           </div>
         </div>
 
         <div
           style={{
-            backgroundColor: '#1e293b',
+            backgroundColor: '#FFFFFF',
             borderRadius: '12px',
-            border: '1px solid rgba(148, 163, 184, 0.15)',
-            padding: '1.25rem',
+            border: '1px solid #CBD5E1',
+            borderTop: '3px solid #15803D',
+            padding: '1.15rem',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#4ade80', fontSize: '0.8rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#15803D', fontSize: '0.8rem', fontWeight: 700 }}>
             <CheckCircle2 size={16} /> OCR शुद्धता दर (Nepali OCR Rate)
           </div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#4ade80', marginTop: '0.4rem' }}>
+          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#15803D', marginTop: '0.4rem' }}>
             {stats?.ocrAccuracyRate || 98.4}%
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+          <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '0.2rem' }}>
             P5-Nepali-Tesseract v4.2 / LayoutLM
           </div>
         </div>
       </div>
 
       {/* ─── Navigation Tabs ─── */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          borderBottom: '1px solid rgba(148, 163, 184, 0.2)',
-          marginBottom: '1.5rem',
-          overflowX: 'auto',
-        }}
-      >
+      <div className="gov-tab-dock gov-tab-dock--3">
         <button
+          type="button"
           onClick={() => setActiveTab('documents')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'documents' ? '3px solid #38bdf8' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'documents' ? '#38bdf8' : '#94a3b8',
-            fontWeight: activeTab === 'documents' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn ${activeTab === 'documents' ? 'active' : ''}`}
         >
           <FileText size={17} />
-          १. दस्ताबेज तथा राजपत्र अभिलेख ({documents.length})
+          <span>१. दस्ताबेज तथा राजपत्र अभिलेख ({documents.length})</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('extractions')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'extractions' ? '3px solid #c084fc' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'extractions' ? '#c084fc' : '#94a3b8',
-            fontWeight: activeTab === 'extractions' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
-        >
-          <Sparkles size={17} />
-          २. स्वचालित OCR निष्कर्षण तथा प्रमाणीकरण ({extractions.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('indicators')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.75rem 1.25rem',
-            border: 'none',
-            borderBottom: activeTab === 'indicators' ? '3px solid #4ade80' : '3px solid transparent',
-            backgroundColor: 'transparent',
-            color: activeTab === 'indicators' ? '#4ade80' : '#94a3b8',
-            fontWeight: activeTab === 'indicators' ? 600 : 500,
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-          }}
+          className={`gov-tab-btn ${activeTab === 'extractions' ? 'active' : ''}`}
         >
           <FileCheck size={17} />
-          ३. प्रमाणित आधाररेखा सूचकहरू ({indicators.length})
+          <span>२. स्वचालित OCR निष्कर्षण तथा प्रमाणीकरण ({extractions.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('indicators')}
+          className={`gov-tab-btn ${activeTab === 'indicators' ? 'active' : ''}`}
+        >
+          <Layers size={17} />
+          <span>३. प्रमाणित आधाररेखा सूचकहरू ({indicators.length})</span>
         </button>
       </div>
 
@@ -397,25 +367,25 @@ export const DocumentArchivePage: React.FC = () => {
               gap: '1rem',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: '#1e293b',
-              padding: '1rem 1.25rem',
+              backgroundColor: '#FFFFFF',
+              padding: '0.9rem 1.2rem',
               borderRadius: '12px',
-              border: '1px solid rgba(148, 163, 184, 0.15)',
+              border: '1px solid #CBD5E1',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: '260px' }}>
-              <Search size={18} style={{ color: '#94a3b8' }} />
+              <Search size={18} style={{ color: '#64748B' }} />
               <input
                 type="text"
                 placeholder="दस्ताबेज वा ऐनको शीर्षक खोज्नुहोस्..."
                 value={docSearch}
                 onChange={(e) => setDocSearch(e.target.value)}
                 style={{
-                  backgroundColor: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #CBD5E1',
                   borderRadius: '8px',
                   padding: '0.5rem 0.85rem',
-                  color: '#f8fafc',
+                  color: '#0F172A',
                   fontSize: '0.85rem',
                   width: '100%',
                   outline: 'none',
@@ -424,16 +394,16 @@ export const DocumentArchivePage: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Filter size={16} style={{ color: '#94a3b8' }} />
+              <Filter size={16} style={{ color: '#64748B' }} />
               <select
                 value={docFy}
                 onChange={(e) => setDocFy(e.target.value)}
                 style={{
-                  backgroundColor: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #CBD5E1',
                   borderRadius: '8px',
                   padding: '0.5rem 0.85rem',
-                  color: '#f8fafc',
+                  color: '#0F172A',
                   fontSize: '0.85rem',
                   outline: 'none',
                   cursor: 'pointer',
@@ -460,15 +430,16 @@ export const DocumentArchivePage: React.FC = () => {
               <div
                 key={doc.id}
                 style={{
-                  backgroundColor: '#1e293b',
+                  backgroundColor: '#FFFFFF',
                   borderRadius: '12px',
-                  border: '1px solid rgba(148, 163, 184, 0.15)',
-                  padding: '1.25rem',
+                  border: '1px solid #CBD5E1',
+                  borderTop: '3px solid #19478C',
+                  padding: '1.2rem',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: '0.85rem',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                  boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
                 }}
               >
                 <div>
@@ -476,9 +447,10 @@ export const DocumentArchivePage: React.FC = () => {
                     <span
                       style={{
                         fontSize: '0.75rem',
-                        fontWeight: 600,
-                        backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                        color: '#38bdf8',
+                        fontWeight: 700,
+                        backgroundColor: '#EBF3FE',
+                        color: '#19478C',
+                        border: '1px solid #BFDBFE',
                         padding: '0.2rem 0.55rem',
                         borderRadius: '6px',
                       }}
@@ -492,36 +464,36 @@ export const DocumentArchivePage: React.FC = () => {
                         alignItems: 'center',
                         gap: '0.25rem',
                         fontSize: '0.75rem',
-                        color: '#4ade80',
-                        fontWeight: 600,
+                        color: '#15803D',
+                        fontWeight: 700,
                       }}
                     >
                       <CheckCircle2 size={13} /> {doc.status || 'Verified'}
                     </span>
                   </div>
 
-                  <h3 style={{ margin: '0 0 0.5rem', fontSize: '1rem', fontWeight: 600, color: '#f8fafc', lineHeight: 1.4 }}>
+                  <h3 style={{ margin: '0 0 0.5rem', fontSize: '1rem', fontWeight: 700, color: '#0F172A', lineHeight: 1.4 }}>
                     {doc.title}
                   </h3>
 
-                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <div style={{ fontSize: '0.76rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <div>
-                      फाइल: <span style={{ fontFamily: 'monospace', color: '#cbd5e1' }}>{doc.fileName}</span>
+                      फाइल: <span style={{ fontFamily: 'monospace', color: '#334155' }}>{doc.fileName}</span>
                     </div>
                     <div>
-                      OCR निष्कर्षण: <strong style={{ color: '#38bdf8' }}>{doc.extractionsCount || 0}</strong> पृष्ठ/दफा सुरक्षित
+                      OCR निष्कर्षण: <strong style={{ color: '#19478C' }}>{doc.extractionsCount || 0}</strong> पृष्ठ/दफा सुरक्षित
                     </div>
                   </div>
                 </div>
 
                 <div
                   style={{
-                    borderTop: '1px solid rgba(148, 163, 184, 0.1)',
+                    borderTop: '1px solid #E2E8F0',
                     paddingTop: '0.75rem',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    fontSize: '0.75rem',
+                    fontSize: '0.78rem',
                   }}
                 >
                   <a
@@ -532,9 +504,9 @@ export const DocumentArchivePage: React.FC = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem',
-                      color: '#38bdf8',
+                      color: '#19478C',
                       textDecoration: 'none',
-                      fontWeight: 500,
+                      fontWeight: 700,
                     }}
                   >
                     PDF हेर्नुहोस् <ExternalLink size={13} />
@@ -545,12 +517,13 @@ export const DocumentArchivePage: React.FC = () => {
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#ef4444',
+                      color: '#DC143C',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.25rem',
-                      fontSize: '0.75rem',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
                     }}
                   >
                     <Trash2 size={13} /> हटाउनुहोस्
@@ -573,25 +546,25 @@ export const DocumentArchivePage: React.FC = () => {
               gap: '1rem',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: '#1e293b',
-              padding: '1rem 1.25rem',
+              backgroundColor: '#FFFFFF',
+              padding: '0.9rem 1.2rem',
               borderRadius: '12px',
-              border: '1px solid rgba(148, 163, 184, 0.15)',
+              border: '1px solid #CBD5E1',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: '260px' }}>
-              <Search size={18} style={{ color: '#94a3b8' }} />
+              <Search size={18} style={{ color: '#64748B' }} />
               <input
                 type="text"
                 placeholder="OCR पाठ वा विधा खोज्नुहोस्..."
                 value={extSearch}
                 onChange={(e) => setExtSearch(e.target.value)}
                 style={{
-                  backgroundColor: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #CBD5E1',
                   borderRadius: '8px',
                   padding: '0.5rem 0.85rem',
-                  color: '#f8fafc',
+                  color: '#0F172A',
                   fontSize: '0.85rem',
                   width: '100%',
                   outline: 'none',
@@ -601,16 +574,16 @@ export const DocumentArchivePage: React.FC = () => {
 
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>विधा:</span>
+                <span style={{ fontSize: '0.8rem', color: '#475569', fontWeight: 600 }}>विधा:</span>
                 <select
                   value={extCategory}
                   onChange={(e) => setExtCategory(e.target.value)}
                   style={{
-                    backgroundColor: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(148, 163, 184, 0.2)',
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #CBD5E1',
                     borderRadius: '8px',
                     padding: '0.5rem 0.75rem',
-                    color: '#f8fafc',
+                    color: '#0F172A',
                     fontSize: '0.85rem',
                     outline: 'none',
                     cursor: 'pointer',
@@ -629,16 +602,16 @@ export const DocumentArchivePage: React.FC = () => {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>स्थिति:</span>
+                <span style={{ fontSize: '0.8rem', color: '#475569', fontWeight: 600 }}>स्थिति:</span>
                 <select
                   value={extStatus}
                   onChange={(e) => setExtStatus(e.target.value)}
                   style={{
-                    backgroundColor: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(148, 163, 184, 0.2)',
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #CBD5E1',
                     borderRadius: '8px',
                     padding: '0.5rem 0.75rem',
-                    color: '#f8fafc',
+                    color: '#0F172A',
                     fontSize: '0.85rem',
                     outline: 'none',
                     cursor: 'pointer',
@@ -656,23 +629,23 @@ export const DocumentArchivePage: React.FC = () => {
           {/* Table */}
           <div
             style={{
-              backgroundColor: '#1e293b',
-              borderRadius: '14px',
-              border: '1px solid rgba(148, 163, 184, 0.15)',
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
               overflow: 'hidden',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+              boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
             }}
           >
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                 <thead>
-                  <tr style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(148, 163, 184, 0.15)' }}>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>स्रोत दस्ताबेज (Document)</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>विधा (Category)</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>OCR निष्कर्षित पाठ (Extracted Text)</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>पृष्ठ (Page)</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>प्रमाणीकरण स्थिति</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600, textAlign: 'center' }}>कार्य (Actions)</th>
+                  <tr style={{ backgroundColor: '#F8FAFC', color: '#19478C', textAlign: 'left', borderBottom: '2px solid #E2E8F0' }}>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>स्रोत दस्ताबेज (Document)</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>विधा (Category)</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>OCR निष्कर्षित पाठ (Extracted Text)</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>पृष्ठ (Page)</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>प्रमाणीकरण स्थिति</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700, textAlign: 'center' }}>कार्य (Actions)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -680,39 +653,40 @@ export const DocumentArchivePage: React.FC = () => {
                     <tr
                       key={ext.id || idx}
                       style={{
-                        borderBottom: '1px solid rgba(148, 163, 184, 0.08)',
-                        backgroundColor: idx % 2 === 0 ? 'rgba(15, 23, 42, 0.2)' : 'transparent',
+                        borderBottom: '1px solid #E2E8F0',
+                        backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
                       }}
                     >
                       <td style={{ padding: '0.75rem 1rem', maxWidth: '200px' }}>
-                        <div style={{ fontWeight: 600, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {ext.document?.title || 'Unknown Document'}
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{ext.document?.fiscalYear}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{ext.document?.fiscalYear}</div>
                       </td>
 
                       <td style={{ padding: '0.75rem 1rem' }}>
                         <span
                           style={{
                             fontSize: '0.75rem',
-                            fontWeight: 600,
-                            padding: '0.2rem 0.5rem',
+                            fontWeight: 700,
+                            padding: '0.2rem 0.55rem',
                             borderRadius: '4px',
-                            backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                            color: '#c084fc',
+                            backgroundColor: '#EBF3FE',
+                            color: '#19478C',
+                            border: '1px solid #BFDBFE',
                           }}
                         >
                           {ext.category}
                         </span>
                       </td>
 
-                      <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1', maxWidth: '380px' }}>
+                      <td style={{ padding: '0.75rem 1rem', color: '#334155', maxWidth: '380px' }}>
                         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {ext.extractedData}
                         </div>
                       </td>
 
-                      <td style={{ padding: '0.75rem 1rem', color: '#f8fafc', fontWeight: 600 }}>
+                      <td style={{ padding: '0.75rem 1rem', color: '#0F172A', fontWeight: 700 }}>
                         पृष्ठ {ext.pageNumber || 1}
                       </td>
 
@@ -720,21 +694,21 @@ export const DocumentArchivePage: React.FC = () => {
                         <span
                           style={{
                             fontSize: '0.75rem',
-                            fontWeight: 600,
+                            fontWeight: 700,
                             padding: '0.2rem 0.6rem',
                             borderRadius: '6px',
                             backgroundColor:
                               ext.status === 'Published'
-                                ? 'rgba(56, 189, 248, 0.15)'
+                                ? '#EBF3FE'
                                 : ext.status === 'Verified'
-                                ? 'rgba(34, 197, 94, 0.15)'
-                                : 'rgba(234, 179, 8, 0.15)',
+                                ? '#DCFCE7'
+                                : '#FEF3C7',
                             color:
                               ext.status === 'Published'
-                                ? '#7dd3fc'
+                                ? '#19478C'
                                 : ext.status === 'Verified'
-                                ? '#86efac'
-                                : '#fde047',
+                                ? '#15803D'
+                                : '#92400E',
                           }}
                         >
                           {ext.status}
@@ -746,13 +720,14 @@ export const DocumentArchivePage: React.FC = () => {
                           <button
                             onClick={() => setSelectedExtraction(ext)}
                             style={{
-                              backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                              border: '1px solid rgba(56, 189, 248, 0.3)',
-                              color: '#38bdf8',
+                              backgroundColor: '#F8FAFC',
+                              border: '1px solid #CBD5E1',
+                              color: '#19478C',
                               padding: '0.3rem 0.6rem',
                               borderRadius: '6px',
                               cursor: 'pointer',
                               fontSize: '0.75rem',
+                              fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.25rem',
@@ -766,14 +741,14 @@ export const DocumentArchivePage: React.FC = () => {
                               onClick={() => verifyMutation.mutate(ext.id)}
                               disabled={verifyMutation.isPending}
                               style={{
-                                backgroundColor: '#22c55e',
+                                backgroundColor: '#15803D',
                                 border: 'none',
                                 color: '#ffffff',
-                                padding: '0.3rem 0.6rem',
+                                padding: '0.3rem 0.65rem',
                                 borderRadius: '6px',
                                 cursor: 'pointer',
                                 fontSize: '0.75rem',
-                                fontWeight: 500,
+                                fontWeight: 700,
                               }}
                             >
                               Verify
@@ -785,14 +760,14 @@ export const DocumentArchivePage: React.FC = () => {
                               onClick={() => publishMutation.mutate(ext.id)}
                               disabled={publishMutation.isPending}
                               style={{
-                                backgroundColor: '#3b82f6',
+                                backgroundColor: '#19478C',
                                 border: 'none',
                                 color: '#ffffff',
-                                padding: '0.3rem 0.6rem',
+                                padding: '0.3rem 0.65rem',
                                 borderRadius: '6px',
                                 cursor: 'pointer',
                                 fontSize: '0.75rem',
-                                fontWeight: 500,
+                                fontWeight: 700,
                               }}
                             >
                               Publish
@@ -814,23 +789,23 @@ export const DocumentArchivePage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div
             style={{
-              backgroundColor: '#1e293b',
-              borderRadius: '14px',
-              border: '1px solid rgba(148, 163, 184, 0.15)',
+              backgroundColor: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
               overflow: 'hidden',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+              boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
             }}
           >
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                 <thead>
-                  <tr style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(148, 163, 184, 0.15)' }}>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>विधा (Category)</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>सूचक / नीतिगत दफा</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>मान तथा एकाइ</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>आर्थिक वर्ष</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>स्रोत PDF कागजात</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>प्रमाणीकरण अवस्था</th>
+                  <tr style={{ backgroundColor: '#F8FAFC', color: '#19478C', textAlign: 'left', borderBottom: '2px solid #E2E8F0' }}>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>विधा (Category)</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>सूचक / नीतिगत दफा</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>मान तथा एकाइ</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>आर्थिक वर्ष</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>स्रोत PDF कागजात</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: 700 }}>प्रमाणीकरण अवस्था</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -838,37 +813,39 @@ export const DocumentArchivePage: React.FC = () => {
                     <tr
                       key={ind.id || idx}
                       style={{
-                        borderBottom: '1px solid rgba(148, 163, 184, 0.08)',
-                        backgroundColor: idx % 2 === 0 ? 'rgba(15, 23, 42, 0.2)' : 'transparent',
+                        borderBottom: '1px solid #E2E8F0',
+                        backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
                       }}
                     >
                       <td style={{ padding: '0.75rem 1rem' }}>
                         <span
                           style={{
                             fontSize: '0.75rem',
-                            fontWeight: 600,
-                            padding: '0.2rem 0.5rem',
+                            fontWeight: 700,
+                            padding: '0.2rem 0.55rem',
                             borderRadius: '4px',
-                            backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                            color: '#c084fc',
+                            backgroundColor: '#EBF3FE',
+                            color: '#19478C',
+                            border: '1px solid #BFDBFE',
                           }}
                         >
                           {ind.category}
                         </span>
                       </td>
 
-                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600, color: '#f8fafc' }}>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: '#0F172A' }}>
                         {ind.nameNp}
                       </td>
 
                       <td style={{ padding: '0.75rem 1rem' }}>
                         <span
                           style={{
-                            backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                            color: '#38bdf8',
+                            backgroundColor: '#F0F9FF',
+                            color: '#0369A1',
+                            border: '1px solid #BAE6FD',
                             padding: '0.25rem 0.6rem',
                             borderRadius: '6px',
-                            fontWeight: 600,
+                            fontWeight: 700,
                             fontSize: '0.8rem',
                           }}
                         >
@@ -876,7 +853,7 @@ export const DocumentArchivePage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1' }}>{ind.fiscalYear}</td>
+                      <td style={{ padding: '0.75rem 1rem', color: '#334155' }}>{ind.fiscalYear}</td>
 
                       <td style={{ padding: '0.75rem 1rem' }}>
                         <a
@@ -887,7 +864,8 @@ export const DocumentArchivePage: React.FC = () => {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.3rem',
-                            color: '#38bdf8',
+                            color: '#19478C',
+                            fontWeight: 600,
                             textDecoration: 'none',
                           }}
                         >
@@ -899,11 +877,11 @@ export const DocumentArchivePage: React.FC = () => {
                         <span
                           style={{
                             fontSize: '0.75rem',
-                            fontWeight: 600,
+                            fontWeight: 700,
                             padding: '0.2rem 0.55rem',
                             borderRadius: '4px',
-                            backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                            color: '#4ade80',
+                            backgroundColor: '#DCFCE7',
+                            color: '#15803D',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.25rem',

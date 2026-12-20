@@ -37,7 +37,6 @@ import {
   ExternalLink,
   Search,
   CheckCircle2,
-  Sparkles,
   ChevronRight,
   Filter,
   CloudRain,
@@ -75,7 +74,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'मुख्य नियन्त्रण कक्ष (Command & Intelligence)',
     shortTitle: 'कमान्ड र नियन्त्रण',
     count: 7,
-    color: '#f59e0b',
+    color: '#B45309',
     icon: <LayoutDashboard size={18} />,
   },
   {
@@ -83,7 +82,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'कोर डाटा तथा डिजिटल फाउन्डेसन (Core MDM)',
     shortTitle: 'कोर डाटा (MDM)',
     count: 3,
-    color: '#0ea5e9',
+    color: '#0284C7',
     icon: <Database size={18} />,
   },
   {
@@ -91,7 +90,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'प्रशासन तथा ई-अफिस कार्यप्रवाह (E-Office & Workflow)',
     shortTitle: 'प्रशासन र ई-अफिस',
     count: 9,
-    color: '#8b5cf6',
+    color: '#19478C',
     icon: <FileText size={18} />,
   },
   {
@@ -99,7 +98,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'नागरिक सेवा तथा डिजिटल सिफारिस (Citizen 360 & Sifaris)',
     shortTitle: 'नागरिक सेवा र सिफारिस',
     count: 7,
-    color: '#10b981',
+    color: '#15803D',
     icon: <FileCheck2 size={18} />,
   },
   {
@@ -107,7 +106,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'योजना, बजेट तथा आयोजना चक्र (Planning & Projects)',
     shortTitle: 'योजना, बजेट र खरिद',
     count: 4,
-    color: '#eab308',
+    color: '#B45309',
     icon: <FolderGit2 size={18} />,
   },
   {
@@ -115,7 +114,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'भौतिक पूर्वाधार, नक्सा तथा सम्पत्ति (Infrastructure & Twin)',
     shortTitle: 'पूर्वाधार र ३डी ट्विन',
     count: 7,
-    color: '#06b6d4',
+    color: '#0F766E',
     icon: <Layers size={18} />,
   },
   {
@@ -123,7 +122,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'आर्थिक प्रशासन तथा राजस्व (Revenue & Cooperatives)',
     shortTitle: 'राजस्व र सहकारी',
     count: 2,
-    color: '#f97316',
+    color: '#19478C',
     icon: <CreditCard size={18} />,
   },
   {
@@ -131,7 +130,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'सामाजिक विकास तथा सेवा क्षेत्र (Social & Sectoral)',
     shortTitle: 'सामाजिक विकास (१६)',
     count: 16,
-    color: '#ec4899',
+    color: '#DC143C',
     icon: <HeartHandshake size={18} />,
   },
   {
@@ -139,7 +138,7 @@ export const SECTOR_DOMAINS: SectorDomain[] = [
     title: 'सुरक्षा, अधिकार तथा प्रणाली नियन्त्रण (Security & Admin)',
     shortTitle: 'सुरक्षा र सुपर एडमिन',
     count: 4,
-    color: '#6366f1',
+    color: '#334155',
     icon: <Shield size={18} />,
   },
 ];
@@ -171,9 +170,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'एआई पालिका सहायक',
     category: 'command',
     badge: 'AI Copilot',
-    badgeColor: '#ec4899',
+    badgeColor: '#19478C',
     description: 'प्राकृतिक नेपाली भाषामा पालिका नियम, सेवा प्रक्रिया र नीतिगत प्रश्नहरूको २४/७ स्वचालित डिजिटल परामर्श।',
-    icon: <Bot size={22} color="#ec4899" />,
+    icon: <Bot size={22} color="#19478C" />,
     path: '/ai-assistant',
     isStaffOnly: false,
   },
@@ -200,7 +199,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'कार्यक्रम क्यालेन्डर',
     category: 'command',
     description: 'पालिका तथा वडास्तरीय सार्वजनिक कार्यक्रम, कार्यपालिका बैठक, सभा सम्मेलन र चाडपर्व तालिका।',
-    icon: <Calendar size={22} color="#8b5cf6" />,
+    icon: <Calendar size={22} color="#19478C" />,
     path: '/event-calendar',
     isStaffOnly: false,
   },
@@ -253,7 +252,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'खुला तथ्याङ्क (Open Data)',
     category: 'core-mdm',
     description: 'अनुसन्धानकर्ता, नागरिक र पत्रकारका लागि पालिकाको खुला, पारदर्शी र डाउनलोडयोग्य तथ्याङ्क भण्डार।',
-    icon: <Database size={22} color="#6366f1" />,
+    icon: <Database size={22} color="#19478C" />,
     path: '/open-data',
     isStaffOnly: false,
   },
@@ -264,9 +263,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'एकीकृत ई-अफिस (टिप्पणी/स्वीकृति)',
     category: 'e-office',
     badge: 'Tippani',
-    badgeColor: '#a855f7',
+    badgeColor: '#19478C',
     description: 'कागजविहीन डिजिटल टिप्पणी उठान, तहगत पेस, डिजिटल हस्ताक्षर तथा निर्णय प्रमाणीकरण कार्यप्रवाह।',
-    icon: <FileText size={22} color="#a855f7" />,
+    icon: <FileText size={22} color="#19478C" />,
     path: '/login?redirect=/app/e-office',
     isStaffOnly: true,
   },
@@ -331,7 +330,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'संघ-संस्थाहरू (NGO/CBO)',
     category: 'e-office',
     description: 'पालिकाभित्र क्रियाशील गैरसरकारी संस्था, नागरिक समाज र क्लबहरूको दर्ता तथा सहकार्य अभिलेख।',
-    icon: <HeartHandshake size={22} color="#ec4899" />,
+    icon: <HeartHandshake size={22} color="#DC143C" />,
     path: '/organizations',
     isStaffOnly: false,
   },
@@ -384,7 +383,7 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'डिजिटल नागरिक बडापत्र',
     category: 'citizen',
     description: 'पालिका तथा ८ वटै वडाबाट प्रवाह हुने सम्पूर्ण सेवा, आवश्यक कागजात, दस्तुर र लाग्ने समयको विवरण।',
-    icon: <FileText size={22} color="#8b5cf6" />,
+    icon: <FileText size={22} color="#19478C" />,
     path: '/badapatra',
     isStaffOnly: false,
   },
@@ -453,9 +452,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'सम्पूर्ण आयोजना जीवनचक्र तथा वार्षिक योजना',
     category: 'projects',
     badge: 'PPIS/360',
-    badgeColor: '#eab308',
+    badgeColor: '#B45309',
     description: 'वार्षिक विकास आयोजना, लागत अनुमान, सम्झौता, उपभोक्ता समिति गठन, किस्ता भुक्तानी र भौतिक प्रगति।',
-    icon: <FolderGit2 size={22} color="#eab308" />,
+    icon: <FolderGit2 size={22} color="#B45309" />,
     path: '/projects',
     isStaffOnly: false,
   },
@@ -466,9 +465,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'अनलाइन नक्सा पास प्रणाली (e-BPS)',
     category: 'infrastructure',
     badge: 'BIM/EBPS',
-    badgeColor: '#06b6d4',
+    badgeColor: '#0F766E',
     description: 'भवन निर्माण अनुमति, अनलाइन नक्सा दर्ता, डिजिटल ड्रइङ चेक र निर्माण इजाजत ट्र्याकिङ।',
-    icon: <Layers size={22} color="#06b6d4" />,
+    icon: <Layers size={22} color="#0F766E" />,
     path: '/building-permit',
     isStaffOnly: false,
   },
@@ -477,9 +476,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: '३डी/जीआईएस डिजिटल ट्विन',
     category: 'infrastructure',
     badge: '3D Twin',
-    badgeColor: '#6366f1',
+    badgeColor: '#19478C',
     description: 'पालिकाको भौगोलिक धरातल, सडक, पुल, विद्यालय र भौतिक संरचनाहरूको ३डी डिजिटल ट्विन।',
-    icon: <MapPin size={22} color="#6366f1" />,
+    icon: <MapPin size={22} color="#19478C" />,
     path: '/gis-map',
     isStaffOnly: false,
   },
@@ -539,9 +538,9 @@ export const ALL_53_MODULES: ModuleItem[] = [
     title: 'स्थानीय कर तथा राजस्व (e-Tax)',
     category: 'revenue',
     badge: 'e-Tax',
-    badgeColor: '#f97316',
+    badgeColor: '#B45309',
     description: 'सम्पत्ति कर, भूमिकर (मालपोत), व्यवसाय कर, बहाल कर र शुल्कको अनलाइन भुक्तानी र डिजिटल रसिद।',
-    icon: <CreditCard size={22} color="#f97316" />,
+    icon: <CreditCard size={22} color="#B45309" />,
     path: '/revenue',
     isStaffOnly: false,
   },
@@ -756,116 +755,52 @@ export const PublicModulesDirectory: React.FC = () => {
         padding: '0 0.5rem',
       }}
     >
-      {/* ── HEADER BANNER ── */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #0d1f3c 0%, #1e3a8a 50%, #0f172a 100%)',
-          borderRadius: '24px',
-          padding: '3rem 2rem',
-          color: '#ffffff',
-          position: 'relative',
-          overflow: 'hidden',
-          boxShadow: '0 20px 40px rgba(13, 31, 60, 0.25)',
-          marginBottom: '2.5rem',
-        }}
-      >
-        {/* Subtle decorative glow */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '-50px',
-            right: '-50px',
-            width: '260px',
-            height: '260px',
-            background: 'radial-gradient(circle, rgba(56,189,248,0.25) 0%, rgba(56,189,248,0) 70%)',
-            borderRadius: '50%',
-            pointerEvents: 'none',
-          }}
-        />
-
-        <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', maxWidth: '850px', margin: '0 auto' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.12)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              backdropFilter: 'blur(8px)',
-              padding: '0.4rem 1.1rem',
-              borderRadius: '30px',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              color: '#38bdf8',
-              marginBottom: '1rem',
-            }}
-          >
-            <Sparkles size={16} />
+      {/* ── HEADER BANNER (Official Nepal Government Standard) ── */}
+      <div className="gov-hero-banner" style={{ marginBottom: '2rem', textAlign: 'center' }}>
+        <div style={{ maxWidth: '860px', margin: '0 auto' }}>
+          <div className="gov-hero-banner__kicker">
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#DC143C', display: 'inline-block' }} />
+            <Building2 size={15} />
             <span>
-              एकीकृत पालिका डिजिटल आर्किटेक्चर · {toNepaliDigits(activeDomains.length)} क्षेत्रगत आयाम (Domains)
+              नेपाल सरकार • एकीकृत पालिका डिजिटल प्रणाली · {toNepaliDigits(activeDomains.length)} क्षेत्रगत आयाम
             </span>
           </div>
 
-          <h2
-            style={{
-              fontSize: 'clamp(1.8rem, 3.8vw, 2.7rem)',
-              fontWeight: 800,
-              margin: '0 0 1rem',
-              lineHeight: 1.25,
-            }}
-          >
+          <h2 className="gov-hero-banner__title">
             {isRestrictedPackage ? (
               <>
-                पालिकाका सक्रिय <span style={{ color: '#38bdf8' }}>{toNepaliDigits(tenantModules.length)} डिजिटल मोड्युलहरू</span>
+                पालिकाका सक्रिय <span className="gov-hero-banner__title-accent">{toNepaliDigits(tenantModules.length)} डिजिटल मोड्युलहरू</span>
               </>
             ) : (
               <>
-                पालिकाका सम्पूर्ण <span style={{ color: '#38bdf8' }}>{toNepaliDigits(tenantModules.length)} वटै डिजिटल मोड्युलहरू</span>
+                पालिकाका सम्पूर्ण <span className="gov-hero-banner__title-accent">{toNepaliDigits(tenantModules.length)} वटै डिजिटल मोड्युलहरू</span>
               </>
             )}
           </h2>
 
-          <p
-            style={{
-              fontSize: '1rem',
-              color: '#cbd5e1',
-              lineHeight: 1.6,
-              margin: '0 0 2rem',
-            }}
-          >
+          <p className="gov-hero-banner__subtitle">
             {isRestrictedPackage
               ? `${palikaName}को AI डिजिटल सहायक, RTI स्वतः प्रकाशन तथा प्रगति प्रतिवेदन, एकीकृत सूचना पोर्टल, नागरिक चौतारी, गुनासो सुनुवाइ र डिजिटल दर्ता–चलानी/परिपत्र सेवाहरू एकै ठाउँबाट उपयोग गर्नुहोस्।`
               : `${palikaName}को सार्वजनिक नागरिक सेवा, ३डी डिजिटल ट्विन, प्रशासनिक ई-अफिस, बजेट तथा योजना व्यवस्थापनलाई क्षेत्रगत रुपमा एकै ठाउँबाट हेर्नुहोस् र उपयोग गर्नुहोस्।`}
           </p>
 
-          {/* Quick Metrics Bar */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: '1rem',
-              padding: '1.25rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
-              borderRadius: '16px',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#38bdf8' }}>{toNepaliDigits(activeDomains.length)}</div>
-              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>क्षेत्रगत आयाम</div>
+          {/* Official Structured Metrics Bar */}
+          <div className="gov-hero-metrics">
+            <div className="gov-hero-metric">
+              <div className="gov-hero-metric__val">{toNepaliDigits(activeDomains.length)}</div>
+              <div className="gov-hero-metric__label">क्षेत्रगत आयाम</div>
             </div>
-            <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#4ade80' }}>{toNepaliDigits(publicOpenCount)}</div>
-              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>नागरिक खुला सेवा</div>
+            <div className="gov-hero-metric gov-hero-metric--green">
+              <div className="gov-hero-metric__val">{toNepaliDigits(publicOpenCount)}</div>
+              <div className="gov-hero-metric__label">नागरिक खुला सेवा</div>
             </div>
-            <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#fbbf24' }}>{toNepaliDigits(staffOnlyCount)}</div>
-              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>प्रशासनिक ई-गभर्नेन्स</div>
+            <div className="gov-hero-metric gov-hero-metric--amber">
+              <div className="gov-hero-metric__val">{toNepaliDigits(staffOnlyCount)}</div>
+              <div className="gov-hero-metric__label">प्रशासनिक ई-गभर्नेन्स</div>
             </div>
-            <div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#c084fc' }}>१००%</div>
-              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 600 }}>एकीकृत डिजिटल प्रणाली</div>
+            <div className="gov-hero-metric gov-hero-metric--crimson">
+              <div className="gov-hero-metric__val">१००%</div>
+              <div className="gov-hero-metric__label">एकीकृत डिजिटल प्रणाली</div>
             </div>
           </div>
         </div>
@@ -926,45 +861,25 @@ export const PublicModulesDirectory: React.FC = () => {
           </div>
         </div>
 
-        {/* Sector Tabs (Horizontal scroll on mobile) */}
+        {/* Sector Tabs (Unified Official Nepal Gov Dock) */}
         <div
           style={{
             display: 'flex',
-            gap: '0.6rem',
+            gap: '0.5rem',
             flexWrap: 'wrap',
             justifyContent: 'center',
             alignItems: 'center',
           }}
         >
           <button
+            type="button"
             onClick={() => setSelectedCategory('all')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              padding: '0.6rem 1.1rem',
-              borderRadius: '30px',
-              border: selectedCategory === 'all' ? '2px solid #0284c7' : '1px solid #e2e8f0',
-              backgroundColor: selectedCategory === 'all' ? '#0284c7' : '#ffffff',
-              color: selectedCategory === 'all' ? '#ffffff' : '#475569',
-              fontWeight: 700,
-              fontSize: '0.86rem',
-              cursor: 'pointer',
-              boxShadow: selectedCategory === 'all' ? '0 4px 12px rgba(2, 132, 199, 0.25)' : 'none',
-              transition: 'all 0.2s ease',
-            }}
+            className={`gov-tab-btn ${selectedCategory === 'all' ? 'active' : ''}`}
+            style={{ minHeight: '38px', padding: '0.45rem 0.95rem' }}
           >
             <Filter size={15} />
             <span>सबै मोड्युलहरू</span>
-            <span
-              style={{
-                backgroundColor: selectedCategory === 'all' ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-                color: selectedCategory === 'all' ? '#ffffff' : '#64748b',
-                padding: '1px 7px',
-                borderRadius: '12px',
-                fontSize: '0.75rem',
-              }}
-            >
+            <span className="gov-tab-badge">
               {toNepaliDigits(tenantModules.length)}
             </span>
           </button>
@@ -974,34 +889,13 @@ export const PublicModulesDirectory: React.FC = () => {
             return (
               <button
                 key={domain.id}
+                type="button"
                 onClick={() => setSelectedCategory(domain.id)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.6rem 1rem',
-                  borderRadius: '30px',
-                  border: isSelected ? `2px solid ${domain.color}` : '1px solid #e2e8f0',
-                  backgroundColor: isSelected ? domain.color : '#ffffff',
-                  color: isSelected ? '#ffffff' : '#334155',
-                  fontWeight: isSelected ? 700 : 600,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  boxShadow: isSelected ? `0 4px 12px ${domain.color}40` : 'none',
-                  transition: 'all 0.2s ease',
-                }}
+                className={`gov-tab-btn ${isSelected ? 'active' : ''}`}
+                style={{ minHeight: '38px', padding: '0.45rem 0.9rem' }}
               >
                 <span>{domain.shortTitle}</span>
-                <span
-                  style={{
-                    backgroundColor: isSelected ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-                    color: isSelected ? '#ffffff' : '#64748b',
-                    padding: '1px 6px',
-                    borderRadius: '10px',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                  }}
-                >
+                <span className="gov-tab-badge">
                   {toNepaliDigits(domain.dynamicCount)}
                 </span>
               </button>
@@ -1243,7 +1137,7 @@ export const PublicModulesDirectory: React.FC = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem',
-                      backgroundColor: '#0284c7',
+                      backgroundColor: '#19478C',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
@@ -1251,14 +1145,14 @@ export const PublicModulesDirectory: React.FC = () => {
                       fontSize: '0.82rem',
                       fontWeight: 700,
                       textDecoration: 'none',
-                      boxShadow: '0 2px 6px rgba(2, 132, 199, 0.25)',
+                      boxShadow: '0 2px 6px rgba(25, 71, 140, 0.25)',
                       transition: 'background 0.2s',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#0369a1';
+                      e.currentTarget.style.backgroundColor = '#143A73';
                     }}
                     onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = '#0284c7';
+                      e.currentTarget.style.backgroundColor = '#19478C';
                     }}
                   >
                     <span>खोल्नुहोस्</span>

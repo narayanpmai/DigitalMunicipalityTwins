@@ -192,7 +192,7 @@ export const GovPublicFooter: React.FC = () => {
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
             <ShieldAlert size={13} color="#fbbf24" />
-            Municipal Digital Twins v2.0 • Nepal Government Local Level Standard
+            स्थानीय सरकार एकिकृत प्रणाली v3.0 • Municipal Digital Twins
           </span>
         </div>
       </div>

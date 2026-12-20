@@ -138,11 +138,11 @@ export const PublicRegistrationPage: React.FC = () => {
   const renderCitizenWizard = () => (
     <div>
       {/* Sub-tabs for Citizen KYC */}
-      <div className="reg-subtabs">
+      <div className="gov-tab-dock gov-tab-dock--3">
         <button
           type="button"
           onClick={() => setCitizenTab('personal')}
-          className={`reg-subtab-btn ${citizenTab === 'personal' ? 'active' : ''}`}
+          className={`gov-tab-btn ${citizenTab === 'personal' ? 'active' : ''}`}
         >
           <User size={16} />
           <span>१. व्यक्तिगत विवरण</span>
@@ -150,7 +150,7 @@ export const PublicRegistrationPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setCitizenTab('address')}
-          className={`reg-subtab-btn ${citizenTab === 'address' ? 'active' : ''}`}
+          className={`gov-tab-btn ${citizenTab === 'address' ? 'active' : ''}`}
         >
           <MapPin size={16} />
           <span>२. ठेगाना</span>
@@ -158,7 +158,7 @@ export const PublicRegistrationPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setCitizenTab('social')}
-          className={`reg-subtab-btn ${citizenTab === 'social' ? 'active' : ''}`}
+          className={`gov-tab-btn ${citizenTab === 'social' ? 'active' : ''}`}
         >
           <HeartHandshake size={16} />
           <span>३. सामाजिक विवरण</span>

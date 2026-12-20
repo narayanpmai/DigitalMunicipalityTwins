@@ -254,14 +254,13 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      backgroundColor: '#6366f1',
+                      backgroundColor: '#19478C',
                       color: '#ffffff',
                       padding: '0.72rem 1.15rem',
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       fontWeight: 700,
                       fontSize: '0.9rem',
                       textDecoration: 'none',
-                      boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
                     }}
                   >
                     <Bot size={17} />
@@ -304,11 +303,10 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                       color: '#ffffff',
                       border: '1px solid rgba(255,255,255,0.3)',
                       padding: '0.75rem 1.2rem',
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       fontWeight: 600,
                       fontSize: '0.9rem',
                       cursor: 'pointer',
-                      backdropFilter: 'blur(6px)',
                       transition: 'all 0.2s ease',
                     }}
                     onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.25)')}
@@ -324,11 +322,11 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.5rem',
-                      backgroundColor: '#6366f1',
+                      backgroundColor: '#2460B9',
                       color: '#ffffff',
-                      border: 'none',
+                      border: '1px solid #19478C',
                       padding: '0.75rem 1.3rem',
-                      borderRadius: '10px',
+                      borderRadius: '8px',
                       fontWeight: 700,
                       fontSize: '0.92rem',
                       cursor: 'pointer',
@@ -405,8 +403,8 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
               </div>
             </div>
 
-            <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #8b5cf6', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ backgroundColor: '#ede9fe', padding: '0.8rem', borderRadius: '12px', color: '#7c3aed' }}>
+            <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #19478C', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ backgroundColor: '#EBF3FE', padding: '0.8rem', borderRadius: '12px', color: '#19478C' }}>
                 <Vote size={26} />
               </div>
               <div>
@@ -414,7 +412,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                 <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
                   {toNepaliDigits((civicStats?.totalPollVotes ?? 0) + (civicStats?.totalLikes ?? 0))}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: '#7c3aed', fontWeight: 600 }}>
+                <div style={{ fontSize: '0.72rem', color: '#2460B9', fontWeight: 600 }}>
                   सक्रिय सर्वेक्षण: {toNepaliDigits(civicStats?.activePolls ?? 0)} वटा
                 </div>
               </div>
@@ -494,19 +492,19 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
               padding: '1.25rem 1.5rem',
               borderRadius: '12px',
               boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              borderTop: '4px solid #8b5cf6',
+              borderTop: '4px solid #19478C',
               display: 'flex',
               alignItems: 'center',
               gap: '1.25rem',
             }}
           >
-            <div style={{ backgroundColor: '#ede9fe', padding: '0.85rem', borderRadius: '12px', color: '#8b5cf6' }}>
+            <div style={{ backgroundColor: '#EBF3FE', padding: '0.85rem', borderRadius: '12px', color: '#19478C' }}>
               <ShieldCheck size={28} />
             </div>
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>सार्वजनिक प्रमाणीकरण दर</div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>१००%</div>
-              <div style={{ fontSize: '0.725rem', color: '#8b5cf6', fontWeight: 500 }}>वडा कार्यालयबाट पूर्ण प्रमाणित</div>
+              <div style={{ fontSize: '0.725rem', color: '#2460B9', fontWeight: 500 }}>वडा कार्यालयबाट पूर्ण प्रमाणित</div>
             </div>
           </div>
 
@@ -570,7 +568,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                   boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
                 }}
               >
-                <div style={{ backgroundColor: '#ede9fe', color: '#7c3aed', padding: '0.85rem', borderRadius: '12px' }}>
+                <div style={{ backgroundColor: '#EBF3FE', color: '#19478C', padding: '0.85rem', borderRadius: '12px' }}>
                   <MessageSquare size={24} />
                 </div>
                 <div>

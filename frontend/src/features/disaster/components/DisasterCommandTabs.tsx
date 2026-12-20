@@ -677,7 +677,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                 icon = <Mountain size={24} color="#f59e0b" />;
                 typeNepali = 'पहिरो इनक्लिनोमिटर';
               } else if (s.type === 'weather_station') {
-                icon = <Activity size={24} color="#8b5cf6" />;
+                icon = <Activity size={24} color="#19478C" />;
                 typeNepali = 'हिमाली मौसम केन्द्र';
               }
 
@@ -877,15 +877,15 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {/* CCTV Overview Statistics */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-            <div className="dt-card" style={{ borderLeft: '4px solid #7c3aed', padding: '1rem 1.25rem' }}>
+            <div className="dt-card" style={{ borderLeft: '4px solid #19478C', padding: '1rem 1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#64748b' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>कुल CCTV क्यामेरा</span>
-                <Video size={20} color="#7c3aed" />
+                <Video size={20} color="#19478C" />
               </div>
               <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.3rem' }}>
                 {cameras.length} <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#64748b' }}>वटा</span>
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#7c3aed', marginTop: '0.2rem' }}>
+              <div style={{ fontSize: '0.75rem', color: '#2460B9', marginTop: '0.2rem' }}>
                 सबै रणनीतिक विन्दुमा २४/७ जडान
               </div>
             </div>
@@ -952,7 +952,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                     fontSize: '0.8rem',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    backgroundColor: cameraFilter === f.id ? '#7c3aed' : '#ffffff',
+                    backgroundColor: cameraFilter === f.id ? '#19478C' : '#ffffff',
                     color: cameraFilter === f.id ? '#ffffff' : '#64748b',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
                   }}
@@ -1159,7 +1159,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                       >
                         <div>
                           <div style={{ fontSize: '0.7rem', color: '#64748b' }}>आजको AI भिजिटर संख्या</div>
-                          <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#7c3aed' }}>
+                          <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#19478C' }}>
                             {cam.todayVisitorCount} <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>जना</span>
                           </div>
                         </div>

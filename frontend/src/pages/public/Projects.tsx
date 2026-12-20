@@ -349,15 +349,15 @@ export const Projects: React.FC = () => {
         </div>
 
         {/* Card 4: Budget & Financial Progress */}
-        <div style={{ backgroundColor: '#ffffff', padding: '1.25rem 1.4rem', borderRadius: '14px', boxShadow: '0 4px 14px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0', borderTop: '4px solid #7c3aed' }}>
+        <div style={{ backgroundColor: '#ffffff', padding: '1.25rem 1.4rem', borderRadius: '14px', boxShadow: '0 4px 14px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0', borderTop: '4px solid #19478C' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#64748b' }}>
             <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>कुल बजेट र वित्तीय खर्च</span>
-            <Coins size={22} color="#7c3aed" />
+            <Coins size={22} color="#19478C" />
           </div>
-          <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#7c3aed', margin: '0.35rem 0 0.1rem' }}>
+          <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#19478C', margin: '0.35rem 0 0.1rem' }}>
             रु. {(totalBudgetNPR / 10000000).toFixed(2)} <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>करोड</span>
           </div>
-          <div style={{ fontSize: '0.78rem', color: '#6b21a8', fontWeight: 700 }}>
+          <div style={{ fontSize: '0.78rem', color: '#2460B9', fontWeight: 700 }}>
             भुक्तानी खर्च: रु. {(totalExpNPR / 10000000).toFixed(2)} करोड ({avgFinancialProgress}%)
           </div>
         </div>
@@ -637,7 +637,7 @@ export const Projects: React.FC = () => {
                           <span>कार्यान्वयन: <strong>{p.committeeName || p.contractorName || 'उपभोक्ता समिति'}</strong></span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Layers size={14} color="#7c3aed" />
+                          <Layers size={14} color="#19478C" />
                           <span style={{ fontSize: '0.76rem' }}>स्रोत: {p.budgetSource || 'गाउँसभा आन्तरिक'}</span>
                         </div>
                       </div>
@@ -661,14 +661,14 @@ export const Projects: React.FC = () => {
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: '#334155', marginBottom: '0.3rem' }}>
                           <span>वित्तीय भुक्तानी (Financial):</span>
-                          <strong style={{ color: '#7c3aed' }}>{finPercent}%</strong>
+                          <strong style={{ color: '#19478C' }}>{finPercent}%</strong>
                         </div>
                         <div style={{ width: '100%', height: '7px', backgroundColor: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
                           <div
                             style={{
                               width: `${finPercent}%`,
                               height: '100%',
-                              backgroundColor: '#7c3aed',
+                              backgroundColor: '#2460B9',
                               borderRadius: '4px',
                             }}
                           />

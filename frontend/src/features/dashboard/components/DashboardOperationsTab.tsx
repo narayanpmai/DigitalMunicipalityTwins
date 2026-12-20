@@ -216,31 +216,23 @@ const StatCard: React.FC<StatCardProps> = (props) => {
         setPreviewOpen(true);
       }}
       style={{
-        background: hovered ? `linear-gradient(135deg, ${bgColor}, #ffffff)` : '#ffffff',
-        borderRadius: '16px',
-        border: `1.5px solid ${hovered ? borderColor : '#e8edf5'}`,
-        padding: '1.1rem 1.2rem',
+        background: hovered ? '#F8FAFC' : '#FFFFFF',
+        borderRadius: '12px',
+        border: `1px solid ${hovered ? '#93C5FD' : '#CBD5E1'}`,
+        borderTop: `3px solid ${color}`,
+        padding: '1.05rem 1.15rem',
         display: 'flex',
         flexDirection: 'column',
         gap: '0.5rem',
-        transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-        boxShadow: hovered ? `0 10px 24px ${borderColor}33` : '0 2px 8px rgba(0,0,0,0.03)',
-        transform: hovered ? 'translateY(-3px)' : 'none',
+        transition: 'all 0.18s ease',
+        boxShadow: hovered ? '0 8px 20px rgba(25, 71, 140, 0.08)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
+        transform: hovered ? 'translateY(-2px)' : 'none',
         cursor: 'pointer',
         position: 'relative',
         overflow: 'hidden',
         height: '100%',
       }}
     >
-      <div
-        style={{
-          position: 'absolute',
-          top: 0, left: 0, right: 0,
-          height: '3px',
-          background: `linear-gradient(90deg, ${color}, ${borderColor})`,
-          borderRadius: '16px 16px 0 0',
-        }}
-      />
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.25rem' }}>
@@ -778,34 +770,32 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
           {/* कुल जनसंख्या */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%)',
-              borderRadius: '16px',
-              border: '1.5px solid #bae6fd',
-              padding: '1.2rem',
-              boxShadow: '0 4px 16px rgba(2,132,199,0.06)',
-              position: 'relative',
-              overflow: 'hidden',
+              background: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              borderTop: '3px solid #19478C',
+              padding: '1.15rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
             }}
           >
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #0284c7, #38bdf8)' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#19478C', textTransform: 'uppercase' }}>
                 कुल जनसंख्या (जनगणना)
               </span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#e0f2fe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Users size={19} color="#0284c7" />
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#EBF3FE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Users size={19} color="#19478C" />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
-              <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#0c4a6e', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 {toNepaliDigits(stats.totalPopulation ?? 0)}
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0284c7' }}>जना</span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#19478C' }}>जना</span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#0369a1', fontWeight: 600, marginBottom: '0.35rem' }}>
-              👨 पुरुष: {toNepaliDigits(stats.malePopulation ?? 0)} · 👩 महिला: {toNepaliDigits(stats.femalePopulation ?? 0)}
+            <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
+              पुरुष: {toNepaliDigits(stats.malePopulation ?? 0)} · महिला: {toNepaliDigits(stats.femalePopulation ?? 0)}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#0284c7', background: '#e0f2fe', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.68rem', color: '#19478C', background: '#EBF3FE', border: '1px solid #BFDBFE', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               लैंगिक अनुपात: {toNepaliDigits(profile?.demographics?.sexRatio || '—')} • जनघनत्व: {toNepaliDigits(profile?.demographics?.density || '—')}/किमि²
             </div>
           </div>
@@ -813,34 +803,32 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
           {/* कुल घरधुरी */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)',
-              borderRadius: '16px',
-              border: '1.5px solid #bbf7d0',
-              padding: '1.2rem',
-              boxShadow: '0 4px 16px rgba(22,163,74,0.06)',
-              position: 'relative',
-              overflow: 'hidden',
+              background: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              borderTop: '3px solid #15803D',
+              padding: '1.15rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
             }}
           >
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #16a34a, #4ade80)' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#16a34a', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#15803D', textTransform: 'uppercase' }}>
                 कुल घरधुरी (डिजिटल लगत)
               </span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Building2 size={19} color="#16a34a" />
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Building2 size={19} color="#15803D" />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
-              <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#14532d', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 {toNepaliDigits(stats.totalHouseholds ?? 0)}
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#16a34a' }}>घर</span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#15803D' }}>घर</span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#15803d', fontWeight: 600, marginBottom: '0.35rem' }}>
-              📍 GPS लगत: {toNepaliDigits(stats.totalGpsHouses ?? 0)} घर · जोखिम: {toNepaliDigits(stats.highRiskHouses ?? 0)} घर
+            <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
+              GPS लगत: {toNepaliDigits(stats.totalGpsHouses ?? 0)} घर · जोखिम: {toNepaliDigits(stats.highRiskHouses ?? 0)} घर
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#16a34a', background: '#dcfce7', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.68rem', color: '#15803D', background: '#DCFCE7', border: '1px solid #BBF7D0', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               औसत परिवार आकार: {toNepaliDigits(profile?.demographics?.averageFamilySize || '—')} जना
             </div>
           </div>
@@ -848,34 +836,32 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
           {/* साक्षरता दर */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #faf5ff 0%, #ffffff 100%)',
-              borderRadius: '16px',
-              border: '1.5px solid #e9d5ff',
-              padding: '1.2rem',
-              boxShadow: '0 4px 16px rgba(147,51,234,0.06)',
-              position: 'relative',
-              overflow: 'hidden',
+              background: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              borderTop: '3px solid #0284C7',
+              padding: '1.15rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
             }}
           >
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #9333ea, #c084fc)' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#9333ea', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0369A1', textTransform: 'uppercase' }}>
                 साक्षरता दर (समग्र)
               </span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#f3e8ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <GraduationCap size={19} color="#9333ea" />
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#F0F9FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <GraduationCap size={19} color="#0284C7" />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
-              <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#581c87', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 {toNepaliDigits(stats.literacyRate ?? 0)}
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#9333ea' }}>%</span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0369A1' }}>%</span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#7e22ce', fontWeight: 600, marginBottom: '0.35rem' }}>
+            <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               पुरुष: {toNepaliDigits(stats.maleLiteracyRate ?? 0)}% · महिला: {toNepaliDigits(stats.femaleLiteracyRate ?? 0)}%
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#9333ea', background: '#f3e8ff', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.68rem', color: '#0369A1', background: '#F0F9FF', border: '1px solid #BAE6FD', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               शैक्षिक सूचकाङ्क (Live SSoT)
             </div>
           </div>
@@ -883,34 +869,32 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
           {/* आर्थिक सक्रिय जनशक्ति */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #eef2ff 0%, #ffffff 100%)',
-              borderRadius: '16px',
-              border: '1.5px solid #c7d2fe',
-              padding: '1.2rem',
-              boxShadow: '0 4px 16px rgba(79,70,229,0.06)',
-              position: 'relative',
-              overflow: 'hidden',
+              background: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              borderTop: '3px solid #B45309',
+              padding: '1.15rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
             }}
           >
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #4f46e5, #818cf8)' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#B45309', textTransform: 'uppercase' }}>
                 आर्थिक सक्रिय जनशक्ति
               </span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#e0e7ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <TrendingUp size={19} color="#4f46e5" />
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <TrendingUp size={19} color="#B45309" />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
-              <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#312e81', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 {toNepaliDigits(stats.economicallyActive ?? 0)}
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#4f46e5' }}>जना</span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#B45309' }}>जना</span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#4338ca', fontWeight: 600, marginBottom: '0.35rem' }}>
+            <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               श्रम सहभागिता दर: {toNepaliDigits(stats.participationRate ?? 0)}% (कृषि: {toNepaliDigits(stats.agricultureEmployed ?? 0)} जना)
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#4f46e5', background: '#e0e7ff', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.68rem', color: '#92400E', background: '#FEF3C7', border: '1px solid #FDE68A', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               वैदेशिक रोजगारी: {toNepaliDigits(stats.abroadPopulation ?? 0)} जना
             </div>
           </div>
@@ -918,34 +902,32 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
           {/* विपद् जोखिम व्यवस्थापन */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #fff7ed 0%, #ffffff 100%)',
-              borderRadius: '16px',
-              border: '1.5px solid #fed7aa',
-              padding: '1.2rem',
-              boxShadow: '0 4px 16px rgba(234,88,12,0.06)',
-              position: 'relative',
-              overflow: 'hidden',
+              background: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              borderTop: '3px solid #DC143C',
+              padding: '1.15rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
             }}
           >
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #ea580c, #fb923c)' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#DC143C', textTransform: 'uppercase' }}>
                 विपद् जोखिम व्यवस्थापन
               </span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#ffedd5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <AlertTriangle size={19} color="#ea580c" />
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <AlertTriangle size={19} color="#DC143C" />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
-              <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#7c2d12', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 {toNepaliDigits(stats.highRiskSettlements ?? 0)}
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ea580c' }}>बस्ती उच्च जोखिम</span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#DC143C' }}>बस्ती उच्च जोखिम</span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#c2410c', fontWeight: 600, marginBottom: '0.35rem' }}>
+            <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               पहिरो तथा नदी कटान क्षेत्र • {toNepaliDigits(stats.totalShelters ?? 0)} सुरक्षित आश्रयस्थल
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#c2410c', background: '#ffedd5', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.68rem', color: '#991B1B', background: '#FEF2F2', border: '1px solid #FECACA', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               आश्रयस्थल क्षमता: {toNepaliDigits(stats.totalShelterCapacity ?? 0)} जना
             </div>
           </div>
@@ -953,34 +935,32 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
           {/* प्रशासनिक भूगोल */}
           <div
             style={{
-              background: 'linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%)',
-              borderRadius: '16px',
-              border: '1.5px solid #99f6e4',
-              padding: '1.2rem',
-              boxShadow: '0 4px 16px rgba(13,148,136,0.06)',
-              position: 'relative',
-              overflow: 'hidden',
+              background: '#FFFFFF',
+              borderRadius: '12px',
+              border: '1px solid #CBD5E1',
+              borderTop: '3px solid #0F766E',
+              padding: '1.15rem',
+              boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
             }}
           >
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #0d9488, #2dd4bf)' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0d9488', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0F766E', textTransform: 'uppercase' }}>
                 प्रशासनिक भूगोल तथा केन्द्र
               </span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#ccfbf1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Compass size={19} color="#0d9488" />
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#F0FDFA', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Compass size={19} color="#0F766E" />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', margin: '0.35rem 0' }}>
-              <span style={{ fontSize: '1.95rem', fontWeight: 800, color: '#134e4a', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 {toNepaliDigits(totalWardsCount)}
               </span>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0d9488' }}>वडाहरू</span>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F766E' }}>वडाहरू</span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#0f766e', fontWeight: 600, marginBottom: '0.35rem' }}>
+            <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               क्षेत्रफल: {toNepaliDigits((profile as any)?.totalAreaSqKm || (profile as any)?.areaSqKm || '—')} वर्ग कि.मि. · केन्द्र: {profile?.headquarters || settings?.headquarters || 'पालिका केन्द्र'}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#0d9488', background: '#ccfbf1', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.68rem', color: '#0F766E', background: '#F0FDFA', border: '1px solid #CCFBF1', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               {profile?.elevationMeters || 'स्थानीय भूगोल तथा प्रशासनिक विवरण'}
             </div>
           </div>
@@ -1060,7 +1040,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
 
         {/* Embedded Interactive Household Registry Table, Map, and Importer */}
         <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>घरधुरी रजिस्ट्री लोड हुँदैछ...</div>}>
-          <LazyHouseholdRegistryTab />
+          <LazyHouseholdRegistryTab isPublicMode={readOnly} />
         </React.Suspense>
       </div>
 

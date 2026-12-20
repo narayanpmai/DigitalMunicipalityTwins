@@ -5,9 +5,13 @@ import { SurveyIndicatorsTab } from '../citizen-portal/components/SurveyIndicato
 import { Building, BarChart3, Info } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
 
-export const HouseholdMasterPage: React.FC = () => {
+export interface HouseholdMasterPageProps {
+  isPublicMode?: boolean;
+}
+
+export const HouseholdMasterPage: React.FC<HouseholdMasterPageProps> = ({ isPublicMode: propIsPublicMode }) => {
   const location = useLocation();
-  const isPublicMode = !location.pathname.startsWith('/app');
+  const isPublicMode = propIsPublicMode !== undefined ? propIsPublicMode : !location.pathname.startsWith('/app');
   const { settings } = useTenant();
   const palikaName = settings?.palika_name || 'पालिका';
   const [activeTab, setActiveTab] = useState<'households' | 'survey'>('households');

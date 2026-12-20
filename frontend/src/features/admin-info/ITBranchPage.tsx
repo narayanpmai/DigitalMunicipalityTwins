@@ -292,11 +292,11 @@ export const ITBranchPage: React.FC = () => {
         <div className="it-hero-content">
           <div>
             <div className="it-hero-badge-group">
-              <span className="it-hero-badge"><Sparkles size={13} /> स्थानीय तह — सूचना प्रविधि शाखा</span>
+              <span className="it-hero-badge"><Cpu size={13} /> स्थानीय तह — सूचना प्रविधि शाखा</span>
               <span className="it-hero-badge it-hero-badge-variant">आ.व. {summary?.budget.fiscal_year ?? '२०८१/०८२'}</span>
             </div>
             <h1 className="it-hero-title">
-              <Cpu size={34} color="#67e8f9" />
+              <Cpu size={32} color="#19478C" />
               <span className="it-hero-title-highlight">सूचना प्रविधि</span> शाखा प्रणाली
             </h1>
             <p className="it-hero-desc">
@@ -318,97 +318,71 @@ export const ITBranchPage: React.FC = () => {
 
         <div className="it-stats-grid">
           <div className="it-stat-card">
-            <div className="it-stat-label">IT उपकरण<Monitor size={14} color="#67e8f9" /></div>
+            <div className="it-stat-label">IT उपकरण<Monitor size={14} color="#19478C" /></div>
             <div className="it-stat-value it-c-cyan">{summary?.assets.total ?? assets.length}</div>
             <div className="it-stat-sub it-c-emerald">सक्रिय: {summary?.assets.active ?? assets.filter((a) => a.status.includes('सक्रिय')).length}</div>
           </div>
           <div className="it-stat-card">
-            <div className="it-stat-label">खुला टिकेट<AlertCircle size={14} color="#fde68a" /></div>
+            <div className="it-stat-label">खुला टिकेट<AlertCircle size={14} color="#B45309" /></div>
             <div className="it-stat-value it-c-amber">{summary?.tickets.open ?? tickets.filter((t) => t.status.includes('खुला')).length}</div>
             <div className="it-stat-sub it-c-rose">Critical: {summary?.tickets.critical ?? 0}</div>
           </div>
           <div className="it-stat-card">
-            <div className="it-stat-label">नेटवर्क Online<Wifi size={14} color="#67e8f9" /></div>
+            <div className="it-stat-label">नेटवर्क Online<Wifi size={14} color="#19478C" /></div>
             <div className="it-stat-value it-c-cyan">{summary?.network.online ?? networkDevices.filter((n) => n.status.includes('अनलाइन')).length}</div>
             <div className="it-stat-sub it-c-rose">Offline: {summary?.network.offline ?? 0}</div>
           </div>
           <div className="it-stat-card">
-            <div className="it-stat-label">Digital Services<Globe size={14} color="#a5b4fc" /></div>
+            <div className="it-stat-label">Digital Services<Globe size={14} color="#2460B9" /></div>
             <div className="it-stat-value it-c-indigo">{summary?.digital_services.active ?? services.length}</div>
             <div className="it-stat-sub it-c-cyan">Uptime: {summary?.digital_services.avg_uptime_percent}%</div>
           </div>
           <div className="it-stat-card">
-            <div className="it-stat-label">साइबर घटना<Shield size={14} color="#fda4af" /></div>
+            <div className="it-stat-label">साइबर घटना<Shield size={14} color="#DC143C" /></div>
             <div className="it-stat-value it-c-rose">{summary?.cybersecurity.total_incidents ?? cyberLogs.length}</div>
             <div className="it-stat-sub it-c-amber">विचाराधीन: {summary?.cybersecurity.unresolved ?? 0}</div>
           </div>
           <div className="it-stat-card">
-            <div className="it-stat-label">बजेट उपयोग<TrendingUp size={14} color="#6ee7b7" /></div>
+            <div className="it-stat-label">बजेट उपयोग<TrendingUp size={14} color="#15803D" /></div>
             <div className="it-stat-value it-c-emerald">{summary?.budget.utilization_percent ?? 0}%</div>
             <div className="it-stat-sub it-c-violet">बाँकी: {formatNPR((summary?.budget.total_allocated ?? 0) - (summary?.budget.total_spent ?? 0))}</div>
           </div>
         </div>
       </div>
 
-      <div className="it-tabs-container" role="tablist">
-        <div className="it-tabs-row-1">
-          {[
-            { id: 'overview', label: 'अवलोकन ड्यासबोर्ड', subtitle: 'Executive IT Overview', icon: <BarChart2 size={20} />, badge: 'BI & Ops', theme: 'theme-blue' },
-            { id: 'assets', label: 'IT उपकरण लगत', subtitle: 'Hardware Assets', icon: <HardDrive size={20} />, badge: `${summary?.assets.total ?? assets.length} उपकरण`, theme: 'theme-cyan' },
-            { id: 'licenses', label: 'सफ्टवेयर इजाजत', subtitle: 'Software Licenses', icon: <Key size={20} />, badge: `${licenses.length} इजाजत`, theme: 'theme-indigo' },
-            { id: 'tickets', label: 'Helpdesk टिकेट', subtitle: 'Support & Tickets', icon: <AlertCircle size={20} />, badge: `${tickets.filter((t) => !t.status.includes('समाधान')).length} खुला`, badgeWarn: tickets.filter((t) => !t.status.includes('समाधान')).length > 0, theme: 'theme-amber' },
-            { id: 'services', label: 'डिजिटल सेवाहरू', subtitle: 'Digital Systems & Apps', icon: <Globe size={20} />, badge: `${services.length} प्रणाली`, theme: 'theme-emerald' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              id={`it-tab-${tab.id}`}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`it-tab-card ${tab.theme} ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id as ITTabType)}
-            >
-              <div className="it-tab-icon-box">{tab.icon}</div>
-              <div className="it-tab-text-box">
-                <div className="it-tab-title-line">
-                  <span className="it-tab-title">{tab.label}</span>
-                  {tab.badge && (
-                    <span className={`it-tab-badge-pill ${tab.badgeWarn ? 'warn' : ''}`}>{tab.badge}</span>
-                  )}
-                </div>
-                <span className="it-tab-subtitle">{tab.subtitle}</span>
-              </div>
-            </button>
-          ))}
-        </div>
-
-        <div className="it-tabs-row-2">
-          {[
-            { id: 'network', label: 'नेटवर्क पूर्वाधार', subtitle: 'Network & Devices', icon: <Network size={20} />, badge: `${networkDevices.length} डिभाइस`, theme: 'theme-teal' },
-            { id: 'cyber', label: 'साइबर सुरक्षा लग', subtitle: 'Threats & Incidents', icon: <Shield size={20} />, badge: `${cyberLogs.filter((c) => !c.resolved).length} विचाराधीन`, badgeWarn: cyberLogs.filter((c) => !c.resolved).length > 0, theme: 'theme-rose' },
-            { id: 'budget', label: 'IT बजेट तथा खर्च', subtitle: 'Budget & Procurement', icon: <DollarSign size={20} />, badge: `${summary?.budget.utilization_percent ?? 0}% उपयोग`, theme: 'theme-violet' },
-            { id: 'staff', label: 'प्राविधिक जनशक्ति', subtitle: 'IT Officers & Staff', icon: <Users size={20} />, badge: `${staff.length} कर्मचारी`, theme: 'theme-slate' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              id={`it-tab-${tab.id}`}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`it-tab-card ${tab.theme} ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id as ITTabType)}
-            >
-              <div className="it-tab-icon-box">{tab.icon}</div>
-              <div className="it-tab-text-box">
-                <div className="it-tab-title-line">
-                  <span className="it-tab-title">{tab.label}</span>
-                  {tab.badge && (
-                    <span className={`it-tab-badge-pill ${tab.badgeWarn ? 'warn' : ''}`}>{tab.badge}</span>
-                  )}
-                </div>
-                <span className="it-tab-subtitle">{tab.subtitle}</span>
-              </div>
-            </button>
-          ))}
-        </div>
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="सूचना प्रविधि शाखा खण्डहरू">
+        {[
+          { id: 'overview', label: 'अवलोकन ड्यासबोर्ड', subtitle: 'Executive IT Overview', icon: <BarChart2 size={18} />, badge: 'BI & Ops' },
+          { id: 'assets', label: 'IT उपकरण लगत', subtitle: 'Hardware Assets', icon: <HardDrive size={18} />, badge: `${summary?.assets.total ?? assets.length} उपकरण` },
+          { id: 'licenses', label: 'सफ्टवेयर इजाजत', subtitle: 'Software Licenses', icon: <Key size={18} />, badge: `${licenses.length} इजाजत` },
+          { id: 'tickets', label: 'Helpdesk टिकेट', subtitle: 'Support & Tickets', icon: <AlertCircle size={18} />, badge: `${tickets.filter((t) => !t.status.includes('समाधान')).length} खुला`, badgeWarn: tickets.filter((t) => !t.status.includes('समाधान')).length > 0 },
+          { id: 'services', label: 'डिजिटल सेवाहरू', subtitle: 'Digital Systems & Apps', icon: <Globe size={18} />, badge: `${services.length} प्रणाली` },
+          { id: 'network', label: 'नेटवर्क पूर्वाधार', subtitle: 'Network & Devices', icon: <Network size={18} />, badge: `${networkDevices.length} डिभाइस` },
+          { id: 'cyber', label: 'साइबर सुरक्षा लग', subtitle: 'Threats & Incidents', icon: <Shield size={18} />, badge: `${cyberLogs.filter((c) => !c.resolved).length} विचाराधीन`, badgeWarn: cyberLogs.filter((c) => !c.resolved).length > 0 },
+          { id: 'budget', label: 'IT बजेट तथा खर्च', subtitle: 'Budget & Procurement', icon: <DollarSign size={18} />, badge: `${summary?.budget.utilization_percent ?? 0}% उपयोग` },
+          { id: 'staff', label: 'प्राविधिक जनशक्ति', subtitle: 'IT Officers & Staff', icon: <Users size={18} />, badge: `${staff.length} कर्मचारी` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            id={`it-tab-${tab.id}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={`gov-tab-btn${activeTab === tab.id ? ' active' : ''}`}
+            onClick={() => setActiveTab(tab.id as ITTabType)}
+          >
+            <span className="gov-tab-icon">{tab.icon}</span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">{tab.label}</span>
+              <span className="gov-tab-sub">{tab.subtitle}</span>
+            </span>
+            {tab.badge && (
+              <span className={`gov-tab-badge${tab.badgeWarn ? ' gov-tab-badge--alert' : ''}`}>
+                {tab.badge}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
 
       <div role="tabpanel">

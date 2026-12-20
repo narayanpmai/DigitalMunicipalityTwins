@@ -19,7 +19,6 @@ import {
   UserCheck,
   Clock,
   ShieldCheck,
-  Download,
   FileSpreadsheet,
 } from 'lucide-react';
 import { exportToExcel } from '../../utils/exportUtils';
@@ -304,61 +303,6 @@ export const DartaChalaniPage: React.FC = () => {
     }
   };
 
-  const handleExportCsv = () => {
-    if (activeTab === 'darta') {
-      const headers = ['दर्ता नं.', 'दर्ता मिति (BS)', 'दर्ता मिति (AD)', 'पठाउने कार्यालय/व्यक्ति', 'ठेगाना', 'सम्पर्क नं.', 'प्राप्त चलानी नं.', 'पत्र संख्या', 'विषय', 'तोकिएको शाखा', 'कर्मचारी', 'स्थिति', 'स्वीकृति स्थिति', 'प्रमाणीकरण कोड'];
-      const rows = filteredDarta.map((d: any) => [
-        `"${d.registrationNo || ''}"`,
-        `"${d.registeredDate || ''}"`,
-        `"${d.registeredDateAd || ''}"`,
-        `"${d.senderName || ''}"`,
-        `"${d.senderAddress || ''}"`,
-        `"${d.senderContact || ''}"`,
-        `"${d.senderChalaniNo || ''}"`,
-        `"${d.letterRefNo || ''}"`,
-        `"${(d.subject || '').replace(/"/g, '""')}"`,
-        `"${d.assignedBranch || d.department || ''}"`,
-        `"${d.assignedOfficer || ''}"`,
-        `"${d.status || ''}"`,
-        `"${d.approvalStatus || ''}"`,
-        `"${d.verificationCode || ''}"`,
-      ]);
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `${filePrefix}_Darta_Register_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } else {
-      const headers = ['चलानी नं.', 'चलानी मिति (BS)', 'चलानी मिति (AD)', 'पाउने कार्यालय/व्यक्ति', 'ठेगाना', 'सम्पर्क नं.', 'पत्र संख्या', 'विषय', 'पठाउने शाखा', 'हस्ताक्षरकर्ता', 'स्थिति', 'स्वीकृति स्थिति', 'प्रमाणीकरण कोड'];
-      const rows = filteredChalani.map((c: any) => [
-        `"${c.dispatchNo || ''}"`,
-        `"${c.dispatchDate || ''}"`,
-        `"${c.dispatchDateAd || ''}"`,
-        `"${c.receiverName || c.receiver || ''}"`,
-        `"${c.receiverAddress || ''}"`,
-        `"${c.receiverContact || ''}"`,
-        `"${c.letterRefNo || ''}"`,
-        `"${(c.subject || '').replace(/"/g, '""')}"`,
-        `"${c.department || ''}"`,
-        `"${c.signedBy || ''}"`,
-        `"${c.status || ''}"`,
-        `"${c.approvalStatus || ''}"`,
-        `"${c.verificationCode || ''}"`,
-      ]);
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `${filePrefix}_Chalani_Register_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
   const renderApprovalBadge = (status?: string) => {
     if (status === 'approved') {
       return (
@@ -522,43 +466,21 @@ export const DartaChalaniPage: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.5rem',
-              backgroundColor: '#10b981',
+              backgroundColor: '#15803D',
               color: '#ffffff',
               fontWeight: 700,
               fontSize: '0.88rem',
               padding: '0.65rem 1.15rem',
               borderRadius: '10px',
-              border: '1px solid #059669',
+              border: '1px solid #166534',
               cursor: 'pointer',
-              boxShadow: '0 4px 10px rgba(16,185,129,0.3)',
+              boxShadow: '0 4px 10px rgba(21,128,61,0.3)',
               transition: 'all 0.2s ease',
             }}
             title="वर्तमान सूची एक्सेल (.xlsx) मा डाउनलोड गर्नुहोस्"
           >
             <FileSpreadsheet size={16} />
-            <span>एक्सेल (.xlsx)</span>
-          </button>
-
-          <button
-            onClick={handleExportCsv}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              backgroundColor: 'rgba(255,255,255,0.14)',
-              color: '#ffffff',
-              fontWeight: 600,
-              fontSize: '0.88rem',
-              padding: '0.65rem 0.95rem',
-              borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.25)',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-            }}
-            title="वर्तमान सूची CSV मा डाउनलोड गर्नुहोस्"
-          >
-            <Download size={15} />
-            <span>CSV</span>
+            <span>एक्सेल निर्यात (.xlsx)</span>
           </button>
         </div>
       </div>
@@ -632,13 +554,13 @@ export const DartaChalaniPage: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', backgroundColor: '#8b5cf6' }} />
+          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', backgroundColor: '#19478C' }} />
           <div>
             <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>स्वीकृत / फर्स्यौट</div>
-            <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#581c87', margin: '4px 0 2px' }}>{toNepaliDigits(stats.approvedCount)}</div>
-            <div style={{ fontSize: '0.75rem', color: '#7c3aed', fontWeight: 600 }}>तोक आदेश कार्यान्वयन सम्पन्न</div>
+            <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#19478C', margin: '4px 0 2px' }}>{toNepaliDigits(stats.approvedCount)}</div>
+            <div style={{ fontSize: '0.75rem', color: '#2460B9', fontWeight: 600 }}>तोक आदेश कार्यान्वयन सम्पन्न</div>
           </div>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#faf5ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#EBF3FE', color: '#19478C', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CheckCircle size={26} />
           </div>
         </div>
@@ -727,89 +649,28 @@ export const DartaChalaniPage: React.FC = () => {
           justifyContent: 'space-between',
         }}
       >
-        {/* Segmented Tab Buttons (Darta vs Chalani) */}
-        <div
-          style={{
-            display: 'inline-flex',
-            padding: '5px',
-            backgroundColor: '#f1f5f9',
-            borderRadius: '14px',
-            gap: '6px',
-            border: '1.5px solid #e2e8f0',
-          }}
-        >
+        {/* Official Nepal Gov 2-Column Dock (Darta vs Chalani) */}
+        <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="दर्ता तथा चलानी किताब" style={{ flex: '1 1 380px', maxWidth: '520px' }}>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'darta'}
             onClick={() => { setActiveTab('darta'); setBranchFilter(''); setStatusFilter(''); setSourceFilter('all'); }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '0.65rem 1.3rem',
-              borderRadius: '10px',
-              border: 'none',
-              fontWeight: 800,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              background: activeTab === 'darta'
-                ? 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
-                : 'transparent',
-              color: activeTab === 'darta' ? '#ffffff' : '#475569',
-              boxShadow: activeTab === 'darta' ? '0 4px 12px rgba(37, 99, 235, 0.3)' : 'none',
-              transition: 'all 0.18s ease',
-            }}
+            className={`gov-tab-btn${activeTab === 'darta' ? ' active' : ''}`}
           >
-            <Inbox size={18} />
-            <span>दर्ता किताब (Inward Register)</span>
-            <span
-              style={{
-                backgroundColor: activeTab === 'darta' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-                color: activeTab === 'darta' ? '#ffffff' : '#334155',
-                padding: '2px 8px',
-                borderRadius: '999px',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-              }}
-            >
-              {toNepaliDigits(dartaList.length)}
-            </span>
+            <Inbox size={16} />
+            <span>दर्ता किताब ({toNepaliDigits(dartaList.length)})</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'chalani'}
             onClick={() => { setActiveTab('chalani'); setBranchFilter(''); setStatusFilter(''); setSourceFilter('all'); }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '0.65rem 1.3rem',
-              borderRadius: '10px',
-              border: 'none',
-              fontWeight: 800,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              background: activeTab === 'chalani'
-                ? 'linear-gradient(135deg, #065f46 0%, #16a34a 100%)'
-                : 'transparent',
-              color: activeTab === 'chalani' ? '#ffffff' : '#475569',
-              boxShadow: activeTab === 'chalani' ? '0 4px 12px rgba(22, 163, 74, 0.3)' : 'none',
-              transition: 'all 0.18s ease',
-            }}
+            className={`gov-tab-btn${activeTab === 'chalani' ? ' active' : ''}`}
           >
-            <Send size={17} />
-            <span>चलानी किताब (Outward Register)</span>
-            <span
-              style={{
-                backgroundColor: activeTab === 'chalani' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
-                color: activeTab === 'chalani' ? '#ffffff' : '#334155',
-                padding: '2px 8px',
-                borderRadius: '999px',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-              }}
-            >
-              {toNepaliDigits(chalaniList.length)}
-            </span>
+            <Send size={16} />
+            <span>चलानी किताब ({toNepaliDigits(chalaniList.length)})</span>
           </button>
         </div>
 

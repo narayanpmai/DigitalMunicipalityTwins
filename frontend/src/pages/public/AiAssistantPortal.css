@@ -25,15 +25,14 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.25rem 0.85rem;
-    background: linear-gradient(135deg, rgba(2, 132, 199, 0.1) 0%, rgba(56, 189, 248, 0.15) 100%);
-    border: 1px solid rgba(2, 132, 199, 0.25);
+    padding: 0.28rem 0.85rem;
+    background: #EBF3FE;
+    border: 1px solid #BFDBFE;
     border-radius: 9999px;
     font-size: 0.78rem;
     font-weight: 700;
-    color: #0284c7;
+    color: #19478C;
     margin-bottom: 0.45rem;
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.08);
 }
 
 .live-indicator-dot {
@@ -51,13 +50,11 @@
 }
 
 .ai-header h1 {
-    font-size: 1.75rem;
+    font-size: 1.65rem;
     font-weight: 900;
     margin: 0;
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0284c7 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: -0.5px;
+    color: #19478C;
+    letter-spacing: -0.3px;
 }
 
 .ai-header p {
@@ -144,18 +141,19 @@
     box-sizing: border-box;
 }
 
-/* ── SIDEBAR: HISTORY & FACTS ── */
+/* ── SIDEBAR: HISTORY & FACTS (Official Nepal Gov Clean Light Surface) ── */
 .ai-sidebar {
     width: 330px;
-    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-    border-radius: 20px;
-    padding: 1.25rem;
-    border: 1px solid rgba(255,255,255,0.1);
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 1.2rem;
+    border: 1px solid #CBD5E1;
+    border-top: 4px solid #19478C;
     display: flex;
     flex-direction: column;
-    gap: 1.1rem;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
-    color: #ffffff;
+    gap: 1rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    color: #0F172A;
     flex-shrink: 0;
 }
 
@@ -171,41 +169,42 @@
     justify-content: center;
     gap: 0.45rem;
     padding: 0.55rem 0.75rem;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 0.8rem;
     font-weight: 700;
-    border: 1px solid rgba(255,255,255,0.15);
-    background: rgba(255,255,255,0.06);
-    color: #e2e8f0;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #1E293B;
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
 .sidebar-action-btn:hover {
-    background: rgba(255,255,255,0.14);
-    color: #ffffff;
+    background: #EBF3FE;
+    border-color: #93C5FD;
+    color: #19478C;
 }
 
 .sidebar-action-btn.primary {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    border-color: #0284c7;
+    background: #19478C;
+    border-color: #19478C;
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+    box-shadow: 0 2px 6px rgba(25, 71, 140, 0.25);
 }
 
 .sidebar-action-btn.primary:hover {
-    background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+    background: #143A73;
 }
 
 .ai-sidebar h3 {
     margin: 0;
-    color: #e2e8f0;
-    font-size: 0.9rem;
-    font-weight: 700;
+    color: #19478C;
+    font-size: 0.88rem;
+    font-weight: 800;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid #E2E8F0;
     padding-bottom: 0.5rem;
 }
 
@@ -222,20 +221,20 @@
 }
 
 .ai-history-item {
-    background: rgba(255, 255, 255, 0.05);
+    background: #F8FAFC;
     padding: 0.6rem 0.8rem;
-    border-radius: 10px;
+    border-radius: 8px;
     font-size: 0.8rem;
-    color: #cbd5e1;
+    color: #334155;
     cursor: pointer;
     transition: all 0.2s ease;
-    border: 1px solid transparent;
+    border: 1px solid #E2E8F0;
 }
 
 .ai-history-item:hover {
-    background: rgba(56, 189, 248, 0.15);
-    border-color: rgba(56, 189, 248, 0.4);
-    color: #ffffff;
+    background: #EBF3FE;
+    border-color: #93C5FD;
+    color: #19478C;
     transform: translateX(3px);
 }
 
@@ -248,16 +247,17 @@
 
 /* PALIKA FACTS CARD (SSoT) */
 .palika-facts-card {
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 14px;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-top: 3px solid #DC143C;
+    border-radius: 12px;
     padding: 0.9rem;
     margin-top: auto;
 }
 
 .palika-facts-card h4 {
     margin: 0 0 0.65rem;
-    color: #38bdf8;
+    color: #19478C;
     font-size: 0.82rem;
     font-weight: 800;
     display: flex;
@@ -272,10 +272,10 @@
 }
 
 .fact-item {
-    background: rgba(255,255,255,0.04);
+    background: #FFFFFF;
     padding: 0.5rem 0.6rem;
     border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.05);
+    border: 1px solid #E2E8F0;
 }
 
 .fact-item.full {
@@ -286,13 +286,13 @@
     display: block;
     font-size: 1.05rem;
     font-weight: 800;
-    color: #ffffff;
+    color: #0F172A;
 }
 
 .fact-lbl {
     font-size: 0.7rem;
-    color: #94a3b8;
-    font-weight: 500;
+    color: #475569;
+    font-weight: 600;
 }
 
 /* ── MAIN CHAT AREA ── */
@@ -349,16 +349,15 @@
 
 .msg-wrapper-user .msg-avatar {
     order: 2;
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background: #19478C;
     color: #ffffff;
-    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+    box-shadow: 0 2px 6px rgba(25, 71, 140, 0.25);
 }
 
 .msg-wrapper-ai .msg-avatar {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-    color: #38bdf8;
-    border: 1px solid rgba(56, 189, 248, 0.3);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    background: #EBF3FE;
+    color: #19478C;
+    border: 1px solid #BFDBFE;
 }
 
 /* BUBBLE STYLING */
@@ -379,10 +378,10 @@
 }
 
 .msg-user {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background: #19478C;
     color: #ffffff;
     border-bottom-right-radius: 4px;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+    box-shadow: 0 3px 10px rgba(25, 71, 140, 0.2);
 }
 
 .msg-user p {
@@ -615,7 +614,7 @@
 }
 
 .ai-send-btn {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background: #19478C;
     color: #ffffff;
     border: none;
     border-radius: 50%;
@@ -632,8 +631,8 @@
 }
 
 .ai-send-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
-    transform: scale(1.06);
+    background: #143A73;
+    transform: scale(1.04);
 }
 
 .ai-send-btn:disabled {

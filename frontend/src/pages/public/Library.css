@@ -11,40 +11,22 @@
   color: #0f172a;
 }
 
-/* ── Hero Banner ── */
+/* ── Hero Banner (Official Nepal Gov Standard) ── */
 .pub-library-hero {
-  background: linear-gradient(135deg, #0c2340 0%, #1e3a8a 45%, #0284c7 100%);
-  border-radius: 20px;
-  padding: 2.25rem 2rem;
+  background: #19478C;
+  border-radius: 14px;
+  padding: 2rem 1.85rem;
   color: #ffffff;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 14px 36px -6px rgba(12, 35, 64, 0.35);
-  margin-bottom: 2rem;
+  border-top: 4px solid #DC143C;
+  box-shadow: 0 8px 22px -6px rgba(25, 71, 140, 0.28);
+  margin-bottom: 1.75rem;
 }
 
-.pub-library-hero::before {
-  content: '';
-  position: absolute;
-  top: -50px;
-  right: -50px;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%);
-  pointer-events: none;
-}
-
+.pub-library-hero::before,
 .pub-library-hero::after {
-  content: '';
-  position: absolute;
-  bottom: -60px;
-  left: 20%;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(147, 197, 253, 0.15) 0%, transparent 70%);
-  pointer-events: none;
+  display: none;
 }
 
 .pub-library-hero-content {
@@ -66,21 +48,20 @@
   align-items: center;
   gap: 0.5rem;
   background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
   padding: 0.35rem 0.9rem;
   border-radius: 9999px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #bae6fd;
-  border: 1px solid rgba(186, 230, 253, 0.3);
+  color: #DBEAFE;
+  border: 1px solid rgba(219, 234, 254, 0.35);
 }
 
 .pub-library-readonly-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: rgba(14, 165, 233, 0.25);
-  border: 1px solid rgba(14, 165, 233, 0.4);
+  background: rgba(20, 58, 115, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   padding: 0.25rem 0.75rem;
   border-radius: 6px;
   font-size: 0.78rem;
@@ -91,20 +72,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #ffffff;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #19478C;
   padding: 0.45rem 1rem;
-  border-radius: 9999px;
+  border-radius: 8px;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .pub-library-request-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: #EBF3FE;
   transform: translateY(-1px);
 }
 
@@ -137,10 +117,9 @@
 
 .pub-library-kpi-card {
   background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 14px;
-  padding: 1rem 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  padding: 0.95rem 1.1rem;
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -424,7 +403,7 @@
   background: linear-gradient(135deg, #78350f 0%, #b45309 50%, #d97706 100%);
 }
 .pub-library-card-cover-wrapper.theme-lang {
-  background: linear-gradient(135deg, #3b0764 0%, #581c87 50%, #7c3aed 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #19478c 55%, #2460b9 100%);
 }
 .pub-library-card-cover-wrapper.theme-law {
   background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 50%, #991b1b 100%);

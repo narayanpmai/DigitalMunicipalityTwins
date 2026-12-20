@@ -17,7 +17,6 @@ import {
   Shield,
   Send,
   FileCheck,
-  Download,
   Info,
   Edit,
   LayoutGrid,
@@ -287,61 +286,39 @@ export const EmployeeManagementPage: React.FC = () => {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             onClick={() => exportEmployeesData(filteredEmployees, 'xlsx')}
             style={{
-              padding: '0.8rem 1.3rem',
-              background: '#10b981',
+              padding: '0.65rem 1.1rem',
+              background: '#15803D',
               color: '#ffffff',
-              borderRadius: '10px',
-              border: '1px solid #059669',
+              borderRadius: '8px',
+              border: '1px solid #166534',
               fontWeight: 700,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 4px 10px rgba(16, 185, 129, 0.25)',
-              transition: 'all 0.2s',
-            }}
-            title="हालको खोज/फिल्टर अनुसार कर्मचारी लगत एक्सेल (.xlsx) मा डाउनलोड गर्नुहोस्"
-          >
-            <FileSpreadsheet size={18} /> एक्सेल (.xlsx) निर्यात
-          </button>
-
-          <button
-            onClick={() => exportEmployeesData(filteredEmployees, 'csv')}
-            style={{
-              padding: '0.8rem 1.1rem',
-              background: '#f8fafc',
-              color: '#334155',
-              borderRadius: '10px',
-              border: '1.5px solid #cbd5e1',
-              fontWeight: 600,
-              fontSize: '0.92rem',
+              fontSize: '0.88rem',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               gap: '0.45rem',
               transition: 'all 0.2s',
             }}
-            title="CSV ढाँचामा डाउनलोड गर्नुहोस्"
+            title="हालको खोज/फिल्टर अनुसार कर्मचारी लगत एक्सेल (.xlsx) मा डाउनलोड गर्नुहोस्"
           >
-            <Download size={16} /> CSV
+            <FileSpreadsheet size={17} /> एक्सेल निर्यात (.xlsx)
           </button>
 
           <button
             type="button"
             onClick={() => setShowImportModal(true)}
             style={{
-              padding: '0.8rem 1.25rem',
-              background: '#EFF6FF',
-              color: '#1E40AF',
-              borderRadius: '10px',
-              border: '1.5px solid #93C5FD',
+              padding: '0.65rem 1.1rem',
+              background: '#EBF3FE',
+              color: '#19478C',
+              borderRadius: '8px',
+              border: '1.5px solid #BFDBFE',
               fontWeight: 700,
-              fontSize: '0.92rem',
+              fontSize: '0.88rem',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -350,7 +327,7 @@ export const EmployeeManagementPage: React.FC = () => {
             }}
             title="Excel (.xlsx), CSV वा Attendance Report (sheet001.htm) बाट कर्मचारी आयात गर्नुहोस्"
           >
-            <Upload size={17} /> Excel / Attendance आयात
+            <Upload size={16} /> आयात (Excel / Attendance)
           </button>
 
           {isPanchpokhari && (
@@ -358,103 +335,69 @@ export const EmployeeManagementPage: React.FC = () => {
             onClick={handleSyncStaff}
             disabled={isSyncing}
             style={{
-              padding: '0.8rem 1.3rem',
+              padding: '0.65rem 1.1rem',
               background: '#ffffff',
-              color: '#0284c7',
-              borderRadius: '10px',
-              border: '1.5px solid #0284c7',
+              color: '#19478C',
+              borderRadius: '8px',
+              border: '1.5px solid #2460B9',
               fontWeight: 700,
-              fontSize: '0.92rem',
+              fontSize: '0.88rem',
               cursor: isSyncing ? 'not-allowed' : 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
+              gap: '0.45rem',
               transition: 'all 0.2s',
             }}
             title="पालिकाको पुरानो आधिकारिक पोर्टल (old.panchpokharithangpalmun.gov.np) बाट कर्मचारी सिङ्क गर्नुहोस्"
           >
-            <RefreshCw size={17} className={isSyncing ? 'animate-spin' : ''} />
-            {isSyncing ? 'सिङ्क हुँदैछ...' : 'वेबसाइटबाट कर्मचारी सिङ्क'}
+            <RefreshCw size={16} className={isSyncing ? 'animate-spin' : ''} />
+            {isSyncing ? 'सिङ्क हुँदैछ...' : 'वेबसाइट सिङ्क'}
           </button>
           )}
 
           <button
             onClick={handleOpenCreate}
             style={{
-              padding: '0.8rem 1.6rem',
-              background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+              padding: '0.65rem 1.25rem',
+              background: '#2460B9',
               color: '#fff',
-              borderRadius: '10px',
-              border: 'none',
+              borderRadius: '8px',
+              border: '1px solid #19478C',
               fontWeight: 700,
-              fontSize: '0.95rem',
+              fontSize: '0.9rem',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 4px 14px rgba(2, 132, 199, 0.3)',
+              gap: '0.45rem',
               transition: 'all 0.2s',
             }}
           >
-            <Plus size={20} /> नयाँ कर्मचारी दर्ता फारम
+            <Plus size={18} /> नयाँ कर्मचारी दर्ता
           </button>
         </div>
       </div>
 
-      {/* Top Section Switcher: Employee Registry vs Staff Performance Evaluation */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.6rem',
-          marginBottom: '1.5rem',
-          background: '#F1F5F9',
-          padding: '0.4rem',
-          borderRadius: '12px',
-          border: '1px solid #E2E8F0',
-          width: 'fit-content',
-          flexWrap: 'wrap',
-        }}
-      >
+      {/* Top Section Switcher: Official Nepal Gov 2-Column Dock */}
+      <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="कर्मचारी व्यवस्थापन खण्डहरू" style={{ marginBottom: '1.5rem' }}>
         <button
           type="button"
+          role="tab"
+          aria-selected={hrmsSection === 'registry'}
           onClick={() => setHrmsSection('registry')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.6rem 1.15rem',
-            borderRadius: '9px',
-            border: 'none',
-            background: hrmsSection === 'registry' ? '#FFFFFF' : 'transparent',
-            color: hrmsSection === 'registry' ? '#0284C7' : '#475569',
-            fontWeight: 800,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            boxShadow: hrmsSection === 'registry' ? '0 2px 6px rgba(15, 23, 42, 0.08)' : 'none',
-          }}
+          className={`gov-tab-btn${hrmsSection === 'registry' ? ' active' : ''}`}
         >
-          <Users size={17} /> कर्मचारी अभिलेख ({employees.length})
+          <Users size={16} />
+          <span>कर्मचारी अभिलेख ({employees.length})</span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={hrmsSection === 'performance'}
           onClick={() => setHrmsSection('performance')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.6rem 1.15rem',
-            borderRadius: '9px',
-            border: 'none',
-            background: hrmsSection === 'performance' ? '#FFFFFF' : 'transparent',
-            color: hrmsSection === 'performance' ? '#0F4C81' : '#475569',
-            fontWeight: 800,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            boxShadow: hrmsSection === 'performance' ? '0 2px 6px rgba(15, 23, 42, 0.08)' : 'none',
-          }}
+          className={`gov-tab-btn${hrmsSection === 'performance' ? ' active' : ''}`}
         >
-          <Award size={17} /> कार्यसम्पादन मूल्याङ्कन (७-दिने SLA • हाजिरी/पोशाक/आचरण • CAO)
+          <Award size={16} />
+          <span>कार्यसम्पादन मूल्याङ्कन (कासमु)</span>
         </button>
       </div>
 
@@ -493,10 +436,10 @@ export const EmployeeManagementPage: React.FC = () => {
         </div>
 
         <div style={{ background: '#fff', padding: '1.4rem', borderRadius: '14px', border: '1px solid #e2e8f0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: '#8b5cf6' }} />
-          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#8b5cf6' }}>शाखा प्रमुखहरू (Dept Heads)</div>
-          <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#8b5cf6', marginTop: '0.35rem' }}>
-            {employees.filter(e => e.isDepartmentHead).length} <span style={{ fontSize: '1rem', fontWeight: 600, color: '#8b5cf6' }}>जना</span>
+          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: '#19478C' }} />
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#19478C' }}>शाखा प्रमुखहरू (Dept Heads)</div>
+          <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#19478C', marginTop: '0.35rem' }}>
+            {employees.filter(e => e.isDepartmentHead).length} <span style={{ fontSize: '1rem', fontWeight: 600, color: '#19478C' }}>जना</span>
           </div>
         </div>
       </div>
@@ -667,7 +610,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     <td style={{ padding: '0.75rem 1rem', fontWeight: 700, color: '#0f172a' }}>
                       {emp.fullName}
                       {emp.isDepartmentHead && (
-                        <span style={{ marginLeft: '6px', fontSize: '0.7rem', background: '#ede9fe', color: '#6d28d9', padding: '2px 6px', borderRadius: '10px' }}>शाखा प्रमुख</span>
+                        <span style={{ marginLeft: '6px', fontSize: '0.7rem', background: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', padding: '2px 6px', borderRadius: '10px', fontWeight: 700 }}>शाखा प्रमुख</span>
                       )}
                     </td>
                     <td style={{ padding: '0.75rem 1rem' }}>
@@ -839,7 +782,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     {badge.icon} {badge.label}
                   </div>
                   {emp.isDepartmentHead && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '3px 9px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 700, background: '#ede9fe', color: '#6d28d9' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '3px 9px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 700, background: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE' }}>
                       <BadgeCheck size={13} /> शाखा प्रमुख
                     </div>
                   )}

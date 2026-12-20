@@ -245,12 +245,8 @@ export const GonSyncHubPage: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', paddingBottom: '3rem', color: '#0F172A' }}>
       {/* Hero Banner */}
       <div
+        className="gov-hero-banner gov-hero-banner--navy"
         style={{
-          background: 'linear-gradient(135deg, #0A2540 0%, #0F4C81 55%, #065F46 100%)',
-          color: '#FFFFFF',
-          borderRadius: '16px',
-          padding: '1.35rem 1.5rem',
-          boxShadow: '0 10px 26px rgba(15, 76, 129, 0.22)',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.85rem',
@@ -259,29 +255,26 @@ export const GonSyncHubPage: React.FC = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-              <span style={{ backgroundColor: 'rgba(16, 185, 129, 0.25)', border: '1px solid rgba(16,185,129,0.5)', color: '#A7F3D0', padding: '0.16rem 0.6rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 800 }}>
-                Dual Mode: Official Excel + API Connector Hub
-              </span>
-              <span style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#E2E8F0', padding: '0.16rem 0.6rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 600 }}>
-                {palikaName} • आ.व. {defaultFy}
+              <span style={{ backgroundColor: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', color: '#FFFFFF', padding: '0.16rem 0.6rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 700 }}>
+                Official Excel + API Connector Hub • आ.व. {defaultFy}
               </span>
             </div>
             <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#FFFFFF' }}>
               नेपाल सरकार एकीकृत डाटा सिङ्क केन्द्र (GoN Sync Hub)
             </h1>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#CBD5E1' }}>
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#DBEAFE' }}>
               SuTRA, राजस्व SuTRA, PAMS, IEMIS, DHIS2, BIPAD, VERSPIS र COPOMIS सँग सुरक्षित द्वि-तर्फी आदानप्रदान
             </p>
           </div>
 
           <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', padding: '0.5rem 0.85rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#CBD5E1' }}>एकीकृत प्रणाली</div>
+            <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '10px', padding: '0.5rem 0.85rem', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.68rem', color: '#DBEAFE' }}>एकीकृत प्रणाली</div>
               <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>{systems.length} पोर्टल</div>
             </div>
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: '10px', padding: '0.5rem 0.85rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#CBD5E1' }}>डेटाबेस अभिलेख</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#A7F3D0' }}>{totalInternalRecords.toLocaleString()}</div>
+            <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '10px', padding: '0.5rem 0.85rem', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.68rem', color: '#DBEAFE' }}>डेटाबेस अभिलेख</div>
+              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#FFFFFF' }}>{totalInternalRecords.toLocaleString()}</div>
             </div>
           </div>
         </div>
@@ -324,13 +317,13 @@ export const GonSyncHubPage: React.FC = () => {
         </div>
       )}
 
-      {/* Balanced 4-Tab Navigation Dock (2 x 2 Grid) */}
-      <div style={{ ...cardStyle, padding: '0.65rem', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' }}>
+      {/* Balanced 4-Tab Executive Card Navigation (2 x 2 Grid) */}
+      <div className="gov-tab-dock gov-tab-dock--4" role="tablist" aria-label="सरकारी डाटा सिङ्क खण्डहरू">
         {[
-          { id: 'systems' as HubTab, label: '१. सरकारी प्रणाली म्याट्रिक्स (८ पोर्टल)', icon: Cloud },
-          { id: 'importer' as HubTab, label: '२. Excel / CSV Dry-Run अपलोड र सिङ्क', icon: FileSpreadsheet },
-          { id: 'reconciliation' as HubTab, label: '३. SuTRA ↔ योजना ↔ राजस्व मिलान (Reconciliation)', icon: ArrowRightLeft },
-          { id: 'settings_logs' as HubTab, label: '४. API कनेक्टर सेटिङ र अडिट लग', icon: Settings },
+          { id: 'systems' as HubTab, label: '१. सरकारी प्रणाली म्याट्रिक्स', sub: '८ केन्द्रीय पोर्टल र अवस्था', icon: Cloud, badge: '८ पोर्टल' },
+          { id: 'importer' as HubTab, label: '२. Excel / CSV Dry-Run सिङ्क', sub: 'फाइल जाँच र सुरक्षित आयात', icon: FileSpreadsheet, badge: 'Excel/CSV' },
+          { id: 'reconciliation' as HubTab, label: '३. SuTRA ↔ योजना ↔ राजस्व मिलान', sub: 'दोहोरो प्रविष्टि र अन्तर जाँच', icon: ArrowRightLeft, badge: 'Reconciliation' },
+          { id: 'settings_logs' as HubTab, label: '४. API कनेक्टर र अडिट लग', sub: 'कनेक्टर सेटिङ र सिङ्क इतिहास', icon: Settings, badge: 'API & Logs' },
         ].map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -338,24 +331,17 @@ export const GonSyncHubPage: React.FC = () => {
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(t.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '10px',
-                border: active ? '1.5px solid #0F4C81' : '1px solid #E2E8F0',
-                backgroundColor: active ? '#0F4C81' : '#F8FAFC',
-                color: active ? '#FFFFFF' : '#1E293B',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-              }}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
             >
-              <Icon size={16} />
-              <span>{t.label}</span>
+              <span className="gov-tab-icon"><Icon size={18} /></span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{t.label}</span>
+                <span className="gov-tab-sub">{t.sub}</span>
+              </span>
+              <span className="gov-tab-badge">{t.badge}</span>
             </button>
           );
         })}

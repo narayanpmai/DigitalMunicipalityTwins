@@ -299,9 +299,9 @@ export const ProgressReportsSecondaryTabs: React.FC<ProgressReportsSecondaryTabs
                   </div>
                 </div>
 
-                <div style={{ ...cardSurface, padding: '1rem', borderTop: '4px solid #7C3AED' }}>
+                <div style={{ ...cardSurface, padding: '1rem', borderTop: '4px solid #19478C' }}>
                   <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 700 }}>सम्पत्ति अवस्था र GIS नक्साङ्कन</div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#6D28D9', marginTop: '0.35rem' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#19478C', marginTop: '0.35rem' }}>
                     {kpiData?.assetConditionSummary?.goodConditionPercent ?? 0}% राम्रो
                   </div>
                   <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>

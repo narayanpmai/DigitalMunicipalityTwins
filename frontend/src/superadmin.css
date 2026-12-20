@@ -183,7 +183,7 @@
 .sa-kpi-blue::before { background: linear-gradient(90deg, #2563eb, #38bdf8) !important; }
 .sa-kpi-green::before { background: linear-gradient(90deg, #059669, #34d399) !important; }
 .sa-kpi-amber::before { background: linear-gradient(90deg, #d97706, #fbbf24) !important; }
-.sa-kpi-purple::before { background: linear-gradient(90deg, #7c3aed, #06b6d4) !important; }
+.sa-kpi-purple::before { background: linear-gradient(90deg, #19478C, #DC143C) !important; }
 
 .sa-icon-circle {
   width: 52px;

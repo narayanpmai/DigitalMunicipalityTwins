@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   X,
   Home,
@@ -54,6 +54,20 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
   onLanguageChange,
   onOpenPrivacyPolicy,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const MENU_SECTIONS = [
@@ -100,18 +114,13 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 1200,
-        display: 'flex',
-        justifyContent: 'flex-start',
-      }}
+      className="dt-mobile-drawer-backdrop"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="डिजिपालिका मुख्य मेनु"
         style={{
           width: '84%',
           maxWidth: '340px',
@@ -137,6 +146,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="मेनु बन्द गर्नुहोस्"
             style={{
               position: 'absolute',
               top: '12px',
@@ -345,8 +355,10 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                 {sec.items.map((item) => (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
+                    className="dt-mobile-drawer-item"
                     onClick={() => {
                       if (item.id === 'profile') {
                         onClose();
@@ -360,17 +372,6 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                         onClose();
                       }
                     }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: '10px',
-                      cursor: 'pointer',
-                      transition: 'background-color 0.15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F1F5F9')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       {item.icon}
@@ -379,7 +380,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                       </span>
                     </div>
                     <ChevronRight size={14} color="#94A3B8" />
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>

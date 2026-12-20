@@ -734,7 +734,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                 नियम ८(१) (&gt; रु. १० लाख): <strong style={{ color: '#1D4ED8' }}>{toNepaliNum(plansData?.procurementSummary?.mandatoryOver10LakhCount ?? 0)} वटा</strong>
               </span>
               <span>
-                e-GP (≤ रु. १० लाख): <strong style={{ color: '#7C3AED' }}>{toNepaliNum(plansData?.procurementSummary?.mandatoryEgpUnder10LakhCount ?? 0)} वटा</strong>
+                e-GP (≤ रु. १० लाख): <strong style={{ color: '#19478C' }}>{toNepaliNum(plansData?.procurementSummary?.mandatoryEgpUnder10LakhCount ?? 0)} वटा</strong>
               </span>
               <span>
                 पुष्टि बाँकी: <strong style={{ color: '#B45309' }}>{toNepaliNum(plansData?.procurementSummary?.pendingReviewCount ?? 0)} वटा</strong>
@@ -794,17 +794,9 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
       {/* Balanced Tab Dock (Plans standalone shows 2-tab switch: 12-Month Work Plan + Quarterly Source Budget; Reporting shows 2-tab; All shows all) */}
       {(standaloneMode === 'plans' || standaloneMode === 'all' || standaloneMode === 'reporting') && (
       <div
-        className="no-print"
-        style={{
-          ...cardStyle,
-          padding: '0.6rem',
-          display: 'grid',
-          gridTemplateColumns:
-            standaloneMode === 'plans'
-              ? 'repeat(2, minmax(0, 1fr))'
-              : 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '0.5rem',
-        }}
+        className={`no-print gov-tab-dock ${standaloneMode === 'plans' ? 'gov-tab-dock--2' : 'gov-tab-dock--3'}`}
+        role="tablist"
+        aria-label="वार्षिक कार्ययोजना खण्डहरू"
       >
         {(standaloneMode === 'plans'
           ? [
@@ -835,22 +827,10 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(t.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                padding: '0.72rem 0.9rem',
-                borderRadius: '10px',
-                border: active ? '1.5px solid #19478C' : '1px solid #CBD5E1',
-                borderBottom: active ? '3px solid #DC143C' : '1px solid #CBD5E1',
-                backgroundColor: active ? '#19478C' : '#F8FAFC',
-                color: active ? '#FFFFFF' : '#1E293B',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-              }}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
             >
               <Icon size={16} />
               <span>{t.label}</span>

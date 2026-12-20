@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { demographicsApi } from '../../../api/demographics';
+import { useVirtualWindow } from '../../../hooks/useVirtualWindow';
 import { Download, Search, RefreshCw } from 'lucide-react';
 import './RawSurveyDataTab.css';
 
@@ -66,6 +67,16 @@ export const RawSurveyDataTab: React.FC = () => {
     });
   }, [rows, searchTerm, columns]);
 
+  const vw = useVirtualWindow<HTMLDivElement>({
+    itemCount: filteredRows.length,
+    estimateRowHeight: 45,
+    overscan: 8,
+    defaultContainerHeight: 540,
+  });
+  const visibleRows = vw.isVirtualized
+    ? filteredRows.slice(vw.startIndex, vw.endIndex)
+    : filteredRows;
+
   // Export to CSV
   const handleExportCsv = () => {
     if (filteredRows.length === 0) return;
@@ -122,7 +133,11 @@ export const RawSurveyDataTab: React.FC = () => {
         </div>
       </div>
 
-      <div className="raw-data-table-wrapper">
+      <div
+        ref={vw.scrollRef}
+        onScroll={vw.onScroll}
+        className="raw-data-table-wrapper"
+      >
         {isLoading ? (
           <div className="raw-data-loading">डाटा लोड हुँदैछ...</div>
         ) : isError ? (
@@ -140,24 +155,37 @@ export const RawSurveyDataTab: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((row, idx) => (
-                <tr key={row._id || idx}>
-                  <td className="sticky-col">{idx + 1}</td>
-                  {columns.map((col) => (
-                    <td key={`${row._id}-${col}`}>
-                      <div className="cell-content" title={String(row[col] || '')}>
-                        {row[col] !== undefined && row[col] !== null ? String(row[col]) : '-'}
-                      </div>
-                    </td>
-                  ))}
+              {vw.isVirtualized && vw.topSpacerHeight > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={columns.length + 1} style={{ height: `${vw.topSpacerHeight}px`, padding: 0, border: 0 }} />
                 </tr>
-              ))}
+              )}
+              {visibleRows.map((row, localIdx) => {
+                const idx = vw.startIndex + localIdx;
+                return (
+                  <tr key={row._id || idx}>
+                    <td className="sticky-col">{idx + 1}</td>
+                    {columns.map((col) => (
+                      <td key={`${row._id}-${col}`}>
+                        <div className="cell-content" title={String(row[col] || '')}>
+                          {row[col] !== undefined && row[col] !== null ? String(row[col]) : '-'}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+              {vw.isVirtualized && vw.bottomSpacerHeight > 0 && (
+                <tr aria-hidden="true">
+                  <td colSpan={columns.length + 1} style={{ height: `${vw.bottomSpacerHeight}px`, padding: 0, border: 0 }} />
+                </tr>
+              )}
             </tbody>
           </table>
         )}
       </div>
       <div className="raw-data-footer">
-        Showing {filteredRows.length} of {rows.length} records
+        Showing {filteredRows.length} of {rows.length} records{vw.isVirtualized ? ` (virtualized window: ${vw.startIndex + 1}–${vw.endIndex})` : ''}
       </div>
     </div>
   );

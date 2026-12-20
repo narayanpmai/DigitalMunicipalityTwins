@@ -299,142 +299,60 @@ export const OrganizationsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Ultra-Premium Segmented Tab Navigation ─────────────────── */}
-      <div
-        style={{
-          background: '#f8fafc',
-          borderRadius: '20px',
-          border: '1px solid #e2e8f0',
-          padding: '12px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '12px',
-          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)',
-          alignItems: 'stretch'
-        }}
-      >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', flex: 1 }}>
-          {[
-            { id: 'directory', label: `संस्था निर्देशिका (${filteredOrganizations.length})`, desc: 'Directory', icon: <Building size={20} /> },
-            { id: 'renewals', label: `वार्षिक नवीकरण (${allRenewals.length})`, desc: 'Renewals', icon: <FileCheck size={20} /> },
-            { id: 'members', label: `कार्यसमिति पदाधिकारी (${allMembers.length})`, desc: 'Committee', icon: <Users size={20} /> },
-            { id: 'agreements', label: `द्विपक्षीय सम्झौता (${allAgreements.length})`, desc: 'MoU Agreements', icon: <FileText size={20} /> },
-            { id: 'programs', label: `कार्यक्रम तथा बजेट (${allPrograms.length})`, desc: 'Programs & Budget', icon: <Layers size={20} /> },
-            { id: 'audits', label: `साधारण सभा तथा अडिट (${allAudits.length})`, desc: 'Audits', icon: <BookOpen size={20} /> },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as ActiveTab)}
-                style={{
-                  flex: '1 1 200px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  gap: '12px',
-                  padding: '12px 18px',
-                  borderRadius: '14px',
-                  border: isActive ? '1.5px solid rgba(59, 130, 246, 0.4)' : '1.5px solid transparent',
-                  background: isActive 
-                    ? 'linear-gradient(145deg, #ffffff 0%, #f0f9ff 100%)' 
-                    : '#ffffff',
-                  color: isActive ? '#1e40af' : '#475569',
-                  fontWeight: isActive ? 700 : 500,
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                  boxShadow: isActive
-                    ? '0 6px 16px rgba(59, 130, 246, 0.12), 0 2px 4px rgba(59, 130, 246, 0.04)'
-                    : '0 2px 6px rgba(0,0,0,0.03)',
-                  outline: 'none',
-                  position: 'relative',
-                  overflow: 'hidden',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.06)';
-                    e.currentTarget.style.color = '#0f172a';
-                    e.currentTarget.style.borderColor = '#e2e8f0';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.transform = 'none';
-                    e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.03)';
-                    e.currentTarget.style.color = '#475569';
-                    e.currentTarget.style.borderColor = 'transparent';
-                  }
-                }}
-              >
-                {isActive && (
-                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px', background: '#3b82f6', borderRadius: '4px 0 0 4px' }} />
-                )}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', zIndex: 1, width: '100%' }}>
-                  <span style={{ 
-                    color: isActive ? '#2563eb' : '#64748b', 
-                    display: 'flex', 
-                    alignItems: 'center',
-                    background: isActive ? '#dbeafe' : '#f1f5f9',
-                    padding: '8px',
-                    borderRadius: '10px',
-                    transition: 'all 0.3s'
-                  }}>
-                    {tab.icon}
-                  </span>
-                  <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column' }}>
-                    <span style={{ fontSize: '14px', fontWeight: isActive ? 700 : 600 }}>{tab.label}</span>
-                    <span style={{ fontSize: '11px', color: isActive ? '#3b82f6' : '#94a3b8', fontWeight: 500, marginTop: '2px' }}>
-                      {tab.desc}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-        
-        <button
-          onClick={() => window.print()}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            padding: '12px 24px',
-            borderRadius: '14px',
-            border: '1.5px solid #e2e8f0',
-            background: '#ffffff',
-            color: '#475569',
-            fontWeight: 600,
-            fontSize: '13px',
-            cursor: 'pointer',
-            transition: 'all 0.3s ease',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.03)'
-          }}
-          title="प्रिन्ट गर्नुहोस्"
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-2px)';
-            e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.06)';
-            e.currentTarget.style.borderColor = '#cbd5e1';
-            e.currentTarget.style.color = '#0f172a';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'none';
-            e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.03)';
-            e.currentTarget.style.borderColor = '#e2e8f0';
-            e.currentTarget.style.color = '#475569';
-          }}
-        >
-          <Printer size={20} />
-          <span>प्रिन्ट</span>
-        </button>
+      {/* ── Official Card Tab Navigation ─────────────────── */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="संघ-संस्था व्यवस्थापन खण्डहरू">
+        {[
+          { id: 'directory', label: 'संस्था निर्देशिका', count: filteredOrganizations.length, desc: 'Directory', icon: <Building size={18} /> },
+          { id: 'renewals', label: 'वार्षिक नवीकरण', count: allRenewals.length, desc: 'Renewals', icon: <FileCheck size={18} /> },
+          { id: 'members', label: 'कार्यसमिति पदाधिकारी', count: allMembers.length, desc: 'Committee', icon: <Users size={18} /> },
+          { id: 'agreements', label: 'द्विपक्षीय सम्झौता', count: allAgreements.length, desc: 'MoU Agreements', icon: <FileText size={18} /> },
+          { id: 'programs', label: 'कार्यक्रम तथा बजेट', count: allPrograms.length, desc: 'Programs & Budget', icon: <Layers size={18} /> },
+          { id: 'audits', label: 'साधारण सभा तथा अडिट', count: allAudits.length, desc: 'Audits', icon: <BookOpen size={18} /> },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id as ActiveTab)}
+              className={`gov-tab-btn${isActive ? ' active' : ''}`}
+            >
+              <span className="gov-tab-icon">{tab.icon}</span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{tab.label}</span>
+                <span className="gov-tab-sub">{tab.desc}</span>
+              </span>
+              <span className="gov-tab-badge">{tab.count}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filter Bar */}
       <div className="dt-card" style={{ padding: '0.85rem 1.25rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '0.55rem 0.9rem',
+            borderRadius: '8px',
+            border: '1px solid #cbd5e1',
+            background: '#f8fafc',
+            color: '#1e293b',
+            fontWeight: 700,
+            fontSize: '0.82rem',
+            cursor: 'pointer',
+          }}
+          title="प्रिन्ट गर्नुहोस्"
+        >
+          <Printer size={16} />
+          <span>प्रिन्ट</span>
+        </button>
         <div style={{ flex: '1 1 240px', position: 'relative' }}>
           <Search size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input

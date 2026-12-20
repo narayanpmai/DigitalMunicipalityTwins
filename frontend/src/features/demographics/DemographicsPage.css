@@ -121,9 +121,10 @@
 }
 
 .demo-tab-card.theme-blue.active {
-  background: linear-gradient(135deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
-  border-color: #2563eb;
-  box-shadow: 0 10px 22px -3px rgba(37, 99, 235, 0.4);
+  background: #19478C;
+  border-color: #19478C;
+  border-bottom: 3px solid #DC143C;
+  box-shadow: 0 4px 12px rgba(25, 71, 140, 0.24);
 }
 .demo-tab-card.theme-blue.active .demo-tab-icon-wrapper {
   background: rgba(255, 255, 255, 0.22);
@@ -157,9 +158,10 @@
 }
 
 .demo-tab-card.theme-teal.active {
-  background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
-  border-color: #0d9488;
-  box-shadow: 0 10px 22px -3px rgba(13, 148, 136, 0.4);
+  background: #19478C;
+  border-color: #19478C;
+  border-bottom: 3px solid #DC143C;
+  box-shadow: 0 4px 12px rgba(25, 71, 140, 0.24);
 }
 .demo-tab-card.theme-teal.active .demo-tab-icon-wrapper {
   background: rgba(255, 255, 255, 0.22);
@@ -169,33 +171,34 @@
   color: #ffffff;
 }
 .demo-tab-card.theme-teal.active .demo-tab-sub-title {
-  color: #99f6e4;
+  color: #DBEAFE;
 }
 .demo-tab-card.theme-teal.active .demo-tab-badge-pill {
   background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
 }
 
-/* ─── Purple Theme: Raw Survey Data ─── */
+/* ─── Official Gov Slate Theme: Raw Survey Data ─── */
 .demo-tab-card.theme-purple .demo-tab-icon-wrapper {
-  background: #faf5ff;
-  color: #7c3aed;
+  background: #EBF3FE;
+  color: #19478C;
 }
 .demo-tab-card.theme-purple .demo-tab-main-title {
-  color: #4c1d95;
+  color: #0F172A;
 }
 .demo-tab-card.theme-purple .demo-tab-sub-title {
   color: #64748b;
 }
 .demo-tab-card.theme-purple .demo-tab-badge-pill {
-  background: #f3e8ff;
-  color: #6b21a8;
+  background: #DBEAFE;
+  color: #19478C;
 }
 
 .demo-tab-card.theme-purple.active {
-  background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 55%, #8b5cf6 100%);
-  border-color: #7c3aed;
-  box-shadow: 0 10px 22px -3px rgba(124, 58, 237, 0.4);
+  background: #19478C;
+  border-color: #19478C;
+  border-bottom: 3px solid #DC143C;
+  box-shadow: 0 4px 12px rgba(25, 71, 140, 0.24);
 }
 .demo-tab-card.theme-purple.active .demo-tab-icon-wrapper {
   background: rgba(255, 255, 255, 0.22);
@@ -205,7 +208,7 @@
   color: #ffffff;
 }
 .demo-tab-card.theme-purple.active .demo-tab-sub-title {
-  color: #ddd6fe;
+  color: #DBEAFE;
 }
 .demo-tab-card.theme-purple.active .demo-tab-badge-pill {
   background: rgba(255, 255, 255, 0.25);
@@ -229,9 +232,10 @@
 }
 
 .demo-tab-card.theme-emerald.active {
-  background: linear-gradient(135deg, #065f46 0%, #059669 55%, #10b981 100%);
-  border-color: #059669;
-  box-shadow: 0 10px 22px -3px rgba(16, 185, 129, 0.4);
+  background: #19478C;
+  border-color: #19478C;
+  border-bottom: 3px solid #DC143C;
+  box-shadow: 0 4px 12px rgba(25, 71, 140, 0.24);
 }
 .demo-tab-card.theme-emerald.active .demo-tab-icon-wrapper {
   background: rgba(255, 255, 255, 0.22);
@@ -241,11 +245,196 @@
   color: #ffffff;
 }
 .demo-tab-card.theme-emerald.active .demo-tab-sub-title {
-  color: #a7f3d0;
+  color: #DBEAFE;
 }
 .demo-tab-card.theme-emerald.active .demo-tab-badge-pill {
   background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
+}
+
+/* ─── Demographics Hub Card Tabs (Matching Reference Card Grid) ─── */
+.demo-hub-tabs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .demo-hub-tabs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.demo-hub-tab-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.85rem 1.1rem;
+  min-height: 74px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.demo-hub-tab-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: transparent;
+  transition: background 0.25s ease;
+}
+
+.demo-hub-tab-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.09), 0 4px 8px rgba(0, 0, 0, 0.03);
+}
+
+.demo-hub-tab-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.demo-hub-tab-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+}
+
+.demo-hub-tab-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.demo-hub-tab-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.3;
+  transition: color 0.2s ease;
+}
+
+.demo-hub-tab-subtitle {
+  font-size: 0.74rem;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.demo-hub-tab-pill {
+  font-size: 0.73rem;
+  font-weight: 800;
+  padding: 0.32rem 0.78rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.25s ease;
+}
+
+/* Sky (Households) */
+.demo-hub-tab-card.tone-sky .demo-hub-tab-icon { background: #e0f2fe; color: #0284c7; }
+.demo-hub-tab-card.tone-sky .demo-hub-tab-pill { background: #e0f2fe; color: #0369a1; }
+.demo-hub-tab-card.tone-sky.active {
+  border-color: #0284c7;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+  box-shadow: 0 10px 24px -4px rgba(2, 132, 199, 0.18), 0 0 0 1.5px rgba(2, 132, 199, 0.18);
+}
+.demo-hub-tab-card.tone-sky.active::before { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+.demo-hub-tab-card.tone-sky.active .demo-hub-tab-icon {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.38);
+}
+.demo-hub-tab-card.tone-sky.active .demo-hub-tab-title { color: #0369a1; }
+.demo-hub-tab-card.tone-sky.active .demo-hub-tab-pill {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.32);
+}
+
+/* Blue (Analytics) */
+.demo-hub-tab-card.tone-blue .demo-hub-tab-icon { background: #eff6ff; color: #2563eb; }
+.demo-hub-tab-card.tone-blue .demo-hub-tab-pill { background: #dbeafe; color: #1d4ed8; }
+.demo-hub-tab-card.tone-blue.active {
+  border-color: #2563eb;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  box-shadow: 0 10px 24px -4px rgba(37, 99, 235, 0.18), 0 0 0 1.5px rgba(37, 99, 235, 0.18);
+}
+.demo-hub-tab-card.tone-blue.active::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.demo-hub-tab-card.tone-blue.active .demo-hub-tab-icon {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38);
+}
+.demo-hub-tab-card.tone-blue.active .demo-hub-tab-title { color: #1d4ed8; }
+.demo-hub-tab-card.tone-blue.active .demo-hub-tab-pill {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.32);
+}
+
+/* Emerald (Kobo Survey) */
+.demo-hub-tab-card.tone-emerald .demo-hub-tab-icon { background: #ecfdf5; color: #047857; }
+.demo-hub-tab-card.tone-emerald .demo-hub-tab-pill { background: #d1fae5; color: #065f46; }
+.demo-hub-tab-card.tone-emerald.active {
+  border-color: #059669;
+  background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
+  box-shadow: 0 10px 24px -4px rgba(5, 150, 105, 0.18), 0 0 0 1.5px rgba(5, 150, 105, 0.18);
+}
+.demo-hub-tab-card.tone-emerald.active::before { background: linear-gradient(90deg, #059669, #34d399); }
+.demo-hub-tab-card.tone-emerald.active .demo-hub-tab-icon {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.38);
+}
+.demo-hub-tab-card.tone-emerald.active .demo-hub-tab-title { color: #047857; }
+.demo-hub-tab-card.tone-emerald.active .demo-hub-tab-pill {
+  background: #059669;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.32);
+}
+
+/* Official Nepal Gov Crimson (Raw Survey Data) */
+.demo-hub-tab-card.tone-violet .demo-hub-tab-icon { background: #FEF2F2; color: #DC143C; }
+.demo-hub-tab-card.tone-violet .demo-hub-tab-pill { background: #FEE2E2; color: #B91C1C; }
+.demo-hub-tab-card.tone-violet.active {
+  border-color: #19478C;
+  background: linear-gradient(180deg, #ffffff 0%, #EFF6FF 100%);
+  box-shadow: 0 8px 20px -4px rgba(25, 71, 140, 0.18), 0 0 0 1.5px rgba(25, 71, 140, 0.18);
+}
+.demo-hub-tab-card.tone-violet.active::before { background: linear-gradient(90deg, #19478C, #DC143C); }
+.demo-hub-tab-card.tone-violet.active .demo-hub-tab-icon {
+  background: linear-gradient(135deg, #2460B9 0%, #19478C 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(25, 71, 140, 0.32);
+}
+.demo-hub-tab-card.tone-violet.active .demo-hub-tab-title { color: #19478C; }
+.demo-hub-tab-card.tone-violet.active .demo-hub-tab-pill {
+  background: #19478C;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(25, 71, 140, 0.28);
 }
 
 @keyframes spin {
@@ -255,4 +444,239 @@
 
 .spin {
   animation: spin 1s linear infinite;
+}
+
+/* ─── Ward Filter Card Tabs (Clean 4x2 Balanced Grid) ─── */
+.hh-ward-tabs-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 3px 14px -2px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hh-ward-tabs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.hh-ward-tabs-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.hh-ward-tabs-heading-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2460b9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hh-ward-tabs-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.hh-ward-tabs-subtitle {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.2;
+  margin-top: 1px;
+}
+
+.hh-ward-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 9999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hh-ward-all-btn:hover {
+  border-color: #93c5fd;
+  background: #f0f9ff;
+  color: #1d4ed8;
+}
+
+.hh-ward-all-btn.active {
+  background: linear-gradient(135deg, #2460b9 0%, #19478c 100%);
+  border-color: #19478c;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(36, 96, 185, 0.28);
+}
+
+.hh-ward-all-pill {
+  padding: 0.14rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.hh-ward-all-btn.active .hh-ward-all-pill {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.hh-ward-tabs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (max-width: 1120px) {
+  .hh-ward-tabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .hh-ward-tabs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hh-ward-tab-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.hh-ward-tab-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: transparent;
+  transition: background 0.22s ease;
+}
+
+.hh-ward-tab-card:hover {
+  transform: translateY(-1px);
+  border-color: #93c5fd;
+  box-shadow: 0 6px 14px -4px rgba(36, 96, 185, 0.14);
+}
+
+.hh-ward-tab-card.active {
+  border-color: #2460b9;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  box-shadow: 0 8px 18px -4px rgba(36, 96, 185, 0.2), 0 0 0 1px rgba(36, 96, 185, 0.14);
+}
+
+.hh-ward-tab-card.active::before {
+  background: linear-gradient(90deg, #2460b9, #38bdf8);
+}
+
+.hh-ward-tab-left {
+  display: flex;
+  align-items: center;
+  gap: 0.58rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.hh-ward-num-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.hh-ward-tab-card.active .hh-ward-num-badge {
+  background: linear-gradient(135deg, #2460b9 0%, #19478c 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(36, 96, 185, 0.32);
+}
+
+.hh-ward-tab-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hh-ward-tab-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hh-ward-tab-card.active .hh-ward-tab-name {
+  color: #19478c;
+}
+
+.hh-ward-tab-place {
+  font-size: 0.69rem;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hh-ward-count-pill {
+  padding: 0.2rem 0.56rem;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.hh-ward-tab-card.active .hh-ward-count-pill {
+  background: #2460b9;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(36, 96, 185, 0.28);
 }

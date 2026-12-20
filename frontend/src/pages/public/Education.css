@@ -182,10 +182,10 @@
 
 .edu-stat-card.blue::before { background: #0284c7; }
 .edu-stat-card.emerald::before { background: #10b981; }
-.edu-stat-card.purple::before { background: #8b5cf6; }
+.edu-stat-card.purple::before { background: #19478C; }
 .edu-stat-card.amber::before { background: #f59e0b; }
 .edu-stat-card.teal::before { background: #0d9488; }
-.edu-stat-card.indigo::before { background: #4f46e5; }
+.edu-stat-card.indigo::before { background: #2460B9; }
 
 .edu-stat-top {
   display: flex;
@@ -213,10 +213,10 @@
 
 .edu-stat-card.blue .edu-stat-icon-wrapper { background: #e0f2fe; color: #0284c7; }
 .edu-stat-card.emerald .edu-stat-icon-wrapper { background: #d1fae5; color: #059669; }
-.edu-stat-card.purple .edu-stat-icon-wrapper { background: #ede9fe; color: #7c3aed; }
+.edu-stat-card.purple .edu-stat-icon-wrapper { background: #EBF3FE; color: #19478C; }
 .edu-stat-card.amber .edu-stat-icon-wrapper { background: #fef3c7; color: #d97706; }
 .edu-stat-card.teal .edu-stat-icon-wrapper { background: #ccfbf1; color: #0d9488; }
-.edu-stat-card.indigo .edu-stat-icon-wrapper { background: #e0e7ff; color: #4338ca; }
+.edu-stat-card.indigo .edu-stat-icon-wrapper { background: #DBEAFE; color: #19478C; }
 
 .edu-stat-value {
   font-size: 1.75rem;

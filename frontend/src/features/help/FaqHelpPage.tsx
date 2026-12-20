@@ -155,91 +155,50 @@ export const FaqHelpPage: React.FC = () => {
       </div>
 
       {/* ─── NAVIGATION TABS ─── */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '14px',
-          padding: '0.5rem',
-          border: '1px solid #e2e8f0',
-          display: 'flex',
-          gap: '0.5rem',
-          flexWrap: 'wrap',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-        }}
-      >
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="सहायता तथा निर्देशिका खण्डहरू">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'faq'}
           onClick={() => setActiveTab('faq')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 700,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            backgroundColor: activeTab === 'faq' ? '#2563eb' : 'transparent',
-            color: activeTab === 'faq' ? '#ffffff' : '#475569',
-            boxShadow: activeTab === 'faq' ? '0 2px 8px rgba(37, 99, 235, 0.25)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'faq' ? ' active' : ''}`}
         >
           <HelpCircle size={18} />
-          <span>प्रायः सोधिने प्रश्नहरू (FAQ)</span>
-          <span style={{ backgroundColor: activeTab === 'faq' ? 'rgba(255,255,255,0.22)' : '#e2e8f0', padding: '1px 8px', borderRadius: '10px', fontSize: '0.74rem' }}>
-            {filteredFaqs.length}
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">प्रायः सोधिने प्रश्नहरू (FAQ)</span>
+            <span className="gov-tab-sub">सजिलो प्रश्नोत्तर तथा समस्या समाधान</span>
           </span>
+          <span className="gov-tab-badge">{filteredFaqs.length}</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'guides'}
           onClick={() => setActiveTab('guides')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 700,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            backgroundColor: activeTab === 'guides' ? '#059669' : 'transparent',
-            color: activeTab === 'guides' ? '#ffffff' : '#475569',
-            boxShadow: activeTab === 'guides' ? '0 2px 8px rgba(5, 150, 105, 0.25)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'guides' ? ' active' : ''}`}
         >
           <BookOpen size={18} />
-          <span>प्रयोगकर्ता निर्देशिका (User Guides)</span>
-          <span style={{ backgroundColor: activeTab === 'guides' ? 'rgba(255,255,255,0.22)' : '#e2e8f0', padding: '1px 8px', borderRadius: '10px', fontSize: '0.74rem' }}>
-            ३
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">प्रयोगकर्ता निर्देशिका</span>
+            <span className="gov-tab-sub">कर्मचारी तथा सेवाग्राही गाइड</span>
           </span>
+          <span className="gov-tab-badge">३</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'support'}
           onClick={() => setActiveTab('support')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 700,
-            fontSize: '0.92rem',
-            cursor: 'pointer',
-            backgroundColor: activeTab === 'support' ? '#7c3aed' : 'transparent',
-            color: activeTab === 'support' ? '#ffffff' : '#475569',
-            boxShadow: activeTab === 'support' ? '0 2px 8px rgba(124, 58, 237, 0.25)' : 'none',
-            transition: 'all 0.15s ease',
-          }}
+          className={`gov-tab-btn${activeTab === 'support' ? ' active' : ''}`}
         >
           <Headphones size={18} />
-          <span>प्राविधिक सहायता डेस्क (IT Support)</span>
+          <span className="gov-tab-text">
+            <span className="gov-tab-title">प्राविधिक सहायता डेस्क</span>
+            <span className="gov-tab-sub">IT Branch सम्पर्क तथा टिकट</span>
+          </span>
+          <span className="gov-tab-badge">IT Support</span>
         </button>
       </div>
 

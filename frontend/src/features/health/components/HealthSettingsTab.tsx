@@ -612,10 +612,10 @@ export const HealthSettingsTab: React.FC = () => {
             justifyContent: 'space-between',
             padding: '10px 14px',
             borderRadius: '12px',
-            border: subTab === 'wards' ? '2px solid #6d28d9' : '1.5px solid #c4b5fd',
-            background: subTab === 'wards' ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : '#faf5ff',
-            color: subTab === 'wards' ? '#ffffff' : '#581c87',
-            boxShadow: subTab === 'wards' ? '0 6px 18px rgba(124, 58, 237, 0.35)' : '0 2px 6px rgba(124, 58, 237, 0.06)',
+            border: subTab === 'wards' ? '2px solid #19478C' : '1.5px solid #BFDBFE',
+            background: subTab === 'wards' ? 'linear-gradient(135deg, #19478C 0%, #2460B9 100%)' : '#EFF6FF',
+            color: subTab === 'wards' ? '#ffffff' : '#19478C',
+            boxShadow: subTab === 'wards' ? '0 6px 18px rgba(25, 71, 140, 0.3)' : '0 2px 6px rgba(25, 71, 140, 0.06)',
             cursor: 'pointer',
             transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
             textAlign: 'left',
@@ -627,14 +627,14 @@ export const HealthSettingsTab: React.FC = () => {
                 width: '34px',
                 height: '34px',
                 borderRadius: '10px',
-                backgroundColor: subTab === 'wards' ? 'rgba(255, 255, 255, 0.22)' : '#ede9fe',
+                backgroundColor: subTab === 'wards' ? 'rgba(255, 255, 255, 0.22)' : '#DBEAFE',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <Bed size={18} color={subTab === 'wards' ? '#ffffff' : '#7c3aed'} />
+              <Bed size={18} color={subTab === 'wards' ? '#ffffff' : '#19478C'} />
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: '0.84rem', lineHeight: 1.25 }}>
@@ -651,8 +651,8 @@ export const HealthSettingsTab: React.FC = () => {
               borderRadius: '12px',
               fontSize: '0.72rem',
               fontWeight: 800,
-              backgroundColor: subTab === 'wards' ? 'rgba(255, 255, 255, 0.28)' : '#ede9fe',
-              color: subTab === 'wards' ? '#ffffff' : '#6d28d9',
+              backgroundColor: subTab === 'wards' ? 'rgba(255, 255, 255, 0.28)' : '#DBEAFE',
+              color: subTab === 'wards' ? '#ffffff' : '#19478C',
               flexShrink: 0,
             }}
           >
@@ -1353,7 +1353,7 @@ export const HealthSettingsTab: React.FC = () => {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{w.wardName}</strong>
-                  <span style={{ background: '#7c3aed', color: '#ffffff', padding: '2px 8px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 800 }}>
+                  <span style={{ background: '#19478C', color: '#ffffff', padding: '2px 8px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 800 }}>
                     {w.totalBeds} शय्या
                   </span>
                 </div>

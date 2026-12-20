@@ -89,8 +89,8 @@ const ADMIN_TAB_ROW_1: AdminTabItem[] = [
     id: 'branches',
     label: 'शाखा तथा महाशाखा',
     subtitle: 'Branches & Units',
-    accent: '#4f46e5',
-    tint: '#eef2ff',
+    accent: '#19478C',
+    tint: '#EFF6FF',
     icon: <Building2 size={18} />,
   },
   {
@@ -105,8 +105,8 @@ const ADMIN_TAB_ROW_1: AdminTabItem[] = [
     id: 'permissions',
     label: 'अधिकार व्यवस्थापन',
     subtitle: 'Permissions Matrix',
-    accent: '#7c3aed',
-    tint: '#f3e8ff',
+    accent: '#DC143C',
+    tint: '#FEF2F2',
     icon: <ShieldCheck size={18} />,
   },
   {
@@ -248,87 +248,15 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
         key={tab.id}
         type="button"
         onClick={() => handleSelectTab(tab.id)}
-        className={`admin-tab-card ${isActive ? 'is-active' : ''}`}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.65rem',
-          padding: '0.68rem 0.8rem',
-          borderRadius: '11px',
-          border: isActive ? `1.5px solid ${tab.accent}` : '1.5px solid #e2e8f0',
-          background: isActive
-            ? `linear-gradient(135deg, ${tab.accent} 0%, #19478C 145%)`
-            : '#ffffff',
-          color: isActive ? '#ffffff' : '#0f172a',
-          cursor: 'pointer',
-          textAlign: 'left',
-          position: 'relative',
-          minWidth: 0,
-          transition: 'all 0.16s ease',
-          boxShadow: isActive
-            ? `0 6px 16px -4px ${tab.accent}55`
-            : '0 1px 3px rgba(15, 23, 42, 0.04)',
-        }}
+        className={`gov-tab-btn${isActive ? ' active' : ''}`}
       >
-        <span
-          style={{
-            width: '34px',
-            height: '34px',
-            borderRadius: '9px',
-            backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : tab.tint,
-            color: isActive ? '#ffffff' : tab.accent,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          {tab.icon}
-        </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span
-            style={{
-              display: 'block',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              lineHeight: 1.25,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {tab.label}
-          </span>
-          <span
-            style={{
-              display: 'block',
-              fontSize: '0.69rem',
-              fontWeight: 500,
-              marginTop: '2px',
-              opacity: isActive ? 0.88 : 0.65,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {tab.subtitle}
-          </span>
+        <span className="gov-tab-icon">{tab.icon}</span>
+        <span className="gov-tab-text">
+          <span className="gov-tab-title">{tab.label}</span>
+          <span className="gov-tab-sub">{tab.subtitle}</span>
         </span>
         {tab.id === 'users' && pendingUsers.length > 0 && (
-          <span
-            style={{
-              backgroundColor: isActive ? '#ffffff' : '#ef4444',
-              color: isActive ? '#dc2626' : '#ffffff',
-              fontSize: '0.68rem',
-              fontWeight: 800,
-              padding: '2px 7px',
-              borderRadius: '999px',
-              flexShrink: 0,
-              boxShadow: '0 1px 4px rgba(239, 68, 68, 0.35)',
-            }}
-          >
-            {pendingUsers.length} पेन्डिङ
-          </span>
+          <span className="gov-tab-badge">{pendingUsers.length} पेन्डिङ</span>
         )}
       </button>
     );
@@ -387,14 +315,10 @@ export const AdminConsolePage: React.FC<AdminConsolePageProps> = ({ defaultTab }
         </span>
       </div>
 
-      {/* 2-Line Structured Tabs */}
-      <div className="admin-tabs-shell">
-        <div className="admin-tabs-row-5">
-          {ADMIN_TAB_ROW_1.map(renderTabButton)}
-        </div>
-        <div className="admin-tabs-row-4">
-          {ADMIN_TAB_ROW_2.map(renderTabButton)}
-        </div>
+      {/* Executive Card Tab Grid */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="प्रशासनिक नियन्त्रण खण्डहरू">
+        {ADMIN_TAB_ROW_1.map(renderTabButton)}
+        {ADMIN_TAB_ROW_2.map(renderTabButton)}
       </div>
 
       {/* Tab 2: Users Management & Approvals */}

@@ -205,10 +205,10 @@ export const Agriculture: React.FC = () => {
         };
       case 'livestock_health':
         return {
-          bg: '#faf5ff',
-          border: '#a855f7',
-          icon: <ShieldAlert size={22} color="#9333ea" />,
-          titleColor: '#6b21a8',
+          bg: '#EBF3FE',
+          border: '#2460B9',
+          icon: <ShieldAlert size={22} color="#19478C" />,
+          titleColor: '#19478C',
           badgeText: 'पशु स्वास्थ्य परामर्श',
         };
       default:
@@ -379,16 +379,16 @@ export const Agriculture: React.FC = () => {
               alignItems: 'center',
               gap: '0.5rem',
               fontSize: '0.9rem',
-              backgroundColor: isPlaying ? '#ef4444' : '#8b5cf6',
+              backgroundColor: isPlaying ? '#DC143C' : '#19478C',
               color: '#ffffff',
               padding: '0.65rem 1.25rem',
-              borderRadius: '10px',
+              borderRadius: '8px',
               border: 'none',
               fontWeight: 700,
               cursor: isGeneratingAudio ? 'not-allowed' : 'pointer',
               boxShadow: isPlaying
-                ? '0 3px 8px rgba(239, 68, 68, 0.3)'
-                : '0 3px 8px rgba(139, 92, 246, 0.3)',
+                ? '0 3px 8px rgba(220, 20, 60, 0.25)'
+                : '0 3px 8px rgba(25, 71, 140, 0.25)',
             }}
           >
             {isGeneratingAudio ? (
@@ -489,13 +489,13 @@ export const Agriculture: React.FC = () => {
               alignItems: 'center',
               gap: '0.5rem',
               fontSize: '0.9rem',
-              backgroundColor: '#7c3aed',
+              backgroundColor: '#19478C',
               color: '#ffffff',
               padding: '0.65rem 1.25rem',
-              borderRadius: '10px',
+              borderRadius: '8px',
               textDecoration: 'none',
               fontWeight: 700,
-              boxShadow: '0 3px 8px rgba(124, 58, 237, 0.25)',
+              boxShadow: '0 3px 8px rgba(25, 71, 140, 0.22)',
             }}
           >
             <span>🌾 कृषि सल्लाह/सूचना</span>
@@ -610,7 +610,7 @@ export const Agriculture: React.FC = () => {
             padding: '1.35rem',
             borderRadius: '12px',
             boxShadow: '0 4px 6px rgba(0,0,0,0.04)',
-            borderTop: '4px solid #9333ea',
+            borderTop: '4px solid #19478C',
           }}
         >
           <div
@@ -623,19 +623,19 @@ export const Agriculture: React.FC = () => {
             }}
           >
             <span>जारी माटो स्वास्थ्य कार्ड</span>
-            <FileBadge size={20} color="#9333ea" />
+            <FileBadge size={20} color="#19478C" />
           </div>
           <h2
             style={{
               fontSize: '2.1rem',
               fontWeight: 800,
-              color: '#9333ea',
+              color: '#19478C',
               margin: '0.5rem 0 0',
             }}
           >
             {summary?.soilHealthCardsIssued || 6} थान
           </h2>
-          <div style={{ fontSize: '0.75rem', color: '#7e22ce', marginTop: '4px' }}>
+          <div style={{ fontSize: '0.75rem', color: '#2460B9', marginTop: '4px' }}>
             pH र N-P-K मलखाद सिफारिससहित
           </div>
         </div>

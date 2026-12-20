@@ -38,17 +38,18 @@ import {
   Smartphone,
   UserCheck,
 } from 'lucide-react';
+import './shell.css';
 
 const GOV = {
-  navy: '#2460B9',
-  navyDark: '#19478C',
-  crimson: '#DC143C',
-  crimsonDark: '#b01030',
-  bg: '#ffffff',
-  surface: '#f8fafc',
-  border: '#e2e8f0',
-  text: '#0f172a',
-  muted: '#475569',
+  navy: 'var(--dt-brand-primary, #2460B9)',
+  navyDark: 'var(--dt-brand-primary-dark, #19478C)',
+  crimson: 'var(--dt-brand-accent, #DC143C)',
+  crimsonDark: 'var(--dt-brand-accent-dark, #B01030)',
+  bg: 'var(--dt-surface, #ffffff)',
+  surface: 'var(--dt-bg, #f8fafc)',
+  border: 'var(--dt-border, #e2e8f0)',
+  text: 'var(--dt-text-main, #0f172a)',
+  muted: 'var(--dt-text-muted, #475569)',
 };
 
 const MEGA_MENU_GROUPS = [
@@ -261,9 +262,29 @@ export const GovPublicHeader: React.FC = () => {
         setMegaMenuOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveDropdown(null);
+        setMegaMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,27 +303,10 @@ export const GovPublicHeader: React.FC = () => {
   };
 
   return (
-    <div ref={navRef} style={{ width: '100%', zIndex: 120, position: 'relative' }}>
+    <div ref={navRef} className="dt-pub-header-wrap">
       {/* ── TIER 1: TOP OFFICIAL GOVERNMENT UTILITY BAR ──────────────────────── */}
-      <div
-        style={{
-          backgroundColor: GOV.navyDark,
-          color: '#e2e8f0',
-          fontSize: '0.75rem',
-          borderBottom: `2px solid ${GOV.crimson}`,
-        }}
-      >
-        <div
-          className="gov-container"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-            padding: '0.38rem 1.25rem',
-          }}
-        >
+      <div className="dt-pub-utility-bar">
+        <div className="gov-container dt-pub-utility-inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#bfdbfe', fontWeight: 600 }}>
               <Calendar size={12} /> {nepaliDateStr}
@@ -569,20 +573,10 @@ export const GovPublicHeader: React.FC = () => {
       </div>
 
       {/* ── TIER 2: OFFICIAL MASTHEAD HEADER ─────────────────────────────────── */}
-      <div style={{ backgroundColor: GOV.bg, borderBottom: `1px solid ${GOV.border}` }}>
-        <div
-          className="gov-container"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            padding: '0.75rem 1.25rem',
-          }}
-        >
+      <div className="dt-pub-masthead">
+        <div className="gov-container dt-pub-masthead-inner">
           {/* Left: Palika Logo + Official Title */}
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', textDecoration: 'none', color: 'inherit' }}>
+          <Link to="/" className="dt-pub-brand-link">
             <img
               src={settings?.logo_url || settings?.emblem_url || '/emblem-of-nepal.png'}
               alt={palikaName}
@@ -591,11 +585,11 @@ export const GovPublicHeader: React.FC = () => {
                 (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
               }}
             />
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25, minWidth: 0 }}>
               <span style={{ fontSize: '0.76rem', fontWeight: 700, color: GOV.crimson }}>
                 {provinceText}
               </span>
-              <span style={{ fontSize: 'clamp(1.18rem, 2.1vw, 1.52rem)', fontWeight: 900, color: GOV.navy, letterSpacing: '-0.01em' }}>
+              <span style={{ fontSize: 'clamp(1.12rem, 2.1vw, 1.52rem)', fontWeight: 900, color: GOV.navy, letterSpacing: '-0.01em' }}>
                 {palikaName}
               </span>
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: GOV.muted }}>
@@ -610,12 +604,13 @@ export const GovPublicHeader: React.FC = () => {
           </Link>
 
           {/* Right: Citizen Search + Official Flag */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: '0 1 420px', justifyContent: 'flex-end' }}>
-            <form onSubmit={handleSearchSubmit} style={{ display: 'flex', flex: 1, minWidth: '220px' }}>
-              <div style={{ position: 'relative', flex: 1 }}>
+          <div className="dt-pub-search-cluster">
+            <form onSubmit={handleSearchSubmit} className="dt-pub-search-form" role="search" aria-label="पोर्टल खोज">
+              <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
                 <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                 <input
                   type="text"
+                  aria-label="सूचना, ई-सिफारिस, योजना, कर वा नक्सा खोज्नुहोस्"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="सूचना, ई-सिफारिस, योजना, कर वा नक्सा खोज्नुहोस्..."
@@ -675,42 +670,28 @@ export const GovPublicHeader: React.FC = () => {
       </div>
 
       {/* ── TIER 3: STICKY GOVERNMENT HORIZONTAL NAVIGATION BAR ──────────────── */}
-      <nav
-        style={{
-          backgroundColor: GOV.navy,
-          color: '#ffffff',
-          position: 'sticky',
-          top: 0,
-          zIndex: 110,
-          boxShadow: '0 3px 10px rgba(0, 38, 100, 0.18)',
-        }}
-      >
-        <div
-          className="gov-container"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 1.25rem',
-            minHeight: '44px',
-          }}
-        >
+      <nav className="dt-pub-nav" aria-label="सार्वजनिक मुख्य नेभिगेसन">
+        <div className="gov-container dt-pub-nav-inner">
           {/* Mobile menu button */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             className="gov-mobile-toggle"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="gov-public-mobile-drawer"
+            aria-label={mobileMenuOpen ? 'मेनु बन्द गर्नुहोस्' : 'मेनु खोल्नुहोस्'}
             style={{
               background: 'none',
               border: '1px solid rgba(255,255,255,0.25)',
               color: '#ffffff',
               borderRadius: '6px',
-              padding: '0.3rem 0.65rem',
+              padding: '0.32rem 0.7rem',
               cursor: 'pointer',
               alignItems: 'center',
               gap: '0.35rem',
               fontWeight: 700,
               fontSize: '0.84rem',
+              minHeight: '36px',
             }}
           >
             {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />} मेनु
@@ -738,6 +719,8 @@ export const GovPublicHeader: React.FC = () => {
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('profile')} onMouseLeave={() => setActiveDropdown(null)}>
               <button
                 type="button"
+                aria-haspopup="true"
+                aria-expanded={activeDropdown === 'profile'}
                 onClick={() => setActiveDropdown(activeDropdown === 'profile' ? null : 'profile')}
                 style={{
                   background: 'none',
@@ -783,6 +766,8 @@ export const GovPublicHeader: React.FC = () => {
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('wards')} onMouseLeave={() => setActiveDropdown(null)}>
               <button
                 type="button"
+                aria-haspopup="true"
+                aria-expanded={activeDropdown === 'wards'}
                 onClick={() => setActiveDropdown(activeDropdown === 'wards' ? null : 'wards')}
                 style={{
                   background: 'none',
@@ -826,6 +811,8 @@ export const GovPublicHeader: React.FC = () => {
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('services')} onMouseLeave={() => setActiveDropdown(null)}>
               <button
                 type="button"
+                aria-haspopup="true"
+                aria-expanded={activeDropdown === 'services'}
                 onClick={() => setActiveDropdown(activeDropdown === 'services' ? null : 'services')}
                 style={{
                   background: 'none',
@@ -1016,6 +1003,8 @@ export const GovPublicHeader: React.FC = () => {
           {/* Right: Mega Menu Toggle for all 33+ Digital Modules */}
           <button
             type="button"
+            aria-expanded={megaMenuOpen}
+            aria-controls="gov-public-mega-menu"
             onClick={() => setMegaMenuOpen((v) => !v)}
             style={{
               backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
@@ -1041,7 +1030,7 @@ export const GovPublicHeader: React.FC = () => {
 
         {/* Mega Menu Drawer */}
         {megaMenuOpen && (
-          <div style={{ backgroundColor: '#ffffff', color: '#0f172a', borderTop: `3px solid ${GOV.crimson}`, boxShadow: '0 16px 36px rgba(0,0,0,0.2)', padding: '1.25rem', zIndex: 250 }}>
+          <div id="gov-public-mega-menu" style={{ backgroundColor: '#ffffff', color: '#0f172a', borderTop: `3px solid ${GOV.crimson}`, boxShadow: '0 16px 36px rgba(0,0,0,0.2)', padding: '1.25rem', zIndex: 250 }}>
             <div className="gov-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
               {MEGA_MENU_GROUPS.map((grp) => ({
                 ...grp,
@@ -1094,51 +1083,146 @@ export const GovPublicHeader: React.FC = () => {
           </div>
         )}
 
-        {/* Mobile Drawer */}
+        {/* Mobile Slide-In Drawer */}
         {mobileMenuOpen && (
-          <div style={{ backgroundColor: GOV.navyDark, padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
-            {[
-              { to: '/', label: 'गृहपृष्ठ' },
-              { to: '/citizen-portal', label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', highlight: true },
-              { to: '/recruitment', label: 'अनलाइन दरखास्त (e-Recruit)', highlight: true },
-              { to: '/profile', label: 'परिचय र प्रोफाइल' },
-              { to: '/civic-feed', label: 'नागरिक चौतारी तथा सामाजिक संवाद' },
-              { to: '/verified-citizens', label: 'सार्वजनिक नागरिक लगत (Verified Citizens)' },
-              { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस' },
-              { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
-              { to: '/projects', label: 'योजना तथा बजेट' },
-              { to: '/notices', label: 'सूचना तथा समाचार' },
-              { to: '/gis-map', label: 'GIS नक्सा ट्विन' },
-              { to: '/revenue', label: 'राजस्व र कर (e-Tax)' },
-              { to: '/complaints', label: 'गुनासो र सम्पर्क' },
-            ].map((m: any) => (
-              <Link
-                key={m.to}
-                to={m.to}
-                onClick={() => setMobileMenuOpen(false)}
-                style={{
-                  color: m.highlight ? '#0f172a' : '#ffffff',
-                  backgroundColor: m.highlight ? '#fde047' : 'transparent',
-                  borderRadius: m.highlight ? '6px' : 0,
-                  textDecoration: 'none',
-                  padding: '0.48rem 0.6rem',
-                  fontSize: '0.88rem',
-                  fontWeight: m.highlight ? 800 : 600,
-                  borderBottom: m.highlight ? 'none' : '1px solid rgba(255,255,255,0.08)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <span>{m.label}</span>
-                {m.highlight && (
-                  <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: m.to === '/citizen-portal' ? '#047857' : GOV.crimson, color: '#fff', padding: '1px 7px', borderRadius: '999px' }}>
-                    {m.to === '/citizen-portal' ? 'सक्रिय' : 'खुला'}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </div>
+          <>
+            <div
+              className="dt-pub-mobile-backdrop"
+              aria-hidden="true"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <div
+              id="gov-public-mobile-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="मोबाइल नेभिगेसन मेनु"
+              className="dt-pub-mobile-drawer"
+            >
+              <div className="dt-pub-mobile-drawer-header">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {palikaName}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#bfdbfe' }}>
+                    डिजिटल नागरिक पोर्टल मेनु
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="मेनु बन्द गर्नुहोस्"
+                  style={{
+                    background: 'rgba(255,255,255,0.14)',
+                    border: '1px solid rgba(255,255,255,0.24)',
+                    borderRadius: '6px',
+                    color: '#ffffff',
+                    width: '32px',
+                    height: '32px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="dt-pub-mobile-drawer-body">
+                {[
+                  { to: '/', label: 'गृहपृष्ठ' },
+                  { to: '/citizen-portal', label: 'नागरिक पोर्टल (Google / छोटकरी दर्ता)', highlight: true },
+                  { to: '/recruitment', label: 'अनलाइन दरखास्त (e-Recruit)', highlight: true },
+                  { to: '/profile', label: 'परिचय र प्रोफाइल' },
+                  { to: '/civic-feed', label: 'नागरिक चौतारी तथा सामाजिक संवाद' },
+                  { to: '/verified-citizens', label: 'सार्वजनिक नागरिक लगत (Verified Citizens)' },
+                  { to: '/citizen-services', label: 'अनलाइन ई-सिफारिस' },
+                  { to: '/badapatra', label: 'डिजिटल नागरिक बडापत्र' },
+                  { to: '/projects', label: 'योजना तथा बजेट' },
+                  { to: '/notices', label: 'सूचना तथा समाचार' },
+                  { to: '/gis-map', label: 'GIS नक्सा ट्विन' },
+                  { to: '/revenue', label: 'राजस्व र कर (e-Tax)' },
+                  { to: '/open-data', label: 'खुला तथ्याङ्क' },
+                  { to: '/complaints', label: 'गुनासो र सम्पर्क' },
+                ]
+                  .filter((m) => m.to === '/' || isPathAllowed(m.to))
+                  .map((m: any) => (
+                    <Link
+                      key={m.to}
+                      to={m.to}
+                      onClick={() => setMobileMenuOpen(false)}
+                      style={{
+                        color: m.highlight ? '#0f172a' : '#ffffff',
+                        backgroundColor: m.highlight ? '#fde047' : 'transparent',
+                        borderRadius: m.highlight ? '6px' : 0,
+                        textDecoration: 'none',
+                        padding: '0.52rem 0.65rem',
+                        fontSize: '0.88rem',
+                        fontWeight: m.highlight ? 800 : 600,
+                        borderBottom: m.highlight ? 'none' : '1px solid rgba(255,255,255,0.08)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span>{m.label}</span>
+                      {m.highlight && (
+                        <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: m.to === '/citizen-portal' ? '#047857' : GOV.crimson, color: '#fff', padding: '1px 7px', borderRadius: '999px' }}>
+                          {m.to === '/citizen-portal' ? 'सक्रिय' : 'खुला'}
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+
+                {/* Mobile Ward Directory Accordion */}
+                <details style={{ marginTop: '0.45rem', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '8px', padding: '0.4rem 0.65rem' }}>
+                  <summary style={{ cursor: 'pointer', fontSize: '0.84rem', fontWeight: 700, color: '#fde68a' }}>
+                    वडा कार्यालयहरू ({wardsList.length})
+                  </summary>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.45rem' }}>
+                    {wardsList.map((w) => (
+                      <Link
+                        key={`mob-w-${w.wardNo}`}
+                        to={`/facilities/ward_office/w_${w.wardNo}`}
+                        onClick={() => setMobileMenuOpen(false)}
+                        style={{ color: '#e2e8f0', textDecoration: 'none', fontSize: '0.8rem', padding: '0.32rem 0.25rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+                      >
+                        {w.name}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+
+                {/* Mobile All Digital Modules */}
+                {MEGA_MENU_GROUPS.map((grp) => ({
+                  ...grp,
+                  items: grp.items.filter((it) => isPathAllowed(it.to)),
+                }))
+                  .filter((grp) => grp.items.length > 0)
+                  .map((grp) => (
+                    <details key={`mob-grp-${grp.title}`} style={{ marginTop: '0.35rem', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '8px', padding: '0.4rem 0.65rem' }}>
+                      <summary style={{ cursor: 'pointer', fontSize: '0.82rem', fontWeight: 700, color: '#bfdbfe' }}>
+                        {grp.title}
+                      </summary>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.45rem' }}>
+                        {grp.items.map((item) => (
+                          <Link
+                            key={`mob-mega-${item.to}`}
+                            to={item.to}
+                            onClick={() => setMobileMenuOpen(false)}
+                            style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#f8fafc', textDecoration: 'none', fontSize: '0.8rem', padding: '0.32rem 0.25rem' }}
+                          >
+                            {item.icon}
+                            <span>{item.label}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </details>
+                  ))}
+              </div>
+            </div>
+          </>
         )}
       </nav>
     </div>

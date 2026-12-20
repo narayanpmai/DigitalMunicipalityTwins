@@ -266,6 +266,22 @@ export const demographicsApi = {
     return res.data;
   },
 
+  async getHouseholdMatrixSummary(): Promise<{
+    totalHouseholds: number;
+    wardSummary?: Array<{
+      wardNo: number;
+      households: number;
+      members: number;
+      verifiedCount: number;
+      atRiskCount: number;
+      sampleToles: string;
+    }>;
+  }> {
+    const client = createApiClient();
+    const res = await client.get('/demographics/households/matrix-summary');
+    return res.data;
+  },
+
   async standardizeCodes(forceAll: boolean = false): Promise<{ status: string; updated: number; total: number }> {
     const client = createApiClient();
     const res = await client.post('/demographics/households/standardize-codes', { forceAll });

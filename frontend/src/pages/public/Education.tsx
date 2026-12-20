@@ -787,22 +787,15 @@ export const Education: React.FC = () => {
         {/* ── TAB 4: SCHOLARSHIPS & STUDENT WELFARE ──────────────────── */}
         {activeTab === 'scholarships' && (
           <div>
-            <div style={{
-              background: 'linear-gradient(135deg, #312e81 0%, #4338ca 60%, #4f46e5 100%)',
-              color: '#ffffff',
-              borderRadius: '16px',
-              padding: '2rem',
-              marginBottom: '2rem',
-              boxShadow: '0 10px 25px -5px rgba(49, 46, 129, 0.25)'
-            }}>
+            <div className="gov-hero-banner gov-hero-banner--navy" style={{ marginBottom: '2rem' }}>
               <div style={{ maxWidth: '820px' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.15)', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.75rem' }}>
-                  <Award size={15} color="#c7d2fe" /> पालिका छात्रवृत्ति तथा विद्यार्थी कल्याण कोष
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.75rem' }}>
+                  <Award size={15} color="#ffffff" /> पालिका छात्रवृत्ति तथा विद्यार्थी कल्याण कोष
                 </div>
-                <h2 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 0.65rem 0' }}>
+                <h2 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.65rem 0', color: '#ffffff' }}>
                   छात्रवृत्ति वितरण, विद्यार्थी प्रोत्साहन तथा सेनिटरी प्याड व्यवस्था
                 </h2>
-                <p style={{ fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.92, margin: 0 }}>
+                <p style={{ fontSize: '0.95rem', lineHeight: 1.6, opacity: 0.92, margin: 0, color: '#DBEAFE' }}>
                   कुनै पनि बालबालिका आर्थिक अभावका कारण शिक्षाबाट वञ्चित नहोउन् भन्ने उद्देश्यले गाउँपालिकाले जेहेन्दार, दलित, विपन्न, अपाङ्गता तथा छात्रा प्रोत्साहन छात्रवृत्ति वितरण गर्दै आएको छ।
                 </p>
               </div>

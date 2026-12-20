@@ -24,6 +24,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { municipalityApi } from '../../api/municipality';
 import { toNepaliDigits } from '../../utils/nepaliDigits';
+import { SkeletonLoader } from '../../components/common';
 import '../../pages/public/ExecutiveDashboard.css';
 
 export { toNepaliDigits };
@@ -567,8 +568,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       value: toNepaliDigits(stats.totalProjects || 0),
       unit: 'योजना',
       icon: <Tractor size={22} />,
-      color: '#F59E0B',
-      bgColor: 'rgba(245, 158, 11, 0.15)',
+      color: '#B45309',
+      bgColor: 'rgba(180, 83, 9, 0.12)',
       trendText: '🟢 लाइभ योजना लगत',
       isUp: true,
       note: `कुल दर्ता योजना: ${toNepaliDigits(stats.totalProjects || 0)}`,
@@ -582,8 +583,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       value: stats.totalSpentBudget ? `रु. ${toNepaliDigits(Math.round(Number(stats.totalSpentBudget) / 100000) / 100)}` : (profile?.annualBudget || '०'),
       unit: stats.totalSpentBudget ? 'करोड' : '',
       icon: <Banknote size={22} />,
-      color: '#EC4899',
-      bgColor: 'rgba(236, 72, 153, 0.15)',
+      color: '#DC143C',
+      bgColor: 'rgba(220, 20, 60, 0.12)',
       trendText: `🟢 ${toNepaliDigits(stats.budgetBurnRate ?? 0)}% वित्तीय प्रगति`,
       isUp: true,
       note: `कुल विनियोजन: ${profile?.annualBudget || '—'} • आन्तरिक: ${profile?.internalRevenue || '—'}`,
@@ -597,8 +598,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       value: toNepaliDigits(actionQueue.pendingSifaris || stats.totalDarta || 0),
       unit: 'वटा',
       icon: <FileText size={22} />,
-      color: '#8B5CF6',
-      bgColor: 'rgba(139, 92, 246, 0.15)',
+      color: '#19478C',
+      bgColor: 'rgba(25, 71, 140, 0.12)',
       trendText: '🟢 डिजिटल नागरिक सेवा',
       isUp: true,
       note: `सक्रिय सेवा आवेदन: ${toNepaliDigits(actionQueue.pendingSifaris || 0)}`,
@@ -612,8 +613,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       value: toNepaliDigits(stats.totalBuildingPermits || 0),
       unit: 'वटा',
       icon: <Building2 size={22} />,
-      color: '#06B6D4',
-      bgColor: 'rgba(6, 182, 212, 0.15)',
+      color: '#0284C7',
+      bgColor: 'rgba(2, 132, 199, 0.12)',
       trendText: `🟢 ${toNepaliDigits(stats.approvedPermits || 0)} स्वीकृत`,
       isUp: true,
       note: `प्रक्रियामा: ${toNepaliDigits(stats.pendingPermits || 0)} • पास: ${toNepaliDigits(stats.approvedPermits || 0)}`,
@@ -810,79 +811,57 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
           </div>
         </div>
       ) : (
-        /* ── Public View Mode Header Banner ── */
+        /* ── Public View Mode Header Banner (Official Nepal Government Template) ── */
         <div
           id="unified-dashboard"
-          style={{
-            borderRadius: '20px',
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0d9488 100%)',
-            color: '#ffffff',
-            padding: '1.75rem 2rem',
-            position: 'relative',
-            overflow: 'hidden',
-            boxShadow: '0 10px 30px rgba(15,23,42,0.18)',
-            border: '1px solid rgba(255,255,255,0.15)',
-          }}
+          className="gov-hero-banner"
         >
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                    backgroundColor: 'rgba(255,255,255,0.14)',
-                    padding: '0.3rem 0.85rem',
-                    borderRadius: '9999px',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    marginBottom: '0.65rem',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                  }}
-                >
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }} />
+                <div className="gov-hero-banner__kicker" style={{ marginBottom: '0.55rem' }}>
+                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#16A34A', display: 'inline-block' }} />
                   <span>सार्वजनिक दृश्य (Public View) · एकीकृत डिजिटल ट्विन कमान्ड</span>
-                  <span style={{ opacity: 0.4 }}>|</span>
-                  <span style={{ color: '#a7f3d0', fontWeight: 700 }}>३३ विषयगत क्षेत्र प्रत्यक्ष सिङ्क</span>
+                  <span style={{ opacity: 0.35 }}>|</span>
+                  <span style={{ color: '#DC143C', fontWeight: 800 }}>३३ विषयगत क्षेत्र प्रत्यक्ष सिङ्क</span>
                 </div>
-                <h2 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 0.35rem', color: '#ffffff', lineHeight: 1.25 }}>
-                  {palikaName}: <span style={{ color: '#fbbf24' }}>एकीकृत कमान्ड ड्यासबोर्ड</span>
+                <h2 style={{ fontSize: '1.65rem', fontWeight: 900, margin: '0 0 0.35rem', color: '#0F172A', lineHeight: 1.25 }}>
+                  {palikaName}: <span className="gov-hero-banner__title-accent">एकीकृत कमान्ड ड्यासबोर्ड</span>
                 </h2>
-                <p style={{ color: '#cbd5e1', fontSize: '0.88rem', margin: 0, maxWidth: '750px', lineHeight: 1.5 }}>
+                <p style={{ color: '#475569', fontSize: '0.88rem', margin: 0, maxWidth: '750px', lineHeight: 1.55 }}>
                   कार्यपालिका निर्णय सहायता, ३३ वटै विषयगत क्षेत्रको प्रगति म्याट्रिक्स, र नागरिक कार्यसञ्चालनको प्रमाणित आधिकारिक विवरण (View Mode)
                 </p>
               </div>
 
-              <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', padding: '0.6rem 1rem', borderRadius: '12px', textAlign: 'right' }}>
-                <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>डाटा प्रमाणीकरण</div>
-                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#34d399' }}>केन्द्रीय SSoT सिङ्क</div>
+              <div style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', borderTop: '3px solid #16A34A', padding: '0.55rem 0.95rem', borderRadius: '10px', textAlign: 'right' }}>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>डाटा प्रमाणीकरण</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#15803D' }}>केन्द्रीय SSoT सिङ्क</div>
               </div>
             </div>
 
             {/* Public Controls Toolbar */}
             <div
               style={{
-                marginTop: '1.25rem',
+                marginTop: '1.15rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '0.75rem',
                 flexWrap: 'wrap',
-                padding: '0.6rem 0.85rem',
-                background: 'rgba(15, 23, 42, 0.6)',
-                borderRadius: '14px',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
+                padding: '0.65rem 0.85rem',
+                background: '#F8FAFC',
+                borderRadius: '10px',
+                border: '1px solid #E2E8F0',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                 <select
                   value={selectedWard}
                   onChange={(e) => setSelectedWard(Number(e.target.value))}
                   style={{
-                    background: 'rgba(30, 41, 59, 0.85)',
-                    color: '#F8FAFC',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    background: '#FFFFFF',
+                    color: '#0F172A',
+                    border: '1px solid #CBD5E1',
                     borderRadius: '8px',
                     padding: '0.45rem 0.75rem',
                     fontSize: '0.82rem',
@@ -902,9 +881,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   value={fiscalYear}
                   onChange={(e) => setFiscalYear(e.target.value)}
                   style={{
-                    background: 'rgba(30, 41, 59, 0.85)',
-                    color: '#F8FAFC',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    background: '#F0FDF4',
+                    color: '#166534',
+                    border: '1px solid #BBF7D0',
                     borderRadius: '8px',
                     padding: '0.45rem 0.75rem',
                     fontSize: '0.82rem',
@@ -927,8 +906,8 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
-                    backgroundColor: '#fbbf24',
-                    color: '#0f172a',
+                    backgroundColor: '#19478C',
+                    color: '#FFFFFF',
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -946,8 +925,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
-                    backgroundColor: '#6366f1',
-                    color: '#ffffff',
+                    backgroundColor: '#FFFFFF',
+                    color: '#19478C',
+                    border: '1px solid #CBD5E1',
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -960,16 +940,16 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                 </Link>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                 <Link
                   to="/profile?tab=demographics"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
-                    background: 'rgba(245, 158, 11, 0.18)',
-                    color: '#FBBF24',
-                    border: '1px solid rgba(245, 158, 11, 0.4)',
+                    background: '#FFFBEB',
+                    color: '#92400E',
+                    border: '1px solid #FDE68A',
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -989,9 +969,9 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
-                    background: 'rgba(16, 185, 129, 0.2)',
-                    color: '#34D399',
-                    border: '1px solid rgba(16, 185, 129, 0.45)',
+                    background: '#FFFFFF',
+                    color: '#1E293B',
+                    border: '1px solid #CBD5E1',
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -1051,35 +1031,35 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       </div>
 
       {/* ── Master Unified 3 Mode Navigation Tabs ── */}
-      <div className="unified-tabs-container">
+      <div className="gov-tab-dock gov-tab-dock--3">
         <button
           type="button"
-          className={`unified-tab-button ${activeTab === 'executive' ? 'active' : ''}`}
+          className={`gov-tab-btn ${activeTab === 'executive' ? 'active' : ''}`}
           onClick={() => handleTabChange('executive')}
         >
           <TrendingUp size={18} />
           <span>१. कार्यपालिका कमान्ड (Executive BI)</span>
-          <span className="unified-tab-tag">निर्णय सहायता</span>
+          <span className="gov-tab-badge">निर्णय सहायता</span>
         </button>
 
         <button
           type="button"
-          className={`unified-tab-button ${activeTab === 'thematic' ? 'active' : ''}`}
+          className={`gov-tab-btn ${activeTab === 'thematic' ? 'active' : ''}`}
           onClick={() => handleTabChange('thematic')}
         >
           <Layers size={18} />
           <span>२. ३३ विषयगत क्षेत्र सारांश (Thematic Matrix)</span>
-          <span className="unified-tab-tag">५ मुख्य विधा</span>
+          <span className="gov-tab-badge">५ मुख्य विधा</span>
         </button>
 
         <button
           type="button"
-          className={`unified-tab-button ${activeTab === 'operations' ? 'active' : ''}`}
+          className={`gov-tab-btn ${activeTab === 'operations' ? 'active' : ''}`}
           onClick={() => handleTabChange('operations')}
         >
           <Activity size={18} />
           <span>३. दैनिक कार्यसञ्चालन तथा सेवा (Operations)</span>
-          <span className="unified-tab-tag">लगत तथा ई-सेवा</span>
+          <span className="gov-tab-badge">लगत तथा ई-सेवा</span>
         </button>
       </div>
 
@@ -1191,11 +1171,11 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
             </div>
             
             <div style={{ border: '1px solid #e2e8f0', borderRadius: '16px', overflow: 'hidden', marginBottom: '2rem' }}>
-              <Suspense fallback={null}><PredictiveAnalytics /></Suspense>
+              <Suspense fallback={<SkeletonLoader variant="card" />}><PredictiveAnalytics /></Suspense>
             </div>
 
             <div style={{ border: '1px solid #e2e8f0', borderRadius: '16px', overflow: 'hidden', height: '600px' }}>
-              <Suspense fallback={null}><MunicipalGISMap /></Suspense>
+              <Suspense fallback={<SkeletonLoader variant="card" />}><MunicipalGISMap /></Suspense>
             </div>
           </div>
         </div>
@@ -1205,14 +1185,14 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
           TAB 2: ३३ विषयगत क्षेत्र सारांश (33 Thematic Sectors Matrix)
           ══════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'thematic' && (
-        <Suspense fallback={null}><ThematicPillarsMatrix readOnly={readOnly} /></Suspense>
+        <Suspense fallback={<SkeletonLoader variant="table" rows={6} columns={4} />}><ThematicPillarsMatrix readOnly={readOnly} /></Suspense>
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════
           TAB 3: दैनिक कार्यसञ्चालन तथा सेवा (Operations & Live Registry)
           ══════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'operations' && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<SkeletonLoader variant="table" rows={6} columns={4} />}>
           <DashboardOperationsTab
             stats={stats}
             loading={loading}

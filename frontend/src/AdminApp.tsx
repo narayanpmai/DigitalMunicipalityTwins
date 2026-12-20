@@ -2,8 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { TenantProvider } from './context/TenantContext';
 import { FiscalYearProvider } from './context/FiscalYearContext';
-import { Navbar } from './components/layout/Navbar';
-import { Sidebar } from './components/layout/Sidebar';
+import { StaffWorkspaceShell } from './components/layout/StaffWorkspaceShell';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { DashboardOverview } from './features/dashboard/DashboardOverview';
@@ -69,15 +68,7 @@ const SUPER_ADMIN_ROLES = ['super_admin', 'it_admin'];
 
 // Admin Dashboard Layout wrapper
 const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="app-container">
-    <div className="main-content">
-      <Navbar />
-      <div style={{ display: 'flex', flex: 1 }}>
-        <Sidebar />
-        <main className="page-body">{children}</main>
-      </div>
-    </div>
-  </div>
+  <StaffWorkspaceShell showBreadcrumb={false}>{children}</StaffWorkspaceShell>
 );
 
 export const AdminApp: React.FC = () => {
@@ -159,7 +150,7 @@ export const AdminApp: React.FC = () => {
                     <Route path="/waste-management" element={<ErrorBoundary><WasteManagementDashboard /></ErrorBoundary>} />
                     <Route path="/app/waste-management" element={<ErrorBoundary><WasteManagementDashboard /></ErrorBoundary>} />
                     <Route path="/profile" element={<ErrorBoundary><ProfilePage /></ErrorBoundary>} />
-                    <Route path="/households" element={<ErrorBoundary><HouseholdMasterPage /></ErrorBoundary>} />
+                    <Route path="/households" element={<ErrorBoundary><HouseholdMasterPage isPublicMode={false} /></ErrorBoundary>} />
                     <Route path="/demographics" element={<ErrorBoundary><DemographicsPage isPublicMode={false} /></ErrorBoundary>} />
                     <Route path="/organizations" element={<ErrorBoundary><OrganizationsPage /></ErrorBoundary>} />
                     <Route path="/ai-assistant" element={<ErrorBoundary><AiAssistantPage /></ErrorBoundary>} />

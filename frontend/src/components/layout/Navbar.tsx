@@ -5,7 +5,7 @@ import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { api, isPanchpokhariTenant } from '../../api/client';
-import { adminNavSections } from './Sidebar';
+import { adminNavSections } from './sidebarNavConfig';
 import {
   Search,
   Bell,
@@ -21,25 +21,34 @@ import {
   Coins,
   Landmark,
   Mail,
+  Menu,
+  X,
 } from 'lucide-react';
 import { adToBs } from '../../utils/nepaliCalendar';
+import './shell.css';
 
 // ── Navbar Design Tokens (Nepal Government Official Standards) ──────
 const N = {
-  bg: '#ffffff',
-  border: '#e2e8f0',
-  text: '#0f172a',
-  textMuted: '#475569',
-  primary: '#2460B9',
-  primaryLight: '#EBF3FE',
-  height: '68px',
+  bg: 'var(--dt-surface, #ffffff)',
+  border: 'var(--dt-border, #e2e8f0)',
+  text: 'var(--dt-text-main, #0f172a)',
+  textMuted: 'var(--dt-text-muted, #475569)',
+  primary: 'var(--dt-brand-primary, #2460B9)',
+  primaryLight: 'var(--dt-brand-primary-light, #EBF3FE)',
+  height: 'var(--dt-navbar-height, 68px)',
 };
 
 interface NavbarProps {
   isPublic?: boolean;
+  isMobileMenuOpen?: boolean;
+  onMobileMenuToggle?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  isPublic = false,
+  isMobileMenuOpen = false,
+  onMobileMenuToggle,
+}) => {
   const { settings, tenantId } = useTenant();
   const { user, logout } = useAuth();
   const { fiscalYears, activeFiscalYear, setActiveFiscalYear } = useFiscalYear();
@@ -56,34 +65,17 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  // Palika name
+  // Database-first tenant name & slogan resolved by TenantContext
   let tenantPalikaName = settings?.palika_name;
   if (!tenantPalikaName) {
     try {
       const storedTenants = JSON.parse(localStorage.getItem('p5_tenants_list') || '[]');
       const match = storedTenants.find((t: any) => t.id === tenantId || t.code === tenantId);
       if (match && match.name) tenantPalikaName = match.name;
-    } catch (e) {}
+    } catch {}
   }
   const palikaName = tenantPalikaName || (isPanchpokhariTenant(tenantId) ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह डिजिटल प्रणाली');
-  const isGaushalaTenant = tenantId === 'gaushala' || tenantId === 'gaushalamun' || palikaName.includes('गौशाला');
-  const isKhadadeviTenant = tenantId === 'khadadevi' || tenantId === 'khandadevi' || palikaName.includes('खाँडादेवी');
-  const isBenighatTenant = tenantId === 'benighatrorang' || palikaName.includes('बेनिघाट');
-  const isGalchhiTenant = tenantId === 'galchhi' || palikaName.includes('गल्छी');
-  const isMelamchiTenant = tenantId === 'melamchi' || palikaName.includes('मेलम्ची');
-  const slogan = (settings?.slogan && settings.slogan !== 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका') 
-    ? settings.slogan 
-    : (isGaushalaTenant 
-        ? 'कृषि, उद्योग र समृद्धिको सहर: हाम्रो गौशाला नगर' 
-        : (isKhadadeviTenant 
-            ? 'सुन्दर, सभ्य र समृद्ध खाँडादेवी !!!' 
-            : (isBenighatTenant 
-                ? 'कृषि, पर्यटन र पूर्वाधार: समृद्ध बेनीघाट रोराङ्गको आधार' 
-                : (isGalchhiTenant
-                    ? 'कृषि, पर्यटन र पूर्वाधार: समृद्ध गल्छीको आधार'
-                    : (isMelamchiTenant
-                        ? 'मेलम्ची नगर समृद्धिको आधार – कृषि, पर्यटन, उद्योग र जलाधार'
-                        : (settings?.slogan || 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका'))))));
+  const slogan = settings?.slogan || 'आधुनिक, सुशासनयुक्त र समृद्ध पालिका';
 
 
   // Today's Nepali date
@@ -195,6 +187,11 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
         e.preventDefault();
         cmdInputRef.current?.focus();
         setCmdOpen(true);
+      } else if (e.key === 'Escape') {
+        setUserMenuOpen(false);
+        setPortalMenuOpen(false);
+        setCmdOpen(false);
+        setNotifOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClick);
@@ -239,56 +236,54 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
   const roleBadgeLabel = roleLabel[userRole] || userRole.toUpperCase();
 
   return (
-    <header
-      style={{
-        height: N.height,
-        backgroundColor: N.bg,
-        borderBottom: `1px solid ${N.border}`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 1.25rem',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-        gap: '1rem',
-      }}
-    >
-      {/* ── Left: Palika Official Identity (Palika Logo Only) ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+    <header className="dt-staff-navbar">
+      {/* ── Left: Mobile Sidebar Toggle + Palika Official Identity ── */}
+      <div className="dt-staff-navbar-left">
+        {!isPublic && onMobileMenuToggle && (
+          <button
+            type="button"
+            className="dt-staff-mobile-menu-btn"
+            onClick={onMobileMenuToggle}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="staff-sidebar-drawer"
+            aria-label={isMobileMenuOpen ? 'नेभिगेसन मेनु बन्द गर्नुहोस्' : 'नेभिगेसन मेनु खोल्नुहोस्'}
+          >
+            {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        )}
+
         {/* Palika Official Logo Only */}
         {settings?.logo_url ? (
           <img
             src={settings.logo_url}
             alt="पालिका लोगो"
-            style={{ width: '44px', height: '44px', objectFit: 'contain' }}
+            style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0 }}
           />
         ) : (
           <img
             src="/emblem-of-nepal.png"
             alt="पालिका लोगो"
-            style={{ width: '44px', height: '44px', objectFit: 'contain' }}
+            style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0 }}
           />
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="dt-staff-navbar-title-wrap">
           <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#dc2626', letterSpacing: '0.02em', lineHeight: 1.15 }}>
-            {settings?.province_name || `स्थानीय सरकार • ${settings?.province || (isGaushalaTenant ? 'मधेश प्रदेश' : 'बागमती प्रदेश')}`}
+            {settings?.province_name || `स्थानीय सरकार • ${settings?.province || 'बागमती प्रदेश'}`}
           </div>
-          <div style={{ fontWeight: 800, fontSize: '1.02rem', color: '#0f172a', lineHeight: 1.25, letterSpacing: '-0.01em' }}>
+          <div className="dt-staff-navbar-title">
             {palikaName}
           </div>
           <div className="dt-hide-on-mobile" style={{ fontSize: '0.68rem', color: '#475569', fontWeight: 600, lineHeight: 1.2 }}>
-            {palikaName.includes('गाउँपालिका') ? 'गाउँकार्यपालिकाको कार्यालय' : 'नगरकार्यपालिकाको कार्यालय'} • {slogan}
+            {settings?.office_title || (palikaName.includes('गाउँपालिका') ? 'गाउँकार्यपालिकाको कार्यालय' : 'नगरकार्यपालिकाको कार्यालय')} • {slogan}
           </div>
         </div>
       </div>
 
       {/* ── Center: Live Command Search + Date ───────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, maxWidth: '540px' }}>
+      <div className="dt-staff-navbar-center">
         {/* Command Search */}
-        <div ref={cmdRef} style={{ position: 'relative', flex: 1 }}>
+        <div ref={cmdRef} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
           <Search
             size={15}
             style={{
@@ -302,6 +297,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
           <input
             ref={cmdInputRef}
             type="text"
+            aria-label="मोड्युल वा सेवा खोज्नुहोस्"
+            className="dt-staff-cmd-input"
             value={cmdQuery}
             onFocus={() => setCmdOpen(true)}
             onChange={(e) => {
@@ -318,17 +315,10 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
                 setCmdOpen(false);
               }
             }}
-            placeholder="मोड्युल वा सेवा खोज्नुहोस्..."
+            placeholder="खोज्नुहोस् (मोड्युल / सेवा)..."
             style={{
-              width: '100%',
-              padding: '0.45rem 3.8rem 0.45rem 2rem',
               border: `1.5px solid ${cmdOpen ? '#003893' : N.border}`,
-              borderRadius: '8px',
-              fontSize: '0.82rem',
-              color: N.text,
               backgroundColor: cmdOpen ? '#ffffff' : '#f8fafc',
-              outline: 'none',
-              boxSizing: 'border-box',
             }}
           />
           <span
@@ -486,12 +476,14 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
       </div>
 
       {/* ── Right: Actions ──────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+      <div className="dt-staff-navbar-actions">
 
         {/* Live Pending Actions Bell */}
         <div ref={notifRef} style={{ position: 'relative' }}>
           <button
             type="button"
+            aria-label="कारबाही बाँकी सूचनाहरू"
+            aria-expanded={notifOpen}
             onClick={() => setNotifOpen((v) => !v)}
             style={{
               width: '36px', height: '36px', borderRadius: '8px',
@@ -572,6 +564,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
         <Link
           to="/faq-help"
           className="dt-hide-on-mobile"
+          aria-label="मद्दत तथा FAQ"
           style={{
             width: '36px', height: '36px', borderRadius: '8px',
             backgroundColor: 'transparent', border: `1px solid ${N.border}`,
@@ -795,7 +788,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
-              padding: '0.4rem 0.85rem',
+              padding: '0.4rem 0.7rem',
               border: `1px solid ${N.border}`,
               borderRadius: '8px',
               fontSize: '0.8rem',
@@ -806,6 +799,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
               backgroundColor: '#f8fafc',
             }}
             title="नागरिक पोर्टल हेर्नुहोस्"
+            aria-label="सार्वजनिक पोर्टल हेर्नुहोस्"
             onMouseEnter={(e) => {
               (e.currentTarget as HTMLElement).style.backgroundColor = '#f1f5f9';
             }}
@@ -814,7 +808,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
             }}
           >
             <ExternalLink size={14} color="#0284c7" />
-            <span>सार्वजनिक पोर्टल</span>
+            <span className="dt-hide-on-mobile">सार्वजनिक पोर्टल</span>
           </Link>
         )}
 
@@ -822,6 +816,9 @@ export const Navbar: React.FC<NavbarProps> = ({ isPublic = false }) => {
         {user && (
           <div style={{ position: 'relative' }} ref={menuRef}>
             <button
+              type="button"
+              aria-haspopup="true"
+              aria-expanded={userMenuOpen}
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               style={{
                 display: 'flex', alignItems: 'center', gap: '0.5rem',

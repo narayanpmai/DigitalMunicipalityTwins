@@ -324,53 +324,43 @@ export const AgriculturePage: React.FC = () => {
         </div>
       </div>
 
-      {/* RECRUITMENT-STYLE CARD TAB GRID */}
-      <div className="agri-rec-tabs-grid cols-5">
+      {/* OFFICIAL NEPAL GOV TAB DOCK */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="कृषि शाखा खण्डहरू">
         {[
           {
             id: 'requisitions',
             title: 'सामग्री / औषधि माग र वितरण',
             subtitle: 'कृषि र पशु सेवा म.ले.प. फारम',
             badge: `${toNepaliDigits(reqSummary?.totalRequests ?? 0)} माग`,
-            icon: <ClipboardList size={20} />,
-            iconBg: '#eff6ff',
-            iconColor: '#003893',
+            icon: <ClipboardList size={18} />,
           },
           {
             id: 'crops',
             title: 'बाली तथा फलफूल',
             subtitle: 'उत्पादन, क्षेत्रफल र वडागत रेकर्ड',
             badge: `${toNepaliDigits(crops.length)} बाली`,
-            icon: <Sprout size={20} />,
-            iconBg: '#ecfdf5',
-            iconColor: '#059669',
+            icon: <Sprout size={18} />,
           },
           {
             id: 'livestock',
             title: 'पशुपालन अभिलेख',
             subtitle: 'पशुपन्छी संख्या र दैनिक दुग्ध उत्पादन',
             badge: `${toNepaliDigits(livestock.length)} प्रजाति`,
-            icon: <Milk size={20} />,
-            iconBg: '#fef2f2',
-            iconColor: '#DC143C',
+            icon: <Milk size={18} />,
           },
           {
             id: 'fertilizer',
             title: 'मलखाद कोटा र डिपो',
             subtitle: 'युरिया, डीएपी, पोटास र सहकारी कोटा',
             badge: `${toNepaliDigits(totalFertTons)} मे.टन`,
-            icon: <Warehouse size={20} />,
-            iconBg: '#f0fdfa',
-            iconColor: '#0d9488',
+            icon: <Warehouse size={18} />,
           },
           {
             id: 'subsidies',
             title: 'अनुदान तथा राहत',
             subtitle: 'यन्त्र/उपकरण र किसान अनुदान विवरण',
             badge: 'अनुदान',
-            icon: <Coins size={20} />,
-            iconBg: '#fffbeb',
-            iconColor: '#d97706',
+            icon: <Coins size={18} />,
           },
         ].map((tab) => {
           const isActive = activeTab === tab.id;
@@ -378,19 +368,17 @@ export const AgriculturePage: React.FC = () => {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`agri-rec-tab-card ${isActive ? 'is-active' : ''}`}
+              className={`gov-tab-btn${isActive ? ' active' : ''}`}
             >
-              <div className="agri-rec-tab-left">
-                <div className="agri-rec-tab-icon" style={{ background: tab.iconBg, color: tab.iconColor }}>
-                  {tab.icon}
-                </div>
-                <div className="agri-rec-tab-text">
-                  <div className="agri-rec-tab-title">{tab.title}</div>
-                  <div className="agri-rec-tab-subtitle">{tab.subtitle}</div>
-                </div>
-              </div>
-              <span className="agri-rec-tab-badge">{tab.badge}</span>
+              <span className="gov-tab-icon">{tab.icon}</span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{tab.title}</span>
+                <span className="gov-tab-sub">{tab.subtitle}</span>
+              </span>
+              <span className="gov-tab-badge">{tab.badge}</span>
             </button>
           );
         })}

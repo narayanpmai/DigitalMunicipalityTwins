@@ -1,8 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 import { TenantProvider } from './context/TenantContext';
-import { Navbar, AdminBreadcrumb } from './components/layout/Navbar';
-import { Sidebar } from './components/layout/Sidebar';
+import { StaffWorkspaceShell } from './components/layout/StaffWorkspaceShell';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PublicLayout } from './layouts/PublicLayout';
@@ -569,18 +568,9 @@ export const App: React.FC = () => {
         <Route
           element={
             <PrivateRoute requiredRoles={ADMIN_ROLES}>
-              <div className="app-container">
-                <div className="main-content">
-                  <Navbar />
-                  <div style={{ display: 'flex', flex: 1 }}>
-                    <Sidebar />
-                    <main className="page-body">
-                      <AdminBreadcrumb />
-                      <Outlet />
-                    </main>
-                  </div>
-                </div>
-              </div>
+              <StaffWorkspaceShell>
+                <Outlet />
+              </StaffWorkspaceShell>
             </PrivateRoute>
           }
         >

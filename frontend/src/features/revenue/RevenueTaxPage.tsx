@@ -291,7 +291,7 @@ export const RevenueTaxPage: React.FC = () => {
     }
     if (gw.includes('KHALTI')) {
       return (
-        <span style={{ backgroundColor: '#f5f3ff', color: '#7c3aed', border: '1px solid #ddd6fe', padding: '2px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700 }}>
+        <span style={{ backgroundColor: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', padding: '2px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700 }}>
           Khalti
         </span>
       );
@@ -562,14 +562,14 @@ export const RevenueTaxPage: React.FC = () => {
         >
           <div>
             <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>डिजिटल ई-पेमेन्ट अनुपात</div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#7c3aed', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#19478C', marginTop: '0.2rem' }}>
               {digitalAdoptionPct}%
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#7c3aed', marginTop: '0.2rem', fontWeight: 600 }}>
+            <div style={{ fontSize: '0.75rem', color: '#2460B9', marginTop: '0.2rem', fontWeight: 600 }}>
               Fonepay, eSewa, Khalti, ConnectIPS
             </div>
           </div>
-          <div style={{ backgroundColor: '#f5f3ff', color: '#7c3aed', padding: '0.85rem', borderRadius: '10px' }}>
+          <div style={{ backgroundColor: '#EBF3FE', color: '#19478C', padding: '0.85rem', borderRadius: '10px' }}>
             <CreditCard size={26} />
           </div>
         </div>

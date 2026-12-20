@@ -22,20 +22,20 @@ import { useTenant } from '../../../context/TenantContext';
 import { isPanchpokhariTenant } from '../../../api/client';
 import { toNepaliDigits } from '../../../utils/nepaliCalendar';
 
-// ── COLOR PALETTES FOR CHARTS ──
+// ── OFFICIAL NEPAL GOV COLOR PALETTES FOR CHARTS ──
 const WARD_PALETTE = [
-  '#0284c7', '#06b6d4', '#10b981', '#6366f1', '#8b5cf6',
-  '#ec4899', '#f59e0b', '#14b8a6', '#f97316', '#3b82f6',
-  '#84cc16', '#d946ef'
+  '#19478C', '#0284C7', '#15803D', '#2460B9', '#0F766E',
+  '#DC143C', '#B45309', '#0369A1', '#334155', '#1E40AF',
+  '#047857', '#475569'
 ];
 
 const CASTE_PALETTE = [
-  '#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#6366f1',
-  '#ef4444', '#14b8a6', '#f97316', '#ec4899', '#06b6d4', '#64748b'
+  '#19478C', '#15803D', '#B45309', '#0284C7', '#0F766E',
+  '#DC143C', '#2460B9', '#D97706', '#0369A1', '#334155', '#64748B'
 ];
 
 const RELIGION_PALETTE = [
-  '#f59e0b', '#ef4444', '#3b82f6', '#10b981', '#8b5cf6', '#64748b'
+  '#B45309', '#DC143C', '#19478C', '#15803D', '#0F766E', '#64748B'
 ];
 
 const AGE_BRACKETS = [
@@ -103,9 +103,9 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         { ward: 1, name: 'बाँसखर्क', total: 2092, male: 1063, female: 1029, pct: 9.96, color: '#0284c7' },
         { ward: 2, name: 'बरुवा', total: 1696, male: 904, female: 792, pct: 8.08, color: '#06b6d4' },
         { ward: 3, name: 'भोताङ', total: 3003, male: 1561, female: 1442, pct: 14.30, color: '#10b981' },
-        { ward: 4, name: 'थाङपालकोट', total: 2687, male: 1372, female: 1315, pct: 12.80, color: '#6366f1' },
-        { ward: 5, name: 'गुन्सा', total: 2288, male: 1162, female: 1126, pct: 10.90, color: '#8b5cf6' },
-        { ward: 6, name: 'थाङपालधाप', total: 3236, male: 1622, female: 1614, pct: 15.41, color: '#ec4899' },
+        { ward: 4, name: 'थाङपालकोट', total: 2687, male: 1372, female: 1315, pct: 12.80, color: '#2460B9' },
+        { ward: 5, name: 'गुन्सा', total: 2288, male: 1162, female: 1126, pct: 10.90, color: '#19478C' },
+        { ward: 6, name: 'थाङपालधाप', total: 3236, male: 1622, female: 1614, pct: 15.41, color: '#DC143C' },
         { ward: 7, name: 'भोटेनाम्लाङ', total: 3640, male: 1795, female: 1845, pct: 17.34, color: '#f59e0b' },
         { ward: 8, name: 'लागर्चे', total: 2355, male: 1135, female: 1220, pct: 11.22, color: '#14b8a6' },
       ] : []);
@@ -124,12 +124,12 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         { caste: 'तामाङ (Tamang)', count: 13837, pct: 65.9, color: '#0284c7' },
         { caste: 'क्षेत्री (Kshetri)', count: 2373, pct: 11.3, color: '#10b981' },
         { caste: 'नेवाः / नेवार (Newar)', count: 882, pct: 4.2, color: '#f59e0b' },
-        { caste: 'ह्योल्मो / योल्मोपा (Hyolmo)', count: 777, pct: 3.7, color: '#8b5cf6' },
-        { caste: 'सन्यासी / दसनामी (Dasnami)', count: 567, pct: 2.7, color: '#6366f1' },
-        { caste: 'विश्वकर्मा (दलित)', count: 546, pct: 2.6, color: '#ef4444' },
+        { caste: 'ह्योल्मो / योल्मोपा (Hyolmo)', count: 777, pct: 3.7, color: '#2460B9' },
+        { caste: 'सन्यासी / दसनामी (Dasnami)', count: 567, pct: 2.7, color: '#19478C' },
+        { caste: 'विश्वकर्मा (दलित)', count: 546, pct: 2.6, color: '#DC143C' },
         { caste: 'पहाडी ब्राह्मण (Hill Brahmin)', count: 399, pct: 1.9, color: '#14b8a6' },
         { caste: 'मिजार (दलित)', count: 378, pct: 1.8, color: '#f97316' },
-        { caste: 'परियार (दलित)', count: 252, pct: 1.2, color: '#ec4899' },
+        { caste: 'परियार (दलित)', count: 252, pct: 1.2, color: '#B45309' },
         { caste: 'गुरुङ (Gurung)', count: 231, pct: 1.1, color: '#06b6d4' },
         { caste: 'अन्य समुदाय (Others)', count: 755, pct: 3.6, color: '#64748b' },
       ] : []);
@@ -160,9 +160,9 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
     : (isPanchpokhari ? [
         { lang: 'तामाङ भाषा', count: 13648, pct: 65.0, color: '#0284c7' },
         { lang: 'नेपाली भाषा (खस)', count: 5354, pct: 25.5, color: '#10b981' },
-        { lang: 'ह्योल्मो भाषा', count: 924, pct: 4.4, color: '#8b5cf6' },
+        { lang: 'ह्योल्मो भाषा', count: 924, pct: 4.4, color: '#2460B9' },
         { lang: 'नेपालभाषा (नेवारी)', count: 756, pct: 3.6, color: '#f59e0b' },
-        { lang: 'शेर्पा भाषा', count: 210, pct: 1.0, color: '#ec4899' },
+        { lang: 'शेर्पा भाषा', count: 210, pct: 1.0, color: '#DC143C' },
         { lang: 'अन्य भाषा', count: 105, pct: 0.5, color: '#64748b' },
       ] : []);
 
@@ -287,19 +287,19 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>प्रति १०० महिलामा पुरुष</div>
         </div>
 
-        <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #8b5cf6' }}>
+        <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #19478C' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>समग्र साक्षरता दर</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#6d28d9', margin: '4px 0' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#19478C', margin: '4px 0' }}>
             {toNepaliDigits(literacy)}%
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#6d28d9', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.75rem', color: '#2460B9', fontWeight: 600 }}>
             पुरुष: {toNepaliDigits(maleLit)}% | महिला: {toNepaliDigits(femaleLit)}%
           </div>
         </div>
 
-        <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #ec4899' }}>
+        <div className="palika-glass-card" style={{ padding: '1.25rem', borderLeft: '4px solid #DC143C' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>जनघनत्व (Density)</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#be185d', margin: '4px 0' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#DC143C', margin: '4px 0' }}>
             {toNepaliDigits(density)}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>प्रति वर्ग कि.मि. (क्षेत्रफल: {toNepaliDigits(areaSqKm)} वर्ग किमि)</div>

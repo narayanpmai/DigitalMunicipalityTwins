@@ -362,11 +362,11 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
               <div key={idx} style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.25rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>{p.name}</h4>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#7c3aed' }}>{pct}%</span>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#19478C' }}>{pct}%</span>
                 </div>
                 <p style={{ fontSize: '0.82rem', color: '#64748b', lineHeight: 1.5, margin: '0 0 12px' }}>{p.description}</p>
                 <div style={{ height: '8px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden', marginBottom: '6px' }}>
-                  <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#7c3aed' }} />
+                  <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#2460B9' }} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>
                   <span>हासिल भएका सूचकहरू</span>

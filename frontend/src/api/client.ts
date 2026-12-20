@@ -190,7 +190,48 @@ const fixMojibake = (data: any): any => {
   return data;
 };
 
-  // Response Interceptor: Handle Global API Errors and Fix Mojibake
+  let refreshPromise: Promise<string | null> | null = null;
+
+  const trySilentRefresh = async (): Promise<string | null> => {
+    const refreshToken = localStorage.getItem('p5_refresh_token');
+    const storedUserRaw = localStorage.getItem('p5_user');
+    const lastActivity = Number(localStorage.getItem('p5_last_activity') || Date.now());
+    const idleTimeoutMs = 30 * 60 * 1000;
+
+    if (!refreshToken || !storedUserRaw || (Number.isFinite(lastActivity) && Date.now() - lastActivity >= idleTimeoutMs)) {
+      return null;
+    }
+
+    let userId = '';
+    try {
+      userId = String(JSON.parse(storedUserRaw)?.id || '');
+    } catch {
+      return null;
+    }
+    if (!userId) return null;
+
+    if (!refreshPromise) {
+      refreshPromise = axios
+        .post<{ accessToken?: string }>(`${BASE_URL}/auth/refresh`, {
+          user_id: userId,
+          refresh_token: refreshToken,
+        })
+        .then((res) => {
+          const nextToken = res.data?.accessToken || null;
+          if (nextToken) {
+            localStorage.setItem('p5_token', nextToken);
+          }
+          return nextToken;
+        })
+        .catch(() => null)
+        .finally(() => {
+          refreshPromise = null;
+        });
+    }
+    return refreshPromise;
+  };
+
+  // Response Interceptor: Handle Global API Errors, Silent Token Refresh & Fix Mojibake
   instance.interceptors.response.use(
     (response: AxiosResponse) => {
       if (response.data) {
@@ -198,17 +239,42 @@ const fixMojibake = (data: any): any => {
       }
       return response;
     },
-    (error) => {
+    async (error) => {
       if (error.response?.status === 401) {
+        const originalRequest = (error.config || {}) as AxiosRequestConfig & { _retry?: boolean };
+        const reqUrl = String(originalRequest.url || '');
+        const isAuthEndpoint =
+          reqUrl.includes('auth/login') ||
+          reqUrl.includes('auth/refresh') ||
+          reqUrl.includes('auth/google') ||
+          reqUrl.includes('auth/citizen-login');
+
+        if (!originalRequest._retry && !isAuthEndpoint) {
+          originalRequest._retry = true;
+          const freshToken = await trySilentRefresh();
+          if (freshToken) {
+            originalRequest.headers = {
+              ...(originalRequest.headers || {}),
+              Authorization: `Bearer ${freshToken}`,
+            };
+            return instance.request(originalRequest);
+          }
+        }
+
         console.warn('Unauthorized request - session may have expired.');
         const hadToken = !!localStorage.getItem('p5_token');
 
         // Clean up expired or corrupted session keys so requests don't keep failing
         localStorage.removeItem('p5_token');
+        localStorage.removeItem('p5_refresh_token');
         localStorage.removeItem('p5_user');
         localStorage.removeItem('p5_role');
         localStorage.removeItem('p5_email');
         localStorage.removeItem('p5_name');
+        localStorage.removeItem('p5_last_activity');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('authSessionExpired'));
+        }
 
         const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
         const isAdminRoute =
@@ -223,7 +289,8 @@ const fixMojibake = (data: any): any => {
           setTimeout(() => {
             if (
               window.location.pathname.startsWith('/app') ||
-              window.location.pathname.startsWith('/super-admin')
+              window.location.pathname.startsWith('/super-admin') ||
+              window.location.pathname.startsWith('/admin')
             ) {
               window.location.href = '/login';
             }

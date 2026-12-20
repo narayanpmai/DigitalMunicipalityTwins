@@ -45,7 +45,7 @@ const RELIEF_SUPPLIES_STOCK = [
   { item: 'लाइफ ज्याकेट तथा सुरक्षा डोरी (Life Jackets & Ropes)', qty: '१२० सेट', available: 'उपलब्ध', color: '#16a34a' },
   { item: 'प्राथमिक उपचार तथा औषधि किट (First Aid Kits)', qty: '७५ बक्स', available: 'उपलब्ध', color: '#dc2626' },
   { item: 'ड्राइ फुड तथा पोषण आहार (Emergency Ration Packs)', qty: '५०० प्याकेट', available: 'उपलब्ध', color: '#d97706' },
-  { item: 'पोर्टेबल जेनेरेटर तथा सोलार ब्याट्री युनिट', qty: '८ युनिट', available: 'स्ट्यान्डबाइ', color: '#7c3aed' },
+  { item: 'पोर्टेबल जेनेरेटर तथा सोलार ब्याट्री युनिट', qty: '८ युनिट', available: 'स्ट्यान्डबाइ', color: '#19478C' },
   { item: 'पहिरो पन्छाउने खोज-उद्धार किट (Shovels & Digging Kits)', qty: '६० सेट', available: 'उपलब्ध', color: '#0f172a' },
 ];
 
@@ -632,10 +632,10 @@ export const Disaster: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, background: '#7c3aed', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '12px' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, background: '#19478C', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: '12px' }}>
                   स्टेशन २ (तटीय साइरन)
                 </span>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#6d28d9' }}>खतरा: {gunsaSensor.dangerThreshold || 4.8} मी.</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#19478C' }}>खतरा: {gunsaSensor.dangerThreshold || 4.8} मी.</span>
               </div>
               <h3 style={{ margin: '0 0 0.2rem', fontSize: '1.15rem', color: '#0f172a', fontWeight: 800 }}>
                 {isPanchpokhari ? 'गुन्सा बाढी सतर्कता साइरन तथा गेज (SEN-GUN-04)' : gunsaSensor.name}
@@ -643,7 +643,7 @@ export const Disaster: React.FC = () => {
               <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
                 {isPanchpokhari ? 'वडा नं. ५ • अक्षांश: २७.९४५०° N • देशान्तर: ८५.६५१०° E' : `${gunsaSensor.location}`}
               </div>
-              <div style={{ marginTop: '0.6rem', fontSize: '1.5rem', fontWeight: 800, color: '#7c3aed' }}>
+              <div style={{ marginTop: '0.6rem', fontSize: '1.5rem', fontWeight: 800, color: '#19478C' }}>
                 {gunsaSensor.lastValue} मिटर <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#16a34a' }}>● सामान्य जलसतह</span>
               </div>
             </button>
@@ -831,15 +831,15 @@ export const Disaster: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#faf5ff', padding: '0.85rem', borderRadius: '10px', border: '1px solid #e9d5ff' }}>
-                    <div style={{ background: '#7c3aed', color: '#fff', width: '36px', height: '36px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: '#EBF3FE', padding: '0.85rem', borderRadius: '10px', border: '1px solid #BFDBFE' }}>
+                    <div style={{ background: '#19478C', color: '#fff', width: '36px', height: '36px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', flexShrink: 0 }}>
                       ३
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#581c87' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0F172A' }}>
                         {isPanchpokhari ? 'गुन्सा तथा तटीय बस्ती साइरन र SMS प्रसारण' : 'तटीय बस्ती साइरन र SMS प्रसारण'}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: '#7c3aed' }}>नागरिकहरूलाई सुरक्षित आश्रयस्थल सर्न पर्याप्त समय उपलब्ध</div>
+                      <div style={{ fontSize: '0.8rem', color: '#19478C' }}>नागरिकहरूलाई सुरक्षित आश्रयस्थल सर्न पर्याप्त समय उपलब्ध</div>
                     </div>
                   </div>
                 </div>
@@ -1325,7 +1325,7 @@ export const Disaster: React.FC = () => {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <span style={{ color: '#64748b' }}>दैनिक आवतजावत: </span>
-                    <strong style={{ color: '#7c3aed' }}>{cam.todayVisitorCount} जना</strong>
+                    <strong style={{ color: '#19478C' }}>{cam.todayVisitorCount} जना</strong>
                   </div>
                 </div>
               </div>

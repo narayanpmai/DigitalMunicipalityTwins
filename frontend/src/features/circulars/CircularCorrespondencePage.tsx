@@ -655,61 +655,28 @@ export const CircularCorrespondencePage: React.FC = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
-          gap: '0.6rem',
-        }}
-      >
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="परिपत्र तथा पत्राचार खण्डहरू">
         {[
-          { id: 'my-inbox', label: 'मेरो व्यक्तिगत इनबक्स', badge: myInboxData?.summary?.unreadCount || 0, icon: <UserCheck size={16} /> },
+          { id: 'my-inbox', label: 'मेरो व्यक्तिगत इनबक्स', badge: myInboxData?.summary?.unreadCount ? toNepaliDigits(myInboxData.summary.unreadCount) : undefined, icon: <UserCheck size={16} /> },
           { id: 'dispatch', label: 'पालिका परिपत्र र अनुगमन', icon: <Send size={16} /> },
           { id: 'chat', label: 'अन्तर-निकाय Chat Box', icon: <MessageSquare size={16} /> },
           { id: 'inbox', label: 'वडा / स्वास्थ्य चौकी इनबक्स', icon: <Inbox size={16} /> },
-          { id: 'upward', label: `मातहतबाट प्राप्त पत्र (${toNepaliDigits(upwardLetters.length)})`, icon: <ArrowUpRight size={16} /> },
-          { id: 'units', label: `अधीनस्थ निकाय (${toNepaliDigits(units.length)})`, icon: <Users size={16} /> },
+          { id: 'upward', label: 'मातहतबाट प्राप्त पत्र', badge: toNepaliDigits(upwardLetters.length), icon: <ArrowUpRight size={16} /> },
+          { id: 'units', label: 'अधीनस्थ निकाय', badge: toNepaliDigits(units.length), icon: <Users size={16} /> },
         ].map((t) => {
           const active = activeTab === t.id;
           return (
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(t.id as CircularTab)}
-              style={{
-                padding: '0.72rem 0.9rem',
-                borderRadius: '10px',
-                border: active ? '1.5px solid #003893' : '1px solid #cbd5e1',
-                backgroundColor: active ? '#003893' : '#ffffff',
-                color: active ? '#ffffff' : '#1e293b',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.45rem',
-                boxShadow: active ? '0 4px 12px rgba(0, 56, 147, 0.22)' : 'none',
-              }}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                {t.icon}
-                <span>{t.label}</span>
-              </span>
-              {typeof (t as any).badge === 'number' && (t as any).badge > 0 && (
-                <span
-                  style={{
-                    backgroundColor: active ? '#fde047' : '#dc2626',
-                    color: active ? '#0f172a' : '#ffffff',
-                    borderRadius: '999px',
-                    padding: '1px 7px',
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                  }}
-                >
-                  {toNepaliDigits((t as any).badge)}
-                </span>
-              )}
+              {t.icon}
+              <span>{t.label}</span>
+              {t.badge && <span className="gov-tab-badge">{t.badge}</span>}
             </button>
           );
         })}

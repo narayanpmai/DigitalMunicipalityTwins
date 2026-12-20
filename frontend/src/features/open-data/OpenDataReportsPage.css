@@ -393,19 +393,20 @@
 .od-tab-card.theme-emerald.active .od-tab-subtitle { color: #a7f3d0; }
 .od-tab-card.theme-emerald.active .od-tab-badge-pill { background: rgba(255, 255, 255, 0.25); color: #fff; }
 
-/* Purple: Developer & Citizen Requests */
-.od-tab-card.theme-purple .od-tab-icon-box { background: #faf5ff; color: #7c3aed; }
-.od-tab-card.theme-purple .od-tab-main-title { color: #4c1d95; }
+/* Gov Blue: Developer & Citizen Requests */
+.od-tab-card.theme-purple .od-tab-icon-box { background: #EBF3FE; color: #19478C; }
+.od-tab-card.theme-purple .od-tab-main-title { color: #0F172A; }
 .od-tab-card.theme-purple .od-tab-subtitle { color: #64748b; }
-.od-tab-card.theme-purple .od-tab-badge-pill { background: #f3e8ff; color: #6b21a8; }
+.od-tab-card.theme-purple .od-tab-badge-pill { background: #DBEAFE; color: #19478C; }
 .od-tab-card.theme-purple.active {
-  background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 55%, #8b5cf6 100%);
-  border-color: #7c3aed;
-  box-shadow: 0 8px 20px -3px rgba(124, 58, 237, 0.4);
+  background: linear-gradient(135deg, #19478C 0%, #2460B9 100%);
+  border-color: #19478C;
+  border-bottom: 3px solid #DC143C;
+  box-shadow: 0 6px 16px -3px rgba(25, 71, 140, 0.35);
 }
 .od-tab-card.theme-purple.active .od-tab-icon-box { background: rgba(255, 255, 255, 0.22); color: #fff; }
 .od-tab-card.theme-purple.active .od-tab-main-title { color: #fff; }
-.od-tab-card.theme-purple.active .od-tab-subtitle { color: #ddd6fe; }
+.od-tab-card.theme-purple.active .od-tab-subtitle { color: #DBEAFE; }
 .od-tab-card.theme-purple.active .od-tab-badge-pill { background: rgba(255, 255, 255, 0.25); color: #fff; }
 
 /* ─── Integrated Category Filter Pills (Zero Visual Clutter) ─── */

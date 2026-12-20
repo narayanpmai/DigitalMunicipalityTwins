@@ -149,11 +149,11 @@ export default function DigitalSifaris() {
                 <p>अनलाइन सिफारिस प्रणाली (E-Service Phase 12)</p>
             </div>
 
-            <div className="sifaris-tabs">
-                <button className={`sifaris-tab-btn ${activeTab === 'application' ? 'active' : ''}`} onClick={() => setActiveTab('application')}>१. आवेदन (Application)</button>
-                <button className={`sifaris-tab-btn ${activeTab === 'payment' ? 'active' : ''}`} onClick={() => setActiveTab('payment')}>२. राजस्व भुक्तानी (Payment)</button>
-                <button className={`sifaris-tab-btn ${activeTab === 'certificate' ? 'active' : ''}`} onClick={() => setActiveTab('certificate')}>३. प्रमाणपत्र (Certificate)</button>
-                <button className={`sifaris-tab-btn ${activeTab === 'template' ? 'active' : ''}`} onClick={() => setActiveTab('template')}>४. टेम्प्लेट (Templates)</button>
+            <div className="gov-tab-dock gov-tab-dock--4">
+                <button type="button" className={`gov-tab-btn ${activeTab === 'application' ? 'active' : ''}`} onClick={() => setActiveTab('application')}>१. आवेदन (Application)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'payment' ? 'active' : ''}`} onClick={() => setActiveTab('payment')}>२. राजस्व भुक्तानी (Payment)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'certificate' ? 'active' : ''}`} onClick={() => setActiveTab('certificate')}>३. प्रमाणपत्र (Certificate)</button>
+                <button type="button" className={`gov-tab-btn ${activeTab === 'template' ? 'active' : ''}`} onClick={() => setActiveTab('template')}>४. टेम्प्लेट (Templates)</button>
             </div>
 
             <div className="sifaris-content-card">

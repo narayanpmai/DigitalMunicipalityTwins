@@ -17,7 +17,6 @@ import {
   Send,
   ShieldCheck,
   Trash2,
-  X,
 } from 'lucide-react';
 import {
   actionPlansApi,
@@ -25,69 +24,22 @@ import {
   type MultiSourceGroupItem,
   type ProcurementSummaryStats,
 } from '../../api/actionPlans';
-import { getNepalTodayBs } from '../../utils/nepaliCalendar';
 import { Pagination } from '../../components/common/Pagination';
 import { usePagination } from '../../hooks/usePagination';
-
-type ProcSubTab = 'app' | 'screening' | 'summary' | 'source_register';
-
-const NEP_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-const toNepaliNum = (val: string | number): string =>
-  String(val).replace(/\d/g, (d) => NEP_DIGITS[Number(d)]);
-
-const formatBudgetAmt = (amt: number): string => {
-  const v = Number(amt || 0);
-  if (!v) return '-';
-  return v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  works: 'निर्माण कार्य / पूँजीगत खरिद',
-  goods: 'मालसामान खरिद',
-  services: 'सेवा / परामर्श खरिद',
-  program_review: 'कार्यक्रम / छनोट आवश्यक',
-  non_procurement: 'गैर-खरिद (तलब/भत्ता/अनुदान)',
-};
-
-const INCLUSION_LABELS: Record<string, { label: string; bg: string; fg: string; border: string }> = {
-  included: { label: 'खरिद योजनामा समावेश', bg: '#ECFDF5', fg: '#065F46', border: '#A7F3D0' },
-  pending_review: { label: 'पुष्टि गर्न बाँकी', bg: '#FFFBEB', fg: '#92400E', border: '#FDE68A' },
-  excluded: { label: 'गैर-खरिद / हटाइएको', bg: '#F1F5F9', fg: '#475569', border: '#CBD5E1' },
-};
-
-const METHOD_LABELS: Record<string, string> = {
-  ncb: 'खुला बोलपत्र (NCB)',
-  sq: 'सिलबन्दी दरभाउपत्र (SQ)',
-  direct: 'सोझै खरिद / कोटेसन',
-  users_committee: 'उपभोक्ता समिति',
-  consulting: 'परामर्श सेवा (EOI/RFP)',
-};
-
-const QUARTER_LABELS: Record<string, string> = {
-  Q1: 'पहिलो त्रैमासिक',
-  Q2: 'दोस्रो त्रैमासिक',
-  Q3: 'तेस्रो त्रैमासिक',
-  Q4: 'चौथो त्रैमासिक',
-};
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '0.48rem 0.65rem',
-  borderRadius: '8px',
-  border: '1px solid #CBD5E1',
-  fontSize: '0.82rem',
-  color: '#0F172A',
-  backgroundColor: '#FFFFFF',
-  boxSizing: 'border-box',
-};
-
-const labelStyle: React.CSSProperties = {
-  fontSize: '0.75rem',
-  fontWeight: 700,
-  color: '#1E293B',
-  display: 'block',
-  marginBottom: '0.25rem',
-};
+import {
+  CATEGORY_LABELS,
+  INCLUSION_LABELS,
+  METHOD_LABELS,
+  QUARTER_LABELS,
+  buildOfficialAppPrintHtml,
+  formatBudgetAmt,
+  inputStyle,
+  toNepaliNum,
+  type DisplayAppRow,
+  type ProcSubTab,
+  type ProcurementPlanFormState,
+} from './procurementPlanHelpers';
+import { ProcurementPlanModal } from './components/ProcurementPlanModal';
 
 interface Props {
   palikaName: string;
@@ -107,31 +59,6 @@ interface Props {
   onNavigateToProcurement: () => void;
   onNavigateToProjects?: () => void;
   isPushing: boolean;
-}
-
-interface DisplayAppRow {
-  rowKey: string;
-  isMergedPackage: boolean;
-  primaryItem: ActionPlanItem;
-  memberItems: ActionPlanItem[];
-  packageNo: string;
-  programTitle: string;
-  costCenterOrBranch: string;
-  subHeadNo: string;
-  category: string;
-  sourceLabel: string;
-  estimatedCost: number;
-  method: string;
-  isEgp: boolean;
-  quarterFocus: string;
-  estimateDate: string;
-  tenderDate: string;
-  contractDate: string;
-  completionDate: string;
-  location: string;
-  branchName: string;
-  decisionNote: string;
-  freezeRisk: boolean;
 }
 
 export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
@@ -169,7 +96,7 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
   // Add/Edit Modal State
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<ProcurementPlanFormState>({
     branchName: '',
     costCenter: '',
     programTitle: '',
@@ -735,127 +662,16 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
 
   // Official A4 Landscape Print / PDF Generator (100% dynamic municipality letterhead!)
   const handlePrintOfficialAPP = () => {
-    const branchLabel = selectedBranch !== 'all' ? selectedBranch : 'सबै शाखाहरू (एकीकृत)';
-    const esc = (s: any) =>
-      String(s ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-
-    const rowsHtml = appDisplayRows
-      .map(
-        (r, idx) => `
-      <tr>
-        <td class="c-center c-bold">${toNepaliNum(idx + 1)}</td>
-        <td class="c-title">
-          ${esc(r.programTitle)}
-          ${r.isMergedPackage ? `<div class="sub-tag">एकीकृत प्याकेज (${toNepaliNum(r.memberItems.length)} स्रोत)</div>` : ''}
-        </td>
-        <td class="c-center">${esc(r.subHeadNo)}</td>
-        <td class="c-left">${esc(CATEGORY_LABELS[r.category] || r.category)}</td>
-        <td class="c-left">${esc(r.sourceLabel)}</td>
-        <td class="c-num c-bold">${formatBudgetAmt(r.estimatedCost)}</td>
-        <td class="c-center">${esc(METHOD_LABELS[r.method] || r.method)}${r.isEgp ? '<div class="egp-tag">e-GP</div>' : ''}</td>
-        <td class="c-center">${esc(r.packageNo || '-')}</td>
-        <td class="c-center">${esc(QUARTER_LABELS[r.quarterFocus] || r.quarterFocus)}</td>
-        <td class="c-left">${r.estimateDate ? `अनुमान: ${esc(r.estimateDate)}<br/>` : ''}${r.tenderDate ? `सूचना: ${esc(r.tenderDate)}<br/>` : ''}${r.contractDate ? `सम्झौता: ${esc(r.contractDate)}` : '-'}</td>
-        <td class="c-center">${esc(r.location || '-')}</td>
-        <td class="c-left">${esc(r.branchName)}</td>
-        <td class="c-left">${esc(r.decisionNote || '-')}</td>
-      </tr>
-    `
-      )
-      .join('');
-
-    const html = `<!DOCTYPE html>
-<html lang="ne">
-<head>
-  <meta charset="utf-8" />
-  <title>वार्षिक खरिद योजना — ${esc(palikaName)} (${esc(selectedFY)})</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    @page { size: A4 landscape; margin: 8mm 7mm; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { font-family: 'Noto Sans Devanagari', 'Kalimati', sans-serif; color: #0F172A; margin: 0; padding: 0; font-size: 8pt; line-height: 1.25; }
-    .doc-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1E293B; padding-bottom: 5px; margin-bottom: 6px; }
-    .doc-header img { width: 48px; height: 48px; object-fit: contain; }
-    .doc-header-center { text-align: center; flex: 1; }
-    .doc-header-center .prov { font-size: 8pt; font-weight: 700; color: #B91C1C; }
-    .doc-header-center .palika { font-size: 12.5pt; font-weight: 800; color: #0F172A; margin: 1px 0; }
-    .doc-header-center .addr { font-size: 8pt; color: #334155; }
-    .doc-title { text-align: center; font-weight: 800; font-size: 10pt; margin: 4px 0 2px; }
-    .doc-law { text-align: center; font-size: 7.4pt; color: #334155; margin-bottom: 6px; }
-    .doc-meta { display: flex; justify-content: space-between; font-size: 8pt; font-weight: 700; margin-bottom: 5px; }
-    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    th, td { border: 1px solid #334155; padding: 3px 3.5px; vertical-align: middle; word-wrap: break-word; }
-    thead th { background: #E2E8F0; font-weight: 800; text-align: center; font-size: 7.4pt; }
-    .c-center { text-align: center; font-size: 7.3pt; }
-    .c-left { text-align: left; font-size: 7.2pt; }
-    .c-title { text-align: left; font-size: 7.7pt; font-weight: 700; }
-    .c-num { text-align: right; font-variant-numeric: tabular-nums; font-size: 7.5pt; }
-    .c-bold { font-weight: 800; }
-    .sub-tag { font-size: 6.7pt; color: #19478C; font-weight: 700; margin-top: 1px; }
-    .egp-tag { display: inline-block; background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; padding: 0 3px; border-radius: 3px; font-size: 6.5pt; font-weight: 800; margin-top: 2px; }
-    .summary-row td { background: #F1F5F9; font-weight: 800; font-size: 7.8pt; }
-    .sig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; text-align: center; font-size: 8.2pt; font-weight: 700; }
-    .sig-line { border-top: 1px solid #0F172A; padding-top: 4px; margin-top: 26px; }
-  </style>
-</head>
-<body>
-  <div class="doc-header">
-    <img src="${esc(logoUrl)}" alt="Logo" />
-    <div class="doc-header-center">
-      ${palikaProvince ? `<div class="prov">${esc(palikaProvince)}</div>` : ''}
-      <div class="palika">${esc(palikaName)}</div>
-      <div class="addr">${esc(palikaAddress)}</div>
-    </div>
-    <div style="width:48px;"></div>
-  </div>
-  <div class="doc-title">वार्षिक खरिद योजना (Annual Procurement Plan) — आर्थिक वर्ष ${esc(selectedFY)}</div>
-  <div class="doc-law">(सार्वजनिक खरिद नियमावली, २०६४ को नियम ८ उपनियम (१) बमोजिम रु. १० लाखभन्दा बढी तथा विद्युतीय खरिद प्रणाली e-GP बाट गरिने खरिदहरूको एकीकृत योजना)</div>
-  <div class="doc-meta">
-    <span>शाखा / कार्यक्षेत्र: ${esc(branchLabel)}</span>
-    <span>कुल खरिद प्याकेज/कार्यक्रम: ${toNepaliNum(appDisplayRows.length)} वटा • अनुमानित जम्मा लागत: रु. ${formatBudgetAmt(appTotalCost)}</span>
-    <span>मिति: ${esc(getNepalTodayBs())}</span>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th style="width:26px;">क्र.सं.</th>
-        <th style="width:17%;">खरिद/कार्यको नाम तथा विवरण</th>
-        <th style="width:40px;">खर्च शीर्षक</th>
-        <th style="width:8%;">खरिद प्रकार</th>
-        <th style="width:11%;">बजेट स्रोत</th>
-        <th style="width:68px;">अनुमानित लागत (रु.)</th>
-        <th style="width:68px;">खरिद विधि / e-GP</th>
-        <th style="width:64px;">प्याकेज नं.</th>
-        <th style="width:52px;">सुरु त्रैमासिक</th>
-        <th style="width:74px;">चरणबद्ध मिति</th>
-        <th style="width:50px;">स्थान/वडा</th>
-        <th style="width:9%;">जिम्मेवार शाखा</th>
-        <th style="width:10%;">कैफियत/निर्णय</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rowsHtml || '<tr><td colspan="13" class="c-center" style="padding:18px;">वार्षिक खरिद योजनामा समावेश गरिएका कार्यक्रम फेला परेनन्।</td></tr>'}
-      <tr class="summary-row">
-        <td colspan="5" style="text-align:right;">कुल अनुमानित खरिद लागत (रु.)</td>
-        <td class="c-num">${formatBudgetAmt(appTotalCost)}</td>
-        <td colspan="7"></td>
-      </tr>
-    </tbody>
-  </table>
-  <div class="sig-grid">
-    <div><div class="sig-line">तयार गर्ने (खरिद इकाइ / शाखा)</div></div>
-    <div><div class="sig-line">पेश गर्ने (योजना / शाखा प्रमुख)</div></div>
-    <div><div class="sig-line">स्वीकृत गर्ने (प्रमुख प्रशासकीय अधिकृत)</div></div>
-  </div>
-  <script>window.onload = function() { setTimeout(function() { window.print(); }, 350); };</script>
-</body>
-</html>`;
-
+    const html = buildOfficialAppPrintHtml({
+      palikaName,
+      palikaProvince,
+      palikaAddress,
+      logoUrl,
+      selectedFY,
+      selectedBranch,
+      appDisplayRows,
+      appTotalCost,
+    });
     const win = window.open('', '_blank', 'width=1240,height=820');
     if (!win) {
       window.print();
@@ -1645,127 +1461,17 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ADD / EDIT PROCUREMENT PLAN MODAL (Rule 8(1) + 8(2) + e-GP) */}
       {showModal && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.58)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1350, padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '760px', padding: '1.35rem', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.6rem' }}>
-              <h3 style={{ margin: 0, fontWeight: 800, color: '#19478C' }}>
-                {editingId ? 'वार्षिक खरिद योजना सम्पादन गर्नुहोस्' : 'नयाँ वार्षिक खरिद योजना थप्नुहोस्'}
-              </h3>
-              <button type="button" onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.7rem' }}>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>खरिद / कार्यको नाम तथा विवरण *</label>
-                <input type="text" value={form.programTitle} onChange={(e) => setForm({ ...form, programTitle: e.target.value })} style={inputStyle} placeholder="उदा: सडक कालोपत्रे / औषधि खरिद / स्मार्ट बोर्ड जडान..." />
-              </div>
-
-              <div>
-                <label style={labelStyle}>जिम्मेवार शाखा / इकाई *</label>
-                <select value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} style={inputStyle}>
-                  {branches.map((b) => <option key={b} value={b}>{b}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>खर्च शीर्षक नं.</label>
-                <input type="text" value={form.subHeadNo} onChange={(e) => setForm({ ...form, subHeadNo: e.target.value })} style={inputStyle} placeholder="उदा: 31151, 22311, 22411" />
-              </div>
-              <div>
-                <label style={labelStyle}>खरिदको प्रकार</label>
-                <select value={form.procurementCategory} onChange={(e) => setForm({ ...form, procurementCategory: e.target.value })} style={inputStyle}>
-                  {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label style={labelStyle}>अनुमानित लागत (रु.) *</label>
-                <input type="number" min="0" value={form.annualBudgetNpr} onChange={(e) => setForm({ ...form, annualBudgetNpr: Number(e.target.value || 0) })} style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>खरिद विधि (PPR 2064)</label>
-                <select value={form.procurementMethod} onChange={(e) => setForm({ ...form, procurementMethod: e.target.value })} style={inputStyle}>
-                  {Object.entries(METHOD_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>प्याकेज नं. (Contract ID)</label>
-                <input type="text" value={form.packageNo} onChange={(e) => setForm({ ...form, packageNo: e.target.value })} style={inputStyle} placeholder="उदा: MUN/W/NCB/2083-84/01" />
-              </div>
-
-              <div style={{ gridColumn: '1 / -1', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '8px', padding: '0.6rem 0.8rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '0.8rem', fontWeight: 800, color: '#1E40AF', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={form.isEgp}
-                    onChange={(e) => setForm({ ...form, isEgp: e.target.checked, ...(e.target.checked ? { procurementInclusion: 'included' } : {}) })}
-                  />
-                  विद्युतीय खरिद प्रणाली (e-GP / bolpatra.gov.np) बाट खरिद गरिने (जतिसुकै रकम भए पनि APP मा अनिवार्य समावेश)
-                </label>
-                <select value={form.procurementInclusion} onChange={(e) => setForm({ ...form, procurementInclusion: e.target.value })} style={{ ...inputStyle, width: 'auto', fontWeight: 700 }}>
-                  <option value="included">खरिद योजनामा समावेश (Include)</option>
-                  <option value="pending_review">पुष्टि बाँकी</option>
-                  <option value="excluded">गैर-खरिद (Exclude)</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={labelStyle}>बजेट स्रोत</label>
-                <input type="text" list="app-source-list" value={form.sourceOfFund} onChange={(e) => setForm({ ...form, sourceOfFund: e.target.value })} style={inputStyle} />
-                <datalist id="app-source-list">
-                  {sourceOptions.map((s) => <option key={s} value={s} />)}
-                </datalist>
-              </div>
-              <div>
-                <label style={labelStyle}>प्रक्रिया सुरु हुने त्रैमासिक</label>
-                <select value={form.quarterFocus} onChange={(e) => setForm({ ...form, quarterFocus: e.target.value })} style={inputStyle}>
-                  <option value="Q1">पहिलो त्रैमासिक (साउन–असोज)</option>
-                  <option value="Q2">दोस्रो त्रैमासिक (कार्तिक–पुस)</option>
-                  <option value="Q3">तेस्रो त्रैमासिक (माघ–चैत्र)</option>
-                  <option value="Q4">चौथो त्रैमासिक (वैशाख–असार)</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>कार्यान्वयन स्थान / वडा</label>
-                <input type="text" value={form.implementationLocation} onChange={(e) => setForm({ ...form, implementationLocation: e.target.value })} style={inputStyle} placeholder="उदा: वडा नं. ४ / पालिका केन्द्र" />
-              </div>
-
-              <div>
-                <label style={labelStyle}>लागत अनुमान स्वीकृति मिति (वि.सं.)</label>
-                <input type="text" value={form.estimateTargetDateBs} onChange={(e) => setForm({ ...form, estimateTargetDateBs: e.target.value })} style={inputStyle} placeholder="२०८३-०५-१५" />
-              </div>
-              <div>
-                <label style={labelStyle}>बोलपत्र सूचना प्रकाशन मिति (वि.सं.)</label>
-                <input type="text" value={form.tenderPublishDateBs} onChange={(e) => setForm({ ...form, tenderPublishDateBs: e.target.value })} style={inputStyle} placeholder="२०८३-०६-१०" />
-              </div>
-              <div>
-                <label style={labelStyle}>सम्झौता लक्ष्य मिति (वि.सं.)</label>
-                <input type="text" value={form.contractTargetDateBs} onChange={(e) => setForm({ ...form, contractTargetDateBs: e.target.value })} style={inputStyle} placeholder="२०८३-०८-२५" />
-              </div>
-              <div>
-                <label style={labelStyle}>कार्य सम्पन्न मिति (वि.सं.)</label>
-                <input type="text" value={form.completionTargetDateBs} onChange={(e) => setForm({ ...form, completionTargetDateBs: e.target.value })} style={inputStyle} placeholder="२०८४-०२-३०" />
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>कैफियत / कानुनी निर्णय आधार</label>
-                <input type="text" value={form.procurementDecisionNote} onChange={(e) => setForm({ ...form, procurementDecisionNote: e.target.value })} style={inputStyle} />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', borderTop: '1px solid #E2E8F0', paddingTop: '0.7rem' }}>
-              <button type="button" onClick={() => setShowModal(false)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}>रद्द</button>
-              <button
-                type="button"
-                disabled={saveModalMutation.isPending || !form.programTitle.trim()}
-                onClick={() => saveModalMutation.mutate()}
-                style={{ padding: '0.5rem 1.25rem', borderRadius: '8px', border: 'none', backgroundColor: '#19478C', color: '#FFFFFF', fontWeight: 700, cursor: 'pointer' }}
-              >
-                {editingId ? 'अद्यावधिक गर्नुहोस्' : 'सुरक्षित गर्नुहोस्'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ProcurementPlanModal
+          editingId={editingId}
+          form={form}
+          setForm={setForm}
+          branches={branches}
+          sourceOptions={sourceOptions}
+          isPending={saveModalMutation.isPending}
+          onSave={() => saveModalMutation.mutate()}
+          onClose={() => setShowModal(false)}
+        />
       )}
     </div>
   );

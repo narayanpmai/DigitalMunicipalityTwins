@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
    P5 DIGITAL TWIN — ADMIN PANEL STYLESHEET
+   Aligned with shared --dt-* design tokens (tokens.css)
 ═══════════════════════════════════════════════════════════════ */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800&display=swap');
 
 :root, body.theme-dark {
-  --p5-blue: #0F4C81;
+  --p5-blue: var(--dt-brand-primary, #0F4C81);
   --p5-blue-light: #1565C0;
   --p5-orange: #f59e0b;
   --dark-bg: #0b0f19;
@@ -15,43 +15,43 @@
   --dark-border-subtle: rgba(255,255,255,0.06);
   --dark-text: #f1f5f9;
   --dark-muted: #94a3b8;
-  --sidebar-w: 240px;
+  --sidebar-w: var(--dt-sidebar-width, 240px);
   --sidebar-bg: #0d1527;
   --topbar-bg: #111827;
   --input-bg: #0f172a;
   --input-text: #f8fafc;
   --input-border: #293854;
   --input-placeholder: #64748b;
-  --brand-primary: #0F4C81;
+  --brand-primary: var(--dt-brand-primary, #0F4C81);
   --brand-gradient: linear-gradient(135deg, #0F4C81 0%, #0A3660 100%);
   --nav-item-bg: rgba(255, 255, 255, 0.03);
   --nav-item-hover: rgba(255, 255, 255, 0.08);
-  --font-primary: 'Noto Sans Devanagari', 'Mukta', 'Inter', sans-serif;
-  --font-nepali: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
+  --font-primary: var(--dt-font-nepali, 'Noto Sans Devanagari', 'Mukta', 'Inter', sans-serif);
+  --font-nepali: var(--dt-font-nepali, 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif);
 }
 
 body.theme-light {
-  --p5-blue: #0F4C81;
+  --p5-blue: var(--dt-brand-primary, #0F4C81);
   --p5-blue-light: #1565C0;
   --p5-orange: #f97316;
-  --dark-bg: #f8fafc;
-  --dark-surface: #ffffff;
-  --dark-card: #ffffff;
-  --dark-card-hover: #f1f5f9;
-  --dark-border: #e2e8f0;
+  --dark-bg: var(--dt-bg, #f8fafc);
+  --dark-surface: var(--dt-surface, #ffffff);
+  --dark-card: var(--dt-surface, #ffffff);
+  --dark-card-hover: var(--dt-surface-subtle, #f1f5f9);
+  --dark-border: var(--dt-border, #e2e8f0);
   --dark-border-subtle: rgba(0,0,0,0.05);
-  --dark-text: #0f172a;
-  --dark-muted: #64748b;
-  --sidebar-bg: #ffffff;
-  --topbar-bg: #ffffff;
-  --input-bg: #ffffff;
-  --input-text: #0f172a;
-  --input-border: #cbd5e1;
+  --dark-text: var(--dt-text-main, #0f172a);
+  --dark-muted: var(--dt-text-muted, #64748b);
+  --sidebar-bg: var(--dt-surface, #ffffff);
+  --topbar-bg: var(--dt-surface, #ffffff);
+  --input-bg: var(--dt-surface, #ffffff);
+  --input-text: var(--dt-text-main, #0f172a);
+  --input-border: var(--dt-border-strong, #cbd5e1);
   --input-placeholder: #94a3b8;
-  --brand-primary: #0F4C81;
-  --brand-gradient: linear-gradient(135deg, #0F4C81 0%, #0A3660 100%);
-  --nav-item-bg: #f8fafc;
-  --nav-item-hover: #f1f5f9;
+  --brand-primary: var(--dt-brand-primary, #0F4C81);
+  --brand-gradient: linear-gradient(135deg, var(--dt-brand-primary, #0F4C81) 0%, var(--dt-brand-primary-dark, #0A3660) 100%);
+  --nav-item-bg: var(--dt-bg, #f8fafc);
+  --nav-item-hover: var(--dt-surface-subtle, #f1f5f9);
 }
 
 body.theme-blue {
@@ -511,7 +511,7 @@ body.theme-light .nav-item.active i {
 .exec-kpi.blue::before { background: linear-gradient(90deg, #0D47A1, #1976D2); }
 .exec-kpi.green::before { background: linear-gradient(90deg, #059669, #10B981); }
 .exec-kpi.orange::before { background: linear-gradient(90deg, #E65100, #FF6D00); }
-.exec-kpi.purple::before { background: linear-gradient(90deg, #6D28D9, #7C3AED); }
+.exec-kpi.purple::before { background: linear-gradient(90deg, #B91C1C, #DC143C); }
 
 .ek-icon {
   width: 48px;
@@ -527,7 +527,7 @@ body.theme-light .nav-item.active i {
 .exec-kpi.blue .ek-icon { background: rgba(13,71,161,0.2); color: #60A5FA; }
 .exec-kpi.green .ek-icon { background: rgba(16,185,129,0.2); color: #34D399; }
 .exec-kpi.orange .ek-icon { background: rgba(230,81,0,0.2); color: #FB923C; }
-.exec-kpi.purple .ek-icon { background: rgba(124,58,237,0.2); color: #A78BFA; }
+.exec-kpi.purple .ek-icon { background: rgba(220,20,60,0.18); color: #F87171; }
 
 .ek-body { flex: 1; }
 .ek-val { font-size: 1.6rem; font-weight: 900; color: white; line-height: 1; }
@@ -601,12 +601,12 @@ body.theme-light .nav-item.active i {
 .aim-avatar {
   width: 32px; height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #4C1D95, #6D28D9);
+  background: linear-gradient(135deg, #19478C, #2460B9);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.9rem;
-  color: #E9D5FF;
+  color: #DBEAFE;
   flex-shrink: 0;
 }
 
@@ -645,11 +645,11 @@ body.theme-light .nav-item.active i {
   font-family: var(--font-nepali);
 }
 
-.ai-input:focus { border-color: rgba(124,58,237,0.5); }
+.ai-input:focus { border-color: rgba(36,96,185,0.6); }
 
 .ai-send-btn {
   width: 40px; height: 40px;
-  background: linear-gradient(135deg, #6D28D9, #7C3AED);
+  background: linear-gradient(135deg, #19478C, #2460B9);
   border: none;
   border-radius: 50%;
   color: white;
@@ -669,7 +669,7 @@ body.theme-light .nav-item.active i {
 
 .btn-brand:hover { color: white; opacity: 0.9; }
 
-.badge.bg-purple { background: #6D28D9 !important; }
+.badge.bg-purple { background: #19478C !important; }
 
 .admin-alert-banner {
   display: flex;

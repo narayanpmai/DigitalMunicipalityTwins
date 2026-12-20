@@ -15,12 +15,12 @@
 /* ── OFFICIAL NEPAL GOV HERO BANNER ─────────────────────────────────────── */
 .gov-tourism-hero {
   position: relative;
-  background: linear-gradient(135deg, #003893 0%, #19478c 55%, #2460b9 100%);
+  background: #19478C;
   color: #ffffff;
   border-radius: 14px;
   padding: 1.5rem 1.75rem;
   border-top: 4px solid #dc143c;
-  box-shadow: 0 10px 26px -8px rgba(0, 56, 147, 0.35);
+  box-shadow: 0 8px 20px -6px rgba(25, 71, 140, 0.28);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -30,14 +30,7 @@
 }
 
 .gov-tourism-hero::after {
-  content: '';
-  position: absolute;
-  right: -60px;
-  top: -60px;
-  width: 240px;
-  height: 240px;
-  background: radial-gradient(circle, rgba(220, 20, 60, 0.22) 0%, transparent 70%);
-  pointer-events: none;
+  display: none;
 }
 
 .gov-tourism-kicker {

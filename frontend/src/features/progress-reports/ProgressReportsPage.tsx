@@ -118,9 +118,10 @@ export const getModuleIcon = (key: number) => {
 
 export interface ProgressReportsPageProps {
   isReadOnly?: boolean;
+  embeddedInHub?: boolean;
 }
 
-export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isReadOnly = false }) => {
+export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isReadOnly = false, embeddedInHub = false }) => {
   const location = useLocation();
   const isAdmin = !isReadOnly && location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
@@ -424,13 +425,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       {/* HIGH-CONTRAST EXECUTIVE HERO HEADER                                    */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       <div
-        className="no-print"
+        className="no-print gov-hero-banner gov-hero-banner--navy"
         style={{
-          background: 'linear-gradient(135deg, #0A2540 0%, #0F4C81 55%, #1E3A8A 100%)',
-          color: '#FFFFFF',
-          borderRadius: '16px',
-          padding: '1.35rem 1.5rem',
-          boxShadow: '0 10px 28px rgba(15, 76, 129, 0.22)',
           display: 'flex',
           flexDirection: 'column',
           gap: '1rem',
@@ -449,48 +445,23 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
               <span
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.22)',
-                  border: '1px solid rgba(16, 185, 129, 0.5)',
-                  color: '#A7F3D0',
+                  backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                  border: '1px solid rgba(255, 255, 255, 0.28)',
+                  color: '#FFFFFF',
                   padding: '0.18rem 0.65rem',
                   borderRadius: '999px',
                   fontSize: '0.74rem',
                   fontWeight: 700,
                 }}
               >
-                स्थानीय सरकार सञ्चालन ऐन, २०७४ (दफा ११, १२, ४७)
-              </span>
-              <span
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                  color: '#E2E8F0',
-                  padding: '0.18rem 0.65rem',
-                  borderRadius: '999px',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                }}
-              >
-                चालु आ.व. {activeFyDefault} • ५ क्षेत्र, {THEMATIC_MODULE_SCHEMAS.length} विषयगत एकाइ
-              </span>
-              <span
-                style={{
-                  backgroundColor: tenureConfig.isTenYear ? 'rgba(245, 158, 11, 0.25)' : 'rgba(139, 92, 246, 0.25)',
-                  border: tenureConfig.isTenYear ? '1px solid rgba(251, 191, 36, 0.55)' : '1px solid rgba(196, 181, 253, 0.5)',
-                  color: tenureConfig.isTenYear ? '#FDE68A' : '#EDE9FE',
-                  padding: '0.18rem 0.65rem',
-                  borderRadius: '999px',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                }}
-              >
-                {tenureConfig.termRangeLabel}
+                स्थानीय सरकार सञ्चालन ऐन, २०७४ • आ.व. {activeFyDefault} ({tenureConfig.termRangeLabel})
               </span>
             </div>
 
-            <h1 style={{ fontSize: '1.55rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.3 }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.3 }}>
               प्रगति प्रतिवेदन, जनप्रतिनिधि {tenureConfig.tenureYears} वर्षे उपलब्धि र असल अभ्यास प्रणाली
             </h1>
-            <p style={{ fontSize: '0.86rem', color: '#CBD5E1', margin: '0.3rem 0 0' }}>
+            <p style={{ fontSize: '0.85rem', color: '#DBEAFE', margin: '0.3rem 0 0' }}>
               {palikaName}
               {palikaProvince ? ` • ${palikaProvince}` : ''}
               {palikaDistrict ? `, ${palikaDistrict}` : ''} — {palikaSlogan}
@@ -503,7 +474,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               onChange={(e) => setSelectedWard(Number(e.target.value))}
               style={{
                 padding: '0.52rem 0.85rem',
-                borderRadius: '9px',
+                borderRadius: '8px',
                 border: '1px solid rgba(255,255,255,0.28)',
                 backgroundColor: 'rgba(255,255,255,0.12)',
                 color: '#FFFFFF',
@@ -533,11 +504,11 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 alignItems: 'center',
                 gap: '0.35rem',
                 padding: '0.52rem 0.9rem',
-                borderRadius: '9px',
-                border: '1px solid rgba(251, 191, 36, 0.75)',
-                background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(217, 119, 6, 0.45))',
-                color: '#FEF3C7',
-                fontWeight: 800,
+                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.35)',
+                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                color: '#FFFFFF',
+                fontWeight: 700,
                 fontSize: '0.82rem',
                 cursor: 'pointer',
               }}
@@ -546,27 +517,29 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               <span>१० वर्षे पुस्तक (Book)</span>
             </button>
 
-            <a
-              href={onePagerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.52rem 0.85rem',
-                borderRadius: '9px',
-                border: '1px solid rgba(253, 186, 116, 0.55)',
-                backgroundColor: 'rgba(255, 247, 237, 0.14)',
-                color: '#FFEDD5',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                textDecoration: 'none',
-              }}
-            >
-              <ExternalLink size={15} />
-              <span>One-Pager पोष्टर</span>
-            </a>
+            {!embeddedInHub && (
+              <a
+                href={onePagerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.52rem 0.85rem',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(255, 255, 255, 0.35)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: '0.8rem',
+                  textDecoration: 'none',
+                }}
+              >
+                <ExternalLink size={15} />
+                <span>One-Pager पोष्टर</span>
+              </a>
+            )}
 
             {isAdmin && (
               <>
@@ -578,9 +551,9 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                     alignItems: 'center',
                     gap: '0.4rem',
                     padding: '0.52rem 0.9rem',
-                    borderRadius: '9px',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                    backgroundColor: '#059669',
+                    borderRadius: '8px',
+                    border: '1px solid #166534',
+                    backgroundColor: '#15803D',
                     color: '#FFFFFF',
                     fontWeight: 700,
                     fontSize: '0.82rem',
@@ -606,14 +579,13 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                     alignItems: 'center',
                     gap: '0.4rem',
                     padding: '0.52rem 1rem',
-                    borderRadius: '9px',
-                    border: 'none',
-                    backgroundColor: '#F59E0B',
-                    color: '#0F172A',
-                    fontWeight: 800,
+                    borderRadius: '8px',
+                    border: '1px solid #B91C1C',
+                    backgroundColor: '#DC143C',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(245, 158, 11, 0.35)',
                   }}
                 >
                   <Plus size={16} />
@@ -680,14 +652,9 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       {/* CLEAN SINGLE-ROW 4-TAB NAVIGATION                                      */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       <div
-        className="no-print"
+        className="no-print gov-tab-dock gov-tab-dock--2"
         role="tablist"
         aria-label="प्रगति प्रतिवेदन खण्डहरू"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '0.6rem',
-        }}
       >
         {tabItems.map((tab) => {
           const Icon = tab.icon;
@@ -700,11 +667,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`gov-tab-btn${active ? ' active' : ''}`}
-              style={{
-                justifyContent: 'center',
-                fontSize: '0.88rem',
-                padding: '0.75rem 1rem',
-              }}
             >
               <Icon size={17} />
               <span>{tab.label}</span>

@@ -264,45 +264,50 @@ export const Health: React.FC = () => {
       {/* ── 4. TABS NAVIGATION ────────────────────────────────────────── */}
       <div className="health-tabs-container">
         <div className="health-tabs-header">
-          <div className="tabs-pills-row">
+          <div className="gov-tab-dock gov-tab-dock--5" style={{ width: '100%' }}>
             <button
-              className={`tab-pill-btn ${activeTab === 'facilities' ? 'active' : ''}`}
+              type="button"
+              className={`gov-tab-btn ${activeTab === 'facilities' ? 'active' : ''}`}
               onClick={() => setActiveTab('facilities')}
             >
               <Building2 size={18} />
               <span>स्वास्थ्य संस्थाहरू (Facilities)</span>
-              <span className="tab-pill-count">{filteredFacilities.length}</span>
+              <span className="gov-tab-badge">{filteredFacilities.length}</span>
             </button>
 
             <button
-              className={`tab-pill-btn ${activeTab === 'ambulances' ? 'active' : ''}`}
+              type="button"
+              className={`gov-tab-btn ${activeTab === 'ambulances' ? 'active' : ''}`}
               onClick={() => setActiveTab('ambulances')}
             >
               <Truck size={18} />
               <span>आपतकालीन एम्बुलेन्स (Ambulance)</span>
-              <span className="tab-pill-count">{ambulances.length}</span>
+              <span className="gov-tab-badge">{ambulances.length}</span>
             </button>
 
             <button
-              className={`tab-pill-btn ${activeTab === 'notices' ? 'active' : ''}`}
+              type="button"
+              className={`gov-tab-btn ${activeTab === 'notices' ? 'active' : ''}`}
               onClick={() => setActiveTab('notices')}
             >
               <Bell size={18} />
               <span>सूचना तथा खोप क्यालेन्डर</span>
-              <span className="tab-pill-count">४</span>
+              <span className="gov-tab-badge">४</span>
             </button>
 
             <button
-              className={`tab-pill-btn ${activeTab === 'medicines' ? 'active' : ''}`}
+              type="button"
+              className={`gov-tab-btn ${activeTab === 'medicines' ? 'active' : ''}`}
               onClick={() => setActiveTab('medicines')}
             >
               <Pill size={18} />
               <span>निःशुल्क अत्यावश्यक औषधिहरू</span>
-              <span className="tab-pill-count">{essentialMedicines.length}</span>
+              <span className="gov-tab-badge">{essentialMedicines.length}</span>
             </button>
 
             <button
-              className={`tab-pill-btn ${activeTab === 'indicators' ? 'active' : ''}`}
+              type="button"
+              className={`gov-tab-btn ${activeTab === 'indicators' ? 'active' : ''}`}
               onClick={() => setActiveTab('indicators')}
             >
               <FileText size={18} />

@@ -44,17 +44,18 @@
   }
 }
 
-/* 1. TOP HERO BANNER */
+/* 1. TOP HERO BANNER (Official Nepal Gov Standard) */
 .rec-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #091e3a 0%, #173664 45%, #0284c7 100%);
+  background: #19478C;
   border-radius: var(--rec-radius-lg);
-  padding: 2rem 2.25rem;
+  padding: 1.85rem 2rem;
   color: #ffffff;
-  box-shadow: 0 15px 30px -8px rgba(15, 23, 42, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  margin-bottom: 1.75rem;
+  box-shadow: 0 8px 22px -6px rgba(25, 71, 140, 0.28);
+  border: 1px solid #143A73;
+  border-top: 4px solid #DC143C;
+  margin-bottom: 1.5rem;
 }
 
 .rec-hero-bg-icon {
@@ -81,6 +82,14 @@
   }
 }
 
+.rec-hero-gon {
+  margin-bottom: 1.15rem;
+}
+
+.rec-kpi-strip {
+  margin-bottom: 1.25rem;
+}
+
 .rec-hero-badge-group {
   display: flex;
   align-items: center;
@@ -90,10 +99,9 @@
 }
 
 .rec-hero-badge {
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #bae6fd;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #DBEAFE;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.3rem 0.8rem;
@@ -207,7 +215,6 @@
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  backdrop-filter: blur(8px);
   font-weight: 700;
 }
 .rec-btn-hero-login:hover {
@@ -399,9 +406,9 @@
 }
 
 .rec-admin-nav-btn.active.active-applications {
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  background: linear-gradient(135deg, #19478C 0%, #2460B9 100%);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 4px 14px rgba(25, 71, 140, 0.3);
 }
 .rec-admin-nav-btn.active.active-applications .rec-admin-nav-badge {
   background: rgba(255, 255, 255, 0.25);
@@ -419,9 +426,9 @@
 }
 
 .rec-admin-nav-btn.active.active-audit {
-  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  background: linear-gradient(135deg, #B91C1C 0%, #DC143C 100%);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 4px 14px rgba(220, 20, 60, 0.28);
 }
 .rec-admin-nav-btn.active.active-audit .rec-admin-nav-badge {
   background: rgba(255, 255, 255, 0.25);
@@ -450,7 +457,7 @@
 
 /* Badge color variants */
 .rec-badge-green { background: #dcfce7; color: #15803d; }
-.rec-badge-purple { background: #f3e8ff; color: #7e22ce; }
+.rec-badge-purple { background: #fee2e2; color: #b91c1c; }
 .rec-badge-amber { background: #fef3c7; color: #b45309; }
 .rec-badge-sky { background: #e0f2fe; color: #0369a1; }
 
@@ -646,28 +653,28 @@
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
 }
 
-/* 2. Review Applications Desk (Indigo) */
+/* 2. Review Applications Desk (Official GoN Blue) */
 .rec-tab-card.active-applications {
-  border-color: #4f46e5;
-  background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%);
-  box-shadow: 0 12px 28px -4px rgba(79, 70, 229, 0.2), 0 0 0 2px rgba(79, 70, 229, 0.15);
+  border-color: #19478C;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  box-shadow: 0 10px 24px -4px rgba(25, 71, 140, 0.18), 0 0 0 2px rgba(25, 71, 140, 0.12);
   transform: translateY(-2px);
 }
 .rec-tab-card.active-applications::before {
-  background: linear-gradient(90deg, #4f46e5, #818cf8);
+  background: linear-gradient(90deg, #19478C, #2460B9);
 }
 .rec-tab-card.active-applications .rec-tab-icon-box {
-  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+  background: linear-gradient(135deg, #19478C 0%, #2460B9 100%);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+  box-shadow: 0 4px 12px rgba(25, 71, 140, 0.35);
 }
 .rec-tab-card.active-applications .rec-tab-title {
-  color: #3730a3;
+  color: #19478C;
 }
 .rec-tab-card.active-applications .rec-tab-pill-badge {
-  background: #4f46e5;
+  background: #19478C;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 2px 8px rgba(25, 71, 140, 0.3);
 }
 
 /* 3. Apply Online Form (Amber / Orange) */
@@ -742,28 +749,28 @@
   box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
 }
 
-/* 6. Security & Audit (Purple) */
+/* 6. Security & Audit (Official GoN Crimson) */
 .rec-tab-card.active-audit {
-  border-color: #7c3aed;
-  background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
-  box-shadow: 0 12px 28px -4px rgba(124, 58, 237, 0.2), 0 0 0 2px rgba(124, 58, 237, 0.15);
+  border-color: #DC143C;
+  background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+  box-shadow: 0 10px 24px -4px rgba(220, 20, 60, 0.18), 0 0 0 2px rgba(220, 20, 60, 0.12);
   transform: translateY(-2px);
 }
 .rec-tab-card.active-audit::before {
-  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  background: linear-gradient(90deg, #B91C1C, #DC143C);
 }
 .rec-tab-card.active-audit .rec-tab-icon-box {
-  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  background: linear-gradient(135deg, #B91C1C 0%, #DC143C 100%);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 4px 12px rgba(220, 20, 60, 0.35);
 }
 .rec-tab-card.active-audit .rec-tab-title {
-  color: #5b21b6;
+  color: #B91C1C;
 }
 .rec-tab-card.active-audit .rec-tab-pill-badge {
-  background: #7c3aed;
+  background: #DC143C;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 2px 8px rgba(220, 20, 60, 0.3);
 }
 
 /* 3. FILTER TOOLBAR */

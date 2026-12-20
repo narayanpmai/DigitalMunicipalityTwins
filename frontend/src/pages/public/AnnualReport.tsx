@@ -248,11 +248,11 @@ export const AnnualReport: React.FC = () => {
           {/* KPI Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem', marginBottom: '2rem' }}>
             <KpiCard icon={<Users size={20} />} label="जनसंख्या" value={displayKpis.totalPopulation ? toNepaliDigits(displayKpis.totalPopulation.toLocaleString('en-IN')) : '—'} color="#0284c7" sub={displayKpis.totalHouseholds ? `${toNepaliDigits(displayKpis.totalHouseholds.toLocaleString('en-IN'))} घरधुरी` : 'घरधुरी विवरण उपलब्ध छैन'} />
-            <KpiCard icon={<Building2 size={20} />} label="वडा संख्या" value={displayKpis.wardCount ? toNepaliDigits(displayKpis.wardCount) : '—'} color="#7c3aed" sub="प्रशासनिक एकाइ" />
+            <KpiCard icon={<Building2 size={20} />} label="वडा संख्या" value={displayKpis.wardCount ? toNepaliDigits(displayKpis.wardCount) : '—'} color="#19478C" sub="प्रशासनिक एकाइ" />
             <KpiCard icon={<CheckCircle2 size={20} />} label="सम्पन्न आयोजना" value={toNepaliDigits(displayKpis.completedProjectsCount ?? 0)} color="#16a34a" sub={`${toNepaliDigits(displayKpis.ongoingProjectsCount ?? 0)} जारी`} />
             <KpiCard icon={<Droplets size={20} />} label="खानेपानी पहुँच" value={`${toNepaliDigits(displayKpis.waterAccessPercent ?? 0)}%`} color="#0ea5e9" sub="घरधुरीहरू" />
             <KpiCard icon={<Zap size={20} />} label="विद्युतीकरण" value={`${toNepaliDigits(displayKpis.electrificationPercent ?? 0)}%`} color="#d97706" sub="सौर्य/ग्रिड" />
-            <KpiCard icon={<Wifi size={20} />} label="इन्टरनेट पहुँच" value={`${toNepaliDigits(displayKpis.internetAccessPercent ?? 0)}%`} color="#8b5cf6" sub="ब्रोडब्यान्ड/मोबाइल" />
+            <KpiCard icon={<Wifi size={20} />} label="इन्टरनेट पहुँच" value={`${toNepaliDigits(displayKpis.internetAccessPercent ?? 0)}%`} color="#2460B9" sub="ब्रोडब्यान्ड/मोबाइल" />
             <KpiCard icon={<Globe size={20} />} label="बजेट उपयोग" value={`${toNepaliDigits(displayKpis.budgetUtilizationPercent ?? 0)}%`} color="#dc2626" sub="चालु आ.व." />
             <KpiCard icon={<TrendingUp size={20} />} label="राजस्व वृद्धि" value={`${toNepaliDigits(displayKpis.revenueGrowthPercent ?? 0)}%`} color="#0284c7" sub="अघिल्लो वर्ष भन्दा" />
           </div>
@@ -367,7 +367,7 @@ export const AnnualReport: React.FC = () => {
                     <ProgressBar
                       label={`${toNepaliDigits(sec.completedCount)}/${toNepaliDigits(sec.targetCount)} सम्पन्न`}
                       value={Math.round((sec.completedCount / (sec.targetCount || 1)) * 100)}
-                      color={i % 3 === 0 ? '#0284c7' : i % 3 === 1 ? '#16a34a' : '#7c3aed'}
+                      color={i % 3 === 0 ? '#0284c7' : i % 3 === 1 ? '#16a34a' : '#19478C'}
                     />
                   </div>
                   <div style={{ textAlign: 'right', minWidth: 80 }}>
@@ -387,7 +387,7 @@ export const AnnualReport: React.FC = () => {
                 {[
                   { label: 'कुल राजस्व', value: revenue && revenue.totalRevenue ? `रु. ${toNepaliDigits((revenue.totalRevenue / 10000000).toFixed(2))} करोड` : '—', color: '#16a34a' },
                   { label: 'रसिद संख्या', value: revenue?.totalReceipts ? toNepaliDigits(revenue.totalReceipts.toLocaleString('en-IN')) : '—', color: '#0284c7' },
-                  { label: 'पूँजीगत खर्च', value: `${toNepaliDigits(displayKpis.capitalExpenditurePercent ?? 0)}%`, color: '#7c3aed' },
+                  { label: 'पूँजीगत खर्च', value: `${toNepaliDigits(displayKpis.capitalExpenditurePercent ?? 0)}%`, color: '#19478C' },
                   { label: 'चालु खर्च', value: `${toNepaliDigits(displayKpis.recurrentExpenditurePercent ?? 0)}%`, color: '#d97706' },
                 ].map(({ label, value, color }) => (
                   <div key={label} style={{ background: '#f8fafc', borderRadius: 12, padding: '1rem 1.25rem', borderLeft: `4px solid ${color}` }}>
@@ -396,7 +396,7 @@ export const AnnualReport: React.FC = () => {
                   </div>
                 ))}
               </div>
-              <ProgressBar label="पूँजीगत खर्च" value={displayKpis.capitalExpenditurePercent ?? 0} color="#7c3aed" />
+              <ProgressBar label="पूँजीगत खर्च" value={displayKpis.capitalExpenditurePercent ?? 0} color="#19478C" />
               <ProgressBar label="चालु खर्च" value={displayKpis.recurrentExpenditurePercent ?? 0} color="#d97706" />
               <ProgressBar label="बजेट उपयोग (समग्र)" value={displayKpis.budgetUtilizationPercent ?? 0} color="#0284c7" />
               {revenue?.byType && revenue.byType.length > 0 && (
@@ -422,7 +422,7 @@ export const AnnualReport: React.FC = () => {
                 <SectionHeader icon={<Target />} title="पूर्वाधार सूचक" sub="सेवा पहुँच प्रतिशत" />
                 <ProgressBar label="खानेपानी पहुँच" value={displayKpis.waterAccessPercent ?? 0} color="#0ea5e9" />
                 <ProgressBar label="विद्युत पहुँच" value={displayKpis.electrificationPercent ?? 0} color="#d97706" />
-                <ProgressBar label="इन्टरनेट पहुँच" value={displayKpis.internetAccessPercent ?? 0} color="#8b5cf6" />
+                <ProgressBar label="इन्टरनेट पहुँच" value={displayKpis.internetAccessPercent ?? 0} color="#2460B9" />
                 <ProgressBar label="बजेट उपयोग" value={displayKpis.budgetUtilizationPercent ?? 0} color="#0284c7" />
               </div>
               <div style={{ background: '#fff', borderRadius: 16, padding: '1.75rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>

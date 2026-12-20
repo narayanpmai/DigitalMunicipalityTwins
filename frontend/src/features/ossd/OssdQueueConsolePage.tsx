@@ -363,72 +363,34 @@ export const OssdQueueConsolePage: React.FC<{
         </div>
       </div>
 
-      {/* Clean Single-Row Segmented Tab Bar */}
-      <div
-        style={{
-          background: '#f1f5f9',
-          padding: '5px',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          marginBottom: '1.1rem',
-          overflowX: 'auto',
-        }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(5, minmax(150px, 1fr))',
-            gap: '5px',
-          }}
-        >
-          {[
-            { id: 'queue', label: 'टोकन र ५-डेस्क', sub: 'दफा ५', icon: <Layers size={15} /> },
-            { id: 'citizens', label: 'सेवाग्राही लगत (KYC)', sub: 'नागरिक पोर्टल', icon: <UserCheck size={15} /> },
-            { id: 'feedback', label: 'सन्तुष्टि र पृष्ठपोषण', sub: 'दफा ६', icon: <MessageSquareHeart size={15} /> },
-            { id: 'kpi', label: 'KPI र प्रतिवेदन', sub: 'अनुसूची ६-७', icon: <BarChart3 size={15} /> },
-            { id: 'governance', label: 'सञ्चालन र समिति', sub: 'दफा ९-१३', icon: <Settings2 size={15} /> },
-          ].map((tab) => {
-            const active = mainTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setMainTab(tab.id as any)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.6rem 0.75rem',
-                  borderRadius: '9px',
-                  border: 'none',
-                  background: active ? '#0f4c81' : 'transparent',
-                  color: active ? '#fff' : '#334155',
-                  fontWeight: active ? 800 : 700,
-                  cursor: 'pointer',
-                  fontSize: '0.84rem',
-                  whiteSpace: 'nowrap',
-                  boxShadow: active ? '0 2px 8px rgba(15, 76, 129, 0.25)' : 'none',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-                <span
-                  style={{
-                    fontSize: '0.68rem',
-                    padding: '0.08rem 0.4rem',
-                    borderRadius: '999px',
-                    background: active ? 'rgba(255,255,255,0.2)' : '#e2e8f0',
-                    color: active ? '#e0f2fe' : '#64748b',
-                    fontWeight: 700,
-                  }}
-                >
-                  {tab.sub}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Official Executive Card Tab Bar */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="एकद्वार सेवाकेन्द्र खण्डहरू">
+        {[
+          { id: 'queue', label: 'टोकन र ५-डेस्क', sub: 'लाइभ टोकन तथा सेवा प्रवाह', badge: 'दफा ५', icon: <Layers size={18} /> },
+          { id: 'citizens', label: 'सेवाग्राही लगत (KYC)', sub: 'नागरिक पोर्टल र ३६० विवरण', badge: 'नागरिक पोर्टल', icon: <UserCheck size={18} /> },
+          { id: 'feedback', label: 'सन्तुष्टि र पृष्ठपोषण', sub: 'सेवाग्राही मूल्याङ्कन र सुझाव', badge: 'दफा ६', icon: <MessageSquareHeart size={18} /> },
+          { id: 'kpi', label: 'KPI र प्रतिवेदन', sub: 'सेवा समय र SLA विश्लेषण', badge: 'अनुसूची ६-७', icon: <BarChart3 size={18} /> },
+          { id: 'governance', label: 'सञ्चालन र समिति', sub: 'डेस्क व्यवस्थापन र नियम', badge: 'दफा ९-१३', icon: <Settings2 size={18} /> },
+        ].map((tab) => {
+          const active = mainTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMainTab(tab.id as any)}
+              className={`gov-tab-btn${active ? ' active' : ''}`}
+            >
+              <span className="gov-tab-icon">{tab.icon}</span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{tab.label}</span>
+                <span className="gov-tab-sub">{tab.sub}</span>
+              </span>
+              <span className="gov-tab-badge">{tab.badge}</span>
+            </button>
+          );
+        })}
       </div>
 
       {mainTab === 'citizens' ? (
@@ -496,8 +458,8 @@ export const OssdQueueConsolePage: React.FC<{
             label: 'औसत सेवा समय / SLA',
             value: `${toNp(stats?.avgServiceMinutes ?? 0)} मि. (${toNp(stats?.slaCompliancePct ?? 100)}%)`,
             icon: <Clock size={17} />,
-            color: '#7c3aed',
-            bg: '#f5f3ff',
+            color: '#19478C',
+            bg: '#EBF3FE',
           },
         ].map((card) => (
           <div
@@ -828,7 +790,7 @@ export const OssdQueueConsolePage: React.FC<{
 
                             <button
                               onClick={() => openTransferModal(tok)}
-                              style={{ padding: '0.35rem 0.6rem', borderRadius: '6px', border: 'none', background: '#7c3aed', color: '#fff', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                              style={{ padding: '0.35rem 0.6rem', borderRadius: '6px', border: 'none', background: '#19478C', color: '#fff', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                             >
                               अर्को डेस्क <ArrowRight size={13} />
                             </button>
@@ -1192,7 +1154,7 @@ export const OssdQueueConsolePage: React.FC<{
                     },
                   })
                 }
-                style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: '#7c3aed', color: '#fff', fontWeight: 800, cursor: 'pointer' }}
+                style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: '#19478C', color: '#fff', fontWeight: 800, cursor: 'pointer' }}
               >
                 सार्नुहोस्
               </button>

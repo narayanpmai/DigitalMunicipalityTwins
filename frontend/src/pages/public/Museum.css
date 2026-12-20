@@ -11,28 +11,21 @@
   color: #0f172a;
 }
 
-/* ── Hero Banner ── */
+/* ── Hero Banner (Official Nepal Gov Standard) ── */
 .pub-museum-hero {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4338ca 100%);
-  border-radius: 20px;
-  padding: 2.25rem 2rem;
+  background: #19478C;
+  border-radius: 14px;
+  padding: 2rem 1.85rem;
   color: #ffffff;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 12px 32px -4px rgba(49, 46, 129, 0.25);
-  margin-bottom: 2rem;
+  border-top: 4px solid #DC143C;
+  box-shadow: 0 8px 22px -6px rgba(25, 71, 140, 0.28);
+  margin-bottom: 1.75rem;
 }
 
 .pub-museum-hero::before {
-  content: '';
-  position: absolute;
-  top: -40px;
-  right: -40px;
-  width: 280px;
-  height: 280px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.2) 0%, transparent 70%);
-  pointer-events: none;
+  display: none;
 }
 
 .pub-museum-hero-content {
@@ -44,14 +37,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.14);
   padding: 0.35rem 0.85rem;
   border-radius: 9999px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #fde68a;
-  border: 1px solid rgba(253, 230, 138, 0.3);
+  color: #FEF3C7;
+  border: 1px solid rgba(254, 243, 199, 0.35);
   margin-bottom: 0.85rem;
 }
 
@@ -83,11 +75,10 @@
 }
 
 .pub-museum-kpi-card {
-  background: rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 14px;
-  padding: 1rem 1.15rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 0.95rem 1.1rem;
   display: flex;
   align-items: center;
   gap: 0.85rem;

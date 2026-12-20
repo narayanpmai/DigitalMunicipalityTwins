@@ -432,7 +432,7 @@ export const PalikaProfileMasterPage: React.FC = () => {
       </div>
 
       {/* ── UNIFIED 5-SUBSYSTEM TAB SWITCHER ───────────────────────────────── */}
-      <div className="palika-tab-ribbon" style={{ marginBottom: '0.5rem' }}>
+      <div className="gov-tab-dock gov-tab-dock--4" style={{ marginBottom: '0.5rem' }}>
         {[
           { id: 'overview', label: 'संक्षिप्त चिनारी तथा प्रशासन', icon: <Building2 size={16} /> },
           { id: 'wards', label: 'वडा व्यवस्थापन तथा प्रोफाइल', badge: `वडा १-${totalWards}`, icon: <MapPin size={16} /> },
@@ -445,11 +445,11 @@ export const PalikaProfileMasterPage: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => handleTabChange(tab.id as any)}
-              className={`palika-tab-pill ${isActive ? (tab.highlight ? 'active primary' : 'active primary') : ''}`}
+              className={`gov-tab-btn ${isActive ? 'active' : ''}`}
             >
               {tab.icon}
               <span>{tab.label}</span>
-              {tab.badge && <span className="palika-tab-badge">{tab.badge}</span>}
+              {tab.badge && <span className="gov-tab-badge">{tab.badge}</span>}
             </button>
           );
         })}

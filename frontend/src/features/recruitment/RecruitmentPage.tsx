@@ -1168,400 +1168,297 @@ const filteredApplications = applications.filter(a => {
 
 const appPagination = usePagination(filteredApplications, 20, selectedVacancyFilter);
 
-return (
-  <div className="rec-page">
-    {/* 1. TOP HERO BANNER & STATS */}
-    <div className="rec-hero">
-      <div className="rec-hero-bg-icon" style={{ opacity: 0.14 }}>
-        <img
-          src="/e-recruit-emblem.svg"
-          alt=""
-          style={{ width: '250px', height: '250px', objectFit: 'contain' }}
-        />
-      </div>
-
-      <div className="rec-hero-content">
-        <div>
-          <div className="rec-hero-badge-group">
-            <span className="rec-hero-badge">
-              <Sparkles size={14} color="#facc15" />
-              {isPublicView ? 'नागरिक सेवा तथा सार्वजनिक पदपूर्ति पोर्टल' : 'नागरिक सेवा तथा सुशासन पोर्टल'}
-            </span>
-            <span className="rec-hero-badge rec-hero-badge-year">
-              आ.व. २०८१/०८२
-            </span>
-          </div>
-          <h1 className="rec-hero-title" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <img
-              src="/e-recruit-emblem.svg"
-              alt="अनलाइन दरखास्त तथा पदपूर्ति पोर्टल"
-              style={{
-                width: '54px',
-                height: '54px',
-                objectFit: 'contain',
-                flexShrink: 0,
-                borderRadius: '50%',
-                background: '#ffffff',
-                padding: '2px',
-                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.28)',
-              }}
-            />
-            <span>
-              {isPublicView
-                ? `${dynamicPalikaName} — खुला अनलाइन दरखास्त तथा पदपूर्ति पोर्टल`
-                : 'अनलाइन दरखास्त, भुक्तानी तथा कर्मचारी पदपूर्ति व्यवस्थापन प्रणाली'}
-            </span>
-          </h1>
-          <p className="rec-hero-desc">
-            {isPublicView
-              ? 'खुला विज्ञापन तथा पदहरू हेर्नुहोस्, ५-चरणको अनलाइन आवेदन फारम भर्नुहोस्, Fonepay QR/eSewa/ConnectIPS बाट तत्काल शुल्क तिरी डिजिटल रसिद र प्रवेशपत्र प्राप्त गर्नुहोस्।'
-              : `${dynamicPalikaName} — रिक्त पदहरूमा विज्ञापन, डिजिटल राजस्व भुक्तानी रुजु, रोल नम्बर बाँडफाँड, परीक्षा केन्द्र तथा वित्तीय मेलमिलाप व्यवस्थापन।`}
-          </p>
-        </div>
-
-        {/* Quick Action Buttons */}
-        {isPublicView ? (
-          <div className="rec-hero-actions">
-            <a
-              href="/HOW_TO_APPLY.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rec-btn rec-btn-hero-guide"
-              style={{ fontSize: '0.98rem', padding: '0.8rem 1.6rem', boxShadow: '0 4px 18px rgba(2, 132, 199, 0.45)' }}
-            >
-              <Sparkles size={18} />
-              <span>दरखास्त कसरी दिने ? (सचित्र गाइड)</span>
-            </a>
-          </div>
-        ) : (
-          <div className="rec-hero-actions">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={isExportingExcel}
-              className="rec-btn rec-btn-success"
-              title="सम्पूर्ण दरखास्त तथा पदपूर्ति विवरण Excel मा डाउनलोड गर्नुहोस्"
-            >
-              {isExportingExcel ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
-              <span>{isExportingExcel ? 'तयार हुँदैछ...' : 'Excel रिपोर्ट'}</span>
-            </button>
-            <button onClick={() => setShowAddVacancyModal(true)} className="rec-btn rec-btn-primary">
-              <Plus size={16} />
-              नयाँ विज्ञापन आह्वान
-            </button>
-            <a
-              href="/HOW_TO_APPLY.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rec-btn rec-btn-hero-guide"
-            >
-              <Sparkles size={16} />
-              <span>सचित्र गाइड (Visual)</span>
-            </a>
-            <a
-              href="/recruitment"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rec-btn rec-btn-hero-login"
-            >
-              <Globe size={16} />
-              <span>सार्वजनिक पोर्टल (Public View)</span>
-            </a>
-          </div>
-        )}
-      </div>
-
-      {/* Real-time Summary KPI Cards - Visible only in Administrative View */}
-      {!isPublicView && (
-        <div className="rec-stats-grid">
-          <div className="rec-stat-card">
-            <div className="rec-stat-label">
-              <span>कुल विज्ञापनहरू</span>
-              <Briefcase size={16} color="#7dd3fc" />
+  return (
+    <div className="rec-page">
+      {/* 1. TOP HERO BANNER (Official Nepal Government Navy Standard) */}
+      <div className="gov-hero-banner gov-hero-banner--navy rec-hero-gon">
+        <div className="rec-hero-content">
+          <div>
+            <div className="rec-hero-badge-group">
+              <span className="rec-hero-badge">
+                <Sparkles size={14} color="#fde047" />
+                {isPublicView ? 'नागरिक सेवा तथा सार्वजनिक पदपूर्ति पोर्टल' : 'नेपाल सरकार • अनलाइन पदपूर्ति प्रणाली'}
+              </span>
+              <span className="rec-hero-badge rec-hero-badge-year">
+                आ.व. {dynamicActiveFiscalYear}
+              </span>
             </div>
-            <div className="rec-stat-value">
+            <h1 className="rec-hero-title">
+              <img
+                src="/e-recruit-emblem.svg"
+                alt="अनलाइन दरखास्त तथा पदपूर्ति पोर्टल"
+                style={{
+                  width: '46px',
+                  height: '46px',
+                  objectFit: 'contain',
+                  flexShrink: 0,
+                  borderRadius: '50%',
+                  background: '#ffffff',
+                  padding: '2px',
+                  boxShadow: '0 2px 10px rgba(15, 23, 42, 0.22)',
+                }}
+              />
+              <span>
+                {isPublicView
+                  ? `${dynamicPalikaName} — खुला अनलाइन दरखास्त तथा पदपूर्ति पोर्टल`
+                  : 'अनलाइन दरखास्त तथा कर्मचारी पदपूर्ति व्यवस्थापन'}
+              </span>
+            </h1>
+            <p className="rec-hero-desc">
+              {isPublicView
+                ? 'खुला विज्ञापन तथा पदहरू हेर्नुहोस्, ५-चरणको अनलाइन आवेदन फारम भर्नुहोस् र डिजिटल रसिद तथा प्रवेशपत्र प्राप्त गर्नुहोस्।'
+                : `${dynamicPalikaName} — विज्ञापन प्रकाशन, डिजिटल राजस्व रुजु, दरखास्त छनोट, सेवा करार तथा प्रवेशपत्र व्यवस्थापन।`}
+            </p>
+          </div>
+
+          {/* Quick Action Buttons (Deduplicated Single Action Bar) */}
+          {isPublicView ? (
+            <div className="rec-hero-actions">
+              <a
+                href="/HOW_TO_APPLY.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rec-btn rec-btn-hero-guide"
+              >
+                <Sparkles size={16} />
+                <span>दरखास्त कसरी दिने ? (सचित्र गाइड)</span>
+              </a>
+            </div>
+          ) : (
+            <div className="rec-hero-actions">
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={isExportingExcel}
+                className="rec-btn rec-btn-success"
+                title="सम्पूर्ण दरखास्त तथा पदपूर्ति विवरण Excel मा डाउनलोड गर्नुहोस्"
+              >
+                {isExportingExcel ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />}
+                <span>{isExportingExcel ? 'तयार हुँदैछ...' : 'Excel रिपोर्ट'}</span>
+              </button>
+              <a
+                href="/recruitment"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rec-btn rec-btn-hero-login"
+              >
+                <Globe size={15} />
+                <span>सार्वजनिक पोर्टल</span>
+              </a>
+              <button onClick={() => setShowAddVacancyModal(true)} className="rec-btn rec-btn-primary">
+                <Plus size={15} />
+                नयाँ विज्ञापन आह्वान
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Real-time Summary KPI Strip - Official Nepal Gov Light Metric Cards */}
+      {!isPublicView && (
+        <div className="gov-hero-metrics rec-kpi-strip">
+          <div className="gov-hero-metric">
+            <div className="gov-hero-metric__val">
               {summary?.total_vacancies ?? vacancies.length}
             </div>
-            <div className="rec-stat-sub rec-stat-emerald">
-              खुला: {vacancies.filter(isVacancyOpen).length} पद
+            <div className="gov-hero-metric__label">
+              कुल विज्ञापन (खुला: {vacancies.filter(isVacancyOpen).length} पद)
             </div>
           </div>
 
-          <div className="rec-stat-card">
-            <div className="rec-stat-label">
-              <span>कुल दरखास्त परेको</span>
-              <FileText size={16} color="#fde68a" />
-            </div>
-            <div className="rec-stat-value rec-stat-amber">
+          <div className="gov-hero-metric gov-hero-metric--amber">
+            <div className="gov-hero-metric__val">
               {summary?.total_applications ?? applications.length}
             </div>
-            <div className="rec-stat-sub rec-stat-amber">उम्मेदवारहरू दर्ता</div>
+            <div className="gov-hero-metric__label">कुल दरखास्त दर्ता</div>
           </div>
 
-          <div className="rec-stat-card">
-            <div className="rec-stat-label">
-              <span>शुल्क भुक्तानी सम्पन्न</span>
-              <Receipt size={16} color="#34d399" />
-            </div>
-            <div className="rec-stat-value rec-stat-emerald">
+          <div className="gov-hero-metric gov-hero-metric--green">
+            <div className="gov-hero-metric__val">
               {summary?.paid_applications ?? 0}
             </div>
-            <div className="rec-stat-sub rec-stat-emerald">सदर रसिद जारी भएको</div>
+            <div className="gov-hero-metric__label">शुल्क भुक्तानी सम्पन्न</div>
           </div>
 
-          <div className="rec-stat-card">
-            <div className="rec-stat-label">
-              <span>संकलित दस्तुर राजस्व</span>
-              <DollarSign size={16} color="#a7f3d0" />
-            </div>
-            <div className="rec-stat-value rec-stat-sky">
+          <div className="gov-hero-metric">
+            <div className="gov-hero-metric__val">
               रु. {Number(summary?.total_revenue || 0).toLocaleString('ne-NP')}
             </div>
-            <div className="rec-stat-sub" style={{ color: '#93c5fd', display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-              <span>राजस्व शीर्षक १४२२९ (स्वीकृत)</span>
-              {Number(summary?.pending_revenue || 0) > 0 && (
-                <span style={{ color: '#fef08a', fontSize: '0.68rem', fontWeight: 600 }}>
-                  रोक्का/रुजुमा: रु. {Number(summary?.pending_revenue).toLocaleString('ne-NP')}
-                </span>
-              )}
+            <div className="gov-hero-metric__label">
+              राजस्व १४२२९{Number(summary?.pending_revenue || 0) > 0 ? ` (रोक्का: रु. ${Number(summary?.pending_revenue).toLocaleString('ne-NP')})` : ''}
             </div>
           </div>
 
-          <div className="rec-stat-card">
-            <div className="rec-stat-label">
-              <span>प्रवेशपत्र जारी (स्वीकृत)</span>
-              <CheckCircle size={16} color="#6ee7b7" />
-            </div>
-            <div className="rec-stat-value rec-stat-emerald">
+          <div className="gov-hero-metric gov-hero-metric--crimson">
+            <div className="gov-hero-metric__val">
               {summary?.approved_applications ?? applications.filter(a => a.status.includes('स्वीकृत')).length}
             </div>
-            <div className="rec-stat-sub rec-stat-emerald">परीक्षा योग्य उम्मेदवार</div>
+            <div className="gov-hero-metric__label">प्रवेशपत्र जारी (स्वीकृत)</div>
           </div>
         </div>
       )}
-    </div>
 
-    {/* 2. NAVIGATION TABS */}
-    {!isPublicView ? (
-      /* ADMIN BALANCED 2-LINE TABS (3 CARDS x 2 ROWS) */
-      <div className="rec-tabs-grid rec-tabs-admin">
-        {/* Row 1 - Card 1: Vacancies */}
-        <button
-          onClick={() => setActiveTab('vacancies')}
-          className={`rec-tab-card ${activeTab === 'vacancies' ? 'active-vacancies' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box">
-              <Briefcase size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">खुला विज्ञापन तथा पदहरू</div>
-              <div className="rec-tab-subtitle">
-                {vacancies.filter(isVacancyOpen).length} पदहरूमा दरखास्त खुला
-              </div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge">{vacancies.length} पद</span>
-        </button>
+      {/* 2. OFFICIAL NEPAL GOV NAVIGATION TABS */}
+      {!isPublicView ? (
+        /* ADMIN BALANCED 3x2 TABS (6 CARDS TOTAL — NO ORPHAN ROW) */
+        <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="पदपूर्ति व्यवस्थापन खण्डहरू">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'vacancies'}
+            onClick={() => setActiveTab('vacancies')}
+            className={`gov-tab-btn${activeTab === 'vacancies' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><Briefcase size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">खुला विज्ञापन तथा पदहरू</span>
+              <span className="gov-tab-sub">{vacancies.filter(isVacancyOpen).length} पदहरूमा दरखास्त खुला</span>
+            </span>
+            <span className="gov-tab-badge">{vacancies.length} पद</span>
+          </button>
 
-        {/* Row 1 - Card 2: Applications Review Desk */}
-        <button
-          onClick={() => setActiveTab('applications')}
-          className={`rec-tab-card ${activeTab === 'applications' ? 'active-applications' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#eff6ff', color: '#2563eb' }}>
-              <UserCheck size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">दरखास्त रुजु तथा पदपूर्ति</div>
-              <div className="rec-tab-subtitle">छानबिन, स्वीकृत तथा HRMS दर्ता</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
-            {applications.length} उम्मेदवार
-          </span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'applications'}
+            onClick={() => setActiveTab('applications')}
+            className={`gov-tab-btn${activeTab === 'applications' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><UserCheck size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">दरखास्त रुजु तथा पदपूर्ति</span>
+              <span className="gov-tab-sub">छानबिन, स्वीकृत तथा HRMS दर्ता</span>
+            </span>
+            <span className="gov-tab-badge">{applications.length} उम्मेदवार</span>
+          </button>
 
-        {/* Row 1 - Card 2B: Selection Decision, Alternate List & Service Contract */}
-        <button
-          onClick={() => setActiveTab('selection')}
-          className={`rec-tab-card ${activeTab === 'selection' ? 'active-applications' : ''}`}
-          style={activeTab === 'selection' ? { borderColor: '#059669', boxShadow: '0 4px 14px rgba(5,150,105,0.16)' } : undefined}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#ecfdf5', color: '#047857' }}>
-              <FileSignature size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">छनौट निर्णय, वैकल्पिक र सेवा करार</div>
-              <div className="rec-tab-subtitle">योग्यताक्रम, वैकल्पिक सूची र करार पत्र</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#d1fae5', color: '#065f46' }}>
-            निर्णय / करार
-          </span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'selection'}
+            onClick={() => setActiveTab('selection')}
+            className={`gov-tab-btn${activeTab === 'selection' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><FileSignature size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">छनौट निर्णय र सेवा करार</span>
+              <span className="gov-tab-sub">योग्यताक्रम, वैकल्पिक र करार पत्र</span>
+            </span>
+            <span className="gov-tab-badge">निर्णय / करार</span>
+          </button>
 
-        {/* Row 1 - Card 3: Finance & Reconciliation */}
-        <button
-          onClick={() => setActiveTab('finance')}
-          className={`rec-tab-card ${activeTab === 'finance' ? 'active-finance' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#ecfdf5', color: '#059669' }}>
-              <Landmark size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">वित्तीय तथा राजस्व मेलमिलाप</div>
-              <div className="rec-tab-subtitle">Fonepay QR, eSewa, ConnectIPS</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#d1fae5', color: '#065f46' }}>
-            राजस्व
-          </span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'finance'}
+            onClick={() => setActiveTab('finance')}
+            className={`gov-tab-btn${activeTab === 'finance' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><Landmark size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">वित्तीय तथा राजस्व मेलमिलाप</span>
+              <span className="gov-tab-sub">Fonepay QR, eSewa, ConnectIPS</span>
+            </span>
+            <span className="gov-tab-badge">राजस्व</span>
+          </button>
 
-        {/* Row 2 - Card 4: Security & Audit Logs */}
-        <button
-          onClick={() => setActiveTab('audit')}
-          className={`rec-tab-card ${activeTab === 'audit' ? 'active-audit' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
-              <History size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">सुरक्षा तथा अडिट लग</div>
-              <div className="rec-tab-subtitle">कारोबार तथा कर्मचारी कार्य लग</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#ede9fe', color: '#6d28d9' }}>
-            Audit
-          </span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'admitCard'}
+            onClick={() => setActiveTab('admitCard')}
+            className={`gov-tab-btn${activeTab === 'admitCard' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><QrCode size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">प्रवेशपत्र तथा आवेदन स्थिति</span>
+              <span className="gov-tab-sub">रसिद, प्रवेशपत्र र बाँकी शुल्क रुजु</span>
+            </span>
+            <span className="gov-tab-badge">Admit Card</span>
+          </button>
 
-        {/* Row 2 - Card 5: Apply Form Preview */}
-        <button
-          onClick={() => {
-            setWizardStep(1);
-            setActiveTab('apply');
-          }}
-          className={`rec-tab-card ${activeTab === 'apply' ? 'active-apply' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#fffbeb', color: '#d97706' }}>
-              <FileText size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">अनलाइन दरखास्त फारम</div>
-              <div className="rec-tab-subtitle">५-चरणको डिजिटल आवेदन पूर्वावलोकन</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#fef3c7', color: '#b45309' }}>
-            Apply Now
-          </span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'audit'}
+            onClick={() => setActiveTab('audit')}
+            className={`gov-tab-btn${activeTab === 'audit' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><History size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">सुरक्षा तथा अडिट लग</span>
+              <span className="gov-tab-sub">कारोबार तथा कर्मचारी कार्य लग</span>
+            </span>
+            <span className="gov-tab-badge">Audit</span>
+          </button>
+        </div>
+      ) : (
+        /* CITIZEN PUBLIC 2x2 OFFICIAL TABS */
+        <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="सार्वजनिक दरखास्त पोर्टल खण्डहरू">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'vacancies'}
+            onClick={() => setActiveTab('vacancies')}
+            className={`gov-tab-btn${activeTab === 'vacancies' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><Briefcase size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">खुला विज्ञापन तथा पदहरू</span>
+              <span className="gov-tab-sub">{vacancies.filter(isVacancyOpen).length} पदहरूमा दरखास्त आह्वान</span>
+            </span>
+            <span className="gov-tab-badge">{vacancies.length} पद</span>
+          </button>
 
-        {/* Row 2 - Card 6: Admit Card Status */}
-        <button
-          onClick={() => setActiveTab('admitCard')}
-          className={`rec-tab-card ${activeTab === 'admitCard' ? 'active-admit' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#f0f9ff', color: '#0284c7' }}>
-              <QrCode size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">प्रवेशपत्र तथा आवेदन स्थिति</div>
-              <div className="rec-tab-subtitle">रसिद, प्रवेशपत्र र बाँकी शुल्क भुक्तानी</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#e0f2fe', color: '#0369a1' }}>
-            Admit Card
-          </span>
-        </button>
-      </div>
-    ) : (
-      /* CITIZEN PUBLIC 3-CARD HERO TABS */
-      <div className="rec-tabs-grid rec-tabs-public">
-        {/* Tab 1: Vacancies */}
-        <button
-          onClick={() => setActiveTab('vacancies')}
-          className={`rec-tab-card ${activeTab === 'vacancies' ? 'active-vacancies' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box">
-              <Briefcase size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">खुला विज्ञापन तथा पदहरू</div>
-              <div className="rec-tab-subtitle">
-                {vacancies.filter(isVacancyOpen).length} पदहरूमा दरखास्त आह्वान
-              </div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge">{vacancies.length} पद</span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'apply'}
+            onClick={() => {
+              setWizardStep(1);
+              setActiveTab('apply');
+            }}
+            className={`gov-tab-btn${activeTab === 'apply' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><FileText size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">अनलाइन दरखास्त फारम</span>
+              <span className="gov-tab-sub">५-चरणको डिजिटल आवेदन र भुक्तानी</span>
+            </span>
+            <span className="gov-tab-badge">Apply Now</span>
+          </button>
 
-        {/* Tab 2: 5-Step Online Apply Form */}
-        <button
-          onClick={() => {
-            setWizardStep(1);
-            setActiveTab('apply');
-          }}
-          className={`rec-tab-card ${activeTab === 'apply' ? 'active-apply' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box">
-              <FileText size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">अनलाइन दरखास्त फारम</div>
-              <div className="rec-tab-subtitle">५-चरणको डिजिटल आवेदन र भुक्तानी</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge">Apply Now</span>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'admitCard'}
+            onClick={() => setActiveTab('admitCard')}
+            className={`gov-tab-btn${activeTab === 'admitCard' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><QrCode size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">प्रवेशपत्र तथा आवेदन स्थिति</span>
+              <span className="gov-tab-sub">रसिद, प्रवेशपत्र र बाँकी शुल्क भुक्तानी</span>
+            </span>
+            <span className="gov-tab-badge">Admit Card</span>
+          </button>
 
-        {/* Tab 3: Digital Admit Card */}
-        <button
-          onClick={() => setActiveTab('admitCard')}
-          className={`rec-tab-card ${activeTab === 'admitCard' ? 'active-admit' : ''}`}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box">
-              <QrCode size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">प्रवेशपत्र तथा आवेदन स्थिति</div>
-              <div className="rec-tab-subtitle">रसिद, प्रवेशपत्र र बाँकी शुल्क भुक्तानी</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge">Admit Card</span>
-        </button>
-
-        {/* Tab 4: Public Final Selection Results & Alternate List */}
-        <button
-          onClick={() => setActiveTab('results')}
-          className={`rec-tab-card ${activeTab === 'results' ? 'active-applications' : ''}`}
-          style={activeTab === 'results' ? { borderColor: '#059669', boxShadow: '0 4px 14px rgba(5,150,105,0.16)' } : undefined}
-        >
-          <div className="rec-tab-card-left">
-            <div className="rec-tab-icon-box" style={{ background: '#ecfdf5', color: '#047857' }}>
-              <Award size={22} />
-            </div>
-            <div className="rec-tab-text-group">
-              <div className="rec-tab-title">अन्तिम नतिजा तथा छनौट निर्णय</div>
-              <div className="rec-tab-subtitle">मुख्य र वैकल्पिक उम्मेदवार सूची</div>
-            </div>
-          </div>
-          <span className="rec-tab-pill-badge" style={{ background: '#d1fae5', color: '#065f46' }}>
-            {publicResultsList.length} नतिजा
-          </span>
-        </button>
-      </div>
-    )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'results'}
+            onClick={() => setActiveTab('results')}
+            className={`gov-tab-btn${activeTab === 'results' ? ' active' : ''}`}
+          >
+            <span className="gov-tab-icon"><Award size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">अन्तिम नतिजा तथा छनौट निर्णय</span>
+              <span className="gov-tab-sub">मुख्य र वैकल्पिक उम्मेदवार सूची</span>
+            </span>
+            <span className="gov-tab-badge">{publicResultsList.length} नतिजा</span>
+          </button>
+        </div>
+      )}
 
     {/* ============================================================== */}
     {/* 3. TAB 1: VACANCIES (खुला विज्ञापन तथा पदहरू) */}
@@ -1583,15 +1480,6 @@ return (
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            {!isPublicView && (
-              <button
-                onClick={() => setShowAddVacancyModal(true)}
-                className="rec-btn rec-btn-primary"
-                style={{ fontSize: '0.82rem', padding: '0.45rem 0.95rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-              >
-                <Plus size={15} /> नयाँ विज्ञापन थप्नुहोस्
-              </button>
-            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: '#64748b' }}>
               <Landmark size={15} color="#0284c7" />
               <span>डिजिटल भुक्तानी: Fonepay QR, ConnectIPS, eSewa, Khalti स्वीकृत</span>
@@ -1888,6 +1776,21 @@ return (
     {/* 7. TAB 5: 5-STEP ONLINE APPLY WIZARD (नागरिक खुला दरखास्त) */}
     {activeTab === 'apply' && (
       <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</div>}>
+        {!isPublicView && (
+          <div style={{ marginBottom: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#19478C' }}>
+              अनलाइन दरखास्त दर्ता फारम (कार्यालय सहायता / पूर्वावलोकन मोड)
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('vacancies')}
+              className="rec-btn rec-btn-outline"
+              style={{ color: '#19478C', borderColor: '#bfdbfe', background: '#eff6ff', fontSize: '0.8rem', padding: '0.4rem 0.85rem' }}
+            >
+              विज्ञापन सूचीमा फर्कनुहोस्
+            </button>
+          </div>
+        )}
         <ApplyWizardTab
           wizardStep={wizardStep}
           setWizardStep={setWizardStep}

@@ -641,58 +641,48 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
           </div>
         </div>
 
-        {/* GROUP 1: CLINICAL & HOSPITAL SERVICES (RECRUITMENT CARD TABS) */}
+        {/* GROUP 1: CLINICAL & HOSPITAL SERVICES (OFFICIAL NEPAL GOV TAB DOCK) */}
         {!isPublicView && (
           <div>
             <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003893', marginBottom: '0.5rem' }}>
               १. क्लिनिकल तथा अस्पताल सेवा
             </div>
-            <div className="agri-rec-tabs-grid">
+            <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="पशु क्लिनिकल सेवा खण्डहरू" style={{ marginBottom: '0.5rem' }}>
               {[
                 {
                   id: 'opd' as VetTab,
                   title: 'OPD र टिकट व्यवस्थापन',
                   subtitle: 'दैनिक बिरामी पालो, टोकन र जाँच',
                   badge: `${toNepaliDigits(opdVisits.length)} टिकट`,
-                  icon: <Clock size={20} />,
-                  iconBg: '#e0f2fe',
-                  iconColor: '#0284c7',
+                  icon: <Clock size={18} />,
                 },
                 {
                   id: 'registration' as VetTab,
                   title: 'पशु र पशुधनी दर्ता',
                   subtitle: 'किसान र पशु ट्याग प्रोफाइल दर्ता',
                   badge: `${toNepaliDigits(registeredAnimals.length)} दर्ता`,
-                  icon: <ClipboardList size={20} />,
-                  iconBg: '#ecfdf5',
-                  iconColor: '#059669',
+                  icon: <ClipboardList size={18} />,
                 },
                 {
                   id: 'ehr' as VetTab,
                   title: 'इलेक्ट्रोनिक हेल्थ रेकर्ड (EHR)',
                   subtitle: 'पशुको पूर्ण स्वास्थ्य इतिहास तथा उपचार',
                   badge: 'EHR कार्ड',
-                  icon: <HeartPulse size={20} />,
-                  iconBg: '#f0fdfa',
-                  iconColor: '#0d9488',
+                  icon: <HeartPulse size={18} />,
                 },
                 {
                   id: 'diagnosis' as VetTab,
                   title: 'उपचार तथा डिजिटल पुर्जी',
                   subtitle: 'लक्षण, रोग निदान र औषधि सिफारिस',
                   badge: `${toNepaliDigits(diagnosisRecords.length)} पुर्जी`,
-                  icon: <Stethoscope size={20} />,
-                  iconBg: '#eff6ff',
-                  iconColor: '#003893',
+                  icon: <Stethoscope size={18} />,
                 },
                 {
                   id: 'billing' as VetTab,
                   title: 'बिलिङ र औषधि पसल',
                   subtitle: 'औषधि बिक्री बिल तथा रसिद प्रिन्ट',
                   badge: 'बिलिङ',
-                  icon: <Receipt size={20} />,
-                  iconBg: '#f5f3ff',
-                  iconColor: '#7c3aed',
+                  icon: <Receipt size={18} />,
                 },
               ].map((t) => {
                 const isActive = activeTab === t.id;
@@ -700,19 +690,17 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   <button
                     key={t.id}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setActiveTab(t.id)}
-                    className={`agri-rec-tab-card ${isActive ? 'is-active' : ''}`}
+                    className={`gov-tab-btn${isActive ? ' active' : ''}`}
                   >
-                    <div className="agri-rec-tab-left">
-                      <div className="agri-rec-tab-icon" style={{ background: t.iconBg, color: t.iconColor }}>
-                        {t.icon}
-                      </div>
-                      <div className="agri-rec-tab-text">
-                        <div className="agri-rec-tab-title">{t.title}</div>
-                        <div className="agri-rec-tab-subtitle">{t.subtitle}</div>
-                      </div>
-                    </div>
-                    <span className="agri-rec-tab-badge">{t.badge}</span>
+                    <span className="gov-tab-icon">{t.icon}</span>
+                    <span className="gov-tab-text">
+                      <span className="gov-tab-title">{t.title}</span>
+                      <span className="gov-tab-sub">{t.subtitle}</span>
+                    </span>
+                    <span className="gov-tab-badge">{t.badge}</span>
                   </button>
                 );
               })}
@@ -727,75 +715,67 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
               २. औषधि भण्डार, वितरण, खोप तथा नश्ल सुधार
             </div>
           )}
-          <div className="agri-rec-tabs-grid cols-4">
+          <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="औषधि भण्डार र खोप सेवा खण्डहरू" style={{ marginBottom: 0 }}>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'stock'}
               onClick={() => setActiveTab('stock')}
-              className={`agri-rec-tab-card ${activeTab === 'stock' ? 'is-active' : ''}`}
+              className={`gov-tab-btn${activeTab === 'stock' ? ' active' : ''}`}
             >
-              <div className="agri-rec-tab-left">
-                <div className="agri-rec-tab-icon" style={{ background: '#eff6ff', color: '#003893' }}>
-                  <Package size={20} />
-                </div>
-                <div className="agri-rec-tab-text">
-                  <div className="agri-rec-tab-title">औषधि मौज्दात (Stock)</div>
-                  <div className="agri-rec-tab-subtitle">भण्डारण, ब्याच र म्याद निगरानी</div>
-                </div>
-              </div>
-              <span className="agri-rec-tab-badge">{toNepaliDigits(medicines.length)} SKU</span>
+              <span className="gov-tab-icon"><Package size={18} /></span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">औषधि मौज्दात (Stock)</span>
+                <span className="gov-tab-sub">भण्डारण, ब्याच र म्याद निगरानी</span>
+              </span>
+              <span className="gov-tab-badge">{toNepaliDigits(medicines.length)} SKU</span>
             </button>
 
             {!isPublicView && (
               <>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'distribution'}
                   onClick={() => setActiveTab('distribution')}
-                  className={`agri-rec-tab-card ${activeTab === 'distribution' ? 'is-active' : ''}`}
+                  className={`gov-tab-btn${activeTab === 'distribution' ? ' active' : ''}`}
                 >
-                  <div className="agri-rec-tab-left">
-                    <div className="agri-rec-tab-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
-                      <FileText size={20} />
-                    </div>
-                    <div className="agri-rec-tab-text">
-                      <div className="agri-rec-tab-title">औषधि वितरण अभिलेख</div>
-                      <div className="agri-rec-tab-subtitle">निःशुल्क वितरण र रसिद लग</div>
-                    </div>
-                  </div>
-                  <span className="agri-rec-tab-badge">{toNepaliDigits(distributions.length)} लग</span>
+                  <span className="gov-tab-icon"><FileText size={18} /></span>
+                  <span className="gov-tab-text">
+                    <span className="gov-tab-title">औषधि वितरण अभिलेख</span>
+                    <span className="gov-tab-sub">निःशुल्क वितरण र रसिद लग</span>
+                  </span>
+                  <span className="gov-tab-badge">{toNepaliDigits(distributions.length)} लग</span>
                 </button>
 
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'vaccination'}
                   onClick={() => setActiveTab('vaccination')}
-                  className={`agri-rec-tab-card ${activeTab === 'vaccination' ? 'is-active-crimson' : ''}`}
+                  className={`gov-tab-btn${activeTab === 'vaccination' ? ' active' : ''}`}
                 >
-                  <div className="agri-rec-tab-left">
-                    <div className="agri-rec-tab-icon" style={{ background: '#fef2f2', color: '#DC143C' }}>
-                      <Syringe size={20} />
-                    </div>
-                    <div className="agri-rec-tab-text">
-                      <div className="agri-rec-tab-title">खोप अभियान</div>
-                      <div className="agri-rec-tab-subtitle">PPR, FMD, रेबिज र बुस्टर तालिका</div>
-                    </div>
-                  </div>
-                  <span className="agri-rec-tab-badge">{toNepaliDigits(vaccineRecords.length)} खोप</span>
+                  <span className="gov-tab-icon"><Syringe size={18} /></span>
+                  <span className="gov-tab-text">
+                    <span className="gov-tab-title">खोप अभियान</span>
+                    <span className="gov-tab-sub">PPR, FMD, रेबिज र बुस्टर तालिका</span>
+                  </span>
+                  <span className="gov-tab-badge gov-tab-badge--alert">{toNepaliDigits(vaccineRecords.length)} खोप</span>
                 </button>
 
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'ai'}
                   onClick={() => setActiveTab('ai')}
-                  className={`agri-rec-tab-card ${activeTab === 'ai' ? 'is-active' : ''}`}
+                  className={`gov-tab-btn${activeTab === 'ai' ? ' active' : ''}`}
                 >
-                  <div className="agri-rec-tab-left">
-                    <div className="agri-rec-tab-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
-                      <Sparkles size={20} />
-                    </div>
-                    <div className="agri-rec-tab-text">
-                      <div className="agri-rec-tab-title">कृत्रिम गर्भाधान (AI)</div>
-                      <div className="agri-rec-tab-subtitle">नश्ल सुधार र सिमेन स्ट्र ट्र्याकिङ</div>
-                    </div>
-                  </div>
-                  <span className="agri-rec-tab-badge">{toNepaliDigits(aiRecords.length)} रेकर्ड</span>
+                  <span className="gov-tab-icon"><Sparkles size={18} /></span>
+                  <span className="gov-tab-text">
+                    <span className="gov-tab-title">कृत्रिम गर्भाधान (AI)</span>
+                    <span className="gov-tab-sub">नश्ल सुधार र सिमेन स्ट्र ट्र्याकिङ</span>
+                  </span>
+                  <span className="gov-tab-badge">{toNepaliDigits(aiRecords.length)} रेकर्ड</span>
                 </button>
               </>
             )}

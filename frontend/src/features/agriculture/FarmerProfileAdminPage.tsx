@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
+import { useVirtualWindow } from '@/hooks/useVirtualWindow';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { agricultureApi, AgricultureProfile, SubsidyRecord } from '../../api/agriculture';
 import {
@@ -339,6 +340,16 @@ export const FarmerProfileAdminPage: React.FC = () => {
       return true;
     });
   }, [searchResults, selectedWard]);
+
+  const householdVw = useVirtualWindow<HTMLDivElement>({
+    itemCount: filteredHouseholds.length,
+    estimateRowHeight: 96,
+    overscan: 6,
+    defaultContainerHeight: 560,
+  });
+  const visibleHouseholds = householdVw.isVirtualized
+    ? filteredHouseholds.slice(householdVw.startIndex, householdVw.endIndex)
+    : filteredHouseholds;
 
   // Livestock Counter controls
   const handleUpdateLivestock = (key: string, delta: number) => {
@@ -722,7 +733,11 @@ export const FarmerProfileAdminPage: React.FC = () => {
             </div>
 
             {/* Household Scrollable List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '560px', overflowY: 'auto', paddingRight: '4px' }}>
+            <div
+              ref={householdVw.scrollRef}
+              onScroll={householdVw.onScroll}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '560px', overflowY: 'auto', paddingRight: '4px' }}
+            >
               {isSearching ? (
                 <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
                   खोज्दैछ...
@@ -732,7 +747,11 @@ export const FarmerProfileAdminPage: React.FC = () => {
                   कुनै घरधुरी फेला परेन।
                 </div>
               ) : (
-                filteredHouseholds.map((h: any) => {
+                <>
+                  {householdVw.isVirtualized && householdVw.topSpacerHeight > 0 && (
+                    <div aria-hidden="true" style={{ height: `${householdVw.topSpacerHeight}px`, flexShrink: 0 }} />
+                  )}
+                  {visibleHouseholds.map((h: any) => {
                   const isSelected = selectedHouseholdId === h.id;
                   const hasProfile = !!h.agricultureProfile;
                   return (
@@ -775,7 +794,11 @@ export const FarmerProfileAdminPage: React.FC = () => {
                       )}
                     </div>
                   );
-                })
+                })}
+                  {householdVw.isVirtualized && householdVw.bottomSpacerHeight > 0 && (
+                    <div aria-hidden="true" style={{ height: `${householdVw.bottomSpacerHeight}px`, flexShrink: 0 }} />
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -868,39 +891,39 @@ export const FarmerProfileAdminPage: React.FC = () => {
               </div>
 
               {/* Segmented Tab Ribbon */}
-              <div className="agri-tab-ribbon">
+              <div className="gov-tab-dock gov-tab-dock--5">
                 <button
                   type="button"
                   onClick={() => setActiveTab('family')}
-                  className={`agri-tab-pill ${activeTab === 'family' ? 'active emerald' : ''}`}
+                  className={`gov-tab-btn ${activeTab === 'family' ? 'active' : ''}`}
                 >
                   <UserCircle size={16} /> परिवार विवरण ({Array.isArray(selectedHousehold?.familyMembers) ? selectedHousehold.familyMembers.length : 0})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('land_crops')}
-                  className={`agri-tab-pill ${activeTab === 'land_crops' ? 'active emerald' : ''}`}
+                  className={`gov-tab-btn ${activeTab === 'land_crops' ? 'active' : ''}`}
                 >
                   <Leaf size={16} /> जग्गा तथा मुख्य बाली ({profileData.mainCrops?.length || 0})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('livestock')}
-                  className={`agri-tab-pill ${activeTab === 'livestock' ? 'active emerald' : ''}`}
+                  className={`gov-tab-btn ${activeTab === 'livestock' ? 'active' : ''}`}
                 >
                   <Award size={16} /> पशुपन्छी तथा चौपाया ({totalLivestockCount})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('subsidies')}
-                  className={`agri-tab-pill ${activeTab === 'subsidies' ? 'active emerald' : ''}`}
+                  className={`gov-tab-btn ${activeTab === 'subsidies' ? 'active' : ''}`}
                 >
                   <Banknote size={16} /> अनुदान तथा राहत लेजर ({profile?.subsidiesReceived?.length || 0})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('local_details')}
-                  className={`agri-tab-pill ${activeTab === 'local_details' ? 'active emerald' : ''}`}
+                  className={`gov-tab-btn ${activeTab === 'local_details' ? 'active' : ''}`}
                 >
                   <ShieldCheck size={16} /> स्थानीय तह कित्ता, बैंक र बिमा
                 </button>

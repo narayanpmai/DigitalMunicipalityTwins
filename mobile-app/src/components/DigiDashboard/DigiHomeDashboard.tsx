@@ -40,6 +40,10 @@ import { MOCK_NOTIFICATIONS } from '../../data/mockData';
 import { CitizenUser } from '../../types';
 import { AppLanguage } from '../../utils/localization';
 import apiClient from '../../services/api';
+import { useMobileTenantBranding } from '../../services/tenant';
+import { getHomeNewsItems, type HomeNewsItem } from './digiHomeData';
+import { DigiNoticeModal } from './DigiNoticeModal';
+import { DigiChairmanModal } from './DigiChairmanModal';
 
 interface DigiHomeDashboardProps {
   onNavigateTab: (tab: any) => void;
@@ -64,9 +68,16 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
   currentLang = 'ne',
   onLanguageChange,
 }) => {
+  const {
+    palikaName: tenantPalikaName,
+    palikaNameEn: tenantPalikaNameEn,
+    locationBadge: tenantLocationBadge,
+    logoUrl: tenantLogoUrl,
+    settings: tenantSettings,
+  } = useMobileTenantBranding();
   // Current active news index
   const [currentNewsIdx, setCurrentNewsIdx] = useState(0);
-  const [selectedNoticeModal, setSelectedNoticeModal] = useState<any | null>(null);
+  const [selectedNoticeModal, setSelectedNoticeModal] = useState<HomeNewsItem | null>(null);
   const [isChairmanModalOpen, setIsChairmanModalOpen] = useState(false);
 
   // Demographics State
@@ -109,40 +120,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
     fetchRiskStats();
   }, []);
 
-  const NEWS_ITEMS = [
-    {
-      id: 1,
-      title: 'आ.व. २०८१/८२ का वडास्तरीय योजनाहरूको उपभोक्ता समिति सम्झौता सम्बन्धी अत्यन्त जरुरी सूचना।',
-      date: '२०८१/०६/१२',
-      category: 'योजना सम्झौता',
-      fullText:
-        'पाँचपोखरी थाङपाल गाउँपालिका अन्तर्गत चालु आर्थिक वर्ष २०८१/८२ का लागि स्वीकृत वडास्तरीय तथा पालिकास्तरीय विकास योजनाहरू (सडक, खानेपानी, सिंचाई) को उपभोक्ता समिति गठन गरी १५ दिनभित्र योजना शाखामा सम्झौता गर्न सम्बन्धित सबै उपभोक्ता समितिहरूलाई सूचित गरिन्छ।',
-    },
-    {
-      id: 2,
-      title: 'सम्पत्ति कर तथा व्यवसाय कर समयमै चुक्ता गर्दा १०% सम्म विशेष छुट योजना।',
-      date: '२०८१/०६/१०',
-      category: 'राजस्व छुट',
-      fullText:
-        'पाँचपोखरी थाङपाल गाउँपालिकाको अनलाइन डिजिटल कर प्रणाली मार्फत चालु आ.व. को असोज मसान्तभित्र सम्पूर्ण सम्पत्ति कर, भूमि कर र व्यवसाय कर चुक्ता गर्ने करदाताहरूलाई १०% सम्मको विशेष छुट प्रदान गरिएको छ। घरमै बसेर मोबाइलबाटै तिर्न सकिनेछ।',
-    },
-    {
-      id: 3,
-      title: 'कागजबिहीन ई-सिफारिस प्रणाली मार्फत २३ वटा सेवा नागरिक मोबाइल एपमै सुचारु।',
-      date: '२०८१/०६/०५',
-      category: 'डिजिटल सुशासन',
-      fullText:
-        'वडा कार्यालयहरूलाई पूर्ण रूपमा पेपरलेस बनाउने अभियान अन्तर्गत नागरिकता, चारकिल्ला, घरबाटो, व्यवसाय दर्ता र सामाजिक सुरक्षा लगायत २३ वटा सेवा अब मोबाइल एपबाटै आवेदन दिन र क्युआर कोड सहितको डिजिटल सिफारिस पत्र प्राप्त गर्न सकिनेछ।',
-    },
-    {
-      id: 4,
-      title: 'इन्द्रावती तथा याङ्ग्री नदी तटीय क्षेत्रका बासिन्दाहरूलाई बाढी पूर्वसूचना सतर्कता।',
-      date: '२०८१/०६/०२',
-      category: 'विपद् सतर्कता',
-      fullText:
-        'पाँचपोखरी जलाधार क्षेत्रमा निरन्तर वर्षा भइरहेकोले नदी किनारका बस्तीहरूमा जडान गरिएको IoT पूर्वसूचना साइरन तथा मोबाइल बाढी अलर्ट प्रणाली सक्रिय अवस्थामा रहेको छ। तटीय क्षेत्रका बासिन्दाहरूलाई उच्च सतर्कता अपनाउन अनुरोध गरिन्छ।',
-    },
-  ];
+  const NEWS_ITEMS = getHomeNewsItems(tenantPalikaName);
 
   const handleNextNews = () => {
     setCurrentNewsIdx((prev) => (prev + 1) % NEWS_ITEMS.length);
@@ -193,22 +171,22 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 padding: '1px',
               }}
             >
-              {/* Official Panchpokhari Logo */}
+              {/* Official Municipal Logo */}
               <img
-                src="/panchpokhari-logo.png"
-                alt="पाँचपोखरी थाङपाल गाउँपालिका"
+                src={tenantLogoUrl}
+                alt={tenantPalikaName}
                 style={{ display: 'block', margin: 'auto', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
               />
             </div>
 
             <div>
               <div style={{ fontSize: '0.98rem', fontWeight: 900, letterSpacing: '0.3px', lineHeight: 1.2 }}>
-                पाँचपोखरी थाङपाल गाउँपालिका
+                {tenantPalikaName}
               </div>
               <div style={{ fontSize: '0.7rem', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
-                <span style={{ fontWeight: 700 }}>Municipal Digital Twins</span>
+                <span style={{ fontWeight: 700 }}>{tenantPalikaNameEn}</span>
                 <span style={{ fontSize: '0.6rem', backgroundColor: 'rgba(255,255,255,0.22)', padding: '1px 6px', borderRadius: '10px' }}>
-                  सिन्धुपाल्चोक • बागमती
+                  {tenantLocationBadge}
                 </span>
               </div>
             </div>
@@ -219,6 +197,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenNotifications}
+              aria-label="सूचनाहरू हेर्नुहोस्"
               style={{
                 background: 'rgba(255,255,255,0.18)',
                 border: 'none',
@@ -251,6 +230,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenMenuDrawer}
+              aria-label="मुख्य मेनु खोल्नुहोस्"
               style={{
                 background: 'rgba(255,255,255,0.18)',
                 border: 'none',
@@ -289,8 +269,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               : currentLang === 'ta'
               ? 'फ्याफुल्ला (तामाङ ह्युल)'
               : currentLang === 'en'
-              ? 'Welcome to Panchpokhari'
-              : 'नमस्ते! पाँचपोखरी थाङपाल'}
+              ? `Welcome to ${tenantPalikaNameEn}`
+              : `नमस्ते! ${tenantPalikaName}`}
           </div>
 
           <div style={{ display: 'flex', gap: '3px' }}>
@@ -554,10 +534,14 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
           }}>
             <Users size={28} color="#0F4C81" style={{ marginBottom: '0.5rem' }} />
-            <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1E293B' }}>
-              {isLoadingDemoStats ? '...' : demoStats?.total_population?.toLocaleString() || 'N/A'}
+            <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1E293B', minHeight: '1.6rem', display: 'flex', alignItems: 'center' }}>
+              {isLoadingDemoStats ? (
+                <span className="dt-mobile-skeleton" style={{ width: '64px', height: '20px' }} aria-label="जनसंख्या लोड हुँदैछ" />
+              ) : (
+                demoStats?.total_population?.toLocaleString() || 'N/A'
+              )}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>कुल जनसंख्या</div>
+            <div style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>कुल जनसंख्या</div>
           </div>
           <div style={{
             backgroundColor: '#ffffff',
@@ -571,10 +555,14 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
           }}>
             <Home size={28} color="#E65100" style={{ marginBottom: '0.5rem' }} />
-            <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1E293B' }}>
-              {isLoadingDemoStats ? '...' : demoStats?.total_households?.toLocaleString() || 'N/A'}
+            <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1E293B', minHeight: '1.6rem', display: 'flex', alignItems: 'center' }}>
+              {isLoadingDemoStats ? (
+                <span className="dt-mobile-skeleton" style={{ width: '56px', height: '20px' }} aria-label="घरधुरी लोड हुँदैछ" />
+              ) : (
+                demoStats?.total_households?.toLocaleString() || 'N/A'
+              )}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>कुल घरधुरी</div>
+            <div style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>कुल घरधुरी</div>
           </div>
         </div>
       </div>
@@ -1296,8 +1284,14 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B' }}>बाढी पूर्वसूचना</div>
             <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '2px' }}>IoT नदी सेन्सर</div>
-            <span style={{ fontSize: '0.6rem', color: isLoadingRisks ? '#64748B' : (riskStats?.active_alerts ? '#EF4444' : '#16A34A'), fontWeight: 700, marginTop: '6px', backgroundColor: isLoadingRisks ? '#F1F5F9' : (riskStats?.active_alerts ? '#FEF2F2' : '#F0FDF4'), padding: '1px 6px', borderRadius: '8px' }}>
-              {isLoadingRisks ? '...' : riskStats?.active_alerts ? `${riskStats.active_alerts} अलर्ट` : 'सुरक्षित अवस्था'}
+            <span style={{ fontSize: '0.6rem', color: isLoadingRisks ? '#475569' : (riskStats?.active_alerts ? '#EF4444' : '#16A34A'), fontWeight: 700, marginTop: '6px', backgroundColor: isLoadingRisks ? '#F1F5F9' : (riskStats?.active_alerts ? '#FEF2F2' : '#F0FDF4'), padding: '1px 6px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center' }}>
+              {isLoadingRisks ? (
+                <span className="dt-mobile-skeleton" style={{ width: '54px', height: '12px' }} aria-label="सतर्कता लोड हुँदैछ" />
+              ) : riskStats?.active_alerts ? (
+                `${riskStats.active_alerts} अलर्ट`
+              ) : (
+                'सुरक्षित अवस्था'
+              )}
             </span>
           </div>
 
@@ -1521,263 +1515,18 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* 7. NOTICE DETAIL MODAL (WHEN VIEW CLICKED)                                */}
-      {/* ========================================================================= */}
-      {selectedNoticeModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '20px',
-              maxWidth: '460px',
-              width: '100%',
-              padding: '1.25rem',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
-              <div>
-                <span
-                  style={{
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    backgroundColor: '#EBF3FA',
-                    color: '#0F4C81',
-                    padding: '2px 8px',
-                    borderRadius: '8px',
-                  }}
-                >
-                  {selectedNoticeModal.category} • {selectedNoticeModal.date}
-                </span>
-                <h3 style={{ fontSize: '1rem', fontWeight: 900, color: '#1E293B', margin: '6px 0 0 0', lineHeight: 1.35 }}>
-                  {selectedNoticeModal.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedNoticeModal(null)}
-                style={{
-                  background: '#F1F5F9',
-                  border: 'none',
-                  width: '30px',
-                  height: '30px',
-                  borderRadius: '50%',
-                  cursor: 'pointer',
-                  fontWeight: 900,
-                }}
-              >
-                ✕
-              </button>
-            </div>
+      <DigiNoticeModal
+        notice={selectedNoticeModal}
+        onClose={() => setSelectedNoticeModal(null)}
+      />
 
-            <div style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.6, backgroundColor: '#F8FAFC', padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '1rem' }}>
-              {selectedNoticeModal.fullText}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setSelectedNoticeModal(null)}
-              style={{
-                width: '100%',
-                backgroundColor: '#0F4C81',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '10px',
-                padding: '10px',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              बुझें / बन्द गर्नुहोस्
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 8. CHAIRMAN SECRETARIAT MODAL (अध्यक्ष सचिवालय प्रत्यक्ष संवाद)            */}
-      {/* ========================================================================= */}
-      {isChairmanModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '20px',
-              maxWidth: '460px',
-              width: '100%',
-              padding: '1.25rem',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-            }}
-          >
-            {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div
-                  style={{
-                    width: '46px',
-                    height: '46px',
-                    borderRadius: '50%',
-                    backgroundColor: '#EFF6FF',
-                    border: '2px solid #38BDF8',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-                    <circle cx="20" cy="14" r="8" fill="#FBCFE8" />
-                    <path d="M12 11L20 4L28 11H12Z" fill="#991B1B" />
-                    <path d="M14 9L20 4L26 9" stroke="#FDE047" strokeWidth="1" />
-                    <path d="M8 36C8 28 13 24 20 24C27 24 32 28 32 36" fill="#0F4C81" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '0.98rem', fontWeight: 900, color: '#1E293B', margin: 0 }}>
-                    अध्यक्ष सचिवालय
-                  </h3>
-                  <div style={{ fontSize: '0.72rem', color: '#0F4C81', fontWeight: 700 }}>
-                    टासी लामा ह्योल्मो • गाउँपालिका अध्यक्ष
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsChairmanModalOpen(false)}
-                style={{
-                  background: '#F1F5F9',
-                  border: 'none',
-                  width: '30px',
-                  height: '30px',
-                  borderRadius: '50%',
-                  cursor: 'pointer',
-                  fontWeight: 900,
-                }}
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Information Card */}
-            <div
-              style={{
-                backgroundColor: '#F8FAFC',
-                borderRadius: '14px',
-                padding: '0.9rem',
-                border: '1px solid #E2E8F0',
-                marginBottom: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                fontSize: '0.78rem',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>कार्यकक्ष:</span>
-                <strong style={{ color: '#1E293B' }}>१०१ (अध्यक्ष कार्यकक्ष, थाङपालधाप)</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>नागरिक भेटघाट समय:</span>
-                <strong style={{ color: '#1E293B' }}>आइतबार - शुक्रबार (बिहान १०:०० - १२:००)</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
-                <span>सचिवालय सम्पर्क:</span>
-                <strong style={{ color: '#0F4C81' }}>९८५११००००१ / ०११-५०५००१</strong>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <a
-                href="tel:9851100001"
-                style={{
-                  backgroundColor: '#16A34A',
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  borderRadius: '12px',
-                  padding: '10px',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  boxShadow: '0 3px 8px rgba(22, 163, 74, 0.25)',
-                }}
-              >
-                <Phone size={16} />
-                <span>सिधा कल गर्नुहोस् (९८५११००००१)</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsChairmanModalOpen(false);
-                  onNavigateTab('directory');
-                }}
-                style={{
-                  backgroundColor: '#0F4C81',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '12px',
-                  padding: '10px',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Users size={16} />
-                <span>सम्पूर्ण जनप्रतिनिधि तथा कर्मचारी डाइरेक्टरी</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsChairmanModalOpen(false)}
-                style={{
-                  backgroundColor: '#F1F5F9',
-                  color: '#64748B',
-                  border: 'none',
-                  borderRadius: '12px',
-                  padding: '9px',
-                  fontWeight: 700,
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                }}
-              >
-                बन्द गर्नुहोस्
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DigiChairmanModal
+        isOpen={isChairmanModalOpen}
+        palikaName={tenantPalikaName}
+        phoneNumber={tenantSettings.phone || '9851100001'}
+        onClose={() => setIsChairmanModalOpen(false)}
+        onOpenDirectory={() => onNavigateTab('directory')}
+      />
     </div>
   );
 };

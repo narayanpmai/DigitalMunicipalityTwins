@@ -655,64 +655,52 @@ export const LibraryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── 3-COLUMN MODERN BALANCED TAB NAVIGATION ── */}
+      {/* ── 3-COLUMN OFFICIAL NEPAL GOV TAB NAVIGATION ── */}
       <div className="lib-tabs-container">
-        <div className="lib-tabs-grid">
-          {/* Tab 1: Catalog */}
+        <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="पुस्तकालय खण्डहरू">
           <button
             type="button"
-            className={`lib-tab-card ${activeTab === 'catalog' ? 'active active-catalog' : ''}`}
+            role="tab"
+            aria-selected={activeTab === 'catalog'}
+            className={`gov-tab-btn${activeTab === 'catalog' ? ' active' : ''}`}
             onClick={() => setActiveTab('catalog')}
           >
-            <div className="lib-tab-icon-box">
-              <BookOpen size={24} />
-            </div>
-            <div className="lib-tab-content">
-              <div className="lib-tab-header-row">
-                <span className="lib-tab-title">ई-पुस्तकालय क्याटलग</span>
-                <span className="lib-tab-badge">{safeBooks.length} प्रति</span>
-              </div>
-              <p className="lib-tab-sub">डिजिटल पुस्तक, अडियो तथा शोधग्रन्थ सङ्ग्रह</p>
-            </div>
-            <div className="lib-tab-indicator" />
+            <span className="gov-tab-icon"><BookOpen size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">ई-पुस्तकालय क्याटलग</span>
+              <span className="gov-tab-sub">डिजिटल पुस्तक, अडियो तथा शोधग्रन्थ</span>
+            </span>
+            <span className="gov-tab-badge">{safeBooks.length} प्रति</span>
           </button>
 
-          {/* Tab 2: Circulation */}
           <button
             type="button"
-            className={`lib-tab-card ${activeTab === 'circulation' ? 'active active-circulation' : ''}`}
+            role="tab"
+            aria-selected={activeTab === 'circulation'}
+            className={`gov-tab-btn${activeTab === 'circulation' ? ' active' : ''}`}
             onClick={() => setActiveTab('circulation')}
           >
-            <div className="lib-tab-icon-box">
-              <Users size={24} />
-            </div>
-            <div className="lib-tab-content">
-              <div className="lib-tab-header-row">
-                <span className="lib-tab-title">किताब वितरण तथा फिर्ता</span>
-                <span className="lib-tab-badge">{safeBorrows.length} अभिलेख</span>
-              </div>
-              <p className="lib-tab-sub">पुस्तक जारी, नवीकरण, फिर्ता तथा जरिवाना</p>
-            </div>
-            <div className="lib-tab-indicator" />
+            <span className="gov-tab-icon"><Users size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">किताब वितरण तथा फिर्ता</span>
+              <span className="gov-tab-sub">पुस्तक जारी, नवीकरण, फिर्ता तथा जरिवाना</span>
+            </span>
+            <span className="gov-tab-badge">{safeBorrows.length} अभिलेख</span>
           </button>
 
-          {/* Tab 3: Tracking */}
           <button
             type="button"
-            className={`lib-tab-card ${activeTab === 'tracking' ? 'active active-tracking' : ''}`}
+            role="tab"
+            aria-selected={activeTab === 'tracking'}
+            className={`gov-tab-btn${activeTab === 'tracking' ? ' active' : ''}`}
             onClick={() => setActiveTab('tracking')}
           >
-            <div className="lib-tab-icon-box">
-              <Search size={24} />
-            </div>
-            <div className="lib-tab-content">
-              <div className="lib-tab-header-row">
-                <span className="lib-tab-title">पाठक ट्र्याकिङ</span>
-                <span className="lib-tab-badge">लाइभ खोज</span>
-              </div>
-              <p className="lib-tab-sub">कार्ड नं., नाम वा फोनबाट सदस्यता खोजी</p>
-            </div>
-            <div className="lib-tab-indicator" />
+            <span className="gov-tab-icon"><Search size={18} /></span>
+            <span className="gov-tab-text">
+              <span className="gov-tab-title">पाठक ट्र्याकिङ</span>
+              <span className="gov-tab-sub">कार्ड नं., नाम वा फोनबाट सदस्यता खोजी</span>
+            </span>
+            <span className="gov-tab-badge gov-tab-badge--live">लाइभ खोज</span>
           </button>
         </div>
 
@@ -762,7 +750,7 @@ export const LibraryPage: React.FC = () => {
               )}
             </div>
 
-            {/* Right side actions / summary */}
+            {/* Right side summary (top header already contains सापटी वितरण action) */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
               {activeTab === 'catalog' && (
                 <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
@@ -770,26 +758,9 @@ export const LibraryPage: React.FC = () => {
                 </span>
               )}
               {activeTab === 'circulation' && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenIssueModal()}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Plus size={16} />
-                  <span>सापटी जारी</span>
-                </button>
+                <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+                  वितरण अभिलेख: <strong style={{ color: '#0f172a' }}>{safeBorrows.length}</strong>
+                </span>
               )}
             </div>
           </div>

@@ -12,7 +12,6 @@ import {
   FileSpreadsheet,
   UploadCloud,
   BarChart3,
-  Download,
   FileText,
   RefreshCw,
   ArrowUpRight,
@@ -287,51 +286,39 @@ export const VitalRegistrationPage: React.FC = () => {
 
   return (
     <div style={{ padding: '1.5rem', background: '#f8fafc', minHeight: '100vh' }}>
-      {/* Top Banner Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1.25rem',
-        marginBottom: '1.5rem',
-        padding: '1.5rem 1.75rem',
-        background: 'linear-gradient(135deg, #0f766e 0%, #0369a1 50%, #1e40af 100%)',
-        color: '#fff',
-        borderRadius: '16px',
-        boxShadow: '0 10px 25px -5px rgba(15, 118, 110, 0.25)'
-      }}>
+      {/* Top Banner Header (Official Nepal Gov) */}
+      <div
+        className="gov-hero-banner gov-hero-banner--navy"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1.25rem',
+          marginBottom: '1.5rem',
+        }}
+      >
         <div style={{ maxWidth: '680px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
             <span style={{
-              background: 'rgba(255, 255, 255, 0.2)',
-              backdropFilter: 'blur(8px)',
+              background: 'rgba(255, 255, 255, 0.16)',
+              border: '1px solid rgba(255,255,255,0.28)',
               padding: '0.25rem 0.75rem',
               borderRadius: '20px',
               fontSize: '0.75rem',
               fontWeight: 600,
-              letterSpacing: '0.5px',
+              letterSpacing: '0.4px',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem'
             }}>
               <ShieldCheck size={14} /> राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग (DoNIDCR / SSIS)
             </span>
-            <span style={{
-              background: 'rgba(16, 185, 129, 0.3)',
-              border: '1px solid rgba(16, 185, 129, 0.5)',
-              padding: '0.2rem 0.6rem',
-              borderRadius: '20px',
-              fontSize: '0.72rem',
-              fontWeight: 600
-            }}>
-              {palikaName}
-            </span>
           </div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, margin: '0 0 0.4rem 0', lineHeight: 1.25 }}>
+          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: '0 0 0.35rem 0', lineHeight: 1.25, color: '#ffffff' }}>
             सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता प्रणाली (SSIS)
           </h1>
-          <p style={{ margin: 0, opacity: 0.92, fontSize: '0.875rem', lineHeight: 1.5 }}>
+          <p style={{ margin: 0, opacity: 0.92, fontSize: '0.875rem', lineHeight: 1.5, color: '#DBEAFE' }}>
             वडागत घटना दर्ता प्रतिवेदन, सामाजिक सुरक्षा भत्ता प्राप्त गर्ने लाभग्राही लगत तथा व्यक्तिगत घटना पञ्जीकरण व्यवस्थापन
           </p>
         </div>
@@ -468,27 +455,6 @@ export const VitalRegistrationPage: React.FC = () => {
                 <FileSpreadsheet size={16} /> घटना लगत Excel (.xlsx)
               </button>
               <button
-                onClick={async () => { const { exportVitalEventsData } = await import('../../utils/exportUtils'); exportVitalEventsData(filteredRegistry, 'csv'); }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.65rem 1rem',
-                  background: 'rgba(255, 255, 255, 0.18)',
-                  border: '1px solid rgba(255, 255, 255, 0.35)',
-                  borderRadius: '10px',
-                  color: '#fff',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  backdropFilter: 'blur(8px)',
-                  transition: 'all 0.2s'
-                }}
-                title="CSV ढाँचामा डाउनलोड गर्नुहोस्"
-              >
-                <Download size={15} /> CSV
-              </button>
-              <button
                 onClick={() => setShowAddModal(true)}
                 style={{
                   display: 'flex',
@@ -530,211 +496,39 @@ export const VitalRegistrationPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Primary Navigation Tabs - Premium Interactive Cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-        gap: '0.85rem',
-        marginBottom: '1.75rem',
-        padding: '0.45rem',
-        background: '#f1f5f9',
-        borderRadius: '16px',
-        border: '1.5px solid #e2e8f0',
-        boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.03)'
-      }}>
-        {/* Tab 1: SSIS Report */}
+      {/* Official Nepal Gov 3-Column Primary Navigation Dock */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="व्यक्तिगत घटना तथा सामाजिक सुरक्षा खण्डहरू" style={{ marginBottom: '1.5rem' }}>
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'ssis_report'}
           onClick={() => { switchTab('ssis_report'); setSearchTerm(''); }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.85rem',
-            padding: '0.85rem 1.15rem',
-            borderRadius: '12px',
-            border: activeTab === 'ssis_report' ? '2px solid #0f766e' : '2px solid transparent',
-            cursor: 'pointer',
-            background: activeTab === 'ssis_report' ? '#ffffff' : 'transparent',
-            boxShadow: activeTab === 'ssis_report'
-              ? '0 8px 20px -3px rgba(15, 118, 110, 0.2), 0 3px 6px -1px rgba(0,0,0,0.05)'
-              : 'none',
-            transition: 'all 0.25s ease',
-            textAlign: 'left'
-          }}
+          className={`gov-tab-btn${activeTab === 'ssis_report' ? ' active' : ''}`}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '11px',
-              background: activeTab === 'ssis_report'
-                ? 'linear-gradient(135deg, #0f766e 0%, #0d9488 100%)'
-                : '#e2e8f0',
-              color: activeTab === 'ssis_report' ? '#ffffff' : '#64748b',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: activeTab === 'ssis_report' ? '0 4px 12px rgba(15, 118, 110, 0.35)' : 'none',
-              transition: 'all 0.25s'
-            }}>
-              <BarChart3 size={22} />
-            </div>
-            <div>
-              <div style={{
-                fontSize: '0.94rem',
-                fontWeight: 800,
-                color: activeTab === 'ssis_report' ? '#0f766e' : '#334155',
-                lineHeight: 1.25
-              }}>
-                SSIS वडागत प्रतिवेदन
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.2rem' }}>
-                सबै वडाको पञ्जीकरण लगत
-              </div>
-            </div>
-          </div>
-          <span style={{
-            background: activeTab === 'ssis_report' ? '#0f766e' : '#e2e8f0',
-            color: activeTab === 'ssis_report' ? '#ffffff' : '#475569',
-            padding: '0.35rem 0.75rem',
-            borderRadius: '20px',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            boxShadow: activeTab === 'ssis_report' ? '0 2px 6px rgba(15, 118, 110, 0.3)' : 'none'
-          }}>
-            {(summaryData?.total_events || 0).toLocaleString('ne-NP')} दर्ता
-          </span>
+          <BarChart3 size={16} />
+          <span>SSIS वडागत प्रतिवेदन ({(summaryData?.total_events || 0).toLocaleString('ne-NP')})</span>
         </button>
 
-        {/* Tab 2: Social Security Beneficiaries */}
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'beneficiaries'}
           onClick={() => { switchTab('beneficiaries'); setSearchTerm(''); }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.85rem',
-            padding: '0.85rem 1.15rem',
-            borderRadius: '12px',
-            border: activeTab === 'beneficiaries' ? '2px solid #1e40af' : '2px solid transparent',
-            cursor: 'pointer',
-            background: activeTab === 'beneficiaries' ? '#ffffff' : 'transparent',
-            boxShadow: activeTab === 'beneficiaries'
-              ? '0 8px 20px -3px rgba(30, 64, 175, 0.2), 0 3px 6px -1px rgba(0,0,0,0.05)'
-              : 'none',
-            transition: 'all 0.25s ease',
-            textAlign: 'left'
-          }}
+          className={`gov-tab-btn${activeTab === 'beneficiaries' ? ' active' : ''}`}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '11px',
-              background: activeTab === 'beneficiaries'
-                ? 'linear-gradient(135deg, #1e40af 0%, #3b82f6 100%)'
-                : '#e2e8f0',
-              color: activeTab === 'beneficiaries' ? '#ffffff' : '#64748b',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: activeTab === 'beneficiaries' ? '0 4px 12px rgba(30, 64, 175, 0.35)' : 'none',
-              transition: 'all 0.25s'
-            }}>
-              <CreditCard size={22} />
-            </div>
-            <div>
-              <div style={{
-                fontSize: '0.94rem',
-                fontWeight: 800,
-                color: activeTab === 'beneficiaries' ? '#1e40af' : '#334155',
-                lineHeight: 1.25
-              }}>
-                सामाजिक सुरक्षा भत्ता विवरण
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.2rem' }}>
-                लाभग्राही बैंक खाता तथा निकासा
-              </div>
-            </div>
-          </div>
-          <span style={{
-            background: activeTab === 'beneficiaries' ? '#1e40af' : '#e2e8f0',
-            color: activeTab === 'beneficiaries' ? '#ffffff' : '#475569',
-            padding: '0.35rem 0.75rem',
-            borderRadius: '20px',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            boxShadow: activeTab === 'beneficiaries' ? '0 2px 6px rgba(30, 64, 175, 0.3)' : 'none'
-          }}>
-            {beneficiaries.length} जना
-          </span>
+          <CreditCard size={16} />
+          <span>सामाजिक सुरक्षा भत्ता ({beneficiaries.length})</span>
         </button>
 
-        {/* Tab 3: Vital Events Registry */}
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'registry'}
           onClick={() => { switchTab('registry'); setSearchTerm(''); }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.85rem',
-            padding: '0.85rem 1.15rem',
-            borderRadius: '12px',
-            border: activeTab === 'registry' ? '2px solid #0284c7' : '2px solid transparent',
-            cursor: 'pointer',
-            background: activeTab === 'registry' ? '#ffffff' : 'transparent',
-            boxShadow: activeTab === 'registry'
-              ? '0 8px 20px -3px rgba(2, 132, 199, 0.2), 0 3px 6px -1px rgba(0,0,0,0.05)'
-              : 'none',
-            transition: 'all 0.25s ease',
-            textAlign: 'left'
-          }}
+          className={`gov-tab-btn${activeTab === 'registry' ? ' active' : ''}`}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '11px',
-              background: activeTab === 'registry'
-                ? 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)'
-                : '#e2e8f0',
-              color: activeTab === 'registry' ? '#ffffff' : '#64748b',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: activeTab === 'registry' ? '0 4px 12px rgba(2, 132, 199, 0.35)' : 'none',
-              transition: 'all 0.25s'
-            }}>
-              <FileText size={22} />
-            </div>
-            <div>
-              <div style={{
-                fontSize: '0.94rem',
-                fontWeight: 800,
-                color: activeTab === 'registry' ? '#0369a1' : '#334155',
-                lineHeight: 1.25
-              }}>
-                व्यक्तिगत घटना दर्ता सूची
-              </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.2rem' }}>
-                DoNIDCR प्रमाणपत्र तथा QR कोड
-              </div>
-            </div>
-          </div>
-          <span style={{
-            background: activeTab === 'registry' ? '#0284c7' : '#e2e8f0',
-            color: activeTab === 'registry' ? '#ffffff' : '#475569',
-            padding: '0.35rem 0.75rem',
-            borderRadius: '20px',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            boxShadow: activeTab === 'registry' ? '0 2px 6px rgba(2, 132, 199, 0.3)' : 'none'
-          }}>
-            {events.length} लगत
-          </span>
+          <FileText size={16} />
+          <span>व्यक्तिगत घटना दर्ता ({events.length})</span>
         </button>
       </div>
 

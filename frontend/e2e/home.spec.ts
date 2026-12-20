@@ -1,14 +1,26 @@
 import { test, expect } from '@playwright/test';
 
-test('has title', async ({ page }) => {
-  await page.goto('/');
-  // Basic check to see if the app loads and has a title
-  await expect(page).toHaveTitle(/P5 Digital Twin/i);
-});
+test.describe('Home & Login Smoke Tests', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/**', async (route) => {
+      const url = route.request().url();
+      const body = url.includes('/settings/') || url.includes('/demographics/') ? '{}' : '[]';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body,
+      });
+    });
+  });
 
-test('login page renders', async ({ page }) => {
-  await page.goto('/login');
-  // Check if login elements are visible
-  await expect(page.locator('input[type="email"]')).toBeVisible();
-  await expect(page.locator('input[type="password"]')).toBeVisible();
+  test('has title', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveTitle(/पाँचपोखरी|Municipal Digital Twins|डिजिटल पालिका/i);
+  });
+
+  test('login page renders', async ({ page }) => {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, lazy, Suspense } from 'react';
 import {
   FileText,
   FileCheck2,
@@ -7,14 +7,11 @@ import {
   AlertTriangle,
   Bell,
   Search,
-  Phone,
-  Volume2,
   Bookmark,
   Share2,
   CheckCircle2,
   X,
   MapPin,
-  Camera,
   Download,
   QrCode,
   ShieldCheck,
@@ -23,15 +20,10 @@ import {
   Wifi,
   WifiOff,
   ChevronRight,
-  ChevronLeft,
   ExternalLink,
   ClipboardList,
   BookOpen,
   LayoutGrid,
-  Bot,
-  Home,
-  Menu,
-  UserCheck,
   User,
 } from 'lucide-react';
 import {
@@ -40,33 +32,55 @@ import {
   EMERGENCY_CONTACTS,
   MOCK_NOTIFICATIONS,
 } from './data/mockData';
-import { BadapatraService, SifarishTemplate, ComplaintData } from './types';
-import { DocumentScanner } from './components/DocumentScanner/DocumentScanner';
-import { DynamicSurveyEngine } from './components/DynamicSurvey/DynamicSurveyEngine';
-import { ELibrary } from './components/ELibrary/ELibrary';
-import { CitizenServicesHub } from './components/CitizenServices/CitizenServicesHub';
-import { AiPalikaChat } from './components/AiAssistant/AiPalikaChat';
-import { SifarishCategoryHub } from './components/Sifarish/SifarishCategoryHub';
-import { CitizenCharterHub } from './components/CitizenCharter/CitizenCharterHub';
+import { BadapatraService, SifarishTemplate, ComplaintData, CitizenUser } from './types';
 import { DigiHomeDashboard } from './components/DigiDashboard/DigiHomeDashboard';
 import { DigiSideDrawer } from './components/DigiDashboard/DigiSideDrawer';
-import { TourismHeritageTwin } from './components/Tourism/TourismHeritageTwin';
-import { CulturalMuseum } from './components/Museum/CulturalMuseum';
-import { CitizenUser } from './types';
-import { CitizenAuthModal } from './components/CitizenAuth/CitizenAuthModal';
-import { CitizenProfileModal } from './components/CitizenAuth/CitizenProfileModal';
 import { AppLanguage, TRANSLATIONS } from './utils/localization';
-import { PrivacyPolicyModal } from './components/Legal/PrivacyPolicyModal';
-import { HealthFacilities } from './components/Health/HealthFacilities';
-import { WardAnalytics } from './components/Demographics/WardAnalytics';
-import { WeatherDashboard } from './components/Weather/WeatherDashboard';
-import { EventCalendarDashboard } from './components/EventCalendar/EventCalendarDashboard';
 import { initializePushNotifications } from './services/pushNotifications';
 import apiClient from './services/api';
-import { fetchLiveTenantSettings } from './services/tenant';
+import { fetchLiveTenantSettings, useMobileTenantBranding } from './services/tenant';
+import { MobileHeader } from './components/shell/MobileHeader';
+import { BottomDock } from './components/shell/BottomDock';
+import { NotificationsDrawer } from './components/modals/NotificationsDrawer';
+import { CharterDetailModal } from './components/modals/CharterDetailModal';
+import { SifarishFormModal } from './components/modals/SifarishFormModal';
+import { SosSirenPanel } from './components/modals/SosSirenPanel';
+
+function lazyNamed<T, K extends keyof T>(
+  importer: () => Promise<T>,
+  name: K
+): React.LazyExoticComponent<T[K] extends React.ComponentType<any> ? T[K] : React.ComponentType<any>> {
+  return lazy(() => importer().then((m) => ({ default: m[name] as any })));
+}
+
+const DocumentScanner = lazyNamed(() => import('./components/DocumentScanner/DocumentScanner'), 'DocumentScanner');
+const DynamicSurveyEngine = lazyNamed(() => import('./components/DynamicSurvey/DynamicSurveyEngine'), 'DynamicSurveyEngine');
+const ELibrary = lazyNamed(() => import('./components/ELibrary/ELibrary'), 'ELibrary');
+const CitizenServicesHub = lazyNamed(() => import('./components/CitizenServices/CitizenServicesHub'), 'CitizenServicesHub');
+const AiPalikaChat = lazyNamed(() => import('./components/AiAssistant/AiPalikaChat'), 'AiPalikaChat');
+const SifarishCategoryHub = lazyNamed(() => import('./components/Sifarish/SifarishCategoryHub'), 'SifarishCategoryHub');
+const CitizenCharterHub = lazyNamed(() => import('./components/CitizenCharter/CitizenCharterHub'), 'CitizenCharterHub');
+const TourismHeritageTwin = lazyNamed(() => import('./components/Tourism/TourismHeritageTwin'), 'TourismHeritageTwin');
+const CulturalMuseum = lazyNamed(() => import('./components/Museum/CulturalMuseum'), 'CulturalMuseum');
+const CitizenAuthModal = lazyNamed(() => import('./components/CitizenAuth/CitizenAuthModal'), 'CitizenAuthModal');
+const CitizenProfileModal = lazyNamed(() => import('./components/CitizenAuth/CitizenProfileModal'), 'CitizenProfileModal');
+const PrivacyPolicyModal = lazyNamed(() => import('./components/Legal/PrivacyPolicyModal'), 'PrivacyPolicyModal');
+const HealthFacilities = lazyNamed(() => import('./components/Health/HealthFacilities'), 'HealthFacilities');
+const WardAnalytics = lazyNamed(() => import('./components/Demographics/WardAnalytics'), 'WardAnalytics');
+const WeatherDashboard = lazyNamed(() => import('./components/Weather/WeatherDashboard'), 'WeatherDashboard');
+const EventCalendarDashboard = lazyNamed(() => import('./components/EventCalendar/EventCalendarDashboard'), 'EventCalendarDashboard');
+
+const MobileTabFallback: React.FC = () => (
+  <div role="status" aria-live="polite" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <span className="dt-mobile-skeleton" style={{ width: '55%', height: '22px' }} />
+    <span className="dt-mobile-skeleton" style={{ width: '100%', height: '84px', borderRadius: '14px' }} />
+    <span className="dt-mobile-skeleton" style={{ width: '100%', height: '84px', borderRadius: '14px' }} />
+  </div>
+);
 
 export const App: React.FC = () => {
-  // Active Tab - Defaulting to Panchpokhari Thangpal Rural Municipality (Municipal Digital Twins) Home Dashboard
+  const { palikaName: tenantPalikaName, logoUrl: tenantLogoUrl } = useMobileTenantBranding();
+  // Active Tab - Defaulting to Home Dashboard
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   const [activeTab, setActiveTab] = useState<
     'home' | 'charter' | 'sifarish' | 'scanner' | 'survey' | 'elibrary' | 'more' | 'revenue' | 'complaints' | 'sos' | 'projects' | 'directory' | 'tourism-twin' | 'cultural-museum' | 'health-facilities' | 'ward-analytics' | 'weather' | 'calendar'
@@ -279,177 +293,43 @@ export const App: React.FC = () => {
     return () => clearInterval(t);
   }, [isStrobeActive]);
 
+  // Global Escape dismissal for mobile overlays & modals
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (selectedTemplate) setSelectedTemplate(null);
+      else if (selectedService) setSelectedService(null);
+      else if (showNotifications) setShowNotifications(false);
+      else if (isAiChatOpen) setIsAiChatOpen(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [selectedTemplate, selectedService, showNotifications, isAiChatOpen]);
+
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      backgroundColor: '#f8fafc',
-      paddingBottom: 'calc(75px + env(safe-area-inset-bottom, 0px))',
-    }}>
+    <div className="dt-mobile-shell">
       {/* ─── NATIVE APP HEADER: SHOWN ON NON-HOME SCREENS (digi AESTHETIC) ─── */}
       {activeTab !== 'home' && (
-        <header
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 90,
-            background: 'linear-gradient(135deg, #a81c3c 0%, #7c1d4a 45%, #253368 100%)',
-            color: '#ffffff',
-            paddingTop: 'calc(0.65rem + env(safe-area-inset-top, 0px))',
-            paddingBottom: '0.65rem',
-            paddingLeft: '1rem',
-            paddingRight: '1rem',
-            boxShadow: '0 4px 14px rgba(168, 28, 60, 0.22)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              style={{
-                background: 'rgba(255,255,255,0.2)',
-                border: 'none',
-                color: '#ffffff',
-                padding: '6px 12px',
-                borderRadius: '20px',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <ChevronLeft size={16} />
-              <span>गृहपृष्ठ</span>
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <img
-                src="/panchpokhari-logo.png"
-                alt="Panchpokhari Logo"
-                style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
-                  objectFit: 'contain',
-                  backgroundColor: '#ffffff',
-                  padding: '1px',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.18)',
-                }}
-                onError={(e) => {
-                  (e.currentTarget as HTMLElement).style.display = 'none';
-                }}
-              />
-              <span style={{ fontSize: '0.88rem', fontWeight: 900 }}>
-                {activeTab === 'sifarish'
-                  ? 'ई-सिफारिस'
-                  : activeTab === 'charter'
-                  ? 'नागरिक बडापत्र'
-                  : activeTab === 'scanner'
-                  ? 'कागजात स्क्यानर'
-                  : activeTab === 'survey'
-                  ? 'एकिकृत घरधुरी सर्भे'
-                  : activeTab === 'elibrary'
-                  ? 'डिजिटल ई-पुस्तकालय'
-                  : activeTab === 'revenue'
-                  ? 'डिजिटल कर'
-                  : activeTab === 'complaints'
-                  ? 'नागरिक गुनासो'
-                  : activeTab === 'sos'
-                  ? 'आपतकालीन SOS'
-                  : activeTab === 'directory'
-                  ? 'कर्मचारी डाइरेक्टरी'
-                  : activeTab === 'projects'
-                  ? 'योजना ट्र्याकर'
-                  : activeTab === 'tourism-twin'
-                  ? 'पर्यटन तथा सम्पदा डिजिटल ट्विन'
-                  : activeTab === 'cultural-museum'
-                  ? 'सांस्कृतिक सङ्ग्रहालय'
-                  : 'पाँचपोखरी थाङपाल गाउँपालिका'}
-              </span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {/* Citizen Profile / Auth Trigger */}
-            <button
-              type="button"
-              onClick={handleOpenProfileOrAuth}
-              style={{
-                background: currentUser ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255,255,255,0.18)',
-                border: currentUser ? '1px solid #10B981' : 'none',
-                color: '#ffffff',
-                padding: '5px 9px',
-                borderRadius: '16px',
-                fontSize: '0.7rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-              title={currentUser ? `${currentUser.fullName} - प्रोफाइल` : 'नागरिक लगइन'}
-            >
-              <UserCheck size={13} color={currentUser ? '#86EFAC' : '#ffffff'} />
-              <span>{currentUser ? currentUser.fullName.split(' ')[0] : 'लगइन'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAiChatOpen(true)}
-              style={{
-                background: 'rgba(255,255,255,0.18)',
-                border: 'none',
-                color: '#ffffff',
-                padding: '5px 9px',
-                borderRadius: '16px',
-                fontSize: '0.7rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <Bot size={13} />
-              <span>AI साथी</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsSideDrawerOpen(true)}
-              style={{
-                background: 'rgba(255,255,255,0.18)',
-                border: 'none',
-                color: '#ffffff',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Menu size={18} />
-            </button>
-          </div>
-        </header>
+        <MobileHeader
+          activeTab={activeTab}
+          palikaName={tenantPalikaName}
+          logoUrl={tenantLogoUrl}
+          currentUser={currentUser}
+          onGoHome={() => setActiveTab('home')}
+          onOpenProfileOrAuth={handleOpenProfileOrAuth}
+          onOpenAiChat={() => setIsAiChatOpen(true)}
+          onOpenSideDrawer={() => setIsSideDrawerOpen(true)}
+        />
       )}
 
       {/* ─── MAIN CONTENT CONTAINER ─── */}
-      <main style={{
-        flex: 1,
-        padding: activeTab === 'home' ? '0 0.85rem' : '1rem',
-        maxWidth: '520px',
-        width: '100%',
-        margin: '0 auto',
-        overflowX: 'hidden',
-      }}>
+      <main
+        className="dt-mobile-main"
+        style={{
+          padding: activeTab === 'home' ? '0 0.85rem' : '1rem',
+        }}
+      >
+        <Suspense fallback={<MobileTabFallback />}>
         {/* ========================================================================= */}
         {/* TAB 0: HOME DASHBOARD (पाँचपोखरी थाङपाल गाउँपालिका • Municipal Digital Twins) */}
         {/* ========================================================================= */}
@@ -1132,700 +1012,105 @@ export const App: React.FC = () => {
         {/* SUBTAB: EMERGENCY SOS (आपतकालीन SOS) */}
         {/* ========================================================================= */}
         {(activeTab === 'sos' || (activeTab === 'more' && moreSubTab === 'sos')) && (
-          <div>
-            {activeTab === 'more' && (
-              <button
-                type="button"
-                onClick={() => setMoreSubTab('hub')}
-                style={{
-                  backgroundColor: '#e2e8f0',
-                  color: '#334155',
-                  border: 'none',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  marginBottom: '0.75rem',
-                }}
-              >
-                ← सेवा केन्द्रमा फर्कनुहोस्
-              </button>
-            )}
-            {/* Siren Emergency Box */}
-            <div
-              style={{
-                backgroundColor: isStrobeActive ? (strobeColor === 'red' ? '#ef4444' : '#3b82f6') : '#ffffff',
-                color: isStrobeActive ? '#ffffff' : '#0f172a',
-                borderRadius: '16px',
-                padding: '1.25rem',
-                border: '2px solid #ef4444',
-                textAlign: 'center',
-                marginBottom: '1.25rem',
-                transition: 'background-color 0.1s ease',
-                boxShadow: isSirenActive ? '0 0 25px rgba(239, 68, 68, 0.5)' : '0 2px 6px rgba(0,0,0,0.03)',
-              }}
-            >
-              <div style={{ fontSize: '0.85rem', fontWeight: 900, marginBottom: '0.35rem' }}>
-                🚨 आपतकालीन SOS उद्धार साइरन (अफलाइन)
-              </div>
-              <p style={{ fontSize: '0.75rem', opacity: 0.9, margin: '0 0 1rem 0' }}>
-                बाढी, पहिरो वा आकस्मिक दुर्घटनामा तत्काल चर्को साइरन बजाउनुहोस्:
-              </p>
-
-              <button
-                type="button"
-                onClick={isSirenActive ? stopSiren : startSiren}
-                style={{
-                  backgroundColor: isSirenActive ? '#ffffff' : '#ef4444',
-                  color: isSirenActive ? '#ef4444' : '#ffffff',
-                  border: 'none',
-                  width: '90px',
-                  height: '90px',
-                  borderRadius: '50%',
-                  fontWeight: 900,
-                  fontSize: '1rem',
-                  cursor: 'pointer',
-                  margin: '0 auto',
-                  boxShadow: '0 6px 20px rgba(239, 68, 68, 0.4)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexDirection: 'column',
-                  gap: '2px',
-                }}
-              >
-                <AlertOctagon size={28} />
-                <span>{isSirenActive ? 'बन्द' : 'SOS'}</span>
-              </button>
-            </div>
-
-            {/* 1-Tap Emergency Hotlines */}
-            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.65rem' }}>
-              📞 १-ट्याप आपतकालीन हटलाइनहरू (Direct Call):
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              {EMERGENCY_CONTACTS.map((c) => (
-                <div
-                  key={c.id}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    padding: '0.85rem 1rem',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>{c.title}</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{c.desc}</div>
-                    {c.person && <div style={{ fontSize: '0.7rem', color: '#0284c7', marginTop: '2px' }}>{c.person}</div>}
-                  </div>
-                  <a
-                    href={`tel:${c.number}`}
-                    style={{
-                      backgroundColor: '#16a34a',
-                      color: '#fff',
-                      textDecoration: 'none',
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      fontSize: '0.8rem',
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    <Phone size={14} />
-                    <span>कल</span>
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
+          <SosSirenPanel
+            contacts={EMERGENCY_CONTACTS}
+            isSirenActive={isSirenActive}
+            isStrobeActive={isStrobeActive}
+            strobeColor={strobeColor}
+            showBackToHub={activeTab === 'more'}
+            onBackToHub={() => setMoreSubTab('hub')}
+            onStartSiren={startSiren}
+            onStopSiren={stopSiren}
+          />
         )}
+        </Suspense>
       </main>
 
       {/* ─── digi OFFICIAL SMARTPALIKA BOTTOM NAVIGATION DOCK ─── */}
-      <nav
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          backgroundColor: '#1E355B',
-          background: 'linear-gradient(180deg, #243E6B 0%, #172A4A 100%)',
-          borderTop: '1px solid rgba(255,255,255,0.12)',
-          paddingTop: '6px',
-          paddingLeft: '8px',
-          paddingRight: '8px',
-          paddingBottom: 'calc(5px + env(safe-area-inset-bottom, 0px))',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr auto 1fr 1fr',
-          alignItems: 'center',
-          zIndex: 100,
-          boxShadow: '0 -4px 20px rgba(0,0,0,0.25)',
-        }}
-      >
-        {/* 1. Home */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('home')}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: activeTab === 'home' ? '#F59E0B' : '#ffffff',
-            opacity: activeTab === 'home' ? 1 : 0.75,
-            padding: '4px 0',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <Home size={19} />
-          <span style={{ fontSize: '0.62rem', fontWeight: activeTab === 'home' ? 800 : 500, marginTop: '2px' }}>
-            गृहपृष्ठ
-          </span>
-        </button>
-
-        {/* 2. Badapatra */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('charter')}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: activeTab === 'charter' ? '#F59E0B' : '#ffffff',
-            opacity: activeTab === 'charter' ? 1 : 0.75,
-            padding: '4px 0',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <FileText size={19} />
-          <span style={{ fontSize: '0.62rem', fontWeight: activeTab === 'charter' ? 800 : 500, marginTop: '2px' }}>
-            बडापत्र
-          </span>
-        </button>
-
-        {/* 3. CENTER HERO FLOATING BUTTON (digi NAMASTE AVATAR - SMARTPALIKA ASSISTANT) */}
-        <div style={{ position: 'relative', width: '56px', height: '36px', display: 'flex', justifyContent: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setIsAiChatOpen(true)}
-            style={{
-              position: 'absolute',
-              top: '-18px',
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              backgroundColor: '#ffffff',
-              border: '3px solid #DC2626',
-              boxShadow: '0 4px 18px rgba(0,0,0,0.35)',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 0,
-              overflow: 'hidden',
-              transition: 'transform 0.15s ease',
-            }}
-            title="नमस्ते स्मार्ट सहायक"
-            onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.08)')}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-          >
-            <div style={{ fontSize: '1.45rem', lineHeight: 1 }}>🙏</div>
-            <span style={{ fontSize: '0.52rem', fontWeight: 900, color: '#DC2626', marginTop: '1px' }}>सहायक</span>
-          </button>
-        </div>
-
-        {/* 4. e-Sifarish */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('sifarish')}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: activeTab === 'sifarish' ? '#F59E0B' : '#ffffff',
-            opacity: activeTab === 'sifarish' ? 1 : 0.75,
-            padding: '4px 0',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <FileCheck2 size={19} />
-          <span style={{ fontSize: '0.62rem', fontWeight: activeTab === 'sifarish' ? 800 : 500, marginTop: '2px' }}>
-            सिफारिस
-          </span>
-        </button>
-
-        {/* 5. More / Citizen Services */}
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('more');
-            setMoreSubTab('hub');
-          }}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: activeTab === 'more' ? '#F59E0B' : '#ffffff',
-            opacity: activeTab === 'more' ? 1 : 0.75,
-            padding: '4px 0',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <LayoutGrid size={19} />
-          <span style={{ fontSize: '0.62rem', fontWeight: activeTab === 'more' ? 800 : 500, marginTop: '2px' }}>
-            थप सेवा
-          </span>
-        </button>
-      </nav>
-
-      {/* ─── NOTIFICATIONS DRAWER ─── */}
-      {showNotifications && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            zIndex: 1000,
-            display: 'flex',
-            justifyContent: 'flex-end',
-          }}
-        >
-          <div
-            style={{
-              width: '85%',
-              maxWidth: '380px',
-              backgroundColor: '#fff',
-              height: '100%',
-              padding: '1.25rem',
-              overflowY: 'auto',
-              boxShadow: '-4px 0 25px rgba(0,0,0,0.2)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ fontSize: '1rem', fontWeight: 900, color: '#0f172a' }}>
-                📢 पालिका सूचना तथा सतर्कता
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNotifications(false)}
-                style={{ background: '#f1f5f9', border: 'none', width: '30px', height: '30px', borderRadius: '50%', cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {MOCK_NOTIFICATIONS.map((n) => (
-                <div
-                  key={n.id}
-                  style={{
-                    padding: '0.85rem',
-                    borderRadius: '10px',
-                    backgroundColor: n.level === 'urgent' ? '#fff1f2' : '#f8fafc',
-                    border: `1px solid ${n.level === 'urgent' ? '#fecdd3' : '#e2e8f0'}`,
-                  }}
-                >
-                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: n.level === 'urgent' ? '#e11d48' : '#0f172a' }}>
-                    {n.title}
-                  </div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', margin: '2px 0 4px 0' }}>{n.date}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#334155', lineHeight: 1.4 }}>{n.summary}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── CHARTER DETAIL MODAL ─── */}
-      {selectedService && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#fff',
-              borderRadius: '16px',
-              maxWidth: '480px',
-              width: '100%',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              padding: '1.25rem',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
-              <div>
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, backgroundColor: '#EBF3FA', color: '#0F4C81', padding: '3px 10px', borderRadius: '8px' }}>
-                  {selectedService.category}
-                </span>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#0F4C81', margin: '6px 0 0 0' }}>
-                  {selectedService.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedService(null)}
-                style={{ background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', backgroundColor: '#f8fafc', padding: '0.75rem', borderRadius: '8px', fontSize: '0.78rem', marginBottom: '0.85rem' }}>
-              <div>दस्तुर: <strong style={{ color: '#E65100' }}>{selectedService.price}</strong></div>
-              <div>समय: <strong>{selectedService.serviceTime}</strong></div>
-              <div>शाखा: <strong>{selectedService.provider}</strong></div>
-              <div>जिम्मेवार: <strong>{selectedService.official}</strong></div>
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>
-                📋 आवश्यक कागजात तथा प्रमाण:
-              </div>
-              <div style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.5, backgroundColor: '#fffbeb', padding: '0.75rem', borderRadius: '8px', border: '1px solid #fde68a' }}>
-                {selectedService.document}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                type="button"
-                onClick={() => speakText(`${selectedService.title}। लाग्ने दस्तुर ${selectedService.price}। लाग्ने समय ${selectedService.serviceTime}। आवश्यक कागजात: ${selectedService.document}`)}
-                style={{
-                  flex: 1,
-                  backgroundColor: '#f1f5f9',
-                  color: '#0F4C81',
-                  border: '1px solid #cbd5e1',
-                  padding: '10px',
-                  borderRadius: '10px',
-                  fontWeight: 700,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Volume2 size={16} />
-                <span>आवाजमा सुन्नुहोस्</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedService(null);
-                  setActiveTab('sifarish');
-                }}
-                style={{
-                  flex: 1.2,
-                  background: 'linear-gradient(135deg, #E9A873 0%, #E68A48 100%)',
-                  color: '#fff',
-                  border: 'none',
-                  padding: '10px',
-                  borderRadius: '10px',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  boxShadow: '0 4px 12px rgba(230, 138, 72, 0.35)',
-                }}
-              >
-                <FileCheck2 size={16} />
-                <span>ई-सिफारिस भर्नुहोस्</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── SIFARISH APPLICATION MODAL ─── */}
-      {selectedTemplate && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.6)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#fff',
-              borderRadius: '16px',
-              maxWidth: '480px',
-              width: '100%',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              padding: '1.25rem',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <div style={{ fontSize: '1rem', fontWeight: 900, color: '#0f172a' }}>
-                {selectedTemplate.name} फारम
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedTemplate(null)}
-                style={{ background: '#f1f5f9', border: 'none', width: '30px', height: '30px', borderRadius: '50%', cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const appNo = `PPK-SIF-${sifarishForm.ward}-${Math.floor(1000 + Math.random() * 9000)}`;
-                setSubmittedAppNo(appNo);
-                setSelectedTemplate(null);
-                setTrackingNoInput(appNo);
-                setTrackedResult({
-                  appNo,
-                  name: sifarishForm.name,
-                  service: selectedTemplate.name,
-                  ward: sifarishForm.ward,
-                  status: 'दर्ता सम्पन्न (वडा सचिव प्रमाणिकरण प्रतीक्षा)',
-                  date: '२०८१/०६/१२',
-                });
-              }}
-              style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
-            >
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>आवेदकको पूरा नाम:</label>
-                <input
-                  type="text"
-                  required
-                  value={sifarishForm.name}
-                  onChange={(e) => setSifarishForm({ ...sifarishForm, name: e.target.value })}
-                  style={{ width: '100%', height: '38px', padding: '0 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>सम्पर्क मोबाइल नं.:</label>
-                <input
-                  type="tel"
-                  required
-                  value={sifarishForm.phone}
-                  onChange={(e) => setSifarishForm({ ...sifarishForm, phone: e.target.value })}
-                  style={{ width: '100%', height: '38px', padding: '0 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>नागरिकता नं. / जन्मदर्ता नं.:</label>
-                <input
-                  type="text"
-                  required
-                  value={sifarishForm.citizenshipNo}
-                  onChange={(e) => setSifarishForm({ ...sifarishForm, citizenshipNo: e.target.value })}
-                  style={{ width: '100%', height: '38px', padding: '0 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>सिफारिसको प्रयोजन:</label>
-                <input
-                  type="text"
-                  required
-                  value={sifarishForm.purpose}
-                  onChange={(e) => setSifarishForm({ ...sifarishForm, purpose: e.target.value })}
-                  placeholder="उदा. उच्च शिक्षा, राहदानी, जग्गा खरिदबिक्री..."
-                  style={{ width: '100%', height: '38px', padding: '0 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>प्रमाणित कागजात संलग्न गर्नुहोस्:</label>
-                {attachedDocName ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      backgroundColor: '#f0fdf4',
-                      border: '1px solid #86efac',
-                      padding: '6px 10px',
-                      borderRadius: '8px',
-                      fontSize: '0.75rem',
-                      color: '#166534',
-                      marginTop: '4px',
-                    }}
-                  >
-                    <span>✓ {attachedDocName}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAttachedDocName(null)}
-                      style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '0.7rem' }}
-                    >
-                      हटाउनुहोस्
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTemplate(null);
-                      setActiveTab('scanner');
-                    }}
-                    style={{
-                      width: '100%',
-                      height: '36px',
-                      border: '1px dashed #0284c7',
-                      backgroundColor: '#f0f9ff',
-                      color: '#0284c7',
-                      borderRadius: '8px',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      cursor: 'pointer',
-                      marginTop: '4px',
-                    }}
-                  >
-                    <Camera size={14} />
-                    <span>कागजात स्क्यानरबाट छान्नुहोस् वा खिच्नुहोस्</span>
-                  </button>
-                )}
-              </div>
-
-              <div style={{ backgroundColor: '#f8fafc', padding: '0.65rem', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.75rem', color: '#475569' }}>
-                दस्तुर: <strong>रु. {selectedTemplate.fee}</strong> • पेश गर्नुपर्ने कागजात: {selectedTemplate.requiredDocs.join(', ')}
-              </div>
-
-              <button
-                type="submit"
-                style={{
-                  backgroundColor: '#16a34a',
-                  color: '#fff',
-                  border: 'none',
-                  height: '40px',
-                  borderRadius: '8px',
-                  fontWeight: 800,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  marginTop: '0.35rem',
-                }}
-              >
-                दरखास्त पेश गर्नुहोस्
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ─── FLOATING AI COMPANION TRIGGER BUTTON ─── */}
-      {/* ─── FLOATING AI COMPANION TRIGGER BUTTON (ONLY ON NON-HOME SCREENS) ─── */}
-      {!isAiChatOpen && activeTab !== 'home' && (
-        <button
-          type="button"
-          onClick={() => setIsAiChatOpen(true)}
-          aria-label="डिजिपालिका AI नागरिक सहायक खोल्नुहोस्"
-          style={{
-            position: 'fixed',
-            bottom: '72px',
-            right: '16px',
-            zIndex: 90,
-            background: 'linear-gradient(135deg, #a81c3c 0%, #0F4C81 100%)',
-            color: '#ffffff',
-            border: '1.5px solid rgba(245, 158, 11, 0.6)',
-            borderRadius: '30px',
-            padding: '9px 15px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            boxShadow: '0 8px 24px rgba(168, 28, 60, 0.35), 0 2px 6px rgba(0,0,0,0.15)',
-            cursor: 'pointer',
-            transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.05)')}
-          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-        >
-          <div
-            style={{
-              width: '26px',
-              height: '26px',
-              borderRadius: '50%',
-              backgroundColor: 'rgba(255,255,255,0.22)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Bot size={16} />
-          </div>
-          <div style={{ textAlign: 'left' }}>
-            <div style={{ fontSize: '0.74rem', fontWeight: 900, lineHeight: 1 }}>AI साथी</div>
-            <div style={{ fontSize: '0.55rem', opacity: 0.85, marginTop: '2px' }}>सोध्नुहोस्</div>
-          </div>
-          <Sparkles size={13} color="#fde047" />
-        </button>
-      )}
-
-      {activeTab === 'health-facilities' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 900, backgroundColor: '#fff', overflowY: 'auto' }}>
-          <HealthFacilities onBack={() => setActiveTab('home')} />
-        </div>
-      )}
-
-      {activeTab === 'ward-analytics' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 900, backgroundColor: '#fff', overflowY: 'auto' }}>
-          <WardAnalytics onBack={() => setActiveTab('home')} />
-        </div>
-      )}
-
-      {/* ─── AI PALIKA ASSISTANT CHATBOT MODAL ─── */}
-      <AiPalikaChat
-        isOpen={isAiChatOpen}
-        onClose={() => setIsAiChatOpen(false)}
-        onNavigateTab={(tab) => {
-          setActiveTab(tab);
-          setIsAiChatOpen(false);
+      <BottomDock
+        activeTab={activeTab}
+        onSelectHome={() => setActiveTab('home')}
+        onSelectCharter={() => setActiveTab('charter')}
+        onOpenAiChat={() => setIsAiChatOpen(true)}
+        onSelectSifarish={() => setActiveTab('sifarish')}
+        onSelectMore={() => {
+          setActiveTab('more');
+          setMoreSubTab('hub');
         }}
       />
+
+      {/* ─── NOTIFICATIONS DRAWER ─── */}
+      <NotificationsDrawer
+        isOpen={showNotifications}
+        notifications={MOCK_NOTIFICATIONS}
+        onClose={() => setShowNotifications(false)}
+      />
+
+      {/* ─── CHARTER DETAIL MODAL ─── */}
+      <CharterDetailModal
+        service={selectedService}
+        onClose={() => setSelectedService(null)}
+        onSpeak={speakText}
+        onApplySifarish={() => {
+          setSelectedService(null);
+          setActiveTab('sifarish');
+        }}
+      />
+
+      {/* ─── SIFARISH APPLICATION MODAL ─── */}
+      <SifarishFormModal
+        template={selectedTemplate}
+        form={sifarishForm}
+        attachedDocName={attachedDocName}
+        onChangeForm={setSifarishForm}
+        onClearAttachment={() => setAttachedDocName(null)}
+        onOpenScanner={() => {
+          setSelectedTemplate(null);
+          setActiveTab('scanner');
+        }}
+        onClose={() => setSelectedTemplate(null)}
+        onSubmit={(appNo) => {
+          if (!selectedTemplate) return;
+          setSubmittedAppNo(appNo);
+          setSelectedTemplate(null);
+          setTrackingNoInput(appNo);
+          setTrackedResult({
+            appNo,
+            name: sifarishForm.name,
+            service: selectedTemplate.name,
+            ward: sifarishForm.ward,
+            status: 'दर्ता सम्पन्न (वडा सचिव प्रमाणिकरण प्रतीक्षा)',
+            date: '२०८१/०६/१२',
+          });
+        }}
+      />
+
+      {/* Non-home screens already provide AI assistant access via the sticky header & center dock. */}
+      <Suspense fallback={null}>
+        {activeTab === 'health-facilities' && (
+          <div className="dt-mobile-overlay-page">
+            <HealthFacilities onBack={() => setActiveTab('home')} />
+          </div>
+        )}
+
+        {activeTab === 'ward-analytics' && (
+          <div className="dt-mobile-overlay-page">
+            <WardAnalytics onBack={() => setActiveTab('home')} />
+          </div>
+        )}
+
+        {/* ─── AI PALIKA ASSISTANT CHATBOT MODAL ─── */}
+        {isAiChatOpen && (
+          <AiPalikaChat
+            isOpen={isAiChatOpen}
+            onClose={() => setIsAiChatOpen(false)}
+            onNavigateTab={(tab) => {
+              setActiveTab(tab);
+              setIsAiChatOpen(false);
+            }}
+          />
+        )}
+      </Suspense>
 
       {/* ─── digi OFFICIAL SIDE DRAWER (HAMBURGER MENU) ─── */}
       <DigiSideDrawer
@@ -1844,32 +1129,38 @@ export const App: React.FC = () => {
         onOpenPrivacyPolicy={() => setIsPrivacyModalOpen(true)}
       />
 
-      {/* ─── CITIZEN AUTHENTICATION MODAL (OTP / NAGARIK APP / NIN) ─── */}
-      <CitizenAuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        onLoginSuccess={handleLoginSuccess}
-      />
+      <Suspense fallback={null}>
+        {/* ─── CITIZEN AUTHENTICATION MODAL (OTP / NAGARIK APP / NIN) ─── */}
+        {isAuthModalOpen && (
+          <CitizenAuthModal
+            isOpen={isAuthModalOpen}
+            onClose={() => setIsAuthModalOpen(false)}
+            onLoginSuccess={handleLoginSuccess}
+          />
+        )}
 
-      {/* ─── CITIZEN DIGITAL PROFILE MODAL (ID CARD / SIFARISH / TAXES) ─── */}
-      {currentUser && (
-        <CitizenProfileModal
-          isOpen={isProfileModalOpen}
-          onClose={() => setIsProfileModalOpen(false)}
-          user={currentUser}
-          onLogout={handleLogout}
-          onNavigateTab={(tab) => {
-            setActiveTab(tab);
-            setIsProfileModalOpen(false);
-          }}
-        />
-      )}
+        {/* ─── CITIZEN DIGITAL PROFILE MODAL (ID CARD / SIFARISH / TAXES) ─── */}
+        {currentUser && isProfileModalOpen && (
+          <CitizenProfileModal
+            isOpen={isProfileModalOpen}
+            onClose={() => setIsProfileModalOpen(false)}
+            user={currentUser}
+            onLogout={handleLogout}
+            onNavigateTab={(tab) => {
+              setActiveTab(tab);
+              setIsProfileModalOpen(false);
+            }}
+          />
+        )}
 
-      {/* ─── PLAY STORE / APP STORE PRIVACY POLICY MODAL ─── */}
-      <PrivacyPolicyModal
-        isOpen={isPrivacyModalOpen}
-        onClose={() => setIsPrivacyModalOpen(false)}
-      />
+        {/* ─── PLAY STORE / APP STORE PRIVACY POLICY MODAL ─── */}
+        {isPrivacyModalOpen && (
+          <PrivacyPolicyModal
+            isOpen={isPrivacyModalOpen}
+            onClose={() => setIsPrivacyModalOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

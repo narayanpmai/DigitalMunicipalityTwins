@@ -341,54 +341,38 @@ export const SocialInclusionPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── 5 CATEGORY NAVIGATION TABS (State-of-the-Art Grid) ─── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: '0.75rem',
-        }}
-      >
+      {/* ─── 5 CATEGORY NAVIGATION TABS (Executive Card Grid) ─── */}
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="सामाजिक समावेशीकरण खण्डहरू">
         {[
           {
             key: 'women_children',
             label: '१. महिला तथा बालबालिका',
             subtitle: 'बालमैत्री शासन (CFLG) व पोषण',
             icon: Baby,
-            color: '#ec4899',
-            gradient: 'linear-gradient(135deg, #be185d 0%, #ec4899 100%)',
           },
           {
             key: 'senior',
             label: '२. ज्येष्ठ नागरिक सुरक्षा',
             subtitle: 'स्वास्थ्य, सम्मान तथा तीर्थयात्रा',
             icon: Smile,
-            color: '#2563eb',
-            gradient: 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)',
           },
           {
             key: 'disability',
             label: '३. अपाङ्गता सशक्तीकरण',
             subtitle: '४ रङ्गका कार्ड, ह्विलचेयर र भत्ता',
             icon: Accessibility,
-            color: '#16a34a',
-            gradient: 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',
           },
           {
             key: 'economic',
             label: '४. आर्थिक तथा सीप विकास',
             subtitle: '१०० दिने PMEP र युवा उद्यम ऋण',
             icon: Coins,
-            color: '#d97706',
-            gradient: 'linear-gradient(135deg, #b45309 0%, #d97706 100%)',
           },
           {
             key: 'marginalized',
             label: '५. दलित, जनजाति र लक्षित',
             subtitle: 'ह्योल्मो/तामाङ संस्कृति व आरन सुधार',
             icon: Users,
-            color: '#7c3aed',
-            gradient: 'linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%)',
           },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -397,51 +381,19 @@ export const SocialInclusionPage: React.FC = () => {
             <button
               key={tab.key}
               type="button"
+              role="tab"
+              aria-selected={isSelected}
               onClick={() => {
                 setActiveTab(tab.key as SocialInclusionCategory);
                 setDisabilityFilter('all');
               }}
-              style={{
-                padding: '0.9rem 1.1rem',
-                borderRadius: '14px',
-                border: isSelected ? `2px solid ${tab.color}` : '1.5px solid #e2e8f0',
-                background: isSelected ? tab.gradient : '#ffffff',
-                color: isSelected ? '#ffffff' : '#1e293b',
-                cursor: 'pointer',
-                textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.85rem',
-                boxShadow: isSelected
-                  ? `0 8px 24px -4px ${tab.color}45`
-                  : '0 2px 6px rgba(0,0,0,0.03)',
-                transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
-                transform: isSelected ? 'translateY(-2px)' : 'none',
-              }}
+              className={`gov-tab-btn${isSelected ? ' active' : ''}`}
             >
-              <div
-                style={{
-                  width: '42px',
-                  height: '42px',
-                  borderRadius: '10px',
-                  background: isSelected ? 'rgba(255,255,255,0.22)' : `${tab.color}15`,
-                  color: isSelected ? '#ffffff' : tab.color,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Icon size={22} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 800, fontSize: '0.92rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {tab.label}
-                </div>
-                <div style={{ fontSize: '0.73rem', opacity: isSelected ? 0.95 : 0.65, marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {tab.subtitle}
-                </div>
-              </div>
+              <span className="gov-tab-icon"><Icon size={20} /></span>
+              <span className="gov-tab-text">
+                <span className="gov-tab-title">{tab.label}</span>
+                <span className="gov-tab-sub">{tab.subtitle}</span>
+              </span>
             </button>
           );
         })}
@@ -452,7 +404,7 @@ export const SocialInclusionPage: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
           <div className="dt-card" style={{ padding: '1.3rem' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Baby size={20} color="#ec4899" />
+              <Baby size={20} color="#DC143C" />
               <span>बालमैत्री स्थानीय शासन (CFLG) तथा मातृशिशु पोषण</span>
             </h3>
             <p style={{ fontSize: '0.85rem', color: '#64748b', lineHeight: '1.5', margin: 0 }}>

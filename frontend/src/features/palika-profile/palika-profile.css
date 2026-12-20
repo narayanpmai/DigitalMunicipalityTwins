@@ -5,54 +5,34 @@
 
 /* ── COMMAND CENTER HERO BANNER (NEPAL GOV DoIT STANDARD) ─────────────── */
 .palika-hero-banner {
-  background: linear-gradient(135deg, #003893 0%, #19478c 55%, #2460b9 100%);
-  border-radius: 16px;
-  padding: 1.85rem 2.1rem;
+  background: #19478C;
+  border-radius: 14px;
+  padding: 1.75rem 2rem;
   color: #ffffff;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 14px 32px -8px rgba(0, 56, 147, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 22px -6px rgba(25, 71, 140, 0.28);
+  border: 1px solid #143A73;
   border-top: 4px solid #dc143c;
   margin-bottom: 1.5rem;
 }
 
-.palika-hero-banner::before {
-  content: '';
-  position: absolute;
-  top: -80px;
-  right: -80px;
-  width: 320px;
-  height: 320px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(2, 132, 199, 0.15) 50%, transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
+.palika-hero-banner::before,
 .palika-hero-banner::after {
-  content: '';
-  position: absolute;
-  bottom: -60px;
-  left: 25%;
-  width: 280px;
-  height: 280px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.12) 0%, transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
+  display: none;
 }
 
 .palika-telemetry-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0.85rem;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
+  padding: 0.32rem 0.85rem;
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   font-size: 0.8rem;
   font-weight: 700;
-  color: #a7f3d0;
+  color: #DCFCE7;
   letter-spacing: 0.02em;
 }
 
@@ -76,15 +56,13 @@
   }
 }
 
-/* ── LUXURY GLASS CARDS ─────────────────────────────────────────────────── */
+/* ── OFFICIAL DATA CARDS ────────────────────────────────────────────────── */
 .palika-glass-card {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 16px;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
   position: relative;
   overflow: hidden;
 }
@@ -287,7 +265,7 @@
 
 .palika-pyramid-fill-male {
   height: 18px;
-  background: linear-gradient(90deg, #38bdf8, #0284c7);
+  background: #19478C;
   border-radius: 4px 0 0 4px;
   transition: width 0.6s ease;
 }
@@ -301,7 +279,7 @@
 
 .palika-pyramid-fill-female {
   height: 18px;
-  background: linear-gradient(90deg, #ec4899, #f43f5e);
+  background: #DC143C;
   border-radius: 0 4px 4px 0;
   transition: width 0.6s ease;
 }

@@ -510,15 +510,26 @@
     margin: 8mm 10mm 8mm 10mm;
   }
 
-  /* Reset body and html for zero distortion */
+  /* Reset body and html for zero distortion & consistent Devanagari font */
   html, body {
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
     color: #000000 !important;
+    font-family: 'Mukta', 'Noto Sans Devanagari', sans-serif !important;
     font-size: 11pt !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  /* Prevent print stylesheets from expanding href URLs inside letterhead footer */
+  .central-lh-contact-info a[href]::after {
+    content: none !important;
+  }
+
+  /* Keep verification QR crisp when printing */
+  .central-lh-qr-box img {
+    image-rendering: pixelated;
   }
 
   /* Hide app navigation and common non-printable UI */

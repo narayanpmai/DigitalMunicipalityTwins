@@ -462,56 +462,49 @@ export const PalikaSettingsPage: React.FC = () => {
 
       {/* ─── FORM CONTAINER ─── */}
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {/* ─── 4 EXECUTIVE NAVIGATION TABS (Responsive Card Grid) ─── */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-            gap: '0.85rem',
-            marginBottom: '0.25rem',
-          }}
-        >
+        {/* ─── EXECUTIVE NAVIGATION CARD TABS ─── */}
+        <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="पालिका सेटिङ खण्डहरू" style={{ marginBottom: '0.25rem' }}>
           {[
             {
               id: 'branding',
               title: '१. पहिचान तथा लोगो',
               subtitle: 'पालिका नाम, निशाना छाप र आधिकारिक लोगो',
-              icon: <ImageIcon size={20} />,
+              icon: <ImageIcon size={18} />,
               badge: 'Letterhead & Logo',
             },
             {
               id: 'contact',
               title: '२. सम्पर्क तथा ठेगाना',
               subtitle: 'कार्यालय ठेगाना, फोन, फ्याक्स र इमेल',
-              icon: <Building size={20} />,
+              icon: <Building size={18} />,
               badge: 'Office Info',
             },
             {
               id: 'emergency',
               title: '३. आपतकालीन निर्देशिका',
               subtitle: 'प्रहरी, अस्पताल, एम्बुलेन्स र दमकल',
-              icon: <LifeBuoy size={20} />,
+              icon: <LifeBuoy size={18} />,
               badge: 'SOS Directory',
             },
             {
               id: 'system',
               title: '४. आर्थिक वर्ष तथा प्राथमिकता',
               subtitle: 'सक्रिय आ.व., वडा संख्या र सार्वजनिक पोर्टल',
-              icon: <Calendar size={20} />,
+              icon: <Calendar size={18} />,
               badge: 'Fiscal & Portal',
             },
             {
               id: 'letterhead',
               title: '५. केन्द्रीकृत लेटरहेड',
               subtitle: 'आधिकारिक A4 लेटरहेड, लोगो, नारा र डिजाइन',
-              icon: <FileText size={20} />,
-              badge: 'Centralized Letterhead',
+              icon: <FileText size={18} />,
+              badge: 'Letterhead',
             },
             {
               id: 'slider',
               title: '६. होमपेज स्लाइडर',
               subtitle: 'सार्वजनिक गृहपृष्ठ Carousel तस्बिर र क्रम',
-              icon: <Images size={20} />,
+              icon: <Images size={18} />,
               badge: `${heroSlides.filter((s) => s.isActive).length} Active`,
             },
           ].map((tab) => {
@@ -520,64 +513,17 @@ export const PalikaSettingsPage: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id as any)}
-                style={{
-                  padding: '0.85rem 1.15rem',
-                  borderRadius: '14px',
-                  border: isActive ? '1.5px solid #059669' : '1.5px solid #e2e8f0',
-                  background: isActive
-                    ? 'linear-gradient(135deg, #065f46 0%, #059669 100%)'
-                    : '#ffffff',
-                  color: isActive ? '#ffffff' : '#1e293b',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.85rem',
-                  boxShadow: isActive
-                    ? '0 6px 20px -4px rgba(5, 150, 105, 0.35)'
-                    : '0 2px 6px rgba(0,0,0,0.03)',
-                  transition: 'all 0.18s ease',
-                }}
+                className={`gov-tab-btn${isActive ? ' active' : ''}`}
               >
-                <div
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '10px',
-                    background: isActive ? 'rgba(255,255,255,0.2)' : '#ecfdf5',
-                    color: isActive ? '#ffffff' : '#059669',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {tab.icon}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {tab.title}
-                    </div>
-                    <span
-                      style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        padding: '2px 7px',
-                        borderRadius: '10px',
-                        background: isActive ? 'rgba(255,255,255,0.25)' : '#d1fae5',
-                        color: isActive ? '#ffffff' : '#065f46',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {tab.badge}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.73rem', opacity: isActive ? 0.9 : 0.65, marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {tab.subtitle}
-                  </div>
-                </div>
+                <span className="gov-tab-icon">{tab.icon}</span>
+                <span className="gov-tab-text">
+                  <span className="gov-tab-title">{tab.title}</span>
+                  <span className="gov-tab-sub">{tab.subtitle}</span>
+                </span>
+                <span className="gov-tab-badge">{tab.badge}</span>
               </button>
             );
           })}

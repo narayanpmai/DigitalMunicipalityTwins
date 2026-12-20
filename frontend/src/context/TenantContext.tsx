@@ -54,7 +54,7 @@ const TENANT_DEFAULTS: Record<string, Partial<PublicSettings>> = {
   melamchi: {
     palika_name: 'मेलम्ची नगरपालिका',
     palika_name_en: 'Melamchi Municipality',
-    slogan: 'विकास, सेवा र सुशासन',
+    slogan: 'मेलम्ची नगर समृद्धिको आधार – कृषि, पर्यटन, उद्योग र जलाधार',
     province: 'बागमती प्रदेश',
     district: 'सिन्धुपाल्चोक',
     headquarters: 'मेलम्ची',
@@ -68,7 +68,7 @@ const TENANT_DEFAULTS: Record<string, Partial<PublicSettings>> = {
   melamchimunicipality: {
     palika_name: 'मेलम्ची नगरपालिका',
     palika_name_en: 'Melamchi Municipality',
-    slogan: 'विकास, सेवा र सुशासन',
+    slogan: 'मेलम्ची नगर समृद्धिको आधार – कृषि, पर्यटन, उद्योग र जलाधार',
     province: 'बागमती प्रदेश',
     district: 'सिन्धुपाल्चोक',
     headquarters: 'मेलम्ची',

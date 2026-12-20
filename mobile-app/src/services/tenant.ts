@@ -1,10 +1,14 @@
+import { useEffect, useState } from 'react';
+
 export const TENANT_STORAGE_KEY = 'digipalika_tenant_id';
 export const TENANT_SETTINGS_KEY = 'digipalika_tenant_settings';
+export const TENANT_SETTINGS_EVENT = 'digipalika_tenant_settings_updated';
 
 export interface MobileTenantSettings {
   palika_name?: string;
   palika_name_en?: string;
   office_title?: string;
+  slogan?: string;
   province?: string;
   district?: string;
   headquarters?: string;
@@ -12,7 +16,18 @@ export interface MobileTenantSettings {
   phone?: string;
   email?: string;
   website?: string;
+  logo_url?: string;
+  emblem_url?: string;
   total_wards?: number | string;
+}
+
+export interface MobileTenantBranding {
+  palikaName: string;
+  palikaNameEn: string;
+  locationBadge: string;
+  logoUrl: string;
+  slogan: string;
+  settings: MobileTenantSettings;
 }
 
 export const getTenantId = (): string | null => {
@@ -47,7 +62,65 @@ export const getCachedTenantSettings = (): MobileTenantSettings => {
 export const saveCachedTenantSettings = (settings: MobileTenantSettings) => {
   try {
     localStorage.setItem(TENANT_SETTINGS_KEY, JSON.stringify(settings));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(TENANT_SETTINGS_EVENT, { detail: settings }));
+    }
   } catch {}
+};
+
+export const resolveMobileTenantBranding = (
+  settings: MobileTenantSettings
+): MobileTenantBranding => {
+  const tenantId = (getTenantId() || '').toLowerCase();
+  const isPanchpokhari = !tenantId || tenantId === 'panchpokhari';
+
+  const palikaName =
+    settings.palika_name ||
+    (isPanchpokhari ? 'पाँचपोखरी थाङपाल गाउँपालिका' : 'स्थानीय तह नागरिक सेवा');
+
+  const palikaNameEn =
+    settings.palika_name_en || 'Municipal Digital Twins';
+
+  const districtProvince = [settings.district, settings.province]
+    .filter(Boolean)
+    .join(' • ');
+
+  const locationBadge =
+    districtProvince || (isPanchpokhari ? 'सिन्धुपाल्चोक • बागमती' : 'नेपाल');
+
+  const logoUrl = settings.logo_url || '/panchpokhari-logo.png';
+  const slogan = settings.slogan || 'डिजिटल सुशासन र नागरिक सेवा';
+
+  return {
+    palikaName,
+    palikaNameEn,
+    locationBadge,
+    logoUrl,
+    slogan,
+    settings,
+  };
+};
+
+export const useMobileTenantBranding = (): MobileTenantBranding => {
+  const [settings, setSettings] = useState<MobileTenantSettings>(() =>
+    getCachedTenantSettings()
+  );
+
+  useEffect(() => {
+    const handleUpdate = (event: Event) => {
+      const custom = event as CustomEvent<MobileTenantSettings>;
+      if (custom.detail && typeof custom.detail === 'object') {
+        setSettings(custom.detail);
+      } else {
+        setSettings(getCachedTenantSettings());
+      }
+    };
+
+    window.addEventListener(TENANT_SETTINGS_EVENT, handleUpdate);
+    return () => window.removeEventListener(TENANT_SETTINGS_EVENT, handleUpdate);
+  }, []);
+
+  return resolveMobileTenantBranding(settings);
 };
 
 export const fetchLiveTenants = async (apiClient: any): Promise<Array<{ id: string; name: string }>> => {
