@@ -54,11 +54,17 @@ class Business(Base):
     def to_dict(self):
         det = self.details if isinstance(self.details, dict) else {}
         cap = float(self.initial_capital or 0)
-        fee = float(self.license_fee or det.get('annualFeeNPR') or calculate_annual_fee(cap))
+        capital_recorded = det.get("capitalRecorded", cap > 0)
+        if self.license_fee is not None and float(self.license_fee) == 0 and capital_recorded is False:
+            fee = 0.0
+        else:
+            fee = float(self.license_fee or det.get('annualFeeNPR') or (calculate_annual_fee(cap) if cap > 0 else 0.0))
         
         status_val = self.status or 'दर्ता सम्पन्न'
         if 'स्वीकृत' in status_val or 'सञ्चालन' in status_val:
             status_val = 'दर्ता सम्पन्न'
+
+        ward_val = int(self.ward_number) if self.ward_number is not None else 0
 
         return {
             "id": str(self.id),
@@ -66,38 +72,45 @@ class Business(Base):
             "registrationNo": self.registration_no,
             "businessName": self.business_name,
             "businessNameEn": self.business_name_en or det.get("businessNameEn", ""),
-            "proprietorName": self.proprietor_name,
+            "proprietorName": self.proprietor_name or "",
             "proprietorPhone": self.proprietor_phone or "",
+            "proprietorEmail": self.proprietor_email or det.get("proprietorEmail", ""),
+            "altPhone": det.get("altPhone", ""),
             "proprietorCitizenshipNo": self.citizenship_no or "",
             "panNumber": self.pan_number or "",
             "vatNumber": det.get("vatNumber", ""),
             "category": self.category,
             "subCategory": det.get("subCategory", ""),
-            "firmType": self.firm_type,
-            "wardNumber": int(self.ward_number or 1),
+            "firmType": self.firm_type or "",
+            "wardNumber": ward_val,
+            "wardUnspecified": bool(det.get("wardUnspecified", ward_val == 0)),
             "tole": self.tole_address or det.get("tole", ""),
             "toleAddress": self.tole_address or "",
+            "district": det.get("district", ""),
+            "municipality": det.get("municipality", ""),
             "landOwner": det.get("landOwner", ""),
             "buildingKittaNo": det.get("buildingKittaNo", ""),
             "capitaInvestmentNPR": cap,
             "initialCapital": cap,
-            "employeeCount": int(det.get("employeeCount", 3)),
-            "femaleEmployeeCount": int(det.get("femaleEmployeeCount", 1)),
-            "registrationDateBs": self.registration_date_bs or "२०८१-०१-०१",
-            "renewalDueDateBs": det.get("renewalDueDateBs", self.expiry_date_bs or "२०८२-०३-३१"),
+            "capitalRecorded": bool(capital_recorded),
+            "employeeCount": int(det.get("employeeCount", 0)),
+            "femaleEmployeeCount": int(det.get("femaleEmployeeCount", 0)),
+            "registrationDateBs": self.registration_date_bs or "",
+            "renewalDueDateBs": det.get("renewalDueDateBs", self.expiry_date_bs or ""),
             "lastRenewalDateBs": det.get("lastRenewalDateBs", ""),
-            "expiryDateBs": self.expiry_date_bs or "२०८२-०३-३१",
+            "expiryDateBs": self.expiry_date_bs or "",
             "annualFeeNPR": fee,
             "licenseFee": fee,
             "fineNPR": float(det.get("fineNPR", 0)),
             "status": status_val,
-            "paymentStatus": det.get("paymentStatus", "भुक्तानी सम्पन्न"),
+            "paymentStatus": det.get("paymentStatus", "अभिलेख अद्यावधिक बाँकी"),
             "lastReceiptNo": self.receipt_no or det.get("lastReceiptNo", ""),
-            "lastPaymentGateway": det.get("lastPaymentGateway", "FONEPAY"),
+            "lastPaymentGateway": det.get("lastPaymentGateway", ""),
             "inspectionDateBs": det.get("inspectionDateBs", ""),
             "inspectionOfficer": det.get("inspectionOfficer", ""),
             "inspectionRemarks": det.get("inspectionRemarks", ""),
             "environmentalStatus": det.get("environmentalStatus", "प्रभाव नगर्ने (Green)"),
+            "dataSource": det.get("dataSource", ""),
             "certQrUrl": self.certificate_url or det.get("certQrUrl", f"/api/v1/businesses/{self.id}/qr"),
             "businessObjectives": self.business_objectives or "",
             "verifiedBy": self.verified_by or "",

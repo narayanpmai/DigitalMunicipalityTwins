@@ -570,24 +570,26 @@ export const HouseholdGisMapPanel: React.FC<HouseholdGisMapPanelProps> = ({
           const p = feat.properties || {};
           const wNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
           const wardTitle = p.ward_name || p.name || (wNo > 0 ? `वडा नं. ${wNo}` : 'वडा');
+          const hasNationalPark = Boolean(p.includes_national_park && p.national_park_area_sqkm);
 
-          l.bindTooltip(`🏢 <strong>${wardTitle}</strong>`, {
+          l.bindTooltip(`🏢 <strong>${wardTitle}</strong>${hasNationalPark ? ` • 🏔️ निकुञ्ज सहित (${p.area_sqkm} वर्ग कि.मि.)` : ''}`, {
             direction: 'center',
             permanent: false,
             sticky: true,
           });
 
           const popupContent = `
-            <div style="min-width: 230px; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; color: #0f172a; padding: 2px;">
+            <div style="min-width: 235px; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; color: #0f172a; padding: 2px;">
               <div style="font-size: 13.5px; font-weight: 800; color: #0284c7; border-bottom: 2px solid #38bdf8; padding-bottom: 4px; margin-bottom: 8px;">
                 🏛️ ${wardTitle}
               </div>
+              ${hasNationalPark ? `<div style="font-size: 11px; font-weight: 700; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 4px 7px; margin-bottom: 6px;">🏔️ लाङटाङ राष्ट्रिय निकुञ्ज (${p.national_park_area_sqkm} वर्ग कि.मि.) सहित</div>` : ''}
               <div style="display: flex; flex-direction: column; gap: 4px; color: #334155;">
                 <div>👤 <strong>वडाध्यक्ष:</strong> ${p.chairperson || '—'}</div>
                 <div>📞 <strong>सम्पर्क:</strong> ${p.phone || '—'}</div>
                 <div>👥 <strong>जनसंख्या:</strong> ${(p.population || 0).toLocaleString('ne-NP')}</div>
                 <div>🏠 <strong>घरधुरी:</strong> ${(p.households || 0).toLocaleString('ne-NP')}</div>
-                ${p.area_sqkm ? `<div>📐 <strong>क्षेत्रफल:</strong> ${p.area_sqkm} वर्ग कि.मी.</div>` : ''}
+                ${p.area_sqkm ? `<div>📐 <strong>कुल क्षेत्रफल:</strong> ${p.area_sqkm} वर्ग कि.मी.${p.settled_area_sqkm ? ` (बस्ती ${p.settled_area_sqkm} + निकुञ्ज ${p.national_park_area_sqkm})` : ''}</div>` : ''}
               </div>
               <button
                 type="button"

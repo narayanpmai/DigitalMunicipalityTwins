@@ -1820,9 +1820,21 @@ def _normalize_ward_geojson(
                 props["office_location"] = db_w.get("officeLocation") or ""
                 props["population"] = int(db_w.get("totalPopulation") or db_w.get("population") or 0)
                 props["households"] = int(db_w.get("households") or 0)
-                if db_w.get("areaSqKm"):
-                    props["area_sqkm"] = round(float(db_w["areaSqKm"]), 2)
-                if db_w.get("centerLat") is not None and db_w.get("centerLng") is not None:
+                db_area = float(db_w["areaSqKm"]) if db_w.get("areaSqKm") else None
+                geo_area = float(props["area_sqkm"]) if props.get("area_sqkm") else None
+                preserve_park_geo = bool(
+                    props.get("includes_national_park")
+                    and geo_area
+                    and db_area
+                    and db_area < geo_area * 0.8
+                )
+                if db_area and not preserve_park_geo:
+                    props["area_sqkm"] = round(db_area, 2)
+                if (
+                    not preserve_park_geo
+                    and db_w.get("centerLat") is not None
+                    and db_w.get("centerLng") is not None
+                ):
                     props["center"] = [float(db_w["centerLat"]), float(db_w["centerLng"])]
             else:
                 resolved_name = props.get("ward_name") or props.get("name") or f"वडा नं. {w_no}"

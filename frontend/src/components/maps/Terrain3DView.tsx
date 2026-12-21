@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { SensorItem } from '../../api/municipality';
+import { api } from '../../api/client';
+import { useTenant } from '../../context/TenantContext';
 import {
   RotateCcw,
   Maximize2,
@@ -32,6 +35,7 @@ interface Terrain3DViewProps {
   facilities?: TerrainFacilityItem[];
   sensors?: SensorItem[];
   center?: [number, number];
+  selectedWard?: number | 'all';
   isPanchpokhari?: boolean;
   isPublic?: boolean;
   editingPoint?: EditingPoint3D | null;
@@ -40,6 +44,44 @@ interface Terrain3DViewProps {
   onPickEditCoordinates?: (lat: number, lng: number) => void;
   height?: string;
 }
+
+const extractGeoJsonOuterRings = (geometry: any): Array<Array<[number, number]>> => {
+  if (!geometry || !geometry.coordinates) return [];
+  if (geometry.type === 'Polygon') {
+    const outer = geometry.coordinates[0];
+    return Array.isArray(outer) ? [outer] : [];
+  }
+  if (geometry.type === 'MultiPolygon') {
+    const rings: Array<Array<[number, number]>> = [];
+    for (const poly of geometry.coordinates) {
+      if (Array.isArray(poly) && Array.isArray(poly[0])) {
+        rings.push(poly[0]);
+      }
+    }
+    return rings;
+  }
+  return [];
+};
+
+const densifyGeoRing = (ring: Array<[number, number]>, maxStepDeg = 0.008): Array<[number, number]> => {
+  if (ring.length < 2) return ring;
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [x0, y0] = ring[i];
+    const [x1, y1] = ring[i + 1];
+    out.push([x0, y0]);
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    if (dist > maxStepDeg) {
+      const steps = Math.min(24, Math.ceil(dist / maxStepDeg));
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+      }
+    }
+  }
+  out.push(ring[ring.length - 1]);
+  return out;
+};
 
 interface Point3D {
   x: number;
@@ -102,6 +144,7 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   facilities = [],
   sensors = [],
   center = [27.9736, 85.6425],
+  selectedWard = 'all',
   isPanchpokhari = true,
   isPublic = false,
   editingPoint = null,
@@ -110,11 +153,24 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   onPickEditCoordinates,
   height = '560px',
 }) => {
+  const { tenantId } = useTenant();
+  const { data: palikaBoundaryGeoJson } = useQuery<any>({
+    queryKey: ['gis-palika-boundary', tenantId],
+    queryFn: () => api.get('/gis/boundary').then((r: any) => (r?.features ? r : r?.data || r)),
+    staleTime: 10 * 60 * 1000,
+  });
+  const { data: wardBoundariesGeoJson } = useQuery<any>({
+    queryKey: ['gis-ward-boundaries', tenantId],
+    queryFn: () => api.get('/gis/ward-boundaries').then((r: any) => (r?.features ? r : r?.data || r)),
+    staleTime: 10 * 60 * 1000,
+  });
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hitMarkersRef = useRef<HitMarker[]>([]);
   const projectedGridRef = useRef<ProjectedGridNode[]>([]);
   const hoveredIdRef = useRef<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [showBoundaries3D, setShowBoundaries3D] = useState<boolean>(true);
   const [rotationX, setRotationX] = useState<number>(0.55);
   const [rotationY, setRotationY] = useState<number>(0.75);
   const [zoom, setZoom] = useState<number>(1.0);
@@ -125,12 +181,79 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   const hasMovedRef = useRef<boolean>(false);
   const draggingPinRef = useRef<boolean>(false);
 
-  const gridSize = 24;
-  const gridSpacing = 22;
+  const gridSize = 26;
+  const gridSpacing = 21;
+
+  const parsedWardPolygons = useMemo<
+    Array<{
+      wardNo: number;
+      wardName: string;
+      includesNationalPark: boolean;
+      areaSqKm?: number;
+      rings: Array<Array<[number, number]>>;
+      centerLat: number;
+      centerLng: number;
+    }>
+  >(() => {
+    const feats = Array.isArray(wardBoundariesGeoJson?.features) ? wardBoundariesGeoJson.features : [];
+    return feats.map((feat: any) => {
+      const p = feat?.properties || {};
+      const wardNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
+      const rings = extractGeoJsonOuterRings(feat?.geometry).map((r) => densifyGeoRing(r, 0.008));
+      let cLat = Array.isArray(p.center) ? Number(p.center[0]) : NaN;
+      let cLng = Array.isArray(p.center) ? Number(p.center[1]) : NaN;
+      if (!Number.isFinite(cLat) || !Number.isFinite(cLng)) {
+        const first = rings[0] || [];
+        if (first.length > 0) {
+          cLng = first.reduce((acc, pt) => acc + pt[0], 0) / first.length;
+          cLat = first.reduce((acc, pt) => acc + pt[1], 0) / first.length;
+        }
+      }
+      return {
+        wardNo,
+        wardName: p.ward_name || p.name || (wardNo > 0 ? `वडा ${wardNo}` : 'वडा'),
+        includesNationalPark: Boolean(p.includes_national_park),
+        areaSqKm: p.area_sqkm,
+        rings,
+        centerLat: cLat,
+        centerLng: cLng,
+      };
+    });
+  }, [wardBoundariesGeoJson]);
+
+  const parsedOuterRings = useMemo(() => {
+    const feats = Array.isArray(palikaBoundaryGeoJson?.features) ? palikaBoundaryGeoJson.features : [];
+    const all: Array<Array<[number, number]>> = [];
+    feats.forEach((f: any) => {
+      extractGeoJsonOuterRings(f?.geometry).forEach((r) => {
+        all.push(densifyGeoRing(r, 0.007));
+      });
+    });
+    return all;
+  }, [palikaBoundaryGeoJson]);
 
   const geoBounds = useMemo(() => {
     const lats: number[] = [center[0]];
     const lngs: number[] = [center[1]];
+
+    parsedOuterRings.forEach((ring) => {
+      ring.forEach(([lng, lat]) => {
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          lats.push(lat);
+          lngs.push(lng);
+        }
+      });
+    });
+    parsedWardPolygons.forEach((wp) => {
+      wp.rings.forEach((ring: Array<[number, number]>) => {
+        ring.forEach(([lng, lat]) => {
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            lats.push(lat);
+            lngs.push(lng);
+          }
+        });
+      });
+    });
     facilities.forEach((f) => {
       if (Number.isFinite(f.lat) && Number.isFinite(f.lng)) {
         lats.push(f.lat);
@@ -155,8 +278,8 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
 
     const midLat = (rawMinLat + rawMaxLat) / 2;
     const midLng = (rawMinLng + rawMaxLng) / 2;
-    const spanLat = Math.max(0.10, (rawMaxLat - rawMinLat) * 1.18);
-    const spanLng = Math.max(0.10, (rawMaxLng - rawMinLng) * 1.18);
+    const spanLat = Math.max(0.10, (rawMaxLat - rawMinLat) * 1.1);
+    const spanLng = Math.max(0.10, (rawMaxLng - rawMinLng) * 1.12);
 
     return {
       minLat: midLat - spanLat / 2,
@@ -164,7 +287,7 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
       minLng: midLng - spanLng / 2,
       maxLng: midLng + spanLng / 2,
     };
-  }, [facilities, sensors, center, editingPoint]);
+  }, [facilities, sensors, center, editingPoint, parsedOuterRings, parsedWardPolygons]);
 
   const latLngToGrid = (lat: number, lng: number) => {
     const normX = (lng - geoBounds.minLng) / Math.max(1e-6, geoBounds.maxLng - geoBounds.minLng);
@@ -319,6 +442,114 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
           else ctx.lineTo(rp.x, rp.y);
         }
         ctx.stroke();
+      }
+
+      // 2.5 Drape Ward Boundaries & Full Palika Boundary (incl. Ward 2 & 3 Langtang National Park zone) onto 3D Terrain
+      if (showBoundaries3D && parsedWardPolygons.length > 0) {
+        const projectLatLng = (lat: number, lng: number, lift = 3.5) => {
+          const normX = (lng - geoBounds.minLng) / Math.max(1e-6, geoBounds.maxLng - geoBounds.minLng);
+          const normZ = (lat - geoBounds.minLat) / Math.max(1e-6, geoBounds.maxLat - geoBounds.minLat);
+          const gx = Math.min(gridSize, Math.max(0, normX * gridSize));
+          const gz = Math.min(gridSize, Math.max(0, normZ * gridSize));
+          const x = gx * gridSpacing - halfGrid;
+          const z = gz * gridSpacing - halfGrid;
+          const y = getElevation(gx, gz) + lift;
+          return project({ x, y, z });
+        };
+
+        parsedWardPolygons.forEach((wp) => {
+          const isSelected = selectedWard !== 'all' && wp.wardNo > 0 && Number(selectedWard) === wp.wardNo;
+          const isParkWard = wp.includesNationalPark || (isPanchpokhari && (wp.wardNo === 2 || wp.wardNo === 3));
+          wp.rings.forEach((ring: Array<[number, number]>) => {
+            if (ring.length < 3) return;
+            ctx.beginPath();
+            ring.forEach(([lng, lat], idx) => {
+              const pt = projectLatLng(lat, lng, isSelected ? 4.5 : 2.8);
+              if (idx === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.closePath();
+            ctx.fillStyle = isSelected
+              ? 'rgba(245, 158, 11, 0.24)'
+              : isParkWard
+              ? 'rgba(16, 185, 129, 0.14)'
+              : 'rgba(56, 189, 248, 0.08)';
+            ctx.fill();
+            ctx.strokeStyle = isSelected ? '#fbbf24' : isParkWard ? '#34d399' : 'rgba(56, 189, 248, 0.72)';
+            ctx.lineWidth = isSelected ? 2.4 : isParkWard ? 1.65 : 1.15;
+            ctx.stroke();
+          });
+
+          // Ward Label at Centroid
+          if (Number.isFinite(wp.centerLat) && Number.isFinite(wp.centerLng)) {
+            const cPt = projectLatLng(wp.centerLat, wp.centerLng, 10);
+            const labelTxt =
+              isPanchpokhari && isParkWard
+                ? `वडा ${wp.wardNo} (निकुञ्ज सहित)`
+                : wp.wardNo > 0
+                ? `वडा ${wp.wardNo}`
+                : wp.wardName;
+            ctx.save();
+            ctx.font = isSelected ? 'bold 11px sans-serif' : '600 10px sans-serif';
+            const tw = ctx.measureText(labelTxt).width;
+            const px = cPt.x - (tw + 10) / 2;
+            const py = cPt.y - 10;
+            ctx.fillStyle = isSelected
+              ? 'rgba(180, 83, 9, 0.92)'
+              : isParkWard
+              ? 'rgba(6, 78, 59, 0.86)'
+              : 'rgba(15, 23, 42, 0.78)';
+            ctx.strokeStyle = isSelected ? '#fbbf24' : isParkWard ? '#34d399' : 'rgba(56, 189, 248, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(px, py, tw + 10, 17, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(labelTxt, px + 5, py + 12);
+            ctx.restore();
+          }
+        });
+
+        // Palika Outer Boundary (Golden Dashed Perimeter including National Park)
+        parsedOuterRings.forEach((ring) => {
+          if (ring.length < 3) return;
+          ctx.beginPath();
+          ring.forEach(([lng, lat], idx) => {
+            const pt = projectLatLng(lat, lng, 4.2);
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([7, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        // Highlight Panchpokhari 5 Sacred Lakes inside Ward 3's National Park area
+        if (isPanchpokhari) {
+          const lakePt = projectLatLng(28.0416, 85.7160, 14);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lakePt.x, lakePt.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.font = 'bold 10px sans-serif';
+          const lakeLabel = '💧 ५ पवित्र कुण्ड (४,१००मी.)';
+          const lw = ctx.measureText(lakeLabel).width;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.beginPath();
+          ctx.roundRect(lakePt.x - lw / 2 - 5, lakePt.y - 24, lw + 10, 16, 5);
+          ctx.fill();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText(lakeLabel, lakePt.x - lw / 2, lakePt.y - 12);
+          ctx.restore();
+        }
       }
 
       const drawTeardropPin = (px: number, py: number, color: string, isHighlighted: boolean) => {
@@ -505,7 +736,7 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
 
     render();
     return () => cancelAnimationFrame(animId);
-  }, [rotationX, rotationY, zoom, facilities, sensors, geoBounds, isPanchpokhari, isPublic, editingPoint]);
+  }, [rotationX, rotationY, zoom, facilities, sensors, geoBounds, isPanchpokhari, isPublic, editingPoint, showBoundaries3D, parsedWardPolygons, parsedOuterRings, selectedWard]);
 
   const pickTerrainCoordsAt = (clientX: number, clientY: number): { lat: number; lng: number } | null => {
     const canvas = canvasRef.current;
@@ -701,6 +932,27 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
           <Activity size={14} />
           <span>{sensors.length} IoT स्टेशन</span>
         </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowBoundaries3D((prev) => !prev);
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{
+            padding: '2px 9px',
+            borderRadius: '999px',
+            border: showBoundaries3D ? '1px solid #34d399' : '1px solid rgba(255,255,255,0.25)',
+            backgroundColor: showBoundaries3D ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255,255,255,0.08)',
+            color: showBoundaries3D ? '#a7f3d0' : '#cbd5e1',
+            fontSize: '0.73rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+          title="३D भू-धरातलमा पालिका र वडा (लाङटाङ निकुञ्ज क्षेत्र सहित) सिमाना देखाउनुहोस्/लुकाउनुहोस्"
+        >
+          {showBoundaries3D ? '✓ सिमाना (निकुञ्ज वडा २–३ सहित)' : 'सिमाना लुकाइएको'}
+        </button>
       </div>
 
       {/* Floating Camera Controls */}

@@ -167,8 +167,8 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
   });
 
   const renewMutation = useMutation({
-    mutationFn: ({ id, officer }: { id: string; officer: string }) =>
-      businessApi.renew(id, officer),
+    mutationFn: ({ id, officer, paymentGateway }: { id: string; officer: string; paymentGateway: string }) =>
+      businessApi.renew(id, officer, paymentGateway),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['biz-list'] });
       queryClient.invalidateQueries({ queryKey: ['biz-renewals'] });
@@ -203,6 +203,11 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
     },
   });
 
+  const hasUnspecifiedWard = useMemo(
+    () => businesses.some((b) => !b.wardNumber || b.wardNumber === 0),
+    [businesses]
+  );
+
   // Filtered list
   const filteredList = useMemo(
     () =>
@@ -211,14 +216,17 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
         const matchSearch =
           !q ||
           b.businessName.toLowerCase().includes(q) ||
-          b.proprietorName.toLowerCase().includes(q) ||
+          (b.proprietorName || '').toLowerCase().includes(q) ||
           b.registrationNo.toLowerCase().includes(q) ||
           (b.panNumber || '').includes(q) ||
-          (b.proprietorPhone || '').includes(q);
+          (b.proprietorPhone || '').includes(q) ||
+          (b.altPhone || '').includes(q) ||
+          (b.proprietorEmail || '').toLowerCase().includes(q) ||
+          (b.tole || '').toLowerCase().includes(q);
         const matchCategory =
           selectedCategory === 'all' || b.category === selectedCategory;
         const matchWard =
-          selectedWard === 'all' || b.wardNumber === Number(selectedWard);
+          selectedWard === 'all' || Number(b.wardNumber || 0) === Number(selectedWard);
         const matchStatus = selectedStatus === 'all' || b.status === selectedStatus;
         return matchSearch && matchCategory && matchWard && matchStatus;
       }),
@@ -390,7 +398,10 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
           },
           {
             label: 'कुल पूँजी लगानी', value: `रु. ${Number(stats?.totalCapitalInvestedNPR ?? 0).toLocaleString('ne-NP')}`,
-            sub: `${stats?.totalEmployeeCount ?? 0} जना रोजगार`, icon: <Coins size={26} />, bg: '#fefce8', color: '#b45309',
+            sub: (stats?.totalCapitalInvestedNPR ?? 0) > 0
+              ? `${stats?.totalEmployeeCount ?? 0} जना रोजगार`
+              : 'पूँजी/कर्मचारी विवरण अद्यावधिक बाँकी',
+            icon: <Coins size={26} />, bg: '#fefce8', color: '#b45309',
           },
           {
             label: 'चालु आव व्यवसाय कर असुली', value: `रु. ${Number(stats?.totalRevenueThisFyNPR ?? 0).toLocaleString('ne-NP')}`,
@@ -470,6 +481,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
             <select value={selectedWard} onChange={(e) => setSelectedWard(e.target.value)} style={{ ...INPUT_STYLE, minWidth: '140px' }}>
               <option value="all">सबै वडा (१–८)</option>
               {getTenantWardNumbers().map((w) => <option key={w} value={w}>वडा नं. {w}</option>)}
+              {hasUnspecifiedWard && <option value={0}>वडा नखुलेको</option>}
             </select>
             <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)} style={{ ...INPUT_STYLE, minWidth: '160px' }}>
               <option value="all">सबै अवस्था</option>
@@ -490,7 +502,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', textAlign: 'left' }}>
                 <thead style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
                   <tr>
-                    {['दर्ता नं.', 'व्यवसायको नाम', 'स्वामी', 'वडा / टोल', 'वर्ग', 'पूँजी', 'वार्षिक दस्तुर', 'पर्यावरण', 'अवस्था', 'कार्य'].map((h) => (
+                    {['दर्ता / PAN नं.', 'व्यवसायको नाम', 'सम्पर्क / ईमेल', 'वडा / टोल', 'वर्ग / प्रकार', 'पूँजी', 'वार्षिक दस्तुर', 'पर्यावरण', 'अवस्था', 'कार्य'].map((h) => (
                       <th key={h} style={{ padding: '0.9rem 1rem', color: '#475569', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -513,12 +525,20 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                         {b.panNumber && <div style={{ fontSize: '0.7rem', color: '#2563eb', fontWeight: 600 }}>PAN: {b.panNumber}</div>}
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
-                        <div style={{ fontWeight: 600 }}>{b.proprietorName}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{b.proprietorPhone}</div>
+                        {b.proprietorName ? <div style={{ fontWeight: 600 }}>{b.proprietorName}</div> : null}
+                        <div style={{ fontSize: '0.78rem', color: b.proprietorPhone ? '#334155' : '#94a3b8' }}>
+                          {b.proprietorPhone || 'फोन उपलब्ध छैन'}
+                          {b.altPhone ? ` / ${b.altPhone}` : ''}
+                        </div>
+                        {b.proprietorEmail && (
+                          <div style={{ fontSize: '0.72rem', color: '#64748b', wordBreak: 'break-all' }}>{b.proprietorEmail}</div>
+                        )}
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
-                        <div style={{ fontWeight: 600 }}>वडा नं. {b.wardNumber}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{b.tole || 'गाउँ क्षेत्र'}</div>
+                        <div style={{ fontWeight: 600, color: b.wardNumber > 0 ? '#0f172a' : '#b45309' }}>
+                          {b.wardNumber > 0 ? `वडा नं. ${b.wardNumber}` : 'वडा नखुलेको'}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{b.tole || 'ठेगाना नखुलेको'}</div>
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
                         <span style={{
@@ -528,14 +548,29 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                         }}>
                           {b.category}
                         </span>
+                        {b.firmType && (
+                          <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.2rem' }}>{b.firmType}</div>
+                        )}
                       </td>
                       <td style={{ padding: '0.85rem 1rem', whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 600 }}>रु. {Number(b.capitaInvestmentNPR).toLocaleString('ne-NP')}</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{b.employeeCount} कर्मचारी</div>
+                        {Number(b.capitaInvestmentNPR) > 0 ? (
+                          <>
+                            <div style={{ fontWeight: 600 }}>रु. {Number(b.capitaInvestmentNPR).toLocaleString('ne-NP')}</div>
+                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{b.employeeCount || 0} कर्मचारी</div>
+                          </>
+                        ) : (
+                          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>अद्यावधिक बाँकी</div>
+                        )}
                       </td>
-                      <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#047857', whiteSpace: 'nowrap' }}>
-                        रु. {Number(b.annualFeeNPR).toLocaleString('ne-NP')}
-                        {b.fineNPR ? <div style={{ fontSize: '0.7rem', color: '#b91c1c' }}>+ जरिवाना रु. {b.fineNPR}</div> : null}
+                      <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: Number(b.annualFeeNPR) > 0 ? '#047857' : '#94a3b8', whiteSpace: 'nowrap' }}>
+                        {Number(b.annualFeeNPR) > 0 ? (
+                          <>
+                            रु. {Number(b.annualFeeNPR).toLocaleString('ne-NP')}
+                            {b.fineNPR ? <div style={{ fontSize: '0.7rem', color: '#b91c1c' }}>+ जरिवाना रु. {b.fineNPR}</div> : null}
+                          </>
+                        ) : (
+                          <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>अद्यावधिक बाँकी</span>
+                        )}
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
                         {getEnvBadge(b.environmentalStatus)}
@@ -745,11 +780,26 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                       <span style={{ color: '#64748b' }}>{count} वटा ({pct}%)</span>
                     </div>
                     <div style={{ background: '#f1f5f9', height: '8px', borderRadius: '4px', overflow: 'hidden' }}>
-                      <div style={{ background: '#2563eb', height: '100%', width: `${pct || 3}%`, borderRadius: '4px' }} />
+                      <div style={{ background: '#2563eb', height: '100%', width: `${pct || (count > 0 ? 2 : 0)}%`, borderRadius: '4px' }} />
                     </div>
                   </div>
                 );
               })}
+              {hasUnspecifiedWard && (() => {
+                const count = businesses.filter((b) => !b.wardNumber || b.wardNumber === 0).length;
+                const pct = businesses.length > 0 ? Math.round((count / businesses.length) * 100) : 0;
+                return (
+                  <div key="ward-0" style={{ marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.3rem' }}>
+                      <span style={{ fontWeight: 600, color: '#b45309' }}>वडा नखुलेको</span>
+                      <span style={{ color: '#b45309' }}>{count} वटा ({pct}%)</span>
+                    </div>
+                    <div style={{ background: '#fef3c7', height: '8px', borderRadius: '4px', overflow: 'hidden' }}>
+                      <div style={{ background: '#d97706', height: '100%', width: `${pct || 2}%`, borderRadius: '4px' }} />
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Fee Schedule Table */}
@@ -1005,9 +1055,9 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
               <div style={{ fontSize: '0.875rem', lineHeight: '1.7' }}>
                 <div><strong>दर्ता नं.:</strong> <span style={{ color: '#1e40af', fontWeight: 700 }}>{showRenewalModal.registrationNo}</span></div>
                 <div><strong>व्यवसायको नाम:</strong> {showRenewalModal.businessName}</div>
-                <div><strong>स्वामी:</strong> {showRenewalModal.proprietorName}</div>
-                <div><strong>वडा नं.:</strong> {showRenewalModal.wardNumber}</div>
-                <div><strong>नवीकरण दस्तुर:</strong> <span style={{ color: '#047857', fontWeight: 700 }}>रु. {showRenewalModal.annualFeeNPR.toLocaleString('ne-NP')}</span></div>
+                <div><strong>स्वामी:</strong> {showRenewalModal.proprietorName || '—'}</div>
+                <div><strong>वडा नं.:</strong> {showRenewalModal.wardNumber > 0 ? showRenewalModal.wardNumber : 'वडा नखुलेको'}</div>
+                <div><strong>नवीकरण दस्तुर:</strong> <span style={{ color: '#047857', fontWeight: 700 }}>{Number(showRenewalModal.annualFeeNPR) > 0 ? `रु. ${showRenewalModal.annualFeeNPR.toLocaleString('ne-NP')}` : 'अद्यावधिक बाँकी'}</span></div>
                 {showRenewalModal.fineNPR && <div style={{ color: '#b91c1c' }}><strong>जरिवाना:</strong> रु. {showRenewalModal.fineNPR}</div>}
               </div>
             </div>
@@ -1033,7 +1083,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                 रद्द गर्नुहोस्
               </button>
               <button
-                onClick={() => renewMutation.mutate({ id: showRenewalModal.id, officer: renewalForm.officerName })}
+                onClick={() => renewMutation.mutate({ id: showRenewalModal.id, officer: renewalForm.officerName, paymentGateway: renewalForm.paymentGateway })}
                 disabled={renewMutation.isPending}
                 style={{ padding: '0.6rem 1.5rem', background: '#10b981', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
                 {renewMutation.isPending ? 'नवीकरण हुँदैछ...' : 'नवीकरण स्वीकृत गर्नुहोस्'}
@@ -1079,15 +1129,15 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                     <strong>व्यवसायको नाम:</strong> <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{certModalData.businessName}</span>
                     {certModalData.businessNameEn && <span style={{ fontSize: '0.82rem', color: '#64748b', marginLeft: '8px', textTransform: 'uppercase' }}>({certModalData.businessNameEn})</span>}
                   </div>
-                  <div><strong>व्यवसाय स्वामी (प्रोप्राइटर):</strong> <strong>{certModalData.proprietorName}</strong></div>
-                  <div><strong>सम्पर्क नम्बर:</strong> {toNepaliDigits(certModalData.proprietorPhone || '-')}</div>
+                  <div><strong>व्यवसाय स्वामी (प्रोप्राइटर):</strong> <strong>{certModalData.proprietorName || '—'}</strong></div>
+                  <div><strong>सम्पर्क नम्बर:</strong> {toNepaliDigits(certModalData.proprietorPhone || '-')}{certModalData.altPhone ? ` / ${toNepaliDigits(certModalData.altPhone)}` : ''}</div>
                   <div><strong>नागरिकता प्रमाणपत्र नं.:</strong> {toNepaliDigits(certModalData.proprietorCitizenshipNo || '-')}</div>
                   <div><strong>स्थायी लेखा नम्बर (PAN):</strong> <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#1e3a8a' }}>{certModalData.panNumber || '-'}</span></div>
                   <div><strong>व्यवसायको प्रकृति / वर्ग:</strong> <span style={{ color: '#0369a1', fontWeight: 700 }}>{certModalData.category}</span></div>
-                  <div><strong>व्यापारिक ठेगाना:</strong> वडा नं. {toNepaliDigits(certModalData.wardNumber)}, {certModalData.tole || 'गाउँ क्षेत्र'}</div>
-                  <div><strong>कुल पूँजी लगानी:</strong> रु. {toNepaliDigits(Number(certModalData.capitaInvestmentNPR).toLocaleString('ne-NP'))}</div>
-                  <div><strong>कर्मचारी संख्या:</strong> {toNepaliDigits(certModalData.employeeCount || 1)} जना</div>
-                  <div><strong>नवीकरण म्याद (Expiry):</strong> <strong style={{ color: '#b91c1c' }}>{toNepaliDigits(certModalData.renewalDueDateBs)} सम्म</strong></div>
+                  <div><strong>व्यापारिक ठेगाना:</strong> {certModalData.wardNumber > 0 ? `वडा नं. ${toNepaliDigits(certModalData.wardNumber)}` : 'वडा नखुलेको'}, {certModalData.tole || 'ठेगाना नखुलेको'}</div>
+                  <div><strong>कुल पूँजी लगानी:</strong> {Number(certModalData.capitaInvestmentNPR) > 0 ? `रु. ${toNepaliDigits(Number(certModalData.capitaInvestmentNPR).toLocaleString('ne-NP'))}` : 'अद्यावधिक बाँकी'}</div>
+                  <div><strong>कर्मचारी संख्या:</strong> {certModalData.employeeCount ? `${toNepaliDigits(certModalData.employeeCount)} जना` : '-'}</div>
+                  <div><strong>नवीकरण म्याद (Expiry):</strong> <strong style={{ color: '#b91c1c' }}>{certModalData.renewalDueDateBs ? `${toNepaliDigits(certModalData.renewalDueDateBs)} सम्म` : 'अद्यावधिक बाँकी'}</strong></div>
                   <div><strong>पछिल्लो राजस्व रसिद नं.:</strong> {certModalData.lastReceiptNo || '-'}</div>
                 </div>
               </div>
@@ -1152,7 +1202,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
             </div>
 
             <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.85rem', marginBottom: '1.25rem', border: '1px solid #e2e8f0', fontSize: '0.875rem' }}>
-              <strong>{showInspectionModal.businessName}</strong> | {showInspectionModal.registrationNo} | वडा नं. {showInspectionModal.wardNumber}
+              <strong>{showInspectionModal.businessName}</strong> | {showInspectionModal.registrationNo} | {showInspectionModal.wardNumber > 0 ? `वडा नं. ${showInspectionModal.wardNumber}` : 'वडा नखुलेको'}
             </div>
 
             <form onSubmit={(e) => {
@@ -1250,20 +1300,22 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', fontSize: '0.875rem', lineHeight: '1.8' }}>
-              <div><strong>व्यवसाय स्वामी:</strong> {detailModalData.proprietorName}</div>
-              <div><strong>सम्पर्क:</strong> {detailModalData.proprietorPhone || '-'}</div>
+              <div><strong>व्यवसाय स्वामी:</strong> {detailModalData.proprietorName || '—'}</div>
+              <div><strong>सम्पर्क:</strong> {detailModalData.proprietorPhone || '-'}{detailModalData.altPhone ? ` / ${detailModalData.altPhone}` : ''}</div>
+              <div><strong>ईमेल:</strong> {detailModalData.proprietorEmail || '-'}</div>
+              <div><strong>प्रकार (Firm Type):</strong> {detailModalData.firmType || '-'}</div>
               <div><strong>नागरिकता:</strong> {detailModalData.proprietorCitizenshipNo || '-'}</div>
               <div><strong>PAN नं.:</strong> {detailModalData.panNumber || '-'}</div>
               <div><strong>VAT:</strong> {detailModalData.vatNumber || '-'}</div>
-              <div><strong>वडा / टोल:</strong> वडा नं. {detailModalData.wardNumber} | {detailModalData.tole || '-'}</div>
+              <div><strong>वडा / टोल:</strong> {detailModalData.wardNumber > 0 ? `वडा नं. ${detailModalData.wardNumber}` : 'वडा नखुलेको'} | {detailModalData.tole || '-'}</div>
               <div><strong>वर्ग:</strong> {detailModalData.category}</div>
-              <div><strong>पूँजी:</strong> रु. {Number(detailModalData.capitaInvestmentNPR).toLocaleString('ne-NP')}</div>
-              <div><strong>कुल कर्मचारी:</strong> {detailModalData.employeeCount || '-'} जना</div>
-              <div><strong>महिला कर्मचारी:</strong> {detailModalData.femaleEmployeeCount || '-'} जना</div>
-              <div><strong>दर्ता मिति:</strong> {detailModalData.registrationDateBs}</div>
+              <div><strong>पूँजी:</strong> {Number(detailModalData.capitaInvestmentNPR) > 0 ? `रु. ${Number(detailModalData.capitaInvestmentNPR).toLocaleString('ne-NP')}` : 'अद्यावधिक बाँकी'}</div>
+              <div><strong>कुल कर्मचारी:</strong> {detailModalData.employeeCount ? `${detailModalData.employeeCount} जना` : '-'}</div>
+              <div><strong>महिला कर्मचारी:</strong> {detailModalData.femaleEmployeeCount ? `${detailModalData.femaleEmployeeCount} जना` : '-'}</div>
+              <div><strong>दर्ता मिति:</strong> {detailModalData.registrationDateBs || '-'}</div>
               <div><strong>अन्तिम नवीकरण:</strong> {detailModalData.lastRenewalDateBs || '-'}</div>
-              <div><strong>म्याद मिति:</strong> {detailModalData.renewalDueDateBs}</div>
-              <div><strong>वार्षिक दस्तुर:</strong> रु. {detailModalData.annualFeeNPR.toLocaleString('ne-NP')}</div>
+              <div><strong>म्याद मिति:</strong> {detailModalData.renewalDueDateBs || '-'}</div>
+              <div><strong>वार्षिक दस्तुर:</strong> {Number(detailModalData.annualFeeNPR) > 0 ? `रु. ${detailModalData.annualFeeNPR.toLocaleString('ne-NP')}` : 'अद्यावधिक बाँकी'}</div>
               <div><strong>अवस्था:</strong> {detailModalData.status}</div>
               <div><strong>पर्यावरण वर्ग:</strong> {detailModalData.environmentalStatus || '-'}</div>
               {detailModalData.inspectionOfficer && (

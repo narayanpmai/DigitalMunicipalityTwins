@@ -320,7 +320,16 @@ export const GisFullscreenViewport: React.FC<GisFullscreenViewportProps> = ({
                 }}
               />
             ) : (
-              <Suspense fallback={<div style={{ color: '#fff', padding: '2rem', textAlign: 'center' }}>३D नक्सा लोड हुँदैछ...</div>}><Terrain3DView sensors={sensors} height="100vh" /></Suspense>
+              <Suspense fallback={<div style={{ color: '#fff', padding: '2rem', textAlign: 'center' }}>३D नक्सा लोड हुँदैछ...</div>}>
+                <Terrain3DView
+                  facilities={filteredFacilities}
+                  sensors={sensors}
+                  center={palikaDefaultCenter}
+                  selectedWard={selectedWard}
+                  isPublic={isPublic}
+                  height="100vh"
+                />
+              </Suspense>
             )}
 
             {/* Bottom Floating Legend */}

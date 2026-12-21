@@ -9,10 +9,12 @@ BOUNDARIES_DIR = os.path.join(DATA_DIR, "boundaries")
 os.makedirs(BOUNDARIES_DIR, exist_ok=True)
 
 # -------------------------------------------------------------
-# 1. PANCHPOKHARI WARDS
+# 1. PANCHPOKHARI WARDS (WGS84 Datum-Aligned, National Park Merged into Wards 2 & 3)
 # -------------------------------------------------------------
 panch_src_path = os.path.join(DATA_DIR, "ward_boundaries_geojson.json")
-if os.path.exists(panch_src_path):
+panch_out_path = os.path.join(BOUNDARIES_DIR, "panchpokhari_wards.json")
+panch_outer_path = os.path.join(BOUNDARIES_DIR, "panchpokhari_outer.json")
+if os.path.exists(panch_src_path) and not os.path.exists(panch_out_path):
     with open(panch_src_path, "r", encoding="utf-8") as f:
         panch_data = json.load(f)
 
@@ -28,9 +30,18 @@ if os.path.exists(panch_src_path):
         8: {"chair": "दिप बहादुर श्रेष्ठ", "phone": "९८५१०२३४०८", "pop": 2355, "hh": 664},
     }
 
+    from shapely.affinity import translate
+    from shapely.ops import unary_union as _unary_union
+
     enriched_features = []
+    outer_geoms = []
     for feat in panch_data.get("features", []):
         w_no = feat.get("properties", {}).get("ward_no")
+        if w_no == 99:
+            continue
+        geom_wgs = translate(shape(feat["geometry"]), xoff=-0.00460894, yoff=0.00028382)
+        feat["geometry"] = mapping(geom_wgs)
+        outer_geoms.append(geom_wgs)
         info = PANCH_CHAIRS.get(w_no, {})
         feat["properties"]["chairperson"] = info.get("chair", "वडाध्यक्ष")
         feat["properties"]["phone"] = info.get("phone", "९८५१००००००")
@@ -45,9 +56,15 @@ if os.path.exists(panch_src_path):
         "tenant_id": "panchpokhari",
         "features": enriched_features
     }
-    with open(os.path.join(BOUNDARIES_DIR, "panchpokhari_wards.json"), "w", encoding="utf-8") as f:
+    with open(panch_out_path, "w", encoding="utf-8") as f:
         json.dump(panch_wards_out, f, ensure_ascii=False, indent=2)
-    print("Saved panchpokhari_wards.json")
+    with open(panch_outer_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "type": "Feature",
+            "properties": {"locallevel_name_nepali": "पाँचपोखरी थाङपाल गाउँपालिका", "tenant_id": "panchpokhari", "wards": 8, "includes_national_park": True},
+            "geometry": mapping(_unary_union(outer_geoms).buffer(0)),
+        }, f, ensure_ascii=False)
+    print("Saved panchpokhari_wards.json & panchpokhari_outer.json")
 
 
 # -------------------------------------------------------------

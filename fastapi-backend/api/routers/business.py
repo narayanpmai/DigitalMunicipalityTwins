@@ -57,10 +57,13 @@ def get_businesses(
             (Business.business_name_en.ilike(s)) |
             (Business.registration_no.ilike(s)) |
             (Business.proprietor_name.ilike(s)) |
+            (Business.proprietor_phone.ilike(s)) |
+            (Business.proprietor_email.ilike(s)) |
+            (Business.tole_address.ilike(s)) |
             (Business.pan_number.ilike(s))
         )
         
-    records = query.order_by(desc(Business.created_at)).all()
+    records = query.order_by(Business.ward_number.asc(), Business.business_name.asc()).all()
     return [b.to_dict() for b in records]
 
 
@@ -81,7 +84,7 @@ def get_business_stats(
     cancelled_count = len([b for b in businesses if b.status == "रद्द"])
 
     total_capital = sum(float(b.initial_capital or 0) for b in businesses)
-    total_employees = sum(int((b.details or {}).get("employeeCount", 3)) for b in businesses)
+    total_employees = sum(int((b.details or {}).get("employeeCount", 0)) for b in businesses)
     total_revenue = sum(float(r.total_paid_npr or 0) for r in renewals)
     if total_revenue == 0:
         total_revenue = sum(float(b.license_fee or 0) for b in businesses if (b.details or {}).get("paymentStatus") == "भुक्तानी सम्पन्न")
@@ -93,7 +96,8 @@ def get_business_stats(
     for b in businesses:
         cat = b.category or "अन्य"
         category_breakdown[cat] = category_breakdown.get(cat, 0) + 1
-        wk = f"वडा {b.ward_number or 1}"
+        w_num = int(b.ward_number) if b.ward_number is not None else 0
+        wk = f"वडा {w_num}" if w_num > 0 else "वडा नखुलेको"
         ward_breakdown[wk] = ward_breakdown.get(wk, 0) + 1
 
     return {
@@ -244,6 +248,7 @@ def update_business(
     if "businessNameEn" in payload: biz.business_name_en = payload["businessNameEn"]
     if "proprietorName" in payload: biz.proprietor_name = payload["proprietorName"]
     if "proprietorPhone" in payload: biz.proprietor_phone = payload["proprietorPhone"]
+    if "proprietorEmail" in payload: biz.proprietor_email = payload["proprietorEmail"]
     if "panNumber" in payload: biz.pan_number = payload["panNumber"]
     if "category" in payload: biz.category = payload["category"]
     if "wardNumber" in payload and not ctx.scoped_ward: biz.ward_number = int(payload["wardNumber"])
@@ -255,7 +260,11 @@ def update_business(
         biz.license_fee = float(payload["annualFeeNPR"])
 
     det = dict(biz.details or {})
-    for k in ["employeeCount", "femaleEmployeeCount", "environmentalStatus", "vatNumber", "subCategory", "paymentStatus", "lastRenewalDateBs", "renewalDueDateBs"]:
+    if "capitaInvestmentNPR" in payload and float(payload["capitaInvestmentNPR"] or 0) > 0:
+        det["capitalRecorded"] = True
+    if "wardNumber" in payload and not ctx.scoped_ward:
+        det["wardUnspecified"] = int(payload["wardNumber"]) == 0
+    for k in ["altPhone", "employeeCount", "femaleEmployeeCount", "environmentalStatus", "vatNumber", "subCategory", "paymentStatus", "lastRenewalDateBs", "renewalDueDateBs"]:
         if k in payload:
             det[k] = payload[k]
     biz.details = det

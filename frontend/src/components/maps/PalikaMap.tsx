@@ -1465,20 +1465,22 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           const p = feat?.properties || {};
           const wNo = Number(p.ward_no ?? p.ward_number ?? p.WARD ?? 0);
           const wName = p.ward_name || p.name || (wNo > 0 ? `वडा नं. ${wNo}` : 'वडा');
+          const hasNationalPark = Boolean(p.includes_national_park && p.national_park_area_sqkm);
           l.bindTooltip(
-            `<div style="font-weight:700;font-size:12px;">${wName}${p.area_sqkm ? ` • ${p.area_sqkm} वर्ग कि.मि.` : ''}</div>`,
+            `<div style="font-weight:700;font-size:12px;">${wName}${p.area_sqkm ? ` • ${p.area_sqkm} वर्ग कि.मि.` : ''}${hasNationalPark ? '<br/><span style="font-size:10.5px;color:#059669;">🏔️ लाङटाङ राष्ट्रिय निकुञ्ज क्षेत्र सहित</span>' : ''}</div>`,
             { sticky: true }
           );
           l.bindPopup(`
-            <div style="font-family:inherit;min-width:210px;padding:4px;">
+            <div style="font-family:inherit;min-width:220px;padding:4px;">
               <div style="font-weight:800;font-size:13px;color:#0284c7;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-bottom:6px;">
                 ${wName}
               </div>
+              ${hasNationalPark ? `<div style="font-size:11px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:4px 7px;margin-bottom:6px;">🏔️ लाङटाङ राष्ट्रिय निकुञ्ज खण्ड (${p.national_park_area_sqkm} वर्ग कि.मि.) यसै वडामा गाभिएको</div>` : ''}
               ${p.chairperson ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>वडा अध्यक्ष:</strong> ${p.chairperson}</div>` : ''}
               ${p.phone ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>सम्पर्क:</strong> ${p.phone}</div>` : ''}
               ${p.population ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>जनसंख्या:</strong> ${Number(p.population).toLocaleString()}</div>` : ''}
               ${p.households ? `<div style="font-size:11.5px;margin-bottom:3px;"><strong>घरधुरी:</strong> ${Number(p.households).toLocaleString()}</div>` : ''}
-              ${p.area_sqkm ? `<div style="font-size:11.5px;"><strong>क्षेत्रफल:</strong> ${p.area_sqkm} वर्ग कि.मि.</div>` : ''}
+              ${p.area_sqkm ? `<div style="font-size:11.5px;"><strong>कुल क्षेत्रफल:</strong> ${p.area_sqkm} वर्ग कि.मि.${p.settled_area_sqkm ? ` <span style="color:#64748b;font-size:10.5px;">(बस्ती ${p.settled_area_sqkm} + निकुञ्ज ${p.national_park_area_sqkm})</span>` : ''}</div>` : ''}
             </div>
           `);
         },

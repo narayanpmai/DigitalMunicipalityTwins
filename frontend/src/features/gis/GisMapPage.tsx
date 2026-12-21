@@ -1412,7 +1412,20 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
       )}
 
       {/* Map + Side Panel Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: isSidebarCollapsed ? '1fr' : 'minmax(0, 1.8fr) minmax(360px, 1.2fr)', gap: '1.25rem', transition: 'all 0.25s ease' }}>
+      <style>{`
+        .gis-main-split {
+          display: grid;
+          grid-template-columns: ${isSidebarCollapsed ? '1fr' : 'minmax(0, 1.8fr) minmax(340px, 1.2fr)'};
+          gap: 1.25rem;
+          transition: all 0.25s ease;
+        }
+        @media (max-width: 960px) {
+          .gis-main-split {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
+      <div className="gis-main-split">
         {/* Map / 3D Canvas Container */}
         <div className="dt-card" style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
           {/* Quick Floating Action Bar on the Map */}
@@ -1491,6 +1504,7 @@ export const GisMapPage: React.FC<{ isPublic?: boolean }> = ({ isPublic = false 
                 facilities={filteredFacilities}
                 sensors={effectiveSensors}
                 center={palikaDefaultCenter}
+                selectedWard={selectedWard}
                 isPanchpokhari={isPanchpokhari}
                 isPublic={isPublic}
                 editingPoint={editingPoint}

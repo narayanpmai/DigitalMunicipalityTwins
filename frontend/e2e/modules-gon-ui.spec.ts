@@ -77,27 +77,81 @@ async function stubPortalAndModulesApi(page: any) {
         }),
       });
     }
-    if (
-      url.includes('/applications') ||
-      url.includes('/payments') ||
-      url.includes('/audit') ||
-      url.includes('/results') ||
-      url.includes('/branches') ||
-      url.includes('/library/') ||
-      url.includes('/citizens') ||
-      url.includes('/it-branch/') ||
-      url.includes('/roles')
-    ) {
+    if (url.includes('/gis/boundary') || url.includes('/demographics/municipality-boundary')) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([]),
+        body: JSON.stringify({
+          type: 'FeatureCollection',
+          tenant_id: 'panchpokhari',
+          features: [
+            {
+              type: 'Feature',
+              properties: { tenant_id: 'panchpokhari', includes_national_park: true },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [[[85.5245, 27.8475], [85.7347, 27.8475], [85.7347, 28.1687], [85.5245, 28.1687], [85.5245, 27.8475]]],
+              },
+            },
+          ],
+        }),
+      });
+    }
+    if (url.includes('/gis/ward-boundaries') || url.includes('/demographics/ward-boundaries')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          type: 'FeatureCollection',
+          tenant_id: 'panchpokhari',
+          features: [
+            {
+              type: 'Feature',
+              properties: {
+                ward_no: 2,
+                ward_name: 'वडा नं. २ (बरुवा)',
+                area_sqkm: 136.84,
+                settled_area_sqkm: 46.09,
+                national_park_area_sqkm: 90.75,
+                includes_national_park: true,
+                center: [28.05, 85.58],
+              },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [[[85.5245, 27.91], [85.62, 27.91], [85.62, 28.1687], [85.5245, 28.1687], [85.5245, 27.91]]],
+              },
+            },
+            {
+              type: 'Feature',
+              properties: {
+                ward_no: 3,
+                ward_name: 'वडा नं. ३ (भोताङ)',
+                area_sqkm: 187.22,
+                settled_area_sqkm: 28.62,
+                national_park_area_sqkm: 158.60,
+                includes_national_park: true,
+                center: [28.05, 85.68],
+              },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [[[85.62, 27.94], [85.7347, 27.94], [85.7347, 28.1687], [85.62, 28.1687], [85.62, 27.94]]],
+              },
+            },
+          ],
+        }),
+      });
+    }
+    if (url.includes('/gis/location-overrides')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({}),
       });
     }
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({}),
+      body: JSON.stringify([]),
     });
   });
 }
@@ -186,5 +240,19 @@ test.describe('Official GoN UI & Module Tabs Verification', () => {
 
     await page.goto('/app/library', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.gov-tab-dock--3 .gov-tab-btn')).toHaveCount(3, { timeout: 15000 });
+  });
+
+  test('/gis-map renders 2D ward boundaries and 3D Terrain with Ward 2-3 National Park boundary toggle', async ({
+    page,
+  }) => {
+    await page.goto('/gis-map', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15000 });
+
+    const btn3d = page.getByRole('button', { name: /३D डिजिटल ट्विन भू-धरातल/ });
+    await expect(btn3d).toBeVisible({ timeout: 10000 });
+    await btn3d.click();
+
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', { name: /सिमाना \(निकुञ्ज वडा २–३ सहित\)/ })).toBeVisible();
   });
 });
