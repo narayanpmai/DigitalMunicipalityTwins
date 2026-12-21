@@ -260,8 +260,13 @@ def create_document(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
+    from core.permissions import is_central_admin
     did = uuid.uuid4()
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    eff_tenant = (
+        payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+        if is_central_admin(current_user)
+        else ctx.effective_tenant_id
+    )
 
     new_doc = DocumentArchive(
         id=did,

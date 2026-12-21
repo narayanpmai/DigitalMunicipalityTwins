@@ -8,12 +8,12 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Municipal Digital Twins"
     DATABASE_URL: Optional[str] = None
     DB_USER: str = "p5admin"
-    DB_PASSWORD: str = "local_dev_password"
+    DB_PASSWORD: str = ""
     DB_HOST: str = "db"
     DB_PORT: str = "5432"
     DB_NAME: str = "p5digital"
     
-    SECRET_KEY: str = "your-super-secret-key"
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 

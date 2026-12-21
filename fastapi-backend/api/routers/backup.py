@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from api.routers.auth import require_roles
+from core.permissions import require_central_super_admin
 from core.database import SessionLocal, get_db
 from models.security_rbac import SystemAuditLog
 from models.setting import SystemSetting
@@ -24,18 +24,16 @@ from models.setting import SystemSetting
 logger = logging.getLogger(__name__)
 from models.user import UserRole
 
-BACKUP_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.IT_ADMIN)
-
 router = APIRouter(
     prefix="/api/v1/system/backup",
     tags=["System Backup & Disaster Recovery"],
-    dependencies=[Depends(require_roles(*BACKUP_ROLES))],
+    dependencies=[Depends(require_central_super_admin)],
 )
 
 settings_backup_router = APIRouter(
     prefix="/api/v1/settings/backup",
     tags=["Settings Backup"],
-    dependencies=[Depends(require_roles(*BACKUP_ROLES))],
+    dependencies=[Depends(require_central_super_admin)],
 )
 
 APP_DIR = Path(__file__).resolve().parent.parent.parent  # /app inside Docker, fastapi-backend/ locally

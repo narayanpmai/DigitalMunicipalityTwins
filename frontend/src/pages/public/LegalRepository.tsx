@@ -388,7 +388,7 @@ export const LegalRepository: React.FC = () => {
 
                   <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                     {doc.fileUrl ? (
-                      <a href={doc.fileUrl} target="_blank" rel="noreferrer" download={doc.title + ".pdf"} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 700, background: '#0F4C81', color: '#fff', textDecoration: 'none' }}>
+                      <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer" download={doc.title + ".pdf"} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 700, background: '#0F4C81', color: '#fff', textDecoration: 'none' }}>
                         <Download size={16} /> PDF डाउनलोड
                       </a>
                     ) : (

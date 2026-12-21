@@ -154,7 +154,8 @@ def create_business(
     bid = uuid.uuid4()
     count = db.query(Business).count() + 1
     reg_no = payload.get("registrationNo") or f"पाँ.था./व्य.दर्ता/२०८१-{String_pad(count)}"
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    from core.permissions import is_central_admin
+    eff_tenant = (payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id) if (ctx.current_user and is_central_admin(ctx.current_user)) else ctx.effective_tenant_id
 
     
     cap = float(payload.get("capitaInvestmentNPR") or payload.get("initialCapital") or payload.get("capital_investment_npr") or 500000)
@@ -359,7 +360,8 @@ def add_inspection(
     if ctx.scoped_ward and biz and biz.ward_number != ctx.scoped_ward:
         raise HTTPException(status_code=403, detail="अन्य वडाको व्यवसाय अनुगमन दर्ता गर्न अनुमति छैन।")
 
-    eff_tenant = (biz.tenant_id if biz else None) or payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    from core.permissions import is_central_admin
+    eff_tenant = (biz.tenant_id if biz else None) or ((payload.get("tenant_id") or payload.get("tenantId")) if (ctx.current_user and is_central_admin(ctx.current_user)) else None) or ctx.effective_tenant_id
 
     ins_rec = BusinessInspection(
         id=uuid.uuid4(),

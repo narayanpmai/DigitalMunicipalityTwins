@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from core.database import get_db
 from core.security import verify_password, decode_access_token
 from core.permissions import require_staff_access
+from core.tenant import TenantContext, get_tenant_context
 from models.user import User, UserRole
 from models.demographics import Household
 from api.routers.auth import require_roles, get_current_user
@@ -122,10 +123,14 @@ def _authenticate_odk_user(request: Request, db: Session) -> User:
 
 
 def _resolve_user_tenant(user: Optional[User], header_tenant: Optional[str] = None) -> str:
+    # Only central admins may override target tenant via X-Tenant-Id
+    from core.permissions import is_central_admin
+    if user and is_central_admin(user) and header_tenant and header_tenant not in ("all", "*", "digitaltwin", "default"):
+        return header_tenant
+    if user and user.tenant_id and user.tenant_id not in ("all", "*"):
+        return str(user.tenant_id)
     if header_tenant and header_tenant not in ("all", "*", "digitaltwin", "default", "panchpokhari"):
         return header_tenant
-    if user and user.tenant_id and user.tenant_id not in ("all", "*", "panchpokhari"):
-        return str(user.tenant_id)
     return DEFAULT_PANCHPOKHARI_TENANT_ID
 
 
@@ -396,7 +401,10 @@ async def handle_odk_submission(request: Request, db: Session = Depends(get_db))
         )
 
     try:
-        xml_bytes = await xml_file.read()
+        max_xml_bytes = 5 * 1024 * 1024
+        xml_bytes = await xml_file.read(max_xml_bytes + 1)
+        if len(xml_bytes) > max_xml_bytes:
+            raise ValueError("Submission XML exceeds 5 MB limit")
         parsed = xmltodict.parse(xml_bytes.decode("utf-8"))
         root_key = next((k for k in parsed if not k.startswith("?") and isinstance(parsed[k], dict)), None)
         if not root_key:
@@ -499,7 +507,11 @@ class ServiceRequestBody(BaseModel):
 
 
 @service_router_api.post("/submit", dependencies=[Depends(require_staff_access)])
-def submit_service_request(body: ServiceRequestBody, db: Session = Depends(get_db)):
+def submit_service_request(
+    body: ServiceRequestBody,
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     """
     एकीकृत सेवा अनुरोध — serviceType अनुसार सही domain module मा route गर्दछ।
     """
@@ -515,21 +527,24 @@ def submit_service_request(body: ServiceRequestBody, db: Session = Depends(get_d
     if service_type in ("AGRICULTURE_DATA", "AGRICULTURE_FARMER"):
         from models.agriculture import AgricultureData
         record = AgricultureData(
-            id=str(uuid.uuid4()),
+            id=uuid.uuid4(),
+            tenant_id=ctx.write_tenant_id,
             ward_number=int(data.get("wardNumber", 1)),
-            category=data.get("category", "Crop"),
-            subcategory=data.get("subcategory", "General"),
-            data_value=str(data.get("value", data.get("dataValue", ""))),
-            unit=data.get("unit", ""),
-            remarks=data.get("remarks", f"Service Router: {body.serviceType}"),
+            crop_name=str(data.get("cropName") or data.get("subcategory") or data.get("category") or "General"),
+            crop_type=str(data.get("cropType") or data.get("category") or "cereal"),
+            area_hectares=float(data.get("areaHectares") or data.get("area") or 0.0),
+            production_mt=float(data.get("productionMt") or data.get("value") or 0.0),
+            fiscal_year=str(data.get("fiscalYear") or "2083/084"),
         )
         db.add(record)
         db.commit()
-        return {"success": True, "message": "Agriculture data recorded", "data": {"id": record.id}}
+        return {"success": True, "message": "Agriculture data recorded", "data": {"id": str(record.id)}}
 
     from models.citizen_services import CitizenService
     service_record = CitizenService(
-        id=str(uuid.uuid4()),
+        id=uuid.uuid4(),
+        tenant_id=ctx.write_tenant_id,
+        application_no=str(data.get("applicationNo") or f"SRV-{uuid.uuid4().hex[:6].upper()}"),
         service_type=mapped_type,
         status="applied",
         applicant_name=data.get("applicantName") or data.get("fullName") or "सेवाग्राही",

@@ -419,10 +419,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {!isCollapsed && (
             <div style={{ minWidth: 0 }}>
               <div style={{ color: '#0F172A', fontWeight: 800, fontSize: '0.77rem', lineHeight: 1.25 }}>
-                {isPublic ? 'नागरिक सेवा मेनु' : 'स्थानीय सरकार एकिकृत प्रणाली'}
+                {isPublic ? 'नागरिक सेवा मेनु' : 'स्थानीय सरकार एकीकृत प्रणाली'}
               </div>
               <div style={{ color: S.textMuted, fontSize: '0.67rem', fontWeight: 700, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span>{isPublic ? 'स्थानीय सरकार एकिकृत प्रणाली' : 'कार्यालय कार्यकक्ष'}</span>
+                <span>{isPublic ? 'स्थानीय सरकार एकीकृत प्रणाली' : 'कार्यालय कार्यकक्ष'}</span>
                 <span style={{ background: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', borderRadius: '999px', padding: '0 6px', fontSize: '0.62rem', fontWeight: 800 }}>
                   v3.0
                 </span>

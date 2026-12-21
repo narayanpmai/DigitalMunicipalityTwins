@@ -87,7 +87,10 @@ export const installTenantFetchInterceptor = (): void => {
   (window as any).__tenantFetchInstalled = true;
 };
 
+let _singletonApiClient: AxiosInstance | null = null;
+
 export const createApiClient = (): AxiosInstance => {
+  if (_singletonApiClient) return _singletonApiClient;
   const instance = axios.create({
     baseURL: BASE_URL,
     headers: {
@@ -131,7 +134,15 @@ export const createApiClient = (): AxiosInstance => {
 // Utility to fix Mojibake (UTF-8 decoded as Latin-1 or CP437) strings
 const cp437Map = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~⌂ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\xa0";
 
+const hasPossibleMojibake = (str: string): boolean => {
+  // Skip ASCII and clean Unicode/Devanagari strings to avoid throwing URIError on every response
+  if (!/[\u00c0-\u00ff\u0391-\u03c9\u2500-\u259f]/.test(str)) return false;
+  // Common UTF-8-as-Latin1 lead markers (e.g. Devanagari UTF-8 starts with 0xE0 -> 'à')
+  return /Ã|Â|â|à¤|à¥/.test(str);
+};
+
 const fixMojibakeString = (str: string): string => {
+  if (!hasPossibleMojibake(str)) return str;
   // First, try standard Latin-1 mojibake fix
   try {
     return decodeURIComponent(escape(str));
@@ -195,10 +206,12 @@ const fixMojibake = (data: any): any => {
   const trySilentRefresh = async (): Promise<string | null> => {
     const refreshToken = localStorage.getItem('p5_refresh_token');
     const storedUserRaw = localStorage.getItem('p5_user');
-    const lastActivity = Number(localStorage.getItem('p5_last_activity') || Date.now());
+    const rawLastActivity = localStorage.getItem('p5_last_activity');
+    if (!rawLastActivity) return null;
+    const lastActivity = Number(rawLastActivity);
     const idleTimeoutMs = 30 * 60 * 1000;
 
-    if (!refreshToken || !storedUserRaw || (Number.isFinite(lastActivity) && Date.now() - lastActivity >= idleTimeoutMs)) {
+    if (!refreshToken || !storedUserRaw || !Number.isFinite(lastActivity) || Date.now() - lastActivity >= idleTimeoutMs) {
       return null;
     }
 
@@ -211,15 +224,24 @@ const fixMojibake = (data: any): any => {
     if (!userId) return null;
 
     if (!refreshPromise) {
+      const tenantHeader = getTenantId();
       refreshPromise = axios
-        .post<{ accessToken?: string }>(`${BASE_URL}/auth/refresh`, {
-          user_id: userId,
-          refresh_token: refreshToken,
-        })
+        .post<{ accessToken?: string; refreshToken?: string; refresh_token?: string }>(
+          `${BASE_URL}/auth/refresh`,
+          {
+            user_id: userId,
+            refresh_token: refreshToken,
+          },
+          tenantHeader ? { headers: { 'x-tenant-id': tenantHeader } } : undefined
+        )
         .then((res) => {
           const nextToken = res.data?.accessToken || null;
+          const nextRefresh = res.data?.refreshToken || res.data?.refresh_token || null;
           if (nextToken) {
             localStorage.setItem('p5_token', nextToken);
+          }
+          if (nextRefresh) {
+            localStorage.setItem('p5_refresh_token', nextRefresh);
           }
           return nextToken;
         })
@@ -310,6 +332,7 @@ const fixMojibake = (data: any): any => {
     }
   );
 
+  _singletonApiClient = instance;
   return instance;
 };
 

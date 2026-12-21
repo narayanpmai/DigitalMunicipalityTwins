@@ -1042,7 +1042,11 @@ def upsert_connector_config(
         cfg.auth_username = str(payload["authUsername"] or "").strip()
     new_token = payload.get("apiToken")
     if isinstance(new_token, str) and new_token.strip():
-        cfg.secret_token_encrypted = new_token.strip()
+        import base64, hashlib, os
+        from cryptography.fernet import Fernet
+        raw_secret = os.getenv("GON_SYNC_SECRET_KEY") or os.getenv("JWT_SECRET") or "p5-gon-sync-local-dev-key"
+        fernet_key = base64.urlsafe_b64encode(hashlib.sha256(raw_secret.encode("utf-8")).digest())
+        cfg.secret_token_encrypted = Fernet(fernet_key).encrypt(new_token.strip().encode("utf-8")).decode("utf-8")
     if isinstance(payload.get("fieldMappings"), dict):
         cfg.field_mappings = payload["fieldMappings"]
     if "isEnabled" in payload:

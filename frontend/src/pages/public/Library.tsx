@@ -954,7 +954,7 @@ export const Library: React.FC = () => {
                     href={readingBook.digitalFileUrl}
                     download
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="pub-library-doc-btn"
                     title="PDF डाउनलोड गर्नुहोस्"
                   >

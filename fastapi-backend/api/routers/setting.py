@@ -200,7 +200,7 @@ def get_public_settings(
     return get_tenant_merged_settings(_resolve_request_tenant(request, tenant_id, x_tenant_id, db), db)
 
 
-@router.get("/records", response_model=List[SettingSchema])
+@router.get("/records", response_model=List[SettingSchema], dependencies=[Depends(require_tenant_roles(*SETTINGS_ADMIN_ROLES))])
 def get_all_records(
     tenant_id: Optional[str] = Query(None),
     x_tenant_id: Optional[str] = Header(None, alias="X-Tenant-Id"),

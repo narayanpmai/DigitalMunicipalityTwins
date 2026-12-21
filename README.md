@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File scripts\restore_db.ps1 -BackupFile back
 
 ## Documentation
 - **[System Architecture, Security, RBAC, Alembic & Maintenance Guide](docs/SYSTEM_ARCHITECTURE_AND_SECURITY.md)** — Detailed reference for developers and system administrators.
-- **[e-Recruit Candidate User Manual](USER_MANUAL_RECRUITMENT.md)** / **[Application Guide](HOW_TO_APPLY_GUIDE.md)**
+- **[e-Recruit Candidate User Manual](USER_MANUAL_RECRUITMENT.md)** / **[Application Guide](frontend/public/HOW_TO_APPLY_GUIDE.md)**
 
 ## Directory Layout
 - `fastapi-backend/` — FastAPI app, modular routers, SQLAlchemy models, Alembic migrations, and `pytest` suite

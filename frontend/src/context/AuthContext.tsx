@@ -42,7 +42,7 @@ const isJwtTokenExpired = (token: string): boolean => {
       return payload.exp * 1000 <= Date.now();
     }
   } catch {
-    return false;
+    return true;
   }
   return false;
 };
@@ -57,9 +57,6 @@ const clearStoredSession = (): void => {
   localStorage.removeItem(LAST_ACTIVITY_KEY);
   localStorage.removeItem('tenant_id');
   localStorage.removeItem('active_palika');
-  try {
-    sessionStorage.clear();
-  } catch {}
 };
 
 const redirectProtectedToLogin = (): void => {

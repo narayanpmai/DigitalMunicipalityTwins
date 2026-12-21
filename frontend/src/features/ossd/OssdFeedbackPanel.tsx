@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { escapeHtml } from '../../utils/html';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -92,10 +93,10 @@ export const OssdFeedbackPanel: React.FC<Props> = ({ wardNumber }) => {
     const w = window.open('', '_blank', 'width=860,height=720');
     if (!w) return;
     const levelRows = Object.values(report.bySatisfactionLevel)
-      .map((l) => `<tr><td>${l.labelNp}</td><td>${toNp(l.count)}</td><td>${toNp(l.pct)}%</td></tr>`)
+      .map((l) => `<tr><td>${escapeHtml(l.labelNp)}</td><td>${toNp(l.count)}</td><td>${toNp(l.pct)}%</td></tr>`)
       .join('');
     const chRows = Object.values(report.byChannel)
-      .map((c) => `<tr><td>${c.labelNp}</td><td>${toNp(c.count)}</td><td>${toNp(c.pct)}%</td></tr>`)
+      .map((c) => `<tr><td>${escapeHtml(c.labelNp)}</td><td>${toNp(c.count)}</td><td>${toNp(c.pct)}%</td></tr>`)
       .join('');
     w.document.write(`
       <html><head><title>त्रैमासिक पृष्ठपोषण तथा गुनासो प्रतिवेदन</title>
@@ -111,7 +112,7 @@ export const OssdFeedbackPanel: React.FC<Props> = ({ wardNumber }) => {
         <h2>एकद्वार सेवाकेन्द्र (OSSD)</h2>
         <h1>त्रैमासिक पृष्ठपोषण तथा गुनासो व्यवस्थापन प्रतिवेदन</h1>
         <div style="text-align:center;font-size:13px;color:#475569;">
-          दफा ६(४) बमोजिम कार्यपालिकामा पेस गरिने प्रतिवेदन • आ.व. ${report.fiscalYear} • त्रैमास: ${report.quarter === 'all' ? 'सबै' : report.quarter}
+          दफा ६(४) बमोजिम कार्यपालिकामा पेस गरिने प्रतिवेदन • आ.व. ${escapeHtml(report.fiscalYear)} • त्रैमास: ${report.quarter === 'all' ? 'सबै' : escapeHtml(report.quarter)}
         </div>
         <div class="grid">
           <div class="box"><div>जम्मा पृष्ठपोषण</div><b>${toNp(report.totalFeedbacks)}</b></div>
@@ -124,7 +125,7 @@ export const OssdFeedbackPanel: React.FC<Props> = ({ wardNumber }) => {
         <table><thead><tr><th>माध्यम</th><th>संख्या</th><th>प्रयोग दर</th></tr></thead><tbody>${chRows}</tbody></table>
         <h3>३. गुनासो व्यवस्थापन अवस्था</h3>
         <p>कुल गुनासो: <b>${toNp(report.grievanceMetrics.totalGrievances)}</b> | समाधान भएका: <b>${toNp(report.grievanceMetrics.resolvedGrievances)}</b> | समाधान औसत समय: <b>${toNp(report.grievanceMetrics.avgResolutionHours)} घण्टा</b></p>
-        ${report.grievanceOfficer ? `<p><b>गुनासो सुन्ने अधिकारी:</b> ${report.grievanceOfficer.fullName} (${report.grievanceOfficer.designation})</p>` : ''}
+        ${report.grievanceOfficer ? `<p><b>गुनासो सुन्ने अधिकारी:</b> ${escapeHtml(report.grievanceOfficer.fullName)} (${escapeHtml(report.grievanceOfficer.designation)})</p>` : ''}
         <div style="margin-top:40px;display:flex;justify-content:space-between;">
           <div>तैयार गर्ने (गुनासो अधिकृत): ________________</div>
           <div>प्रमाणित गर्ने (प्रमुख प्रशासकीय अधिकृत): ________________</div>

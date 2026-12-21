@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { escapeHtml } from '../../utils/html';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -174,8 +175,8 @@ export const OssdGovernancePanel: React.FC<Props> = ({ wardNumber }) => {
         <h3>अनुसूची-५ (दफा ३ को उपदफा (३) सँग सम्बन्धित)</h3>
         <h2>एकद्वार सेवाकेन्द्र सञ्चालन तथा प्रणालीमा पहुँच माग गर्न पेस गर्नुपर्ने फाराम</h2>
         <div class="sec">
-          <div><b>स्थानीय तहको नाम:</b> ${f.localLevelName || '....................'} &nbsp;|&nbsp; <b>जिल्ला:</b> ${f.district || '..............'} &nbsp;|&nbsp; <b>प्रदेश:</b> ${f.province || '..............'}</div>
-          <div><b>एकद्वार सेवाकेन्द्र रहने स्थान:</b> ${chk(f.centerLocationType === 'ward')} वडा कार्यालय ${f.wardNo ? `(वडा नं. ${f.wardNo})` : ''} &nbsp; ${chk(f.centerLocationType === 'palika')} कार्यपालिकाको कार्यालय &nbsp; ${chk(f.centerLocationType === 'other')} अन्य</div>
+          <div><b>स्थानीय तहको नाम:</b> ${escapeHtml(f.localLevelName || '....................')} &nbsp;|&nbsp; <b>जिल्ला:</b> ${escapeHtml(f.district || '..............')} &nbsp;|&nbsp; <b>प्रदेश:</b> ${escapeHtml(f.province || '..............')}</div>
+          <div><b>एकद्वार सेवाकेन्द्र रहने स्थान:</b> ${chk(f.centerLocationType === 'ward')} वडा कार्यालय ${f.wardNo ? `(वडा नं. ${escapeHtml(f.wardNo)})` : ''} &nbsp; ${chk(f.centerLocationType === 'palika')} कार्यपालिकाको कार्यालय &nbsp; ${chk(f.centerLocationType === 'other')} अन्य</div>
         </div>
         <div class="sec">
           <b>अत्यावश्यक पूर्व-तयारी:</b><br/>
@@ -186,11 +187,11 @@ export const OssdGovernancePanel: React.FC<Props> = ({ wardNumber }) => {
         </div>
         <div class="sec">
           <b>एकद्वार सेवा प्रमुख / सम्पर्क व्यक्तिको विवरण:</b><br/>
-          नाम: ${f.chiefName || '................'} | पद: ${f.chiefDesignation || '................'} | सम्पर्क नं.: ${f.chiefPhone || '................'} | ईमेल: ${f.chiefEmail || '................'}
+          नाम: ${escapeHtml(f.chiefName || '................')} | पद: ${escapeHtml(f.chiefDesignation || '................')} | सम्पर्क नं.: ${escapeHtml(f.chiefPhone || '................')} | ईमेल: ${escapeHtml(f.chiefEmail || '................')}
         </div>
         <div class="sec">
           <b>सेवा प्रवाह प्रणाली एडमिनको विवरण:</b><br/>
-          नाम: ${f.adminName || '................'} | पद: ${f.adminDesignation || '................'} | सम्पर्क नं.: ${f.adminPhone || '................'} | ईमेल: ${f.adminEmail || '................'}
+          नाम: ${escapeHtml(f.adminName || '................')} | पद: ${escapeHtml(f.adminDesignation || '................')} | सम्पर्क नं.: ${escapeHtml(f.adminPhone || '................')} | ईमेल: ${escapeHtml(f.adminEmail || '................')}
         </div>
         <div class="sec">
           <b>लागत साझेदारी आवश्यक:</b> ${chk(f.costSharingRequired)} भएको (${toNp(f.localCostSharePct)}%) &nbsp; ${chk(!f.costSharingRequired)} नभएको<br/>
@@ -200,7 +201,7 @@ export const OssdGovernancePanel: React.FC<Props> = ({ wardNumber }) => {
         </div>
         <div class="sec" style="margin-top:26px;">
           <b>प्रमाणित गर्ने (प्रमुख प्रशासकीय अधिकृत):</b><br/>
-          नाम: ${f.certifyingCaoName || '........................'} &nbsp;&nbsp;&nbsp; सम्पर्क: ${f.certifyingCaoContact || '....................'}<br/><br/>
+          नाम: ${escapeHtml(f.certifyingCaoName || '........................')} &nbsp;&nbsp;&nbsp; सम्पर्क: ${escapeHtml(f.certifyingCaoContact || '....................')}<br/><br/>
           हस्ताक्षर: ________________________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [ कार्यालयको छाप ]
         </div>
         <p style="font-size:11.5px;color:#475569;margin-top:20px;">नोट: उपरोक्त विवरण भरी प्रमाणित फाराम अनलाइन (https://ossd.sthaniya.gov.np/request) मार्फत उपलब्ध गराउनुपर्ने।</p>

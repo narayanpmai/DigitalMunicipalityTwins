@@ -396,7 +396,12 @@ def create_service_application(
     sid = uuid.uuid4()
     count = db.query(CitizenService).count() + 1
     app_no = payload.get("applicationNo") or f"SVC-2081-{String_pad(count, 5)}"
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    from core.permissions import is_central_admin
+    eff_tenant = (
+        payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+        if (ctx.current_user and is_central_admin(ctx.current_user))
+        else ctx.effective_tenant_id
+    )
 
     stype = normalize_service_type(payload.get("serviceType") or payload.get("type"))
     stat = normalize_status(payload.get("status", "applied"))

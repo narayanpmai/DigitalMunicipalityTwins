@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Pagination } from '../../components/common/Pagination';
+import { usePrompt } from '../../components/common/ConfirmDialog';
 import { usePagination } from '../../hooks/usePagination';
 import {
   Briefcase,
@@ -69,6 +70,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
   const location = useLocation();
   const isAdmin = !isReadOnly && location.pathname.startsWith('/app');
   const queryClient = useQueryClient();
+  const { promptText, promptModal } = usePrompt();
   let tenantSettings: any = null;
   try {
     const tenantCtx = useTenant();
@@ -607,9 +609,14 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                           )}
                           {isAdmin && b.status !== 'निलम्बित' && b.status !== 'रद्द' && (
                             <button
-                              onClick={() => {
-                                const r = prompt('निलम्बनको कारण प्रविष्ट गर्नुहोस्:');
-                                if (r) suspendMutation.mutate({ id: b.id, reason: r });
+                              onClick={async () => {
+                                const r = await promptText({
+                                  title: 'व्यवसाय निलम्बनको कारण',
+                                  message: 'निलम्बनको कारण प्रविष्ट गर्नुहोस्:',
+                                  confirmText: 'निलम्बन गर्नुहोस्',
+                                  required: true,
+                                });
+                                if (r && r.trim()) suspendMutation.mutate({ id: b.id, reason: r.trim() });
                               }}
                               title="निलम्बन"
                               style={{ padding: '0.4rem 0.6rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '7px', cursor: 'pointer', color: '#b91c1c' }}>
@@ -1340,6 +1347,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
           </div>
         </div>
       )}
+      {promptModal}
     </div>
   );
 };

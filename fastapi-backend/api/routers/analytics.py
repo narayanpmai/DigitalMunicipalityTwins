@@ -1027,26 +1027,12 @@ async def forecast_crop_yield(
     AI कृषि उपज पूर्वानुमान — AI microservice उपलब्ध छ भने त्यसलाई call गर्छ,
     अन्यथा स्थानीय heuristic fallback प्रयोग गर्छ।
     """
-    import os, httpx
     crop_name = body.get("crop_name", "")
     area_ha = float(body.get("area_hectares", 1.0))
     rainfall = float(body.get("rainfall_factor", 1.0))
     fertilizer = bool(body.get("fertilizer_applied", False))
 
-    # Try AI microservice
-    ai_url = os.getenv("AI_SERVICE_URL", "http://ai_service:8000")
-    try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            resp = await client.post(
-                f"{ai_url}/api/v1/analytics/crop-yield-forecast",
-                json=body,
-            )
-            if resp.status_code == 200:
-                return resp.json()
-    except Exception as exc:
-        logger.warning("AI crop yield forecast service unavailable; using heuristic fallback: %s", exc)
-
-    # Heuristic fallback
+    # Local yield estimate (no separate ai_service hop needed)
     base_yield = BASE_YIELD_MAP.get(crop_name, 4.0)
     fertilizer_boost = 1.15 if fertilizer else 0.9
     adjusted_yield = round(base_yield * rainfall * fertilizer_boost, 2)
@@ -1059,7 +1045,7 @@ async def forecast_crop_yield(
         "predicted_yield_ton_per_ha": adjusted_yield,
         "total_estimated_production_metric_tons": total_production,
         "projected_revenue_npr": revenue,
-        "source": "heuristic_fallback",
+        "source": "backend_local",
     }
 
 

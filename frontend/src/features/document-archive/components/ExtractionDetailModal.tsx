@@ -153,7 +153,7 @@ export const ExtractionDetailModal: React.FC<ExtractionDetailModalProps> = ({
               <a
                 href={extraction.document.fileUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

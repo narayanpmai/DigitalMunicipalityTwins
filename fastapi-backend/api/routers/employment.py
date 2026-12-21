@@ -410,7 +410,7 @@ def update_demand_status(
 # -------------------------------------------------------------
 # 5. COMPREHENSIVE EXCEL EXPORT (STATIC SUB-ROUTE)
 # -------------------------------------------------------------
-@router.get("/export-excel")
+@router.get("/export-excel", dependencies=[Depends(require_staff_access)])
 def export_employment_excel(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),

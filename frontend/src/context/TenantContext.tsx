@@ -294,13 +294,12 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         delete localData.office_title;
       }
 
-      // Merge priority: common < tenant defaults < backend < local override (backend active_fiscal_year wins on load)
+      // Merge priority: common < tenant defaults < local cache fallback < live backend truth
       const merged: PublicSettings = {
         ...COMMON_DEFAULTS,
         ...tenantDefaults,
-        ...remoteData,
         ...localData,
-        ...(remoteData?.active_fiscal_year ? { active_fiscal_year: remoteData.active_fiscal_year } : {}),
+        ...remoteData,
       } as PublicSettings;
 
       // Replace legacy placeholder phone/fax values if persisted in DB or localStorage
@@ -338,27 +337,27 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const updateSettings = async (updates: Record<string, string>): Promise<boolean> => {
     try {
-      // 1. Persist to backend
+      // 1. Persist to backend first (single source of truth)
       let backendSuccess = false;
       await tenantApi.updateBulkSettings(updates)
         .then(() => {
           backendSuccess = true;
         })
         .catch((err) => {
-          console.warn('Backend update bulk warning (will persist locally):', err);
+          console.error('Backend settings save failed:', err);
         });
 
-      // 2. Persist locally for immediate instant reactivity
+      if (!backendSuccess) {
+        return false;
+      }
+
+      // 2. Cache locally only after backend save succeeds
       try {
         const currentOverride = JSON.parse(localStorage.getItem(`palika_settings_${tenantId}`) || '{}');
         const newOverride = { ...currentOverride, ...updates };
         localStorage.setItem(`palika_settings_${tenantId}`, JSON.stringify(newOverride));
       } catch (storageErr) {
-        console.warn('Local storage save failed (likely quota exceeded for large images). Continuing...', storageErr);
-        // If backend also failed, then we truly failed.
-        if (!backendSuccess) {
-          throw new Error('Both backend and local storage failed to save settings.');
-        }
+        console.warn('Local storage cache update skipped (quota exceeded):', storageErr);
       }
 
       // 3. Update React state immediately

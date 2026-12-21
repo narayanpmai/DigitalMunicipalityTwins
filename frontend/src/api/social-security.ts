@@ -546,77 +546,36 @@ export const socialSecurityApi = {
       verificationMethod: 'भौतिक उपस्थिति (Physical)',
     };
 
-    // Try remote
-    try {
-      await api.post('/social-security', {
-        beneficiary_id: newBeneficiary.beneficiaryId,
-        full_name: newBeneficiary.fullName,
-        full_name_en: newBeneficiary.fullNameEn,
-        citizenship_or_nid_no: newBeneficiary.citizenshipNo,
-        category: newBeneficiary.category,
-        ward_number: newBeneficiary.wardNumber,
-        tole_village: newBeneficiary.tole,
-        gender: newBeneficiary.gender,
-        date_of_birth_bs: newBeneficiary.dateOfBirthBs,
-        contact_phone: newBeneficiary.phone,
-        guardian_name: newBeneficiary.guardianName,
-        bank_name: newBeneficiary.bankName,
-        bank_account_no: newBeneficiary.bankAccountNumber,
-        monthly_allowance_npr: monthly,
-        quarterly_allowance_npr: quarterly,
-        status: 'सक्रिय',
-        fiscal_year: '२०८१/०८२',
-      });
-    } catch (e) {
-      console.warn('API post failed, saving locally', e);
-    }
-
-    const current = await this.getBeneficiaries();
-    const updated = [newBeneficiary, ...current];
-    setScopedList(LS_BENEFICIARIES, updated);
-    return newBeneficiary;
+    // Try remote — surface real server errors instead of masking with stale demo rows
+    const res: any = await api.post('/social-security', {
+      beneficiary_id: newBeneficiary.beneficiaryId,
+      full_name: newBeneficiary.fullName,
+      full_name_en: newBeneficiary.fullNameEn,
+      citizenship_or_nid_no: newBeneficiary.citizenshipNo,
+      category: newBeneficiary.category,
+      ward_number: newBeneficiary.wardNumber,
+      tole_village: newBeneficiary.tole,
+      gender: newBeneficiary.gender,
+      date_of_birth_bs: newBeneficiary.dateOfBirthBs,
+      contact_phone: newBeneficiary.phone,
+      guardian_name: newBeneficiary.guardianName,
+      bank_name: newBeneficiary.bankName,
+      bank_account_no: newBeneficiary.bankAccountNumber,
+      monthly_allowance_npr: monthly,
+      quarterly_allowance_npr: quarterly,
+      status: 'सक्रिय',
+      fiscal_year: '२०८३/०८४',
+    });
+    const created = res?.data ?? res;
+    return (created?.id ? { ...newBeneficiary, id: String(created.id) } : newBeneficiary);
   },
 
   async renewBeneficiary(id: string): Promise<void> {
-    try {
-      await api.put(`/social-security/${id}/renew`);
-    } catch (e) {
-      console.warn('API renew failed, falling back to local', e);
-    }
-
-    const current = await this.getBeneficiaries();
-    const updated = current.map((b) =>
-      b.id === id || b.beneficiaryId === id
-        ? {
-            ...b,
-            status: 'नवीकृत' as const,
-            renewalDateBs: '२०८२-०४-०१',
-            lastLifeVerificationDateBs: '२०८२-०४-०१',
-          }
-        : b
-    );
-    setScopedList(LS_BENEFICIARIES, updated);
+    await api.put(`/social-security/${id}/renew`);
   },
 
   async cancelBeneficiary(id: string, reason: string): Promise<void> {
-    try {
-      await api.put(`/social-security/${id}/cancel`, { reason });
-    } catch (e) {
-      console.warn('API cancel failed, falling back to local', e);
-    }
-
-    const current = await this.getBeneficiaries();
-    const updated = current.map((b) =>
-      b.id === id || b.beneficiaryId === id
-        ? {
-            ...b,
-            status: 'लगत कट्टा' as const,
-            dropoutReason: reason,
-            dropoutDateBs: '२०८२-०४-०१',
-          }
-        : b
-    );
-    setScopedList(LS_BENEFICIARIES, updated);
+    await api.put(`/social-security/${id}/cancel`, { reason });
   },
 
   async getQuarterlyPayrolls(): Promise<QuarterlyPayroll[]> {

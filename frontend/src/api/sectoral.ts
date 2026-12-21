@@ -374,160 +374,30 @@ export const sectoralApi = {
     try {
       const res: any = await api.get('/health/ambulances', { params: ward ? { ward } : {} });
       const data = res?.data || res;
-      if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(data));
-        return data;
-      }
-    } catch (e) {
-      // ignore and use fallback
-    }
-
-    const cached = localStorage.getItem(tenantStorageKey('p5_ambulances_data'));
-    if (cached) {
-      try {
-        const list = JSON.parse(cached);
-        if (Array.isArray(list) && list.length > 0) {
-          if (ward) return list.filter((a: any) => Number(a.wardNumber) === Number(ward));
-          return list;
-        }
-      } catch {}
-    }
-
-    if (!isPanchpokhariTenant()) {
+      return Array.isArray(data) ? data : [];
+    } catch {
       return [];
     }
-
-    const defaultList: AmbulanceContact[] = [
-      {
-        id: "amb1",
-        driverName: "दावा लामा",
-        vehicleNumber: "बा २ झ ५४२१ (गाउँपालिका एम्बुलेन्स)",
-        contactNumber: "9841556677",
-        stationLocation: "थाङपालधाप अस्पताल",
-        wardNumber: 3,
-        isAvailable: true,
-        notes: "२४/७ सेवा उपलब्ध",
-      },
-      {
-        id: "amb2",
-        driverName: "सोमबहादुर तामाङ",
-        vehicleNumber: "बा ३ झ १२८९ (रेडक्रस एम्बुलेन्स)",
-        contactNumber: "9841889900",
-        stationLocation: "भोताङ स्वास्थ्य चौकी",
-        wardNumber: 2,
-        isAvailable: true,
-        notes: "रेडक्रस सोसाइटी स्थानीय एकाइ",
-      },
-      {
-        id: "amb3",
-        driverName: "दिनेश गिरी",
-        vehicleNumber: "बा १ झ ८७६२ (आकस्मिक एम्बुलेन्स)",
-        contactNumber: "9860334455",
-        stationLocation: "मानेखर्क",
-        wardNumber: 4,
-        isAvailable: false,
-        notes: "नियमित मर्मत सम्भारमा रहेको",
-      },
-    ];
-    localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(defaultList));
-    return defaultList;
   },
 
   createAmbulanceContact: async (data: Partial<AmbulanceContact>): Promise<AmbulanceContact> => {
-    try {
-      const res: any = await api.post('/health/ambulances', data);
-      const item = res?.data || res;
-      if (item && item.id) {
-        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-        current.push(item);
-        localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
-        return item;
-      }
-    } catch (e) {
-      // Local fallback
-    }
-
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-    const newAmb: AmbulanceContact = {
-      id: 'amb-' + Date.now(),
-      driverName: data.driverName || '',
-      vehicleNumber: data.vehicleNumber || '',
-      contactNumber: data.contactNumber || '',
-      stationLocation: data.stationLocation || '',
-      wardNumber: Number(data.wardNumber) || 1,
-      isAvailable: data.isAvailable !== undefined ? Boolean(data.isAvailable) : true,
-      notes: data.notes || '',
-    };
-    current.push(newAmb);
-    localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
-    return newAmb;
+    const res: any = await api.post('/health/ambulances', data);
+    return (res?.data || res) as AmbulanceContact;
   },
 
   updateAmbulanceContact: async (id: string, data: Partial<AmbulanceContact>): Promise<AmbulanceContact> => {
-    try {
-      const res: any = await api.put(`/health/ambulances/${id}`, data);
-      const item = res?.data || res;
-      if (item) {
-        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-        const idx = current.findIndex((a) => a.id === id);
-        if (idx !== -1) {
-          current[idx] = item;
-          localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
-        }
-        return item;
-      }
-    } catch (e) {
-      // Local fallback
-    }
-
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-    const idx = current.findIndex((a) => a.id === id);
-    if (idx !== -1) {
-      current[idx] = { ...current[idx], ...data };
-      localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
-      return current[idx];
-    }
-    throw new Error('Ambulance not found');
+    const res: any = await api.put(`/health/ambulances/${id}`, data);
+    return (res?.data || res) as AmbulanceContact;
   },
 
   toggleAmbulanceAvailability: async (id: string): Promise<AmbulanceContact> => {
-    try {
-      const res: any = await api.patch(`/health/ambulances/${id}/toggle-status`);
-      const item = res?.data || res;
-      if (item) {
-        const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-        const idx = current.findIndex((a) => a.id === id);
-        if (idx !== -1) {
-          current[idx] = item;
-          localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
-        }
-        return item;
-      }
-    } catch (e) {
-      // Local fallback
-    }
-
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-    const idx = current.findIndex((a) => a.id === id);
-    if (idx !== -1) {
-      current[idx].isAvailable = !current[idx].isAvailable;
-      localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(current));
-      return current[idx];
-    }
-    throw new Error('Ambulance not found');
+    const res: any = await api.patch(`/health/ambulances/${id}/toggle-status`);
+    return (res?.data || res) as AmbulanceContact;
   },
 
   deleteAmbulanceContact: async (id: string): Promise<any> => {
-    try {
-      await api.delete(`/health/ambulances/${id}`);
-    } catch (e) {
-      // Local fallback
-    }
-
-    const current: AmbulanceContact[] = JSON.parse(localStorage.getItem(tenantStorageKey('p5_ambulances_data')) || '[]');
-    const filtered = current.filter((a) => a.id !== id);
-    localStorage.setItem(tenantStorageKey('p5_ambulances_data'), JSON.stringify(filtered));
-    return { success: true };
+    const res: any = await api.delete(`/health/ambulances/${id}`);
+    return res?.data || res || { success: true };
   },
 
   getBloodStock: async (): Promise<BloodStockItem[]> => {

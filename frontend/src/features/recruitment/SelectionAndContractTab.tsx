@@ -21,6 +21,7 @@ import { api } from '../../api/client';
 import { useTenant } from '../../context/TenantContext';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import { getNepalTodayBs } from '../../utils/nepaliCalendar';
+import { usePrompt } from '../../components/common/ConfirmDialog';
 import {
   CentralDocumentSheet,
   CentralPrintPreviewModal,
@@ -611,6 +612,7 @@ export const SelectionAndContractTab: React.FC<SelectionAndContractTabProps> = (
   onOpenAppointment,
 }) => {
   const queryClient = useQueryClient();
+  const { promptText, promptModal } = usePrompt();
   const { settings } = useTenant();
   const palikaName = letterhead.palikaName || settings?.palika_name || settings?.office_name || 'स्थानीय तह';
   const todayBs = letterhead.dateBs || getNepalTodayBs();
@@ -1116,11 +1118,13 @@ export const SelectionAndContractTab: React.FC<SelectionAndContractTabProps> = (
                           {isAlt && (
                             <button
                               type="button"
-                              onClick={() => {
-                                const reason = window.prompt(
-                                  `${c.fullNameNp} लाई वैकल्पिक सूचीबाट मुख्य छनोटमा सिफारिस गर्नुको कारण लेख्नुहोस्:`,
-                                  'मुख्य उम्मेदवार तोकिएको म्यादभित्र सम्पर्कमा नआएकोले'
-                                );
+                              onClick={async () => {
+                                const reason = await promptText({
+                                  title: 'वैकल्पिक उम्मेदवार सिफारिस',
+                                  message: `${c.fullNameNp} लाई वैकल्पिक सूचीबाट मुख्य छनोटमा सिफारिस गर्नुको कारण लेख्नुहोस्:`,
+                                  defaultValue: 'मुख्य उम्मेदवार तोकिएको म्यादभित्र सम्पर्कमा नआएकोले',
+                                  confirmText: 'मुख्य बनाउनुहोस्',
+                                });
                                 if (reason !== null) promoteMut.mutate({ appId: c.id, reason });
                               }}
                               title="मुख्य उम्मेदवार नआएमा यो वैकल्पिक उम्मेदवारलाई मुख्य छनोटमा सिफारिस गर्नुहोस्"
@@ -1461,6 +1465,7 @@ export const SelectionAndContractTab: React.FC<SelectionAndContractTabProps> = (
           </div>
         </CentralDocumentSheet>
       </CentralPrintPreviewModal>
+      {promptModal}
     </div>
   );
 };

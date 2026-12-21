@@ -19,30 +19,13 @@ services:
       retries: 10
 
 
-  ai_service:
-    build:
-      context: ./ai-service
-      dockerfile: Dockerfile
-    container_name: p5_ai_service
-    ports:
-      - "127.0.0.1:8000:8000"
-    environment:
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_USER=${DB_USER:-p5admin}
-      - DB_PASSWORD=${DB_PASSWORD:-local_dev_password}
-      - DB_NAME=${DB_NAME:-p5digital}
-    depends_on:
-      - db
-    restart: unless-stopped
-
   backend:
     build:
       context: ./fastapi-backend
       dockerfile: Dockerfile
     container_name: p5_fastapi_backend
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     environment:
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - DB_USER=${DB_USER:-p5admin}
@@ -54,7 +37,6 @@ services:
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-p5digital-refresh-secret-change-in-production}
       - JWT_ACCESS_EXPIRES_MINUTES=${JWT_ACCESS_EXPIRES_MINUTES:-30}
       - JWT_REFRESH_EXPIRES_DAYS=30
-      - AI_SERVICE_URL=http://ai_service:8000
       - DEMO_ADMIN_PASSWORD=${DEMO_ADMIN_PASSWORD:-Admin@P5Digital2024!}
       - ENABLE_DOCS=${ENABLE_DOCS:-true}
       - BACKUP_DIR=/app/backups
@@ -77,16 +59,10 @@ services:
       - p5_uploads:/app/uploads
       - ./backups:/app/backups
 
-  redis:
-    image: redis:7-alpine
-    container_name: p5_redis
-    ports:
-      - "127.0.0.1:6379:6379"
-    restart: unless-stopped
-
   mediamtx:
     image: bluenviron/mediamtx:latest
     container_name: p5_mediamtx
+    profiles: ["cctv"]
     ports:
       - "8554:8554"     # RTSP
       - "8888:8888"     # HLS
@@ -95,7 +71,7 @@ services:
     environment:
       - MTX_WEBRTCADDITIONALHOSTS=localhost
       # Camera 1 (Ward 1 Gate) - Fetches automatically when requested (Source On Demand)
-      - MTX_PATHS_CAM1_SOURCE=rtsp://admin:${CCTV_PASSWORD:-Password123}@192.168.200.250:554/Streaming/Channels/101
+      - MTX_PATHS_CAM1_SOURCE=rtsp://admin:${CCTV_PASSWORD:-}@192.168.200.250:554/Streaming/Channels/101
       - MTX_PATHS_CAM1_SOURCEONDEMAND=yes
       # Add more cameras as needed (cam2, cam3, etc.)
     restart: unless-stopped

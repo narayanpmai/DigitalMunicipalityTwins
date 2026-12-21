@@ -227,7 +227,7 @@ def delete_beneficiary(
     db.commit()
     return {"message": "लाभग्राही लगत सफलतापूर्वक हटाइयो"}
 
-@router.get("/export-excel")
+@router.get("/export-excel", dependencies=[Depends(require_staff_access)])
 def export_beneficiaries_excel(
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),

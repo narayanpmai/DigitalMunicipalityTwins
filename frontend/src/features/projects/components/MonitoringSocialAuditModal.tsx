@@ -1065,7 +1065,7 @@ export const MonitoringSocialAuditModal: React.FC<MonitoringSocialAuditModalProp
                                 boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                               }}
                             >
-                              <a href={ph.url} target="_blank" rel="noreferrer" style={{ display: 'block' }}>
+                              <a href={ph.url} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
                                 <img
                                   src={ph.url}
                                   alt={ph.caption || phaseInfo.title}

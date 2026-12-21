@@ -137,7 +137,12 @@ def simulate_whatsapp(
     msg = payload.get("message", "")
     phone = payload.get("phone", "9841000000")
     sender_name = payload.get("senderName", "नागरिक (व्हाट्सएप)")
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    from core.permissions import is_central_admin
+    eff_tenant = (
+        payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+        if is_central_admin(current_user)
+        else ctx.effective_tenant_id
+    )
     
     # Auto classify category from message text
     cat = "other"
@@ -236,7 +241,12 @@ def create_complaint(
     count = db.query(Complaint).count() + 1
     c_no = f"CMP-2081-{uuid.uuid4().hex[:4].upper()}"
     token = f"TRK-{uuid.uuid4().hex[:6].upper()}"
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    from core.permissions import is_central_admin
+    eff_tenant = (
+        payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+        if (ctx.current_user and is_central_admin(ctx.current_user))
+        else ctx.effective_tenant_id
+    )
 
     is_anon = bool(payload.get("isAnonymous", False))
     cat = payload.get("category", "other")

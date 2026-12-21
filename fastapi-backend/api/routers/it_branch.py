@@ -604,7 +604,7 @@ def delete_digital_service(
 # ─── Cybersecurity Logs ──────────────────────────────────────────────────────
 
 
-@router.get("/cyber-logs")
+@router.get("/cyber-logs", dependencies=[Depends(require_admin_access)])
 def get_cyber_logs(
     resolved: Optional[bool] = Query(None),
     db: Session = Depends(get_db),

@@ -13,6 +13,7 @@ import { useFiscalYear } from '../../../context/FiscalYearContext';
 import { useTenantWards } from '../../../hooks/useTenantWards';
 import { useLetterheadConfig, computeNepalSambat } from '../../../components/common/CentralLetterhead';
 import { toNepaliDigits, adToBs } from '../../../utils/nepaliCalendar';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import toast from 'react-hot-toast';
 
 interface AgriMaterialRequisitionTabProps {
@@ -99,6 +100,7 @@ export const AgriMaterialRequisitionTab: React.FC<AgriMaterialRequisitionTabProp
   const { activeFiscalYear } = useFiscalYear();
   const { wardNumbers } = useTenantWards();
   const lh = useLetterheadConfig();
+  const { confirm, confirmModal } = useConfirm();
 
   const [items, setItems] = useState<AgriMaterialRequisitionItem[]>([]);
   const [summary, setSummary] = useState<AgriRequisitionSummary>(EMPTY_SUMMARY);
@@ -297,7 +299,13 @@ export const AgriMaterialRequisitionTab: React.FC<AgriMaterialRequisitionTabProp
   };
 
   const handleDelete = async (req: AgriMaterialRequisitionItem) => {
-    if (!window.confirm(`के तपाईं माग नं. ${req.requisitionNo} (${req.applicantName}) हटाउन निश्चित हुनुहुन्छ?`)) return;
+    const ok = await confirm({
+      title: 'माग अभिलेख हटाउने पुष्टि',
+      message: `के तपाईं माग नं. ${req.requisitionNo} (${req.applicantName}) हटाउन निश्चित हुनुहुन्छ?`,
+      confirmText: 'हटाउनुहोस्',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusyRowId(req.id);
     try {
       await agricultureApi.deleteRequisition(req.id);
@@ -1107,6 +1115,7 @@ export const AgriMaterialRequisitionTab: React.FC<AgriMaterialRequisitionTabProp
           </div>
         </div>
       )}
+      {confirmModal}
     </div>
   );
 };

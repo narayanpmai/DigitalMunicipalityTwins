@@ -35,10 +35,6 @@ export default defineConfig(async ({ command }) => {
     command === 'serve'
       ? await resolveProxyTarget(process.env.VITE_API_PROXY_TARGET, 3001, 3002)
       : 'http://127.0.0.1:3002'
-  const aiTarget =
-    command === 'serve'
-      ? await resolveProxyTarget(process.env.VITE_AI_PROXY_TARGET, 8000, 8001)
-      : 'http://127.0.0.1:8001'
 
   return {
     plugins: [react()],
@@ -53,22 +49,6 @@ export default defineConfig(async ({ command }) => {
       port: 5174,
       strictPort: true,
       proxy: {
-        '/api/v1/chat': {
-          target: aiTarget,
-          changeOrigin: true,
-        },
-        '/api/v1/gis/buffer-analysis': {
-          target: aiTarget,
-          changeOrigin: true,
-        },
-        '/api/v1/gis/risk-zoning': {
-          target: aiTarget,
-          changeOrigin: true,
-        },
-        '/api/v1/analytics': {
-          target: aiTarget,
-          changeOrigin: true,
-        },
         '/api': {
           target: apiTarget,
           changeOrigin: true,
@@ -83,11 +63,6 @@ export default defineConfig(async ({ command }) => {
     rollupOptions: {
       input: {
         'index': resolve(rootDir, 'index.html'),
-        'app': resolve(rootDir, 'app.html'),
-        'badapatra': resolve(rootDir, 'badapatra.html'),
-        'one-pager': resolve(rootDir, 'one-pager.html'),
-        'public-report': resolve(rootDir, 'public-report.html'),
-        'super-admin': resolve(rootDir, 'super-admin.html'),
       },
       output: {
         manualChunks(id) {
@@ -100,9 +75,6 @@ export default defineConfig(async ({ command }) => {
           }
           if (id.includes('echarts')) {
             return 'echarts-vendor';
-          }
-          if (id.includes('chart.js')) {
-            return 'chartjs-vendor';
           }
           if (id.includes('leaflet')) {
             return 'map-vendor';

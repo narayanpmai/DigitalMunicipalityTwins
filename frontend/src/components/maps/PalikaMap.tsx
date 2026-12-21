@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { GisFacility } from '../../types/profile';
 import type { SensorItem } from '../../api/municipality';
 import { api } from '../../api/client';
+import { escapeHtml, safeMediaUrl } from '../../utils/html';
 import { useTenant } from '../../context/TenantContext';
 import {
   PANCHPOKHARI_TRAIL_COORDINATES,
@@ -551,15 +552,15 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 6px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
               <span style="font-size: 11px; font-weight: 700; color: ${iconColor}; background: ${iconColor}15; padding: 2px 7px; border-radius: 9999px; border: 1px solid ${iconColor}40;">
-                ${iconEmoji} ${typeNepali}
+                ${escapeHtml(iconEmoji)} ${escapeHtml(typeNepali)}
               </span>
               <span style="font-size: 11px; font-weight: 700; background: #f1f5f9; color: #475569; padding: 2px 7px; border-radius: 9999px;">
-                वडा नं. ${fac.wardNo}
+                वडा नं. ${escapeHtml(fac.wardNo)}
               </span>
             </div>
-            <h4 style="margin: 0 0 3px; font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.35;">${fac.name}</h4>
+            <h4 style="margin: 0 0 3px; font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.35;">${escapeHtml(fac.name)}</h4>
             <div style="font-size: 11.5px; color: #64748b; font-weight: 600;">
-              कोड: <span style="color: #1e293b; font-family: monospace; font-weight: 700;">${codeDisplay}</span>
+              कोड: <span style="color: #1e293b; font-family: monospace; font-weight: 700;">${escapeHtml(codeDisplay)}</span>
             </div>
           </div>
           
@@ -577,30 +578,30 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             ${fac.categoryNepali ? `
             <div style="display: flex; justify-content: space-between; gap: 8px;">
               <span style="color: #64748b; flex-shrink: 0;">🏷️ प्रकार:</span>
-              <span style="font-weight: 600; color: #15803d; text-align: right;">${fac.categoryNepali}</span>
+              <span style="font-weight: 600; color: #15803d; text-align: right;">${escapeHtml(fac.categoryNepali)}</span>
             </div>` : ''}
             ${(fac as any).elevation ? `
             <div style="display: flex; justify-content: space-between;">
               <span style="color: #64748b;">⛰️ उचाइ:</span>
-              <span style="font-weight: 600; color: #0f172a;">${(fac as any).elevation} मिटर</span>
+              <span style="font-weight: 600; color: #0f172a;">${escapeHtml((fac as any).elevation)} मिटर</span>
             </div>` : ''}
             ${(fac as any).capacity ? `
             <div style="display: flex; justify-content: space-between;">
               <span style="color: #64748b;">📦 क्षमता:</span>
-              <span style="font-weight: 600; color: #0f172a;">${(fac as any).capacity} ${(fac as any).name?.includes('दुग्ध') ? 'लिटर' : 'मे.टन'}</span>
+              <span style="font-weight: 600; color: #0f172a;">${escapeHtml((fac as any).capacity)} ${(fac as any).name?.includes('दुग्ध') ? 'लिटर' : 'मे.टन'}</span>
             </div>` : ''}
             <div style="display: flex; justify-content: space-between;">
               <span style="color: #64748b;">📍 GPS अक्षांश:</span>
-              <span id="lat-${fac.id}" style="font-family: monospace; font-weight: 700; color: ${isMoved ? '#059669' : '#0f172a'};">${curLat.toFixed(5)}° N</span>
+              <span id="lat-${escapeHtml(fac.id)}" style="font-family: monospace; font-weight: 700; color: ${isMoved ? '#059669' : '#0f172a'};">${curLat.toFixed(5)}° N</span>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: #64748b;">📍 GPS देशान्तर:</span>
-              <span id="lng-${fac.id}" style="font-family: monospace; font-weight: 700; color: ${isMoved ? '#059669' : '#0f172a'};">${curLng.toFixed(5)}° E</span>
+              <span id="lng-${escapeHtml(fac.id)}" style="font-family: monospace; font-weight: 700; color: ${isMoved ? '#059669' : '#0f172a'};">${curLng.toFixed(5)}° E</span>
             </div>
             ${fac.contact ? `
             <div style="display: flex; justify-content: space-between; border-top: 1px dashed #cbd5e1; padding-top: 3px; margin-top: 2px;">
               <span style="color: #64748b;">📞 सम्पर्क:</span>
-              <span style="font-weight: 600; color: #0284c7;">${fac.contact}</span>
+              <span style="font-weight: 600; color: #0284c7;">${escapeHtml(fac.contact)}</span>
             </div>` : ''}
           </div>
 
@@ -1073,11 +1074,11 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
       popupContainer.style.width = '315px';
       popupContainer.innerHTML = `
         <div style="border-radius: 12px; overflow: hidden; font-family: inherit;">
-          <div style="position: relative; height: 130px; background-image: url('${hotel.imageUrl}'); background-size: cover; background-position: center; background-color: #1e1b4b;">
+          <div style="position: relative; height: 130px; background-image: url('${safeMediaUrl(hotel.imageUrl)}'); background-size: cover; background-position: center; background-color: #1e1b4b;">
             <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.2) 60%, transparent 100%);"></div>
             <div style="position: absolute; top: 8px; left: 8px; display: flex; gap: 5px;">
               <span style="background: rgba(124, 58, 237, 0.92); color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;">
-                🏨 ${hotel.typeNepali}
+                🏨 ${escapeHtml(hotel.typeNepali)}
               </span>
               ${hotel.isOxygenAvailable ? `
                 <span style="background: rgba(16, 185, 129, 0.92); color: white; font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px;">
@@ -1086,14 +1087,14 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
               ` : ''}
             </div>
             <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fbbf24; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; display: flex; align-items: center; gap: 3px;">
-              ⭐ ${hotel.rating}
+              ⭐ ${escapeHtml(hotel.rating)}
             </div>
             <div style="position: absolute; bottom: 8px; left: 10px; right: 10px; color: white;">
-              <h4 style="margin: 0; font-size: 14px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${hotel.name}</h4>
+              <h4 style="margin: 0; font-size: 14px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">${escapeHtml(hotel.name)}</h4>
               <div style="font-size: 10.5px; opacity: 0.9; display: flex; align-items: center; gap: 4px; margin-top: 2px;">
-                <span>📍 ${hotel.locationName}</span>
+                <span>📍 ${escapeHtml(hotel.locationName)}</span>
                 <span>•</span>
-                <span>⛰️ ${hotel.altitudeMeters} मिटर</span>
+                <span>⛰️ ${escapeHtml(hotel.altitudeMeters)} मिटर</span>
               </div>
             </div>
           </div>
@@ -1102,21 +1103,21 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; margin-bottom: 8px; font-size: 11px;">
               <div>
                 <span style="color: #64748b;">🛏️ क्षमता:</span>
-                <strong style="color: #0f172a; margin-left: 3px;">${hotel.totalRooms} कोठा (${hotel.bedCapacity} बेड)</strong>
+                <strong style="color: #0f172a; margin-left: 3px;">${escapeHtml(hotel.totalRooms)} कोठा (${escapeHtml(hotel.bedCapacity)} बेड)</strong>
               </div>
               <div>
                 <span style="color: #64748b;">💰 मूल्य:</span>
-                <strong style="color: #16a34a; margin-left: 3px;">${hotel.priceRange.split(' ')[0]} ${hotel.priceRange.split(' ')[1] || ''}</strong>
+                <strong style="color: #16a34a; margin-left: 3px;">${escapeHtml(hotel.priceRange.split(' ')[0])} ${escapeHtml(hotel.priceRange.split(' ')[1] || '')}</strong>
               </div>
               <div style="grid-column: span 2;">
                 <span style="color: #64748b;">👤 सञ्चालक:</span>
-                <strong style="color: #0f172a; margin-left: 3px;">${hotel.ownerName}</strong>
+                <strong style="color: #0f172a; margin-left: 3px;">${escapeHtml(hotel.ownerName)}</strong>
               </div>
             </div>
 
             ${hotel.specialty ? `
               <div style="font-size: 10.5px; color: #334155; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 8px; margin-bottom: 8px;">
-                🍲 <strong>विशेषता:</strong> ${hotel.specialty}
+                🍲 <strong>विशेषता:</strong> ${escapeHtml(hotel.specialty)}
               </div>
             ` : ''}
 

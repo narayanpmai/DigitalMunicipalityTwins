@@ -380,7 +380,7 @@ export const HouseholdRegistryTable: React.FC<HouseholdRegistryTableProps> = ({
                             <a
                               href={lat && lon ? `https://maps.google.com/?q=${lat},${lon}` : `https://plus.codes/${encodeURIComponent(plusCode)}`}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -427,7 +427,7 @@ export const HouseholdRegistryTable: React.FC<HouseholdRegistryTableProps> = ({
                             <a
                               href={`https://maps.google.com/?q=${lat},${lon}`}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               style={{
                                 color: '#0284c7',
                                 textDecoration: 'none',

@@ -328,7 +328,7 @@ export const ProjectDocumentsModal: React.FC<ProjectDocumentsModalProps> = ({
                             <a
                               href={d.fileUrl}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="px-2 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded hover:bg-sky-100 inline-flex items-center gap-1 font-semibold"
                             >
                               <ExternalLink className="w-3 h-3" /> हेर्नुहोस्

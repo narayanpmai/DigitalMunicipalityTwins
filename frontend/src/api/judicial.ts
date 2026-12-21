@@ -320,12 +320,9 @@ export const judicialApi = {
       assignedMediatorName: data.assignedMediatorName,
       hearings: [],
     };
-    try {
-      await api.post('/judicial/cases', newCase);
-    } catch {}
-    const updated = [newCase, ...list];
-    setStored('p5_judicial_cases', updated);
-    return newCase;
+    const res: any = await api.post('/judicial/cases', newCase);
+    const created = res?.data ?? res;
+    return (created?.id ? created : newCase) as JudicialCase;
   },
 
   addHearing: async (caseId: string, hearing: Partial<HearingRecord>): Promise<JudicialCase> => {

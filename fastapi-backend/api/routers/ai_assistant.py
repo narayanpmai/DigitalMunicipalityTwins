@@ -88,7 +88,8 @@ def create_log(
     db: Session = Depends(get_db),
 ):
     payload = log_data.model_dump()
-    if not payload.get("tenant_id"):
+    from core.permissions import is_central_admin
+    if not is_central_admin(current_user) or not payload.get("tenant_id"):
         payload["tenant_id"] = ctx.write_tenant_id
     db_log = models.AIPromptLog(**payload)
     db.add(db_log)
@@ -141,7 +142,8 @@ def create_document(
     db: Session = Depends(get_db),
 ):
     payload = document.model_dump()
-    if not payload.get("tenant_id"):
+    from core.permissions import is_central_admin
+    if not is_central_admin(current_user) or not payload.get("tenant_id"):
         payload["tenant_id"] = ctx.write_tenant_id
     db_doc = models.AIKnowledgeBaseDocument(**payload)
     db.add(db_doc)

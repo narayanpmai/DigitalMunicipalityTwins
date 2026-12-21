@@ -567,7 +567,12 @@ def create_heritage_library_book(
     book_id = data.get("bookId") or data.get("book_id") or f"LIB-{str(count + 1).zfill(4)}"
 
     # Determine assigned tenant
-    assigned_tenant = data.get("tenant_id") or data.get("tenantId") or ctx.effective_tenant_id or (ctx.allowed_tenant_ids[0] if ctx.allowed_tenant_ids else "panchpokhari")
+    from core.permissions import is_central_admin
+    assigned_tenant = (
+        (data.get("tenant_id") or data.get("tenantId") or ctx.effective_tenant_id)
+        if (ctx.current_user and is_central_admin(ctx.current_user))
+        else (ctx.effective_tenant_id or (ctx.allowed_tenant_ids[0] if ctx.allowed_tenant_ids else "panchpokhari"))
+    )
 
     db_book = DigitalBook(
         id=new_uuid,
@@ -720,7 +725,12 @@ def issue_heritage_library_borrow(
         if book.available_copies == 0:
             book.borrow_status = "borrowed"
 
-    assigned_tenant = data.get("tenant_id") or data.get("tenantId") or ctx.effective_tenant_id or (ctx.allowed_tenant_ids[0] if ctx.allowed_tenant_ids else "panchpokhari")
+    from core.permissions import is_central_admin
+    assigned_tenant = (
+        (data.get("tenant_id") or data.get("tenantId") or ctx.effective_tenant_id)
+        if (ctx.current_user and is_central_admin(ctx.current_user))
+        else (ctx.effective_tenant_id or (ctx.allowed_tenant_ids[0] if ctx.allowed_tenant_ids else "panchpokhari"))
+    )
 
     db_borrow = BorrowRecord(
         id=uuid.uuid4(),

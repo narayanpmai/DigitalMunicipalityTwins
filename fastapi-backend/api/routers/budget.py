@@ -252,7 +252,6 @@ def create_budget(
     alloc = float(payload.get("allocatedAmount") or 0)
     rel = float(payload.get("releasedAmount") or 0)
     spent = float(payload.get("spentAmount") or 0)
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
 
     new_budget = Budget(
         id=bid,

@@ -168,7 +168,7 @@ export const KnowledgeBaseTab: React.FC<KnowledgeBaseTabProps> = ({ documents, i
               <a
                 href={doc.fileUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

@@ -777,7 +777,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       <a
                         href={featuredLeadItem.attachmentUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -1025,7 +1025,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                                 <a
                                   href={it.attachmentUrl}
                                   target="_blank"
-                                  rel="noreferrer"
+                                  rel="noopener noreferrer"
                                   style={{
                                     padding: '0.38rem 0.68rem',
                                     borderRadius: '7px',
@@ -1299,7 +1299,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem' }}>
                     {detailItem.galleryImages.map((g, i) => (
-                      <a key={i} href={g} target="_blank" rel="noreferrer">
+                      <a key={i} href={g} target="_blank" rel="noopener noreferrer">
                         <img src={g} alt={`Gallery ${i + 1}`} style={{ width: '100%', height: '135px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #E2E8F0' }} />
                       </a>
                     ))}
@@ -1313,7 +1313,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                     <a
                       href={detailItem.attachmentUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1.05rem', borderRadius: '8px', backgroundColor: '#19478C', color: '#FFFFFF', fontWeight: 700, textDecoration: 'none', fontSize: '0.84rem' }}
                     >
                       <FileText size={15} /> संलग्न आधिकारिक PDF डाउनलोड / हेर्नुहोस्
@@ -1631,7 +1631,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       </Link>
                     )}
                     {it.attachmentUrl && (
-                      <a href={it.attachmentUrl} target="_blank" rel="noreferrer" style={{ padding: '0.35rem 0.7rem', borderRadius: '7px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC', color: '#0F172A', fontWeight: 700, fontSize: '0.74rem', textDecoration: 'none' }}>
+                      <a href={it.attachmentUrl} target="_blank" rel="noopener noreferrer" style={{ padding: '0.35rem 0.7rem', borderRadius: '7px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC', color: '#0F172A', fontWeight: 700, fontSize: '0.74rem', textDecoration: 'none' }}>
                         PDF
                       </a>
                     )}
@@ -1699,7 +1699,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
             )}
             <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
               {detailItem.attachmentUrl && (
-                <a href={detailItem.attachmentUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', borderRadius: '8px', backgroundColor: '#0F4C81', color: '#FFFFFF', fontWeight: 700, textDecoration: 'none', fontSize: '0.84rem' }}>
+                <a href={detailItem.attachmentUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', borderRadius: '8px', backgroundColor: '#0F4C81', color: '#FFFFFF', fontWeight: 700, textDecoration: 'none', fontSize: '0.84rem' }}>
                   <FileText size={15} /> संलग्न आधिकारिक PDF डाउनलोड / हेर्नुहोस्
                 </a>
               )}

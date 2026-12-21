@@ -24,6 +24,7 @@ import {
 import { exportToExcel } from '../../utils/exportUtils';
 import { toNepaliDigits, toEnglishDigits } from '../../utils/nepaliCalendar';
 import { Pagination } from '../../components/common/Pagination';
+import { usePrompt } from '../../components/common/ConfirmDialog';
 import { usePagination } from '../../hooks/usePagination';
 import { useOfficialBranches } from '../../hooks/useOfficialBranches';
 import { useTenant } from '../../context/TenantContext';
@@ -43,6 +44,7 @@ const DartaChalaniActionModals = lazy(() =>
 export const DartaChalaniPage: React.FC = () => {
   const { settings, tenantId } = useTenant();
   const palikaName = settings?.palika_name || 'स्थानीय तह';
+  const { promptText, promptModal } = usePrompt();
   const filePrefix = (tenantId || 'palika').replace(/[^a-zA-Z0-9_-]/g, '_');
   const { branchNames: officialBranchNames, defaultBranchName } = useOfficialBranches();
   const BRANCH_OPTIONS = officialBranchNames;
@@ -130,13 +132,18 @@ export const DartaChalaniPage: React.FC = () => {
     }
   });
 
-  const handleToggleApproval = (item: any, type: 'darta' | 'chalani') => {
+  const handleToggleApproval = async (item: any, type: 'darta' | 'chalani') => {
     const isApproved = item.approvalStatus === 'approved';
     const targetStatus = isApproved ? 'rejected' : 'approved';
 
     let reason = '';
     if (targetStatus === 'rejected') {
-      const input = prompt('अस्विकृत गर्नुको कारण उल्लेख गर्नुहोस् (वैकल्पिक):', 'सम्पादन तथा आवश्यक संशोधनका लागि');
+      const input = await promptText({
+        title: 'अस्वीकृत गर्नुको कारण',
+        message: 'अस्वीकृत गर्नुको कारण उल्लेख गर्नुहोस् (वैकल्पिक):',
+        defaultValue: 'सम्पादन तथा आवश्यक संशोधनका लागि',
+        confirmText: 'पेश गर्नुहोस्',
+      });
       if (input === null) return;
       reason = input.trim();
     }
@@ -1157,6 +1164,7 @@ export const DartaChalaniPage: React.FC = () => {
           />
         </div>
       )}
+      {promptModal}
     </div>
   );
 };

@@ -275,7 +275,7 @@ export const PalikaOverviewTab: React.FC = () => {
           <a
             href="/badapatra.html"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

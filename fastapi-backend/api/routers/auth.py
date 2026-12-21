@@ -104,8 +104,9 @@ def _issue_user_tokens_response(
     user.last_login_ip = request.client.host if request.client else ""
     db.add(user)
 
+    from core.permissions import is_central_admin
     user_tenant = (user.tenant_id or "").strip()
-    is_super_admin = user.role in ("super_admin", "it_admin") or user_tenant in ("all", "*")
+    is_super_admin = is_central_admin(user)
     user_home_tenant: Optional[Tenant] = tenant_obj
     if not user_home_tenant and user_tenant and not is_super_admin:
         user_home_tenant = db.query(Tenant).filter(
@@ -312,8 +313,9 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="गलत इमेल वा पासवर्ड।")
 
     # 3. Multi-tenant isolation check
+    from core.permissions import is_central_admin
     user_tenant = (user.tenant_id or "").strip()
-    is_super_admin = user.role in ("super_admin", "it_admin") or user_tenant in ("all", "*")
+    is_super_admin = is_central_admin(user)
 
     # Find home tenant record for user (if municipal user)
     user_home_tenant: Optional[Tenant] = None
@@ -331,8 +333,7 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
         target_uuid = str(tenant_obj.id)
         target_subdomain = str(tenant_obj.subdomain).lower()
 
-        matches = (
-            not user_tenant or
+        matches = bool(user_tenant) and (
             user_tenant.lower() == target_subdomain or
             user_tenant == target_uuid or
             (user_home_tenant and (user_home_tenant.id == tenant_obj.id or user_home_tenant.subdomain.lower() == target_subdomain))
@@ -398,7 +399,12 @@ def public_register(body: PublicRegisterRequest, request: Request, db: Session =
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    is_active = not body.registration_type.value.startswith("public_")
+    is_active = False
+    req_tenant_raw = (request.headers.get("X-Tenant-Id") or "").strip().lower()
+    req_tenant = None
+    if req_tenant_raw and req_tenant_raw not in ("all", "*", "default", "central"):
+        req_tenant = db.query(Tenant).filter((Tenant.subdomain == req_tenant_raw) | (Tenant.id == req_tenant_raw)).first()
+    user_tenant_id = req_tenant.subdomain if req_tenant else "panchpokhari"
     user = User(
         id=str(uuid.uuid4()),
         email=body.email,
@@ -406,6 +412,7 @@ def public_register(body: PublicRegisterRequest, request: Request, db: Session =
         full_name=body.full_name,
         phone=body.phone,
         role=body.registration_type.value,
+        tenant_id=user_tenant_id,
         is_active=is_active,
     )
     db.add(user)
@@ -693,23 +700,19 @@ def citizen_pin_login(body: CitizenLoginRequest, request: Request, db: Session =
     tenant_obj = db.query(Tenant).filter((Tenant.subdomain == raw_sub) | (Tenant.id == raw_sub)).first()
 
     ident_low = ident.lower()
-    q = db.query(User).filter(User.deleted_at == None)
+    q = db.query(User).filter(
+        User.deleted_at == None,
+        User.role == UserRole.PUBLIC_CITIZEN.value,
+    )
     if tenant_obj:
         q = q.filter(User.tenant_id.in_([tenant_obj.subdomain, str(tenant_obj.id)]))
     from sqlalchemy import or_
     user = q.filter(or_(User.email == ident_low, User.phone == ident)).first()
-    if not user:
-        user = db.query(User).filter(
-            User.deleted_at == None,
-            or_(User.email == ident_low, User.phone == ident)
-        ).first()
 
     if not user or not verify_password(secret, user.password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="गलत मोबाइल नम्बर/इमेल वा PIN/पासवर्ड।")
     if not user.is_active:
-        user.is_active = True
-        db.add(user)
-        db.commit()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="तपाईंको खाता हाल निष्क्रिय छ। कृपया पालिका प्रशासनसँग सम्पर्क गर्नुहोस्।")
 
     login_rate_limiter.reset(rate_key)
     return _issue_user_tokens_response(user, db, request, tenant_obj=tenant_obj)

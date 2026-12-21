@@ -325,18 +325,9 @@ export const wasteApi = {
   getDashboardStats: async (): Promise<DashboardStats> => {
     try {
       const res = await api.get<DashboardStats>('/waste-management/dashboard-stats');
-      if (res && (typeof res.totalCollectedKg === 'number' || !isPanchpokhariTenant())) return res;
+      if (res && typeof res.totalCollectedKg === 'number') return res;
     } catch {}
-    if (!isPanchpokhariTenant()) {
-      return { totalCollectedKg: 0, recycledKg: 0, totalPayouts: 0, activeVehicles: 0, totalVehicles: 0 };
-    }
-    return {
-      totalCollectedKg: 28450,
-      recycledKg: 19020,
-      totalPayouts: 342500,
-      activeVehicles: 3,
-      totalVehicles: 4,
-    };
+    return { totalCollectedKg: 0, recycledKg: 0, totalPayouts: 0, activeVehicles: 0, totalVehicles: 0 };
   },
 
   // Schedules

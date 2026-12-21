@@ -451,7 +451,7 @@ export const CircularChatBox: React.FC<CircularChatBoxProps> = ({ onPromotedToCi
                     <a
                       href={m.attachmentUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',

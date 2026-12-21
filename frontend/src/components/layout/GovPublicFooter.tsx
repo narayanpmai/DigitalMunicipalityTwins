@@ -162,7 +162,7 @@ export const GovPublicFooter: React.FC = () => {
               <a
                 href={settings.website}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -192,7 +192,7 @@ export const GovPublicFooter: React.FC = () => {
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
             <ShieldAlert size={13} color="#fbbf24" />
-            स्थानीय सरकार एकिकृत प्रणाली v3.0 • Municipal Digital Twins
+            स्थानीय सरकार एकीकृत प्रणाली v3.0 • Municipal Digital Twins
           </span>
         </div>
       </div>

@@ -87,7 +87,12 @@ export const citizensApi = {
     const res = await client.post<any>('/citizens/quick-activate', data);
     if (res.data?.accessToken) {
       localStorage.setItem('p5_token', res.data.accessToken);
+      const refreshToken = res.data.refreshToken || res.data.refresh_token;
+      if (refreshToken) {
+        localStorage.setItem('p5_refresh_token', refreshToken);
+      }
       localStorage.setItem('p5_user', JSON.stringify(res.data.user));
+      localStorage.setItem('p5_last_activity', String(Date.now()));
       if (res.data.tenantSubdomain && res.data.tenantSubdomain !== 'all') {
         localStorage.setItem('tenant_id', res.data.tenantSubdomain);
       }

@@ -658,7 +658,7 @@ export const EducationPage: React.FC = () => {
                               <a
                                 href={s.portalUrl}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',

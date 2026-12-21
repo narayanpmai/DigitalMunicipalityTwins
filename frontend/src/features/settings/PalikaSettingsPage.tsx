@@ -1727,7 +1727,7 @@ export const PalikaSettingsPage: React.FC = () => {
 
               <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', borderRadius: '10px', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: '0.8rem', color: '#1E3A8A', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <span>स्लाइडर थपिसकेपछि तलको <strong>"परिवर्तन सुरक्षित गर्नुहोस् (Save Settings)"</strong> बटन थिच्न नबिर्सनुहोस्।</span>
-                <a href="/" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700, color: '#2460B9', textDecoration: 'none' }}>
+                <a href="/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700, color: '#2460B9', textDecoration: 'none' }}>
                   <ExternalLink size={14} /> सार्वजनिक गृहपृष्ठ हेर्नुहोस्
                 </a>
               </div>

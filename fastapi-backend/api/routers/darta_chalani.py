@@ -519,7 +519,10 @@ def auto_dispatch_chalani(
     letter_type = payload.get("letterType") or payload.get("letter_type")
     fy = payload.get("fiscalYear") or payload.get("fiscal_year") or "२०८१/०८२"
     force_new = bool(payload.get("forceNew") or False)
-    eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    if is_central_admin(current_user):
+        eff_tenant = payload.get("tenant_id") or payload.get("tenantId") or ctx.effective_tenant_id
+    else:
+        eff_tenant = ctx.effective_tenant_id
 
     # Check for existing dispatch to avoid duplicate numbers on multiple print/views
     if source_mod and source_id and letter_type and not force_new:

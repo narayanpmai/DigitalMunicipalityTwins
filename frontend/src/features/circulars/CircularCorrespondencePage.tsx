@@ -1641,7 +1641,7 @@ export const CircularCorrespondencePage: React.FC = () => {
                 {previewCircular.attachmentUrl && (
                   <div style={{ marginBottom: '1rem', fontSize: '0.84rem' }}>
                     <strong>संलग्न कागजात:</strong>{' '}
-                    <a href={previewCircular.attachmentUrl} target="_blank" rel="noreferrer">
+                    <a href={previewCircular.attachmentUrl} target="_blank" rel="noopener noreferrer">
                       डाउनलोड / हेर्नुहोस्
                     </a>
                   </div>
@@ -1710,7 +1710,7 @@ export const CircularCorrespondencePage: React.FC = () => {
                           <td style={{ padding: '0.55rem' }}>
                             {r.replyText || '—'}
                             {r.replyAttachmentUrl && (
-                              <div><a href={r.replyAttachmentUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.74rem', color: '#0284c7' }}>संलग्न फाइल</a></div>
+                              <div><a href={r.replyAttachmentUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.74rem', color: '#0284c7' }}>संलग्न फाइल</a></div>
                             )}
                           </td>
                         </tr>

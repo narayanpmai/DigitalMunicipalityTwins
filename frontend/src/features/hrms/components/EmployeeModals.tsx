@@ -1530,7 +1530,7 @@ export const EmployeeModals: React.FC<EmployeeModalsProps> = ({
                                 href={doc.fileUrl}
                                 download={doc.fileName}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 style={{
                                   padding: '0.4rem 0.8rem',
                                   background: '#f1f5f9',

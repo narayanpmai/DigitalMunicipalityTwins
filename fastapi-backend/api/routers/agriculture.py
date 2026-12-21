@@ -490,15 +490,21 @@ def disburse_farmer_subsidy(
 
 
 @router.put("/farmers/{farmer_id}/soil-card", dependencies=[Depends(require_staff_access)])
-def update_farmer_soil_card(farmer_id: str, payload: Dict[str, Any], db: Session = Depends(get_db)):
+def update_farmer_soil_card(
+    farmer_id: str,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     farmer = None
+    fq = ctx.filter_query(db.query(AgricultureFarmer), AgricultureFarmer)
     try:
         fid = uuid.UUID(farmer_id)
-        farmer = db.query(AgricultureFarmer).filter(AgricultureFarmer.id == fid).first()
+        farmer = fq.filter(AgricultureFarmer.id == fid).first()
     except ValueError:
         pass
     if not farmer:
-        farmer = db.query(AgricultureFarmer).filter(AgricultureFarmer.farmer_id == farmer_id).first()
+        farmer = fq.filter(AgricultureFarmer.farmer_id == farmer_id).first()
     if not farmer:
         raise HTTPException(status_code=404, detail="Farmer not found")
 

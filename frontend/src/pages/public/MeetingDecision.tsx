@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useConfirm } from '../../components/common/ConfirmDialog';
+import { useConfirm, usePrompt } from '../../components/common/ConfirmDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTenant } from '../../context/TenantContext';
 import { sectoralModulesApi } from '../../api/sectoralModules';
@@ -199,6 +199,7 @@ const RAMECHHAP_MEETINGS: Meeting[] = [
 export const MeetingDecisionPage: React.FC = () => {
   const location = useLocation();
   const { confirm, confirmModal } = useConfirm();
+  const { promptText, promptModal } = usePrompt();
   const { tenantId } = useTenant();
   const queryClient = useQueryClient();
   const isAdmin = location.pathname.startsWith('/app');
@@ -260,8 +261,13 @@ export const MeetingDecisionPage: React.FC = () => {
   };
 
   // CRUD Functions (persisted to live PostgreSQL)
-  const handleAddMeeting = () => {
-    const session = window.prompt('नयाँ बैठकको शीर्षक (उदा. कार्यपालिकाको बैठक):');
+  const handleAddMeeting = async () => {
+    const session = await promptText({
+      title: 'नयाँ बैठक दर्ता',
+      message: 'नयाँ बैठकको शीर्षक (उदा. कार्यपालिकाको बैठक):',
+      confirmText: 'दर्ता गर्नुहोस्',
+      required: true,
+    });
     if (!session || !session.trim()) return;
     createMeetingMutation.mutate({
       session: session.trim(),
@@ -600,6 +606,7 @@ export const MeetingDecisionPage: React.FC = () => {
         <span><strong>नोट:</strong> यहाँ सूचीकृत निर्णयहरू गाउँपालिकाको आधिकारिक बैठक कार्यविवरण (Minutes) मा आधारित छन्। PDF डाउनलोड सुविधा शीघ्र उपलब्ध हुनेछ।</span>
       </div>
       {confirmModal}
+      {promptModal}
     </div>
   );
 };

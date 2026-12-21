@@ -499,7 +499,7 @@ export const DocumentArchivePage: React.FC = () => {
                   <a
                     href={doc.fileUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -859,7 +859,7 @@ export const DocumentArchivePage: React.FC = () => {
                         <a
                           href={ind.sourceDocument?.fileUrl || '#'}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',

@@ -228,7 +228,7 @@ def sync_elected_from_website(
     Active Palika को आधिकारिक <palika>mun.gov.np/electedmember बाट निर्वाचित जनप्रतिनिधिहरू सिङ्क गर्ने।
     कहिल्यै अर्को पालिका वा डमी नाम इन्जेक्ट गर्दैन।
     """
-    import ssl, urllib.request, re
+    import ssl, urllib.request, urllib.parse, socket, ipaddress, re
     from models.municipality import MunicipalityProfile
     from models.setting import SystemSetting
     from models.ward import Ward
@@ -250,6 +250,28 @@ def sync_elected_from_website(
     if not raw_base.startswith("http"):
         raw_base = "https://" + raw_base
 
+    # SSRF protection: only allow public official *.gov.np (or configured palika domain)
+    parsed_url = urllib.parse.urlparse(raw_base)
+    host = (parsed_url.hostname or "").strip().lower()
+    allowed_domain = official_domain_for(eff_tid).lower().lstrip("www.")
+    if parsed_url.scheme not in ("http", "https") or not host or not (
+        host.endswith(".gov.np") or host == allowed_domain or host.endswith("." + allowed_domain)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="आधिकारिक स्थानीय तहको *.gov.np वेबसाइट URL मात्र अनुमति छ।"
+        )
+    try:
+        resolved_ips = {socket.getaddrinfo(host, None)[i][4][0] for i in range(len(socket.getaddrinfo(host, None)))}
+        for ip_str in resolved_ips:
+            ip_obj = ipaddress.ip_address(ip_str)
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast:
+                raise HTTPException(status_code=400, detail="अमान्य/आन्तरिक IP ठेगाना अस्वीकार गरियो।")
+    except HTTPException:
+        raise
+    except socket.gaierror:
+        raise HTTPException(status_code=400, detail=f"वेबसाइट डोमेन ({host}) पत्ता लागेन।")
+
     candidate_urls = (
         [raw_base]
         if any(seg in raw_base.lower() for seg in ("electedmember", "elected-officials", "representative"))
@@ -262,12 +284,6 @@ def sync_elected_from_website(
     )
 
     ssl_ctx = ssl.create_default_context()
-    ssl_ctx.check_hostname = False
-    ssl_ctx.verify_mode = ssl.CERT_NONE
-    try:
-        ssl_ctx.set_ciphers("DEFAULT@SECLEVEL=1")
-    except Exception as exc:
-        logger.debug("Could not relax OpenSSL SECLEVEL for legacy scrape host: %s", exc)
 
     def _strip_tags(val: str) -> str:
         return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", val or "")).strip()

@@ -1505,7 +1505,7 @@ export const Complaints: React.FC = () => {
                         <a
                           href={trackedRti.attachmentUrl}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#2563eb', fontWeight: 600, fontSize: '0.8rem' }}
                         >
                           📄 उपलब्ध गराइएको प्रमाणित कागजात हेर्नुहोस्

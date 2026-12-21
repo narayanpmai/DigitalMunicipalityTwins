@@ -644,7 +644,7 @@ export const Home: React.FC = () => {
                         <a
                           href={currentSlide.ctaLink}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           style={{ color: '#fde047', fontWeight: 800, textDecoration: 'underline', marginLeft: '2px' }}
                         >
                           {currentSlide.ctaLabel || 'हेर्नुहोस् →'}

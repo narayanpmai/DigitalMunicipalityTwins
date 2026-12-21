@@ -60,9 +60,10 @@ REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_REFRESH_EXPIRES_DAYS", "30"))
 class SlidingWindowRateLimiter:
     """Thread-safe in-memory sliding-window rate limiter for auth and sensitive endpoints."""
 
-    def __init__(self, max_attempts: int = 15, window_seconds: int = 300):
+    def __init__(self, max_attempts: int = 15, window_seconds: int = 300, max_keys: int = 10000):
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
+        self.max_keys = max_keys
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
@@ -70,6 +71,12 @@ class SlidingWindowRateLimiter:
         now = time.monotonic()
         cutoff = now - self.window_seconds
         with self._lock:
+            if len(self._hits) > self.max_keys:
+                expired_keys = [k for k, dq in self._hits.items() if not dq or dq[-1] < cutoff]
+                for k in expired_keys:
+                    self._hits.pop(k, None)
+                if len(self._hits) > self.max_keys:
+                    self._hits.clear()
             bucket = self._hits[key]
             while bucket and bucket[0] < cutoff:
                 bucket.popleft()

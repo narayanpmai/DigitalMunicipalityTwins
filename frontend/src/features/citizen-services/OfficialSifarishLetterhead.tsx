@@ -1049,7 +1049,7 @@ export const OfficialSifarishLetterhead: React.FC<OfficialSifarishLetterheadProp
               <a
                 href={palikaConfig.website}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 style={{ color: '#0284c7', textDecoration: 'underline', marginRight: '0.5rem' }}
               >
                 {palikaConfig.website}

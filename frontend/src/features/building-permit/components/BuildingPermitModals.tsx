@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { type useLetterheadConfig } from '../../../components/common/CentralLetterhead';
+import { usePrompt } from '../../../components/common/ConfirmDialog';
 import {
   WORKFLOW_STAGES,
   type BuildingPermit,
@@ -158,6 +159,7 @@ export const BuildingPermitModals: React.FC<BuildingPermitModalsProps> = ({
   setPartialForm,
   partialCompletionMutation,
 }) => {
+  const { promptText, promptModal } = usePrompt();
   return (
     <>
       {/* ── MODAL: प्राविधिक नापजाँच एवं निरीक्षण Drawer ────────────────── */}
@@ -461,9 +463,14 @@ export const BuildingPermitModals: React.FC<BuildingPermitModalsProps> = ({
                         ✓ स्वीकृत
                       </button>
                       <button
-                        onClick={() => {
-                          const rem = prompt('सच्याउनुपर्ने कैफियत लेख्नुहोस् (उदा: सिमाना सेटब्याक स्पष्ट नदेखिएको):');
-                          if (rem) docStatusMutation.mutate({ permitId: reviewingDocsPermit.id, docId: doc.id, status: 'rejected', remarks: rem });
+                        onClick={async () => {
+                          const rem = await promptText({
+                            title: 'सच्याउनुपर्ने कैफियत',
+                            message: 'सच्याउनुपर्ने कैफियत लेख्नुहोस् (उदा: सिमाना सेटब्याक स्पष्ट नदेखिएको):',
+                            confirmText: 'पेश गर्नुहोस्',
+                            required: true,
+                          });
+                          if (rem && rem.trim()) docStatusMutation.mutate({ permitId: reviewingDocsPermit.id, docId: doc.id, status: 'rejected', remarks: rem.trim() });
                         }}
                         style={{ padding: '0.4rem 0.75rem', background: '#fee2e2', border: '1px solid #fca5a5', color: '#b91c1c', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
                       >
@@ -619,6 +626,7 @@ export const BuildingPermitModals: React.FC<BuildingPermitModalsProps> = ({
         setPartialForm={setPartialForm}
         partialCompletionMutation={partialCompletionMutation}
       />
+      {promptModal}
     </>
   );
 };

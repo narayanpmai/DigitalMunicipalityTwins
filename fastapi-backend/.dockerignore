@@ -4,4 +4,15 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
+.env.*
 *.log
+backups/
+uploads/
+tests/
+data/imports/
+_archive_scripts/
+*.dump
+*.xlsx
+*.xls
+*.png
+*.bak

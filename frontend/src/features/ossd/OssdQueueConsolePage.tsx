@@ -23,6 +23,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { ossdApi, type IssueTokenPayload, type OssdToken } from '../../api/ossd';
+import { escapeHtml } from '../../utils/html';
 import { OssdFeedbackPanel } from './OssdFeedbackPanel';
 import { OssdKpiReportPanel } from './OssdKpiReportPanel';
 import { OssdGovernancePanel } from './OssdGovernancePanel';
@@ -234,7 +235,7 @@ export const OssdQueueConsolePage: React.FC<{
     const w = window.open('', '_blank', 'width=360,height=480');
     if (!w) return;
     w.document.write(`
-      <html><head><title>टोकन ${tok.tokenNo}</title>
+      <html><head><title>टोकन ${escapeHtml(tok.tokenNo)}</title>
       <style>
         body { font-family: sans-serif; width: 280px; margin: 0 auto; padding: 12px; text-align: center; }
         .token { font-size: 42px; font-weight: 900; margin: 8px 0; letter-spacing: 2px; }
@@ -243,14 +244,14 @@ export const OssdQueueConsolePage: React.FC<{
       </style></head><body>
         <div style="font-weight:700;font-size:14px;">एकद्वार सेवाकेन्द्र (OSSD)</div>
         <div style="font-size:11px;color:#475569;">${tok.wardNumber === 0 ? 'पालिका केन्द्र' : `वडा नं. ${toNp(tok.wardNumber)}`}</div>
-        <div class="token">${tok.tokenNo}</div>
-        <div class="badge">${tok.priorityLabelNp}</div>
+        <div class="token">${escapeHtml(tok.tokenNo)}</div>
+        <div class="badge">${escapeHtml(tok.priorityLabelNp)}</div>
         <div class="meta">
-          <div><b>सेवाग्राही:</b> ${tok.citizenName}</div>
-          <div><b>सेवा:</b> ${tok.serviceName}</div>
-          <div><b>डेस्क / काउन्टर:</b> ${tok.currentCounterNo} (${tok.currentDeskNameNp})</div>
+          <div><b>सेवाग्राही:</b> ${escapeHtml(tok.citizenName)}</div>
+          <div><b>सेवा:</b> ${escapeHtml(tok.serviceName)}</div>
+          <div><b>डेस्क / काउन्टर:</b> ${escapeHtml(tok.currentCounterNo)} (${escapeHtml(tok.currentDeskNameNp)})</div>
           <div><b>अनुमानित प्रतीक्षा:</b> करिब ${toNp(tok.estimatedWaitMinutes)} मिनेट</div>
-          <div><b>मिति:</b> ${tok.tokenDate}</div>
+          <div><b>मिति:</b> ${escapeHtml(tok.tokenDate)}</div>
         </div>
         <script>window.print();</script>
       </body></html>

@@ -712,8 +712,13 @@ def create_project(data: Dict[str, Any], db: Session = Depends(get_db), ctx: Ten
     """Register a new municipal project or agreement"""
     proj_id = str(uuid.uuid4())
     ward_num = int(data.get("wardNumber") or data.get("ward_number") or 1)
+    from core.permissions import is_central_admin
     short_hash = uuid.uuid4().hex[:4].upper()
-    eff_tenant = data.get("tenant_id") or data.get("tenantId") or (None if ctx.is_all else ctx.tenant_subdomain)
+    eff_tenant = (
+        (data.get("tenant_id") or data.get("tenantId") or (None if ctx.is_all else ctx.tenant_subdomain))
+        if (ctx.current_user and is_central_admin(ctx.current_user))
+        else (None if ctx.is_all else ctx.tenant_subdomain)
+    )
     proj_code = data.get("projectCode") or data.get("project_code") or f"PRJ-W{ward_num:02d}-2081-{short_hash}"
     name = data.get("name") or "नयाँ विकास आयोजना"
     sector = data.get("sector") or "पूर्वाधार"

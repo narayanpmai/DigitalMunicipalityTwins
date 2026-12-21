@@ -222,8 +222,9 @@ def get_tenant_context(
 
     # 2. Authenticated user
     if current_user:
+        from core.permissions import is_central_admin
         user_tenant = (current_user.tenant_id or "").strip()
-        is_super_admin = current_user.role in ("super_admin", "it_admin") or user_tenant in ("all", "*")
+        is_super_admin = is_central_admin(current_user)
 
         if is_super_admin:
             if not requested_tenant or requested_tenant in ("all", "*", "central", ""):

@@ -216,7 +216,7 @@ export const HouseholdDetailsModal: React.FC<HouseholdDetailsModalProps> = ({
                   <a
                     href={`https://maps.google.com/?q=${house.gpsLat || house.latitude},${house.gpsLon || house.longitude}`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     style={{ color: '#38bdf8', fontFamily: 'monospace' }}
                   >
                     {house.gpsLat || house.latitude}, {house.gpsLon || house.longitude}

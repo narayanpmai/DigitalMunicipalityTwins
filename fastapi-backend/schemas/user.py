@@ -1,8 +1,16 @@
+from enum import Enum
 from pydantic import BaseModel, EmailStr, Field, AliasChoices, ConfigDict, computed_field
 from typing import Optional, List, Any, Union
 from datetime import datetime
 from uuid import UUID
 from models.user import UserRole
+
+
+class PublicRegistrationRole(str, Enum):
+    PUBLIC_CITIZEN = "public_citizen"
+    PUBLIC_CONTRACTOR = "public_contractor"
+    PUBLIC_ENGINEER = "public_engineer"
+    PUBLIC_TOURIST = "public_tourist"
 
 
 # ─── Auth Schemas ────────────────────────────────────────────────────────────
@@ -23,7 +31,7 @@ class PublicRegisterRequest(BaseModel):
     password: str
     full_name: str
     phone: Optional[str] = None
-    registration_type: UserRole = UserRole.PUBLIC_CITIZEN
+    registration_type: PublicRegistrationRole = PublicRegistrationRole.PUBLIC_CITIZEN
     specific_details: Optional[Any] = None
 
 

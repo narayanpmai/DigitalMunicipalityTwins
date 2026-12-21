@@ -409,7 +409,7 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
                     <a
                       href={school.portalUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'underline' }}
                     >
                       {school.portalUrl}
@@ -574,7 +574,7 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
               <a
                 href={school.portalUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',

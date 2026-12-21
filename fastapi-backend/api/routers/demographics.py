@@ -173,14 +173,12 @@ def get_households(
     search: Optional[str] = None,
     status: Optional[str] = None,
     risk: Optional[str] = None,
+    current_user: User = Depends(require_staff_access),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    if not ctx.current_user:
-        raise HTTPException(
-            status_code=401,
-            detail="घरधुरी तथा परिवार सदस्यको व्यक्तिगत विवरण हेर्न कर्मचारी लगइन आवश्यक छ।"
-        )
+    limit = max(1, min(int(limit or 500), 10000))
+    skip = max(0, int(skip or 0))
     query = ctx.filter_query(db.query(Household), Household)
     eff_ward = ctx.scoped_ward or ward
     if eff_ward and eff_ward > 0:
@@ -1313,9 +1311,12 @@ def verify_house_plate_public(
 
 
 @router.get("/households/{id}")
-def get_household(id: str, db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
-    if not ctx.current_user:
-        raise HTTPException(status_code=401, detail="घरधुरी विवरण हेर्न लगइन आवश्यक छ।")
+def get_household(
+    id: str,
+    current_user: User = Depends(require_staff_access),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     household = ctx.filter_query(db.query(Household), Household).filter(Household.id == id).first()
     if not household:
         raise HTTPException(status_code=404, detail="Household not found")

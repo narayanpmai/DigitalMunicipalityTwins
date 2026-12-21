@@ -162,8 +162,11 @@ def initiate_payment(
     elif gateway_name in ("ESEWA", "EPAY"):
         gateway_name = "ESEWA"
         checkout_url = "https://epay.esewa.com.np/api/epay/main/v2/form"
-        product_code = os.getenv("ESEWA_PRODUCT_CODE", "EPAYTEST")
-        secret_key = os.getenv("ESEWA_SECRET_KEY", "8gBm/:&EnhH.1/q(")
+        is_prod = os.getenv("ENVIRONMENT", "").strip().lower() == "production"
+        product_code = os.getenv("ESEWA_PRODUCT_CODE", "" if is_prod else "EPAYTEST")
+        secret_key = os.getenv("ESEWA_SECRET_KEY", "" if is_prod else "8gBm/:&EnhH.1/q(")
+        if not product_code or not secret_key:
+            raise HTTPException(status_code=503, detail="eSewa भुक्तानी कन्फिगरेसन सेट गरिएको छैन।")
         message_to_sign = f"total_amount={amount:.2f},transaction_uuid={txn_uuid},product_code={product_code}"
         signature = base64.b64encode(
             hmac.new(secret_key.encode(), message_to_sign.encode(), hashlib.sha256).digest()
@@ -295,7 +298,7 @@ def verify_payment(
     if auth_payload and auth_payload.get("role") in [r.value for r in RECRUITMENT_ADMIN_ROLES]:
         is_admin = True
 
-    if data.mock_auto_approve and not (is_admin or allow_mock):
+    if not (is_admin or allow_mock):
         ref_id = data.gateway_ref_id or f"SUBMITTED-{uuid.uuid4().hex[:6].upper()}"
         pay.status = "PENDING_VERIFICATION"
         pay.gateway_ref_id = ref_id

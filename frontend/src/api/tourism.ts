@@ -302,12 +302,9 @@ export const tourismApi = {
       status: 'active',
       imageUrl: data.imageUrl || 'https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=500&q=80',
     };
-    try {
-      await api.post<Hotel>('/tourism/hotels', newHotel);
-    } catch {}
-    const updated = [newHotel, ...list];
-    setStored('p5_tourism_hotels', updated);
-    return newHotel;
+    const res: any = await api.post<Hotel>('/tourism/hotels', newHotel);
+    const created = res?.data ?? res;
+    return (created?.id ? created : newHotel) as Hotel;
   },
   updateHotel: (id: string, data: Partial<Hotel>) => api.put<Hotel>(`/tourism/hotels/${id}`, data).then(res => (res as any).data || res),
   deleteHotel: (id: string) => api.delete(`/tourism/hotels/${id}`).then(res => (res as any).data || res),

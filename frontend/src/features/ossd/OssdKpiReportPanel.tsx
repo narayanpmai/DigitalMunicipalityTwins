@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { escapeHtml } from '../../utils/html';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -84,8 +85,8 @@ export const OssdKpiReportPanel: React.FC<Props> = ({ wardNumber }) => {
       .map(
         (s) => `
         <div style="margin-bottom:14px;">
-          <h3 style="margin:0 0 4px;font-size:14px;color:#0f4c81;">${toNp(s.no)}. ${s.title}</h3>
-          <p style="margin:0;font-size:13px;line-height:1.65;color:#1e293b;">${s.content || '—'}</p>
+          <h3 style="margin:0 0 4px;font-size:14px;color:#0f4c81;">${toNp(s.no)}. ${escapeHtml(s.title)}</h3>
+          <p style="margin:0;font-size:13px;line-height:1.65;color:#1e293b;">${escapeHtml(s.content || '—')}</p>
         </div>`
       )
       .join('');
@@ -99,7 +100,7 @@ export const OssdKpiReportPanel: React.FC<Props> = ({ wardNumber }) => {
           <div style="font-size:13px;font-weight:700;">अनुसूची-७ (दफा १५ को उपदफा (३) सँग सम्बन्धित)</div>
           <h1 style="margin:6px 0;font-size:20px;">एकद्वार सेवाकेन्द्र सञ्चालनको वार्षिक प्रगति प्रतिवेदन</h1>
           <div style="font-size:13px;color:#475569;">
-            आर्थिक वर्ष: ${progressReport.fiscalYear} • ${wardNumber === 0 ? 'पालिका एकद्वार सेवाकेन्द्र' : `वडा नं. ${toNp(wardNumber)}`}
+            आर्थिक वर्ष: ${escapeHtml(progressReport.fiscalYear)} • ${wardNumber === 0 ? 'पालिका एकद्वार सेवाकेन्द्र' : `वडा नं. ${toNp(wardNumber)}`}
           </div>
         </div>
         ${secHtml}

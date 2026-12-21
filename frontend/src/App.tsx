@@ -1,6 +1,5 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
-import { TenantProvider } from './context/TenantContext';
 import { StaffWorkspaceShell } from './components/layout/StaffWorkspaceShell';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -272,13 +271,11 @@ export const App: React.FC = () => {
     location.pathname === '/pragati-pratiwedan'
   ) {
     return (
-      <TenantProvider>
-        <ErrorBoundary>
-          <Suspense fallback={<PageLoader />}>
-            <OnePagerPublicReportPage />
-          </Suspense>
-        </ErrorBoundary>
-      </TenantProvider>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <OnePagerPublicReportPage />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -290,79 +287,70 @@ export const App: React.FC = () => {
     location.pathname === '/facilities'
   ) {
     return (
-      <TenantProvider>
-        <ErrorBoundary>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/schools/:id" element={<FacilityDetailPage forcedType="school" />} />
-              <Route path="/facilities/:id" element={<FacilityDetailPage />} />
-              <Route path="/facilities/:category/:id" element={<FacilityDetailPage />} />
-              <Route path="*" element={<FacilityDetailPage />} />
-            </Routes>
-          </Suspense>
-        </ErrorBoundary>
-      </TenantProvider>
+      <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/schools/:id" element={<FacilityDetailPage forcedType="school" />} />
+            <Route path="/facilities/:id" element={<FacilityDetailPage />} />
+            <Route path="/facilities/:category/:id" element={<FacilityDetailPage />} />
+            <Route path="*" element={<FacilityDetailPage />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
   // Super Admin uses its own dedicated full-page administrative layout
   if (isSuperAdmin) {
     return (
-      <TenantProvider>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route
-              path="/super-admin/*"
-              element={
-                <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
-                  <ErrorBoundary>
-                    <SuperAdminPage />
-                  </ErrorBoundary>
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/super-admin"
-              element={
-                <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
-                  <ErrorBoundary>
-                    <SuperAdminPage />
-                  </ErrorBoundary>
-                </PrivateRoute>
-              }
-            />
-          </Routes>
-        </Suspense>
-      </TenantProvider>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route
+            path="/super-admin/*"
+            element={
+              <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
+                <ErrorBoundary>
+                  <SuperAdminPage />
+                </ErrorBoundary>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/super-admin"
+            element={
+              <PrivateRoute requiredRoles={SUPER_ADMIN_ROLES}>
+                <ErrorBoundary>
+                  <SuperAdminPage />
+                </ErrorBoundary>
+              </PrivateRoute>
+            }
+          />
+        </Routes>
+      </Suspense>
     );
   }
 
   // Login page has its own clean, centered layout
   if (location.pathname === '/login') {
     return (
-      <TenantProvider>
-        <Suspense fallback={<PageLoader />}>
-          <LoginPage />
-        </Suspense>
-      </TenantProvider>
+      <Suspense fallback={<PageLoader />}>
+        <LoginPage />
+      </Suspense>
     );
   }
 
   // Tenant Registration page (standalone layout)
   if (location.pathname === '/register-tenant') {
     return (
-      <TenantProvider>
-        <Suspense fallback={<PageLoader />}>
-          <RegistrationPage />
-        </Suspense>
-      </TenantProvider>
+      <Suspense fallback={<PageLoader />}>
+        <RegistrationPage />
+      </Suspense>
     );
   }
 
   return (
-    <TenantProvider>
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
         {/* STANDALONE FULLSCREEN PRESENTATION / TV SIGNAGE ROUTES */}
         <Route path="/badapatra-tv" element={<ErrorBoundary><BadapatraTvPage /></ErrorBoundary>} />
         <Route path="/ossd-tv" element={<ErrorBoundary><OssdLiveDisplayPage /></ErrorBoundary>} />
@@ -690,8 +678,7 @@ export const App: React.FC = () => {
         {/* Global Fallback Route */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      </Suspense>
-    </TenantProvider>
+    </Suspense>
   );
 };
 

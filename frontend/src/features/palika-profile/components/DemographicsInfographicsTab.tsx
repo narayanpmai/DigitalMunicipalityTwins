@@ -237,7 +237,7 @@ export const DemographicsInfographicsTab: React.FC<DemographicsInfographicsTabPr
         <a 
           href={censusUrl} 
           target="_blank" 
-          rel="noreferrer"
+          rel="noopener noreferrer"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
