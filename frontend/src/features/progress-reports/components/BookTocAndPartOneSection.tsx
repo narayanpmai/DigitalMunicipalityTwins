@@ -10,6 +10,9 @@ interface BookTocAndPartOneSectionProps {
   hasSurvey: boolean;
   surveySummaryTag: string;
   isTenYearContext: boolean;
+  includeTourismEnterprise?: boolean;
+  tourismCount?: number;
+  businessCount?: number;
   includeBestPracticesChapter: boolean;
   bestPracticesCount: number;
   chapters: Array<{
@@ -31,8 +34,7 @@ interface BookTocAndPartOneSectionProps {
 }
 
 /**
- * Renders the dotted Table of Contents and Part 1 (7-part introduction, geographical facts,
- * four boundaries, heritage gallery, and ward administrative directory).
+ * Renders the dotted Table of Contents and Part 1 (Geographical & Administrative Profile).
  */
 export const BookTocAndPartOneSection: React.FC<BookTocAndPartOneSectionProps> = ({
   includeToc,
@@ -42,6 +44,9 @@ export const BookTocAndPartOneSection: React.FC<BookTocAndPartOneSectionProps> =
   hasSurvey,
   surveySummaryTag,
   isTenYearContext,
+  includeTourismEnterprise = false,
+  tourismCount = 0,
+  businessCount = 0,
   includeBestPracticesChapter,
   bestPracticesCount,
   chapters,
@@ -66,29 +71,42 @@ export const BookTocAndPartOneSection: React.FC<BookTocAndPartOneSectionProps> =
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.82rem' }}>
             {includeGeography && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                <strong>भाग १: {palikaName} — परिचय, भूगोल, सम्पदा, संस्कृति, अर्थतन्त्र, सम्भावना र निष्कर्ष (७ खण्ड)</strong>
+                <strong>भाग १: भौगोलिक तथा प्रशासनिक अवस्थिति (परिचय, चार किल्ला र संस्कृति)</strong>
                 <span style={{ color: '#475569' }}>आधारभूत चिनारी</span>
               </div>
             )}
-            {includeDemographics && (
+            {(includeDemographics || (includeSurvey && hasSurvey)) && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                <strong>भाग २: वडागत जनसाङ्ख्यिक तथा घरधुरी आर्थिक विवरण (२४ सूचक)</strong>
-                <span style={{ color: '#475569' }}>{npText(demoCensusYear || '२०७८')}</span>
+                <strong>भाग २: तथ्याङ्क प्रतिवेदन तथा जनसांख्यिकी विश्लेषण</strong>
+                <span style={{ color: '#475569' }}>
+                  {[npText(demoCensusYear || '२०७८'), includeSurvey && hasSurvey ? surveySummaryTag : ''].filter(Boolean).join(' • ')}
+                </span>
               </div>
             )}
-            {includeSurvey && hasSurvey && (
+            {includeWardSnapshots && filteredLiveWardsCount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                <strong>भाग ३: स्थानीय तहबाट सम्पन्न सर्वेक्षण प्रतिवेदन</strong>
-                <span style={{ color: '#065F46', fontWeight: 700 }}>{surveySummaryTag}</span>
+                <strong>भाग ३: वडा नं. १ देखि {npNum(filteredLiveWardsCount)} सम्मको विस्तृत वडा परिचय</strong>
+                <span style={{ color: '#264F8B', fontWeight: 700 }}>{npNum(filteredLiveWardsCount)} वडा</span>
+              </div>
+            )}
+            {includeTourismEnterprise && (tourismCount > 0 || businessCount > 0) && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
+                <strong>भाग ४: पर्यटन, सम्पदा तथा उद्यमशीलता व्यवस्थापन प्रणाली</strong>
+                <span style={{ color: '#065F46', fontWeight: 700 }}>
+                  {[
+                    tourismCount > 0 ? `${npNum(tourismCount)} गन्तव्य` : '',
+                    businessCount > 0 ? `${npNum(businessCount)} व्यवसाय` : '',
+                  ].filter(Boolean).join(' • ')}
+                </span>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-              <strong>भाग ४: {isTenYearContext ? '१० वर्षे' : '५ वर्षे'} कार्यकारी सारांश तथा तुलनात्मक प्रगति</strong>
+              <strong>भाग ५: {isTenYearContext ? '१० वर्षे' : '५ वर्षे'} कार्यकारी सारांश तथा तुलनात्मक प्रगति</strong>
               <span style={{ color: '#475569' }}>आवधिक संश्लेषण</span>
             </div>
             {includeBestPracticesChapter && bestPracticesCount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                <strong>भाग ५: स्थानीय तहका उत्कृष्ट असल अभ्यास तथा गौरवका कार्यहरू</strong>
+                <strong>भाग ६: स्थानीय तहका उत्कृष्ट असल अभ्यास तथा गौरवका कार्यहरू</strong>
                 <span style={{ color: '#065F46', fontWeight: 700 }}>{npNum(bestPracticesCount)} केस-स्टडी</span>
               </div>
             )}
@@ -96,7 +114,7 @@ export const BookTocAndPartOneSection: React.FC<BookTocAndPartOneSectionProps> =
               <div key={ch.domain.id} style={{ borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.28rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#0F172A' }}>
                   <span>
-                    भाग ६ (अध्याय {npNum(ch.chapterNo)}): {ch.domain.titleNp}
+                    भाग ७ (अध्याय {npNum(ch.chapterNo)}): {ch.domain.titleNp}
                   </span>
                   <span style={{ color: '#475569' }}>{npNum(ch.totalRecords)} अभिलेख</span>
                 </div>
@@ -105,12 +123,6 @@ export const BookTocAndPartOneSection: React.FC<BookTocAndPartOneSectionProps> =
                 </div>
               </div>
             ))}
-            {includeWardSnapshots && filteredLiveWardsCount > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #CBD5E1', paddingBottom: '0.25rem' }}>
-                <strong>भाग ७: वडागत संक्षिप्त चिनारी तथा प्रोफाइल ({npNum(filteredLiveWardsCount)} वडा)</strong>
-                <span style={{ color: '#0B3B66', fontWeight: 700 }}>वडा खण्ड</span>
-              </div>
-            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.1rem' }}>
               <strong>अन्तिम खण्ड: प्रतिवेदन प्रमाणीकरण तथा प्रकाशन अभिलेख</strong>
               <span style={{ color: '#475569' }}>अन्तिम पृष्ठ</span>
@@ -122,8 +134,8 @@ export const BookTocAndPartOneSection: React.FC<BookTocAndPartOneSectionProps> =
       {includeGeography && geo && (
         <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           {chapterMasthead(
-            'भाग १ • पालिका चिनारी, भौगोलिक अवस्था तथा विकास पृष्ठभूमि',
-            `१. ${palikaName} : परिचय, सम्पदा, संस्कृति र आर्थिक सम्भावना`,
+            'भाग १ • भौगोलिक तथा प्रशासनिक अवस्थिति',
+            `१. ${palikaName} : भौगोलिक तथा प्रशासनिक अवस्थिति`,
             `${[district ? `${district} जिल्ला` : '', province, geo.headquarters ? `केन्द्र: ${geo.headquarters}` : ''].filter(Boolean).join(' • ')}`,
           )}
 

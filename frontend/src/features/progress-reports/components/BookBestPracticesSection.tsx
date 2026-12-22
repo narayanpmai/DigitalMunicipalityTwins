@@ -24,8 +24,8 @@ export const BookBestPracticesSection: React.FC<BookBestPracticesSectionProps> =
   return (
     <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
       {renderChapterMasthead(
-        'भाग ५ • स्थानीय तहका असल अभ्यास तथा गौरवका कार्यहरू',
-        `५. ${palikaName}का नमुना असल अभ्यासहरूको सँगालो (${npNum(bestPracticesList.length)} वटा)`,
+        'भाग ६ • स्थानीय तहका असल अभ्यास तथा गौरवका कार्यहरू',
+        `६. ${palikaName}का नमुना असल अभ्यासहरूको सँगालो (${npNum(bestPracticesList.length)} वटा)`,
         'समस्या/पृष्ठभूमि, अवलम्बन गरिएको नवीन अभ्यास, ठोस नतिजा र अन्य स्थानीय तहले अनुकरण गर्न सक्ने पक्ष',
         '#065F46',
       )}

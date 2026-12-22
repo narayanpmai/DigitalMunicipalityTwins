@@ -655,7 +655,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#16a34a', display: 'inline-block' }} />
                   <span>LIVE · एकीकृत कार्यालय कमान्ड ड्यासबोर्ड</span>
                   <span style={{ opacity: 0.4 }}>|</span>
-                  <span style={{ color: '#dc2626' }}>{toNepaliDigits(totalWardsCount)} वडा • ३३ विषयगत क्षेत्र</span>
+                  <span style={{ color: '#dc2626' }}>{toNepaliDigits(totalWardsCount)} वडा • एकीकृत विषयगत क्षेत्र</span>
                 </div>
                 <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.25rem' }}>
                   {palikaName} — कार्यकारी कार्यकक्ष
@@ -720,7 +720,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   to="/app/progress-reports"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#4f46e5', color: '#ffffff', padding: '0.44rem 0.85rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none' }}
                 >
-                  <FileCheck2 size={14} /> <span>३३ विषयगत प्रतिवेदन</span>
+                  <FileCheck2 size={14} /> <span>एकीकृत विषयगत प्रतिवेदन</span>
                 </Link>
               </div>
 
@@ -823,7 +823,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#16A34A', display: 'inline-block' }} />
                   <span>सार्वजनिक दृश्य (Public View) · एकीकृत डिजिटल ट्विन कमान्ड</span>
                   <span style={{ opacity: 0.35 }}>|</span>
-                  <span style={{ color: '#DC143C', fontWeight: 800 }}>३३ विषयगत क्षेत्र प्रत्यक्ष सिङ्क</span>
+                  <span style={{ color: '#DC143C', fontWeight: 800 }}>विषयगत क्षेत्र प्रत्यक्ष सिङ्क</span>
                 </div>
                 <h2 style={{ fontSize: '1.65rem', fontWeight: 900, margin: '0 0 0.35rem', color: '#0F172A', lineHeight: 1.25 }}>
                   {palikaName}: <span className="gov-hero-banner__title-accent">एकीकृत कमान्ड ड्यासबोर्ड</span>
@@ -936,7 +936,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
                   }}
                 >
                   <FileCheck2 size={14} />
-                  <span>३३ विषयगत प्रगति प्रतिवेदन</span>
+                  <span>एकीकृत विषयगत प्रतिवेदन</span>
                 </Link>
               </div>
 
@@ -1048,7 +1048,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
           onClick={() => handleTabChange('thematic')}
         >
           <Layers size={18} />
-          <span>२. ३३ विषयगत क्षेत्र सारांश (Thematic Matrix)</span>
+          <span>२. एकीकृत विषयगत क्षेत्र सारांश (Thematic Matrix)</span>
           <span className="gov-tab-badge">५ मुख्य विधा</span>
         </button>
 
@@ -1182,7 +1182,7 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════
-          TAB 2: ३३ विषयगत क्षेत्र सारांश (33 Thematic Sectors Matrix)
+          TAB 2: एकीकृत विषयगत क्षेत्र सारांश (Thematic Sectors Matrix)
           ══════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'thematic' && (
         <Suspense fallback={<SkeletonLoader variant="table" rows={6} columns={4} />}><ThematicPillarsMatrix readOnly={readOnly} /></Suspense>

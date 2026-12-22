@@ -21,11 +21,13 @@ interface BookDemographicsSurveySummarySectionProps {
   isTenYearContext: boolean;
   report: GeneratedReportData;
   includeBeforeAfter: boolean;
+  sectionMode?: 'all' | 'demographics_survey' | 'executive_summary';
 }
 
 /**
- * Renders Parts 2, 3, and 4 of the publication book: Demographic Profile, Municipal Survey
- * Report, and the Multi-Year Executive Progress Summary.
+ * Renders Parts 2 (Demographics & Survey Report) and 5 (Multi-Year Executive Progress Summary)
+ * of the publication book. Supports split rendering via `sectionMode` so Ward Snapshots (Part 3)
+ * and Tourism/Heritage/Enterprise (Part 4) sit cleanly in between.
  */
 export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurveySummarySectionProps> = ({
   palikaName,
@@ -44,14 +46,17 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
   isTenYearContext,
   report,
   includeBeforeAfter,
+  sectionMode = 'all',
 }) => {
+  const showDemoAndSurvey = sectionMode === 'all' || sectionMode === 'demographics_survey';
+  const showSummary = sectionMode === 'all' || sectionMode === 'executive_summary';
   return (
     <>
-      {includeDemographics && demo && (
+      {showDemoAndSurvey && includeDemographics && demo && (
         <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           {chapterMasthead(
-            `भाग २ • जनसाङ्ख्यिक तथा सामाजिक संरचना (${npText(demo.censusYear)})`,
-            `२. ${palikaName}को जनसाङ्ख्यिक विवरण`,
+            `भाग २ • तथ्याङ्क प्रतिवेदन तथा जनसांख्यिकी विश्लेषण (${npText(demo.censusYear)})`,
+            `२. ${palikaName}को तथ्याङ्क प्रतिवेदन तथा जनसांख्यिकी विश्लेषण`,
             `स्रोत: ${npText(demo.sourceAgency)}`,
           )}
 
@@ -390,11 +395,11 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
         </section>
       )}
 
-      {includeSurvey && hasSurvey && survey && (
+      {showDemoAndSurvey && includeSurvey && hasSurvey && survey && (
         <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           {chapterMasthead(
-            'भाग ३ • स्थानीय तहको सर्वेक्षण प्रतिवेदन',
-            `३. ${palikaName}बाट सम्पन्न सर्वेक्षण तथा आधारभूत लगत विवरण`,
+            'भाग २ (खण्ड ख) • स्थानीय तहको सर्वेक्षण प्रतिवेदन',
+            `२.ख ${palikaName}बाट सम्पन्न सर्वेक्षण तथा आधारभूत लगत विवरण`,
             `${survey.surveySourceNote}${surveySummaryTag ? ` • ${surveySummaryTag}` : ''}`,
             '#065F46',
           )}
@@ -558,10 +563,11 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
         </section>
       )}
 
+      {showSummary && (
       <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
         {chapterMasthead(
-          `भाग ४ • आवधिक प्रगति प्रतिवेदन (${npText(termRangeLabel)})`,
-          `४. ${palikaName}को ${isTenYearContext ? '१० वर्षे (२०७४–२०८४)' : '५ वर्षे आवधिक'} समग्र प्रगति सारांश`,
+          `भाग ५ • आवधिक प्रगति प्रतिवेदन (${npText(termRangeLabel)})`,
+          `५. ${palikaName}को ${isTenYearContext ? '१० वर्षे (२०७४–२०८४)' : '५ वर्षे आवधिक'} समग्र प्रगति सारांश`,
           'स्थानीय सरकार सञ्चालन ऐन, २०७४ बमोजिम १९ विषयगत क्षेत्रको भौतिक तथा वित्तीय प्रगति संश्लेषण',
         )}
 
@@ -601,7 +607,7 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
         {includeBeforeAfter && (report.beforeAfterData?.length ?? 0) > 0 && (
           <div className="book-avoid-break">
             <h3 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0B3B66', margin: '0.2rem 0 0.45rem' }}>
-              ४.२ ऐतिहासिक तथा कार्यकालगत तुलनात्मक सूचकाङ्क (२०७४ → २०७९ → २०८४)
+              ५.२ ऐतिहासिक तथा कार्यकालगत तुलनात्मक सूचकाङ्क (२०७४ → २०७९ → २०८४)
             </h3>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.74rem' }}>
               <thead>
@@ -636,6 +642,7 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
           </div>
         )}
       </section>
+      )}
     </>
   );
 };

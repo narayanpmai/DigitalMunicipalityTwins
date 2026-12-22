@@ -72,7 +72,7 @@ const MEGA_MENU_GROUPS = [
     color: '#059669',
     items: [
       { label: 'वार्षिक योजना तथा कार्यक्रम', to: '/projects', icon: <Layers size={14} /> },
-      { label: 'प्रगति प्रतिवेदन (३३ क्षेत्र)', to: '/progress-reports', icon: <TrendingUp size={14} /> },
+      { label: 'एकीकृत विषयगत प्रतिवेदन', to: '/progress-reports', icon: <TrendingUp size={14} /> },
       { label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)', to: '/public-report', icon: <FileCheck2 size={14} />, highlight: true },
       { label: 'स्थानीय कर र राजस्व (e-Tax)', to: '/revenue', icon: <CreditCard size={14} /> },
       { label: 'सूचना, समाचार र गतिविधि', to: '/notices', icon: <BookOpen size={14} /> },
@@ -580,9 +580,8 @@ export const GovPublicHeader: React.FC = () => {
               }}
             />
             <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.22, minWidth: 0 }}>
-              <span className="dt-eyebrow-pill">
-                <span className="dt-eyebrow-dot" aria-hidden="true" />
-                <span>स्थानीय सरकार एकीकृत प्रणाली v3.0 • {settings?.province || (isPanchpokhari ? 'बागमती प्रदेश' : 'नेपाल')}</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: GOV.crimson }}>
+                {provinceText}
               </span>
               <span style={{ fontSize: 'clamp(1.22rem, 2.2vw, 1.72rem)', fontWeight: 700, color: GOV.navy, letterSpacing: '-0.01em' }}>
                 {palikaName}

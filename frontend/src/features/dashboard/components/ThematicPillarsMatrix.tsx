@@ -601,7 +601,7 @@ export const ThematicPillarsMatrix: React.FC<{ readOnly?: boolean }> = ({ readOn
               boxShadow: selectedPillar === 'all' ? '0 2px 8px rgba(2, 132, 199, 0.3)' : 'none',
             }}
           >
-            सबै ३३ विषयगत क्षेत्रहरू
+            सबै विषयगत क्षेत्रहरू
           </button>
           {THEMATIC_PILLARS.map((p) => (
             <button
@@ -645,7 +645,7 @@ export const ThematicPillarsMatrix: React.FC<{ readOnly?: boolean }> = ({ readOn
           <Search size={16} color="#64748b" />
           <input
             type="text"
-            placeholder="३३ क्षेत्र, सडक, खानेपानी, स्वास्थ्य खोज्नुहोस्..."
+            placeholder="विषयगत क्षेत्र, सडक, खानेपानी, स्वास्थ्य खोज्नुहोस्..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{

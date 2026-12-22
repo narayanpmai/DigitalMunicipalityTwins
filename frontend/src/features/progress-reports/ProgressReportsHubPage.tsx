@@ -28,7 +28,7 @@ export const ProgressReportsHubPage: React.FC<{ defaultTab?: ProgressHubTab }> =
           },
           {
             id: 'annual',
-            label: '३३-क्षेत्र प्रगति प्रतिवेदन',
+            label: 'एकीकृत विषयगत प्रतिवेदन',
             sub: 'वार्षिक, आवधिक र १० वर्षे पुस्तक',
             badge: 'प्रतिवेदन केन्द्र',
             icon: <BarChart3 size={18} />,

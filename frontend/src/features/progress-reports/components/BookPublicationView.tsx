@@ -39,6 +39,7 @@ import { BookWardSnapshotsSection } from './BookWardSnapshotsSection';
 import { BookEditorialModal } from './BookEditorialModal';
 import { BookTocAndPartOneSection } from './BookTocAndPartOneSection';
 import { BookDemographicsSurveySummarySection } from './BookDemographicsSurveySummarySection';
+import { BookTourismEnterpriseSection } from './BookTourismEnterpriseSection';
 
 export interface BookPublicationViewProps {
   report: GeneratedReportData;
@@ -112,6 +113,38 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
     staleTime: 60 * 1000,
   });
 
+  // Live PostgreSQL queries for Part 4 (Tourism, Heritage & Enterprise) — zero mock fallbacks
+  const { data: liveDestinations = [] } = useQuery<any[]>({
+    queryKey: ['book-tourism-destinations', tenantId],
+    queryFn: () => api.get('/tourism/destinations').then((r: any) => (Array.isArray(r) ? r : r?.data || [])).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: liveHotels = [] } = useQuery<any[]>({
+    queryKey: ['book-tourism-hotels', tenantId],
+    queryFn: () => api.get('/tourism/hotels').then((r: any) => (Array.isArray(r) ? r : r?.data || [])).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: liveLocalProducts = [] } = useQuery<any[]>({
+    queryKey: ['book-tourism-products', tenantId],
+    queryFn: () => api.get('/tourism/local-products').then((r: any) => (Array.isArray(r) ? r : r?.data || [])).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: liveHeritageSites = [] } = useQuery<any[]>({
+    queryKey: ['book-heritage-sites', tenantId],
+    queryFn: () => api.get('/heritage/sites').then((r: any) => (Array.isArray(r) ? r : r?.data || [])).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: liveCooperatives = [] } = useQuery<any[]>({
+    queryKey: ['book-cooperatives', tenantId],
+    queryFn: () => api.get('/cooperatives').then((r: any) => (Array.isArray(r) ? r : r?.data || [])).catch(() => []),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: liveBusinessStats } = useQuery<any>({
+    queryKey: ['book-business-stats', tenantId],
+    queryFn: () => api.get('/businesses/stats').then((r: any) => r?.data || r || null).catch(() => null),
+    staleTime: 5 * 60 * 1000,
+  });
+
   const saveEditorialMutation = useMutation({
     mutationFn: async (payload: Record<string, string>) => {
       return await api.put('/reports/book-editorial', payload);
@@ -152,6 +185,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
   const [includeGeography, setIncludeGeography] = useState(true);
   const [includeDemographics, setIncludeDemographics] = useState(true);
   const [includeSurvey, setIncludeSurvey] = useState(true);
+  const [includeTourismEnterprise, setIncludeTourismEnterprise] = useState(true);
   const [includeBeforeAfter, setIncludeBeforeAfter] = useState(true);
   const [includeBestPracticesChapter, setIncludeBestPracticesChapter] = useState(true);
   const [includeWardSnapshots, setIncludeWardSnapshots] = useState(true);
@@ -582,27 +616,31 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeGeography} onChange={(e) => setIncludeGeography(e.target.checked)} />
-              १. पालिका चिनारी (७ खण्ड)
+              १. भौगोलिक तथा प्रशासनिक अवस्थिति
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeDemographics} onChange={(e) => setIncludeDemographics(e.target.checked)} />
-              २. वडागत जनसाङ्ख्यिक र आर्थिक विवरण
+              २. तथ्याङ्क र जनसांख्यिकी विश्लेषण
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeSurvey} onChange={(e) => setIncludeSurvey(e.target.checked)} />
-              ३. सर्वेक्षण विवरण
-            </label>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
-              <input type="checkbox" checked={includeBeforeAfter} onChange={(e) => setIncludeBeforeAfter(e.target.checked)} />
-              ४. तुलनात्मक तालिका
-            </label>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
-              <input type="checkbox" checked={includeBestPracticesChapter} onChange={(e) => setIncludeBestPracticesChapter(e.target.checked)} />
-              ५. असल अभ्यास ({npNum(bestPracticesList.length)})
+              २.ख सर्वेक्षण विवरण
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeWardSnapshots} onChange={(e) => setIncludeWardSnapshots(e.target.checked)} />
-              वडा विशेष चिनारी ({npNum(filteredLiveWards.length)})
+              ३. विस्तृत वडा परिचय ({npNum(filteredLiveWards.length)})
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={includeTourismEnterprise} onChange={(e) => setIncludeTourismEnterprise(e.target.checked)} />
+              ४. पर्यटन, सम्पदा र उद्यमशीलता
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={includeBeforeAfter} onChange={(e) => setIncludeBeforeAfter(e.target.checked)} />
+              ५. तुलनात्मक प्रगति
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={includeBestPracticesChapter} onChange={(e) => setIncludeBestPracticesChapter(e.target.checked)} />
+              ६. असल अभ्यास ({npNum(bestPracticesList.length)})
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeStoriesAndPhotos} onChange={(e) => setIncludeStoriesAndPhotos(e.target.checked)} />
@@ -984,6 +1022,9 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             hasSurvey={hasSurvey}
             surveySummaryTag={surveySummaryTag}
             isTenYearContext={isTenYearContext}
+            includeTourismEnterprise={includeTourismEnterprise}
+            tourismCount={liveDestinations.length}
+            businessCount={Number(liveBusinessStats?.totalRegistered || 0)}
             includeBestPracticesChapter={includeBestPracticesChapter}
             bestPracticesCount={bestPracticesList.length}
             chapters={chapters}
@@ -1000,6 +1041,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
           />
         </div>
 
+        {/* PART 2: DEMOGRAPHICS, DATA ANALYSIS & SURVEY REPORT */}
         <BookDemographicsSurveySummarySection
           palikaName={palikaName}
           includeDemographics={includeDemographics}
@@ -1017,10 +1059,55 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
           isTenYearContext={isTenYearContext}
           report={report}
           includeBeforeAfter={includeBeforeAfter}
+          sectionMode="demographics_survey"
+        />
+
+        {/* PART 3: DETAILED WARD PROFILES (वडा नं. १ देखि ८ सम्मको विस्तृत वडा परिचय) */}
+        {includeWardSnapshots && (
+          <BookWardSnapshotsSection
+            palikaName={palikaName}
+            filteredLiveWards={filteredLiveWards}
+          />
+        )}
+
+        {/* PART 4: TOURISM, HERITAGE & ENTERPRISE MANAGEMENT SYSTEM */}
+        {includeTourismEnterprise && (
+          <BookTourismEnterpriseSection
+            palikaName={palikaName}
+            selectedWard={selectedWard}
+            destinations={liveDestinations}
+            hotels={liveHotels}
+            localProducts={liveLocalProducts}
+            heritageSites={liveHeritageSites}
+            cooperatives={liveCooperatives}
+            businessStats={liveBusinessStats}
+            includeStoriesAndPhotos={includeStoriesAndPhotos}
+          />
+        )}
+
+        {/* PART 5: EXECUTIVE PROGRESS SUMMARY & COMPARATIVE TABLE */}
+        <BookDemographicsSurveySummarySection
+          palikaName={palikaName}
+          includeDemographics={includeDemographics}
+          demo={demo}
+          demographicNarrativeProse={demographicNarrativeProse}
+          filteredWardSummaries={filteredWardSummaries}
+          includeSurvey={includeSurvey}
+          hasSurvey={hasSurvey}
+          survey={survey}
+          hasHhSurvey={hasHhSurvey}
+          hasLandSurvey={hasLandSurvey}
+          hasBaselineInd={hasBaselineInd}
+          surveySummaryTag={surveySummaryTag}
+          termRangeLabel={termRangeLabel}
+          isTenYearContext={isTenYearContext}
+          report={report}
+          includeBeforeAfter={includeBeforeAfter}
+          sectionMode="executive_summary"
         />
 
         {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* PART 5: CLEAN BEST PRACTICES COMPENDIUM (LISA STANDARD)              */}
+        {/* PART 6: CLEAN BEST PRACTICES COMPENDIUM (LISA STANDARD)              */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {includeBestPracticesChapter && (
           <BookBestPracticesSection
@@ -1031,7 +1118,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
         )}
 
         {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* PART 6: CHAPTERS 1..5 — DETAILED SECTORAL PROGRESS                   */}
+        {/* PART 7: CHAPTERS 1..5 — DETAILED SECTORAL PROGRESS                   */}
         {/* ════════════════════════════════════════════════════════════════════ */}
         {!chapters.length ? (
           <div style={{ marginTop: '1.5rem', padding: '1.75rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px dashed #CBD5E1', color: '#64748B' }}>
@@ -1041,7 +1128,7 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
           chapters.map((ch) => (
             <section key={ch.domain.id} className="book-page-break" style={{ marginTop: '2rem' }}>
               {chapterMasthead(
-                `भाग ६ (अध्याय ${npNum(ch.chapterNo)}) • ${ch.domain.legalRef}`,
+                `भाग ७ (अध्याय ${npNum(ch.chapterNo)}) • ${ch.domain.legalRef}`,
                 ch.domain.titleNp,
                 `जम्मा अभिलेख: ${npNum(ch.totalRecords)} • कुल यथार्थ खर्च: ${formatNprShort(ch.totalExpenditure)} • लाभान्वित: ${npNum(ch.totalBeneficiaries)} जना`,
                 ch.domain.color,
@@ -1208,16 +1295,6 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
               </div>
             </section>
           ))
-        )}
-
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {/* PART 7: WARD-WISE PROFILE SNAPSHOTS (वडा १–८ विशेष चिनारी)            */}
-        {/* ════════════════════════════════════════════════════════════════════ */}
-        {includeWardSnapshots && (
-          <BookWardSnapshotsSection
-            palikaName={palikaName}
-            filteredLiveWards={filteredLiveWards}
-          />
         )}
 
         {/* ════════════════════════════════════════════════════════════════════ */}

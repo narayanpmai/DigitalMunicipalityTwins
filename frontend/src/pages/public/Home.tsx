@@ -1180,7 +1180,7 @@ export const Home: React.FC = () => {
 
               <div style={{ marginTop: 'auto', paddingTop: '0.75rem', borderTop: '1px dashed #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
                 <Link to="/progress-reports" style={{ color: GOV.navy, fontWeight: 700, textDecoration: 'none' }}>
-                  ३३ विषयगत प्रगति प्रतिवेदन हेर्नुहोस् →
+                  एकीकृत विषयगत प्रतिवेदन हेर्नुहोस् →
                 </Link>
                 <Link to="/notices" style={{ color: GOV.crimson, fontWeight: 700, textDecoration: 'none' }}>
                   सबै सूचना तथा समाचार →
@@ -1365,7 +1365,6 @@ export const Home: React.FC = () => {
           <div style={{ backgroundColor: GOV.card, borderRadius: '10px', border: `1px solid ${GOV.border}`, boxShadow: '0 1px 4px rgba(15,23,42,0.04)', overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#f8fafc', borderBottom: showAllModules ? `1px solid ${GOV.border}` : 'none' }}>
               <div>
-                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: GOV.navy }}>स्थानीय सरकार एकीकृत प्रणाली v3.0</div>
                 <div style={{ fontSize: '1.08rem', fontWeight: 700, color: GOV.text }}>
                   पालिकाका सम्पूर्ण डिजिटल सेवा तथा विषयगत मोड्युलहरू
                 </div>

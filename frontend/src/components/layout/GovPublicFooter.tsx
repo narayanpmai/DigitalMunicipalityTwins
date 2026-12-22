@@ -100,7 +100,7 @@ export const GovPublicFooter: React.FC = () => {
                 { to: '/gis-map', label: 'एकीकृत 3D / GIS डिजिटल नक्सा' },
                 { to: '/projects', label: 'वार्षिक योजना तथा विकास बजेट' },
                 { to: '/open-data', label: 'खुला तथ्याङ्क पोर्टल (Open Data)' },
-                { to: '/progress-reports', label: '३३ विषयगत प्रगति प्रतिवेदन' },
+                { to: '/progress-reports', label: 'एकीकृत विषयगत प्रतिवेदन' },
                 { to: '/public-report', label: 'एक-पृष्ठ समग्र प्रतिवेदन (One-Pager)' },
                 { to: '/ai-assistant', label: 'AI डिजिटल सहायक (NLP)' },
               ].filter((l) => isPathAllowed(l.to)).map((l) => (

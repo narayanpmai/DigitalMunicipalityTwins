@@ -16,8 +16,8 @@ export const BookWardSnapshotsSection: React.FC<BookWardSnapshotsSectionProps> =
   return (
     <section className="book-page-break" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {renderChapterMasthead(
-        'भाग ७ • वडागत संक्षिप्त चिनारी तथा आधारभूत प्रोफाइल',
-        `वडा नं. १ देखि ${npNum(filteredLiveWards.length)} सम्मको विस्तृत वडा परिचय`,
+        'भाग ३ • वडा नं. १ देखि ' + npNum(filteredLiveWards.length) + ' सम्मको विस्तृत वडा परिचय',
+        `३. वडा नं. १ देखि ${npNum(filteredLiveWards.length)} सम्मको विस्तृत वडा परिचय`,
         `${palikaName} • वडा कार्यालयगत अद्यावधिक अभिलेख`,
       )}
 

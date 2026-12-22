@@ -263,10 +263,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         />
 
         <div className="dt-staff-navbar-title-wrap">
-          <span className="dt-eyebrow-pill" style={{ fontSize: '0.66rem', padding: '0 7px' }}>
-            <span className="dt-eyebrow-dot" aria-hidden="true" />
-            <span>स्थानीय सरकार एकीकृत प्रणाली v3.0 • कार्यालय कार्यकक्ष</span>
-          </span>
           <div className="dt-staff-navbar-title">
             {palikaName}
           </div>
