@@ -1078,18 +1078,39 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
                           {records.map((rec, idx) => {
                             const td = rec.thematicData || {};
                             const condBadge = CONDITION_BADGES[rec.condition] || CONDITION_BADGES.good;
-                            const dynamicPairs = sectorFields
-                              .map((f) => {
-                                const rawVal = td[f.id];
-                                if (rawVal === '' || rawVal === null || rawVal === undefined) return null;
-                                let displayVal = npText(rawVal);
-                                if (f.type === 'boolean') displayVal = rawVal ? 'छ' : 'छैन';
-                                else if (f.type === 'select') {
-                                  displayVal = f.options?.find((o) => o.value === rawVal)?.label || displayVal;
-                                }
-                                return `${getImpactFieldLabel(f, isTenYearContext)}: ${displayVal}${f.unit ? ` ${f.unit}` : ''}`;
-                              })
-                              .filter(Boolean) as string[];
+                            const fieldLookup = [...sectorFields, ...(schema.legacyFieldDefs || [])];
+                            const formatPair = (f: typeof sectorFields[number], rawVal: any) => {
+                              if (rawVal === '' || rawVal === null || rawVal === undefined) return null;
+                              let displayVal = npText(rawVal);
+                              if (f.type === 'boolean') displayVal = rawVal ? 'छ' : 'छैन';
+                              else if (f.type === 'select') {
+                                displayVal = f.options?.find((o) => o.value === rawVal)?.label || displayVal;
+                              }
+                              const cleanLabel = getImpactFieldLabel(f, isTenYearContext).replace(' (पुरानो)', '');
+                              return `${cleanLabel}: ${displayVal}${f.unit ? ` ${f.unit}` : ''}`;
+                            };
+                            const groupedPairs =
+                              schema.indicatorGroups && schema.indicatorGroups.length > 0
+                                ? schema.indicatorGroups
+                                    .slice()
+                                    .sort((a, b) => a.order - b.order)
+                                    .map((g) => ({
+                                      title: g.title,
+                                      items: sectorFields
+                                        .filter((f) => f.groupId === g.id)
+                                        .map((f) => formatPair(f, td[f.id]))
+                                        .filter(Boolean) as string[],
+                                    }))
+                                    .filter((g) => g.items.length > 0)
+                                : [];
+                            const dynamicPairs =
+                              groupedPairs.length > 0
+                                ? (schema.legacyFieldDefs || [])
+                                    .map((f) => formatPair(f, td[f.id]))
+                                    .filter(Boolean) as string[]
+                                : (fieldLookup
+                                    .map((f) => formatPair(f, td[f.id]))
+                                    .filter(Boolean) as string[]);
 
                             return (
                               <tr key={rec.id}>
@@ -1121,10 +1142,18 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
                                   )}
                                 </td>
                                 <td style={{ padding: '0.36rem', border: '1px solid #CBD5E1', verticalAlign: 'top' }}>
-                                  {dynamicPairs.length > 0 ? (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                  {groupedPairs.length > 0 || dynamicPairs.length > 0 ? (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                      {groupedPairs.map((grp) => (
+                                        <div key={grp.title}>
+                                          <div style={{ fontWeight: 700, color: '#264F8B', fontSize: '0.68rem' }}>{grp.title}</div>
+                                          {grp.items.map((item, i) => (
+                                            <div key={i}>• {item}</div>
+                                          ))}
+                                        </div>
+                                      ))}
                                       {dynamicPairs.map((item, i) => (
-                                        <div key={i}>• {item}</div>
+                                        <div key={`leg-${i}`}>• {item}</div>
                                       ))}
                                     </div>
                                   ) : (

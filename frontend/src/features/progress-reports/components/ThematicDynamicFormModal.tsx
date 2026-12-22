@@ -9,6 +9,8 @@ import {
   getTenantTenureConfig,
   getImpactFieldLabel,
   resolveCanonicalModuleKey,
+  computeDerivedThematicValues,
+  type ThematicFieldDef,
   type ThematicModuleDef,
 } from '../thematicModuleSchemas';
 import type { ThematicRecordItem } from '../../../api/reports';
@@ -67,6 +69,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
     resolveCanonicalModuleKey(initialModuleKey || 5)
   );
   const [showAdvancedSections, setShowAdvancedSections] = useState<boolean>(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   // Universal Fields State (zero tenant-specific hardcoded data)
   const [universalData, setUniversalData] = useState({
@@ -122,6 +125,11 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
       const modKey = resolveCanonicalModuleKey(recordToEdit.moduleKey);
       const modDef = getModuleSchema(modKey);
       setSelectedModuleKey(modKey);
+      setExpandedGroups(
+        modDef.indicatorGroups && modDef.indicatorGroups.length > 0
+          ? { [modDef.indicatorGroups[0].id]: true }
+          : {}
+      );
       setAssetName(recordToEdit.assetName || '');
       setUniversalData({
         assetUniqueId: recordToEdit.assetUniqueId || '',
@@ -163,6 +171,11 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
     const modDef = getModuleSchema(modKey);
     const shortCode = Date.now().toString().slice(-4);
     setSelectedModuleKey(modKey);
+    setExpandedGroups(
+      modDef.indicatorGroups && modDef.indicatorGroups.length > 0
+        ? { [modDef.indicatorGroups[0].id]: true }
+        : {}
+    );
     setAssetName('');
     setUniversalData({
       assetUniqueId: `${tenantPrefix}-M${modDef.key}-W1-${shortCode}`,
@@ -200,6 +213,11 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
     const canon = resolveCanonicalModuleKey(newKey);
     const modDef = getModuleSchema(canon);
     setSelectedModuleKey(canon);
+    setExpandedGroups(
+      modDef.indicatorGroups && modDef.indicatorGroups.length > 0
+        ? { [modDef.indicatorGroups[0].id]: true }
+        : {}
+    );
 
     const defaults = buildDefaultsForModule(modDef);
     setThematicValues((prev) => ({
@@ -225,7 +243,15 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
   if (!isOpen) return null;
 
   const handleFieldChange = (fieldId: string, value: any) => {
-    setThematicValues((prev) => ({ ...prev, [fieldId]: value }));
+    setThematicValues((prev) => {
+      const next = { ...prev, [fieldId]: value };
+      const derived = computeDerivedThematicValues(currentModuleDef.key, next);
+      return { ...next, ...derived };
+    });
+  };
+
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
   const handleUniversalChange = (field: string, value: any) => {
@@ -242,19 +268,30 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
     const optionalNum = (v: string | number) =>
       v === '' || v === null || v === undefined ? undefined : Number(v);
 
+    const derivedValues = computeDerivedThematicValues(currentModuleDef.key, thematicValues);
+    const mergedThematicData: Record<string, any> = {
+      ...thematicValues,
+      ...derivedValues,
+      lgoaDomain: currentModuleDef.lgoaDomain,
+      lgoaSectionRef: currentModuleDef.lgoaSectionRef,
+    };
+    const isGroupedFinanceModule = Boolean(currentModuleDef.indicatorGroups && currentModuleDef.indicatorGroups.length > 0);
+    const resolvedCost =
+      numOrZero(universalData.constructionCost) ||
+      (isGroupedFinanceModule ? numOrZero(mergedThematicData.budgetTotalAllocated) : 0);
+    const resolvedExp =
+      numOrZero(universalData.expenditureAmount) ||
+      (isGroupedFinanceModule ? numOrZero(mergedThematicData.budgetTotalExpenditure) : 0);
+
     const payload = {
       ...universalData,
       assetName: assetName.trim(),
       moduleKey: currentModuleDef.key,
       moduleTitleNepali: currentModuleDef.title,
-      thematicData: {
-        ...thematicValues,
-        lgoaDomain: currentModuleDef.lgoaDomain,
-        lgoaSectionRef: currentModuleDef.lgoaSectionRef,
-      },
+      thematicData: mergedThematicData,
       wardNumber: Number(universalData.wardNumber) || 0,
-      constructionCost: numOrZero(universalData.constructionCost),
-      expenditureAmount: numOrZero(universalData.expenditureAmount),
+      constructionCost: resolvedCost,
+      expenditureAmount: resolvedExp,
       physicalProgressPercent: numOrZero(universalData.physicalProgressPercent),
       beneficiaryHouseholds: numOrZero(universalData.beneficiaryHouseholds),
       beneficiaryPopulation: numOrZero(universalData.beneficiaryPopulation),
@@ -629,141 +666,265 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
                 </div>
               </div>
 
-          {/* खण्ड २: विषयगत सूचक तथा ५ वर्षे प्रभाव */}
+          {/* खण्ड २: विषयगत सूचक तथा ५/१० वर्षे प्रभाव */}
           <div style={{ border: `1px solid ${currentDomain.borderColor}`, borderRadius: '12px', padding: '1.15rem', backgroundColor: currentDomain.bgSoft }}>
-            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: currentDomain.color, borderBottom: `1px solid ${currentDomain.borderColor}`, paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#264F8B', borderBottom: `1px solid ${currentDomain.borderColor}`, paddingBottom: '0.45rem', marginBottom: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <CheckCircle2 size={17} color={currentDomain.color} />
+                <CheckCircle2 size={17} color="#264F8B" />
                 <span>
                   खण्ड २: {currentModuleDef.title} — विशिष्ट सूचक र{' '}
                   {isTenYearContext ? '१० वर्षे (२०७४–२०८४) प्रभाव' : '५ वर्षे प्रभाव'}
                 </span>
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#264F8B', backgroundColor: '#FFFFFF', border: '1px solid #C2DAFF', borderRadius: '999px', padding: '2px 9px' }}>
+                {currentModuleDef.indicatorGroups
+                  ? `${currentModuleDef.indicatorGroups.length} समूह • `
+                  : ''}
                 {
                   currentModuleDef.fields.filter(
                     (f) => f.id !== 'achievedMilestone' && f.id !== 'isBestPractice' && (f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status)),
                   ).length
                 }{' '}
-                वटा सूचकहरू
+                सूचक
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
-              {currentModuleDef.fields
-                .filter(
-                  (f) => f.id !== 'achievedMilestone' && f.id !== 'isBestPractice' && (f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status)),
-                )
-                .map((f) => {
-                  const displayLabel = getImpactFieldLabel(f, isTenYearContext);
-                  return (
-                <div
-                  key={f.id}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
-                    gridColumn: f.type === 'textarea' ? '1 / -1' : undefined,
-                  }}
-                >
-                  <label style={labelStyle}>
-                    {displayLabel} {f.unit ? `(${f.unit})` : ''} {f.required ? '*' : ''}
-                  </label>
+            {(() => {
+              const visibleFields = currentModuleDef.fields.filter(
+                (f) => f.id !== 'achievedMilestone' && f.id !== 'isBestPractice' && (f.id !== 'midterm2079Status' || isTenYearContext || Boolean(thematicValues.midterm2079Status)),
+              );
+              const derivedLive = computeDerivedThematicValues(currentModuleDef.key, thematicValues);
 
-                  {f.type === 'text' && (
-                    <input
-                      type="text"
-                      required={f.required}
-                      placeholder={f.placeholder || f.label}
-                      value={thematicValues[f.id] || ''}
-                      onChange={(e) => handleFieldChange(f.id, e.target.value)}
-                      style={inputStyle}
-                    />
-                  )}
+              const renderFieldControl = (f: ThematicFieldDef) => {
+                const displayLabel = getImpactFieldLabel(f, isTenYearContext);
+                const val = f.computed
+                  ? (derivedLive[f.id] ?? thematicValues[f.id] ?? '')
+                  : thematicValues[f.id];
 
-                  {f.type === 'number' && (
-                    <div style={{ position: 'relative' }}>
+                return (
+                  <div
+                    key={f.id}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
+                      gridColumn: f.type === 'textarea' ? '1 / -1' : undefined,
+                    }}
+                  >
+                    <label style={labelStyle}>
+                      {displayLabel} {f.unit ? `(${f.unit})` : ''} {f.required ? '*' : ''}
+                    </label>
+
+                    {f.type === 'text' && (
                       <input
-                        type="number"
-                        step="any"
+                        type="text"
                         required={f.required}
-                        placeholder={f.placeholder || '0'}
-                        value={thematicValues[f.id] !== undefined ? thematicValues[f.id] : ''}
-                        onChange={(e) => handleFieldChange(f.id, e.target.value === '' ? '' : Number(e.target.value))}
+                        readOnly={f.computed}
+                        placeholder={f.placeholder || f.label}
+                        value={val || ''}
+                        onChange={(e) => handleFieldChange(f.id, e.target.value)}
+                        style={f.computed ? { ...inputStyle, backgroundColor: '#F1F5F9', fontWeight: 700, color: '#264F8B' } : inputStyle}
+                      />
+                    )}
+
+                    {f.type === 'number' && (
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type="number"
+                          step="any"
+                          required={f.required}
+                          readOnly={f.computed}
+                          placeholder={f.computed ? 'स्वतः गणना' : (f.placeholder || '0')}
+                          value={val !== undefined ? val : ''}
+                          onChange={(e) => handleFieldChange(f.id, e.target.value === '' ? '' : Number(e.target.value))}
+                          style={
+                            f.computed
+                              ? { ...inputStyle, backgroundColor: '#EFF6FF', borderColor: '#93C5FD', fontWeight: 700, color: '#264F8B', paddingRight: f.unit ? '3.2rem' : undefined }
+                              : { ...inputStyle, paddingRight: f.unit ? '3.2rem' : undefined }
+                          }
+                        />
+                        {f.unit && (
+                          <span style={{ position: 'absolute', right: '10px', top: '8px', fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>
+                            {f.unit}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {f.type === 'select' && (
+                      <select
+                        value={val ?? f.options?.[0]?.value ?? ''}
+                        onChange={(e) => handleFieldChange(f.id, e.target.value)}
+                        style={inputStyle}
+                      >
+                        {f.options?.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {f.type === 'boolean' && (
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.15rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleFieldChange(f.id, true)}
+                          style={{
+                            padding: '0.35rem 0.85rem',
+                            borderRadius: '6px',
+                            border: `1px solid ${val === true ? '#10B981' : '#CBD5E1'}`,
+                            backgroundColor: val === true ? '#ECFDF5' : '#FFFFFF',
+                            color: val === true ? '#065F46' : '#475569',
+                            fontWeight: 700,
+                            fontSize: '0.8rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ✓ छ / हो
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleFieldChange(f.id, false)}
+                          style={{
+                            padding: '0.35rem 0.85rem',
+                            borderRadius: '6px',
+                            border: `1px solid ${val === false ? '#EF4444' : '#CBD5E1'}`,
+                            backgroundColor: val === false ? '#FEF2F2' : '#FFFFFF',
+                            color: val === false ? '#991B1B' : '#475569',
+                            fontWeight: 700,
+                            fontSize: '0.8rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ✗ छैन / होइन
+                        </button>
+                      </div>
+                    )}
+
+                    {f.type === 'textarea' && (
+                      <textarea
+                        rows={2}
+                        placeholder={f.placeholder || displayLabel}
+                        value={val || ''}
+                        onChange={(e) => handleFieldChange(f.id, e.target.value)}
                         style={inputStyle}
                       />
-                      {f.unit && (
-                        <span style={{ position: 'absolute', right: '10px', top: '8px', fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>
-                          {f.unit}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
+                );
+              };
 
-                  {f.type === 'select' && (
-                    <select
-                      value={thematicValues[f.id] || f.options?.[0]?.value}
-                      onChange={(e) => handleFieldChange(f.id, e.target.value)}
-                      style={inputStyle}
-                    >
-                      {f.options?.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+              if (currentModuleDef.indicatorGroups && currentModuleDef.indicatorGroups.length > 0) {
+                const ungroupedFields = visibleFields.filter((f) => !f.groupId);
+                const legacyPresent = (currentModuleDef.legacyFieldDefs || []).filter(
+                  (lf) => thematicValues[lf.id] !== undefined && thematicValues[lf.id] !== '' && thematicValues[lf.id] !== null
+                );
 
-                  {f.type === 'boolean' && (
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.15rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleFieldChange(f.id, true)}
-                        style={{
-                          padding: '0.35rem 0.85rem',
-                          borderRadius: '6px',
-                          border: `1px solid ${thematicValues[f.id] === true ? '#10B981' : '#CBD5E1'}`,
-                          backgroundColor: thematicValues[f.id] === true ? '#ECFDF5' : '#FFFFFF',
-                          color: thematicValues[f.id] === true ? '#065F46' : '#475569',
-                          fontWeight: 700,
-                          fontSize: '0.8rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        ✓ छ / हो
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleFieldChange(f.id, false)}
-                        style={{
-                          padding: '0.35rem 0.85rem',
-                          borderRadius: '6px',
-                          border: `1px solid ${thematicValues[f.id] === false ? '#EF4444' : '#CBD5E1'}`,
-                          backgroundColor: thematicValues[f.id] === false ? '#FEF2F2' : '#FFFFFF',
-                          color: thematicValues[f.id] === false ? '#991B1B' : '#475569',
-                          fontWeight: 700,
-                          fontSize: '0.8rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        ✗ छैन / होइन
-                      </button>
-                    </div>
-                  )}
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {legacyPresent.length > 0 && (
+                      <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', padding: '0.65rem 0.85rem', fontSize: '0.78rem' }}>
+                        <div style={{ fontWeight: 700, color: '#92400E', marginBottom: '0.3rem' }}>
+                          पुराना अभिलेखका सूचक (Legacy — सुरक्षित रूपमा राखिएका)
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          {legacyPresent.map((lf) => {
+                            const raw = thematicValues[lf.id];
+                            const lbl = lf.type === 'select'
+                              ? (lf.options?.find((o) => o.value === raw)?.label || String(raw))
+                              : `${String(raw)}${lf.unit ? ` ${lf.unit}` : ''}`;
+                            return (
+                              <span key={lf.id} style={{ backgroundColor: '#FFFFFF', border: '1px solid #FCD34D', borderRadius: '6px', padding: '2px 8px', color: '#78350F', fontWeight: 600 }}>
+                                {lf.label.replace(' (पुरानो)', '')}: {lbl}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
-                  {f.type === 'textarea' && (
-                    <textarea
-                      rows={2}
-                      placeholder={f.placeholder || displayLabel}
-                      value={thematicValues[f.id] || ''}
-                      onChange={(e) => handleFieldChange(f.id, e.target.value)}
-                      style={inputStyle}
-                    />
-                  )}
+                    {currentModuleDef.indicatorGroups
+                      .slice()
+                      .sort((a, b) => a.order - b.order)
+                      .map((grp) => {
+                        const grpFields = visibleFields.filter((f) => f.groupId === grp.id);
+                        if (grpFields.length === 0) return null;
+                        const filledCount = grpFields.filter((f) => {
+                          const v = f.computed ? (derivedLive[f.id] ?? thematicValues[f.id]) : thematicValues[f.id];
+                          return v !== '' && v !== null && v !== undefined;
+                        }).length;
+                        const isOpenGrp = Boolean(expandedGroups[grp.id]);
+
+                        return (
+                          <div key={grp.id} style={{ border: `1px solid ${isOpenGrp ? '#264F8B' : '#CBD5E1'}`, borderRadius: '9px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleGroup(grp.id)}
+                              style={{
+                                width: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '0.75rem',
+                                padding: '0.62rem 0.9rem',
+                                border: 'none',
+                                backgroundColor: isOpenGrp ? '#F4F8FF' : '#F8FAFC',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                              }}
+                            >
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#264F8B' }}>{grp.title}</div>
+                                {grp.subtitle && (
+                                  <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>{grp.subtitle}</div>
+                                )}
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+                                <span
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 700,
+                                    padding: '2px 8px',
+                                    borderRadius: '999px',
+                                    backgroundColor: filledCount > 0 ? '#DCFCE7' : '#F1F5F9',
+                                    color: filledCount > 0 ? '#166534' : '#475569',
+                                  }}
+                                >
+                                  {filledCount}/{grpFields.length}
+                                </span>
+                                {isOpenGrp ? <ChevronUp size={16} color="#264F8B" /> : <ChevronDown size={16} color="#475569" />}
+                              </div>
+                            </button>
+                            {isOpenGrp && (
+                              <div style={{ padding: '0.85rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.8rem', borderTop: '1px solid #E2E8F0' }}>
+                                {grpFields.map(renderFieldControl)}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                    {ungroupedFields.length > 0 && (
+                      <div style={{ border: '1px solid #CBD5E1', borderRadius: '9px', backgroundColor: '#FFFFFF', padding: '0.85rem' }}>
+                        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1E293B', marginBottom: '0.65rem' }}>
+                          {isTenYearContext ? '१० वर्षे (२०७४–२०८४) समग्र प्रभाव तथा विवरण' : 'समग्र आवधिक प्रभाव तथा विवरण'}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.8rem' }}>
+                          {ungroupedFields.map(renderFieldControl)}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.85rem' }}>
+                  {visibleFields.map(renderFieldControl)}
                 </div>
-                  );
-                })}
-            </div>
+              );
+            })()}
           </div>
 
           {/* खण्ड ३: GIS र फोटो प्रमाण (ऐच्छिक) */}

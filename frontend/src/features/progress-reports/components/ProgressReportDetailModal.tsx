@@ -228,53 +228,96 @@ export const ProgressReportDetailModal: React.FC<ProgressReportDetailModalProps>
               </div>
             )}
 
-            {selectedRecordForDetail.thematicData && Object.keys(selectedRecordForDetail.thematicData).length > 0 && (
-              <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.85rem' }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F4C81', marginBottom: '0.5rem' }}>विषयगत सूचक विवरण</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.55rem', fontSize: '0.78rem' }}>
-                  {Object.entries(selectedRecordForDetail.thematicData)
-                    .filter(
-                      ([k, v]) =>
-                        v !== '' &&
-                        v !== null &&
-                        v !== undefined &&
-                        ![
-                          'lgoaDomain',
-                          'lgoaSectionRef',
-                          'baselineStatus',
-                          'midterm2079Status',
-                          'achievedMilestone',
-                          'narrativeHighlight',
-                          'innovationMethod',
-                          'costOrTimeSavingNote',
-                          'replicabilityNote',
-                          'bestPracticeCategory',
-                          'decisionOrPolicyRef',
-                          'isBestPractice',
-                        ].includes(k),
-                    )
-                    .map(([k, v]) => {
-                      const fieldDef = getModuleSchema(selectedRecordForDetail.moduleKey).fields.find((f) => f.id === k);
-                      const fieldLabel = fieldDef ? getImpactFieldLabel(fieldDef, isTenYearContext) : k;
-                      let displayVal = String(v);
-                      if (fieldDef?.type === 'select') {
-                        displayVal = fieldDef.options?.find((o) => o.value === v)?.label || displayVal;
-                      } else if (fieldDef?.type === 'boolean') {
-                        displayVal = v ? 'छ / हो' : 'छैन';
-                      }
-                      return (
-                        <div key={k} style={{ backgroundColor: '#F8FAFC', padding: '0.45rem 0.6rem', borderRadius: '6px' }}>
-                          <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{fieldLabel}</div>
-                          <div style={{ fontWeight: 700, color: '#0F172A' }}>
-                            {displayVal}
-                            {fieldDef?.unit ? ` ${fieldDef.unit}` : ''}
-                          </div>
+            {selectedRecordForDetail.thematicData && Object.keys(selectedRecordForDetail.thematicData).length > 0 && (() => {
+              const META_KEYS = new Set([
+                'lgoaDomain',
+                'lgoaSectionRef',
+                'baselineStatus',
+                'midterm2079Status',
+                'achievedMilestone',
+                'narrativeHighlight',
+                'innovationMethod',
+                'costOrTimeSavingNote',
+                'replicabilityNote',
+                'bestPracticeCategory',
+                'decisionOrPolicyRef',
+                'isBestPractice',
+              ]);
+              const modSchema = getModuleSchema(selectedRecordForDetail.moduleKey);
+              const allFieldDefs = [...modSchema.fields, ...(modSchema.legacyFieldDefs || [])];
+              const tdObj = selectedRecordForDetail.thematicData || {};
+
+              const formatEntry = (k: string, v: any) => {
+                const fieldDef = allFieldDefs.find((f) => f.id === k);
+                const fieldLabel = fieldDef
+                  ? getImpactFieldLabel(fieldDef, isTenYearContext).replace(' (पुरानो)', '')
+                  : k;
+                let displayVal = String(v);
+                if (fieldDef?.type === 'select') {
+                  displayVal = fieldDef.options?.find((o) => o.value === v)?.label || displayVal;
+                } else if (fieldDef?.type === 'boolean') {
+                  displayVal = v ? 'छ / हो' : 'छैन';
+                }
+                return (
+                  <div key={k} style={{ backgroundColor: '#F8FAFC', padding: '0.45rem 0.6rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
+                    <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{fieldLabel}</div>
+                    <div style={{ fontWeight: 700, color: '#0F172A' }}>
+                      {displayVal}
+                      {fieldDef?.unit ? ` ${fieldDef.unit}` : ''}
+                    </div>
+                  </div>
+                );
+              };
+
+              const nonEmptyEntries = Object.entries(tdObj).filter(
+                ([k, v]) => v !== '' && v !== null && v !== undefined && !META_KEYS.has(k)
+              );
+
+              if (nonEmptyEntries.length === 0) return null;
+
+              if (modSchema.indicatorGroups && modSchema.indicatorGroups.length > 0) {
+                const groupedSections = modSchema.indicatorGroups
+                  .slice()
+                  .sort((a, b) => a.order - b.order)
+                  .map((g) => ({
+                    group: g,
+                    entries: nonEmptyEntries.filter(([k]) => modSchema.fields.find((f) => f.id === k)?.groupId === g.id),
+                  }))
+                  .filter((s) => s.entries.length > 0);
+                const groupedKeySet = new Set(groupedSections.flatMap((s) => s.entries.map(([k]) => k)));
+                const otherEntries = nonEmptyEntries.filter(([k]) => !groupedKeySet.has(k));
+
+                return (
+                  <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#264F8B' }}>विषयगत सूचक विवरण</div>
+                    {groupedSections.map(({ group, entries }) => (
+                      <div key={group.id} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', overflow: 'hidden' }}>
+                        <div style={{ backgroundColor: '#F4F8FF', borderBottom: '1px solid #E2E8F0', padding: '0.4rem 0.65rem', fontSize: '0.76rem', fontWeight: 700, color: '#264F8B' }}>
+                          {group.title}
                         </div>
-                      );
-                    })}
+                        <div style={{ padding: '0.55rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem', fontSize: '0.78rem' }}>
+                          {entries.map(([k, v]) => formatEntry(k, v))}
+                        </div>
+                      </div>
+                    ))}
+                    {otherEntries.length > 0 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem', fontSize: '0.78rem' }}>
+                        {otherEntries.map(([k, v]) => formatEntry(k, v))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.85rem' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F4C81', marginBottom: '0.5rem' }}>विषयगत सूचक विवरण</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.55rem', fontSize: '0.78rem' }}>
+                    {nonEmptyEntries.map(([k, v]) => formatEntry(k, v))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {(selectedRecordForDetail.beforePhotoUrl || selectedRecordForDetail.afterPhotoUrl) && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>

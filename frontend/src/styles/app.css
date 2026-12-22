@@ -1,13 +1,13 @@
 /* Official Government of Nepal Municipal Digital Twins Design System */
 :root {
-  --primary: var(--dt-brand-primary, #2460B9);
-  --primary-hover: var(--dt-brand-primary-dark, #19478C);
-  --primary-light: var(--dt-brand-primary-light, #EBF3FE);
-  --gov-primary: var(--dt-brand-primary, #2460B9);
-  --gov-primary-hover: var(--dt-brand-primary-dark, #19478C);
-  --gov-primary-light: var(--dt-brand-primary-light, #EBF3FE);
-  --gov-primary-border: var(--dt-brand-primary-border, #BFDBFE);
-  --gov-secondary: var(--dt-brand-accent, #DC2626);
+  --primary: var(--dt-brand-primary, #264F8B);
+  --primary-hover: var(--dt-brand-primary-dark, #1C3B6A);
+  --primary-light: var(--dt-brand-primary-light, #F4F8FF);
+  --gov-primary: var(--dt-brand-primary, #264F8B);
+  --gov-primary-hover: var(--dt-brand-primary-dark, #1C3B6A);
+  --gov-primary-light: var(--dt-brand-primary-light, #F4F8FF);
+  --gov-primary-border: var(--dt-brand-primary-border, #C2DAFF);
+  --gov-secondary: var(--dt-brand-accent, #CC1424);
   --secondary: var(--dt-text-muted, #475569);
   --success: var(--dt-success, #16a34a);
   --success-light: var(--dt-success-light, #dcfce7);

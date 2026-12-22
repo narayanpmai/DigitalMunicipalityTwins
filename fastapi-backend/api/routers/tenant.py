@@ -29,7 +29,7 @@ DEFAULT_TENANTS = [
         "subdomain": "panchpokhari",
         "name_np": "पाँचपोखरी थाङपाल गाउँपालिका",
         "name_en": "Panchpokhari Thangpal Rural Municipality",
-        "logo_url": "/images/p5-logo.png",
+        "logo_url": "/panchpokhari-logo.png",
         "status": "active"
     },
     {

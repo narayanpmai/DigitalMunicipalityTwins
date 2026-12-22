@@ -232,6 +232,24 @@ def get_setting_by_key(
     raise HTTPException(status_code=404, detail=f"Setting key '{key}' not found")
 
 
+def _fy_context_for_tenant(
+    db: Session,
+    ctx: TenantContext,
+    current_user: User,
+    effective_tenant: str,
+) -> TenantContext:
+    if effective_tenant == ctx.write_tenant_id:
+        return ctx
+    target_tenant = resolve_tenant_record(db, effective_tenant)
+    return TenantContext(
+        tenant=target_tenant,
+        tenant_id=str(target_tenant.id) if target_tenant else effective_tenant,
+        tenant_subdomain=effective_tenant,
+        is_all=False,
+        current_user=current_user,
+    )
+
+
 @router.post("/bulk")
 def update_bulk_settings(
     updates: Dict[str, Any],
@@ -243,11 +261,16 @@ def update_bulk_settings(
 ):
     effective_tenant = _resolve_write_tenant(tenant_id or x_tenant_id, current_user, ctx, db)
     updated_keys = []
+    active_fy_update: Optional[str] = None
 
     for k, v in updates.items():
         val_str = str(v) if v is not None else None
-        if k == "active_fiscal_year" and val_str:
-            val_str = normalize_nepali_fy(val_str)
+        if k == "active_fiscal_year" and val_str and val_str.strip():
+            # Managed once via set_tenant_active_fiscal_year below to avoid
+            # duplicate INSERTs with autoflush=False and to align legacy aliases.
+            active_fy_update = normalize_nepali_fy(val_str)
+            updated_keys.append(k)
+            continue
         record = (
             db.query(SystemSetting)
             .filter(SystemSetting.key == k, SystemSetting.tenant_id == effective_tenant)
@@ -265,8 +288,10 @@ def update_bulk_settings(
             record.value = val_str
         updated_keys.append(k)
 
-    if "active_fiscal_year" in updates and updates.get("active_fiscal_year"):
-        set_tenant_active_fiscal_year(db, ctx, str(updates["active_fiscal_year"]), commit=False)
+    if active_fy_update:
+        db.flush()
+        fy_ctx = _fy_context_for_tenant(db, ctx, current_user, effective_tenant)
+        set_tenant_active_fiscal_year(db, fy_ctx, active_fy_update, commit=False)
 
     db.commit()
     if "tenant_aliases" in updated_keys:
@@ -284,6 +309,33 @@ def create_or_update_setting(
     db: Session = Depends(get_db),
 ):
     effective_tenant = _resolve_write_tenant(data.tenant_id or x_tenant_id, current_user, ctx, db)
+
+    if data.key == "active_fiscal_year" and data.value and str(data.value).strip():
+        fy_ctx = _fy_context_for_tenant(db, ctx, current_user, effective_tenant)
+        normalized_fy = set_tenant_active_fiscal_year(db, fy_ctx, str(data.value), commit=False)
+        db.flush()
+        record = (
+            db.query(SystemSetting)
+            .filter(SystemSetting.key == data.key, SystemSetting.tenant_id == fy_ctx.write_tenant_id)
+            .first()
+        )
+        if record:
+            record.value = normalized_fy
+            if data.description is not None:
+                record.description = data.description
+        else:
+            record = SystemSetting(
+                id=str(uuid.uuid4()),
+                tenant_id=effective_tenant,
+                key=data.key,
+                value=normalized_fy,
+                description=data.description,
+            )
+            db.add(record)
+        db.commit()
+        db.refresh(record)
+        return record
+
     record = (
         db.query(SystemSetting)
         .filter(SystemSetting.key == data.key, SystemSetting.tenant_id == effective_tenant)
@@ -303,10 +355,6 @@ def create_or_update_setting(
         record.value = data.value
         if data.description is not None:
             record.description = data.description
-
-    if data.key == "active_fiscal_year" and data.value:
-        set_tenant_active_fiscal_year(db, ctx, str(data.value), commit=False)
-        record.value = normalize_nepali_fy(str(data.value))
 
     db.commit()
     db.refresh(record)

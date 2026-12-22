@@ -11,10 +11,10 @@
 }
 
 .dt-pub-utility-bar {
-  background-color: var(--dt-brand-primary-dark, #19478C);
-  color: #e2e8f0;
-  font-size: 0.75rem;
-  border-bottom: 2px solid var(--dt-brand-accent, #DC143C);
+  background-color: var(--dt-brand-primary, #264F8B);
+  color: #ffffff;
+  font-size: 0.78rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .dt-pub-utility-inner,
@@ -28,58 +28,192 @@
 
 .dt-pub-utility-inner {
   flex-wrap: wrap;
-  padding: 0.38rem 1.25rem;
+  min-height: 36px;
+  padding: 0.25rem 1.25rem;
 }
 
 .dt-pub-masthead {
-  background-color: var(--dt-surface, #ffffff);
-  border-bottom: 1px solid var(--dt-border, #e2e8f0);
+  position: relative;
+  background-color: #ffffff;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.93) 55%, rgba(235, 243, 254, 0.92) 100%), url('/hero.jpg');
+  background-size: cover;
+  background-position: center 35%;
+  border-bottom: 2px solid var(--dt-brand-accent, #CC1424);
 }
 
 .dt-pub-masthead-inner {
   flex-wrap: wrap;
   gap: 1rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.78rem 1.25rem;
 }
 
 .dt-pub-brand-link {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.78rem;
   text-decoration: none;
   color: inherit;
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1 1 340px;
+}
+
+.dt-dual-emblem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.dt-dual-emblem-divider {
+  width: 1px;
+  height: 44px;
+  background-color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.dt-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  background-color: #EBF2FC;
+  border: 1px solid #C2DAFF;
+  color: var(--dt-brand-primary, #264F8B);
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  line-height: 1.4;
+  margin-bottom: 2px;
+}
+
+.dt-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--dt-brand-accent, #CC1424);
+  flex-shrink: 0;
+}
+
+.dt-pub-slogan-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 0 1 460px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.dt-pub-slogan-card {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid var(--dt-brand-primary, #264F8B);
+  border-radius: 8px;
+  padding: 0.45rem 0.9rem;
+  color: var(--dt-brand-primary, #264F8B);
+  text-align: left;
+  box-shadow: 0 1px 4px rgba(38, 79, 139, 0.08);
 }
 
 .dt-pub-search-cluster {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  flex: 0 1 420px;
+  gap: 0.45rem;
+  flex: 0 0 auto;
   justify-content: flex-end;
   min-width: 0;
 }
 
-.dt-pub-search-form {
+.dt-pub-nav-search-form {
   display: flex;
-  flex: 1 1 auto;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 6px;
+  overflow: hidden;
+  width: 170px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dt-pub-nav-search-form:focus-within {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+.dt-pub-nav-search-input {
+  flex: 1;
   min-width: 0;
-  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.45rem;
+}
+
+.dt-pub-nav-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.dt-pub-nav-search-btn {
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  padding: 0.3rem 0.45rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .dt-pub-nav {
-  background-color: var(--dt-brand-primary, #2460B9);
+  background-color: var(--dt-brand-primary, #264F8B);
   color: #ffffff;
   position: sticky;
   top: 0;
   z-index: var(--dt-z-nav-sticky, 110);
-  box-shadow: 0 3px 10px rgba(0, 38, 100, 0.18);
+  box-shadow: 0 2px 8px rgba(22, 47, 84, 0.16);
 }
 
 .dt-pub-nav-inner {
   padding: 0 1.25rem;
-  min-height: 44px;
+  min-height: 46px;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.dt-pub-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.08rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.dt-pub-nav-link {
+  color: #ffffff;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0.65rem clamp(0.38rem, 0.55vw, 0.68rem);
+  font-size: clamp(0.76rem, 0.85vw, 0.84rem);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: background-color 0.15s ease;
+}
+
+.dt-pub-nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.dt-pub-nav-link.is-active {
+  background-color: var(--dt-brand-accent, #CC1424);
+  font-weight: 700;
 }
 
 .dt-pub-mobile-backdrop {
@@ -96,7 +230,7 @@
   left: 0;
   bottom: 0;
   width: min(86vw, 340px);
-  background-color: var(--dt-brand-primary-dark, #19478C);
+  background-color: var(--dt-brand-primary-dark, #1C3B6A);
   color: #ffffff;
   z-index: var(--dt-z-drawer, 950);
   display: flex;
@@ -122,6 +256,21 @@
   gap: 0.38rem;
 }
 
+@media (max-width: 1400px) {
+  .dt-pub-nav-search-form {
+    width: 140px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .dt-pub-nav-search-form {
+    display: none;
+  }
+  .dt-pub-slogan-cluster {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .dt-pub-utility-inner,
   .dt-pub-masthead-inner,
@@ -130,25 +279,28 @@
     padding-right: 0.75rem;
   }
 
-  .dt-pub-search-cluster {
-    flex: 1 1 100%;
-    max-width: 100%;
+  .dt-dual-emblem-divider {
+    height: 32px;
   }
 }
 
-/* ── Staff Navbar ─────────────────────────────────────────────────────────── */
+/* ── Staff Navbar (Shared Official MoFAGA + Digital Twin v3.0 Identity) ──── */
 .dt-staff-navbar {
   min-height: var(--dt-navbar-height, 68px);
-  background-color: var(--dt-surface, #ffffff);
-  border-bottom: 1px solid var(--dt-border, #e2e8f0);
+  background-color: #ffffff;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.94) 55%, rgba(235, 243, 254, 0.92) 100%), url('/hero.jpg');
+  background-size: cover;
+  background-position: center 35%;
+  border-top: 3px solid var(--dt-brand-primary, #264F8B);
+  border-bottom: 2px solid var(--dt-brand-accent, #CC1424);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.45rem 1.25rem;
+  padding: 0.48rem 1.25rem;
   position: sticky;
   top: 0;
   z-index: var(--dt-z-sticky, 100);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(22, 47, 84, 0.08);
   gap: 0.75rem;
 }
 
@@ -167,10 +319,10 @@
 }
 
 .dt-staff-navbar-title {
-  font-weight: 800;
-  font-size: 1.02rem;
-  color: var(--dt-text-main, #0f172a);
-  line-height: 1.25;
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: var(--dt-brand-primary, #264F8B);
+  line-height: 1.22;
   letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;

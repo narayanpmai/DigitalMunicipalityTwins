@@ -71,8 +71,9 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
       'जिम्मेवार निकाय वा उपभोक्ता समिति [responsibleAgency]',
     ];
 
-    // Thematic Custom Fields Headers
-    const customHeaders = currentModule.fields.map((f) => `${f.label} [${f.id}]`);
+    // Thematic Custom Fields Headers (skip auto-computed read-only fields)
+    const importableFields = currentModule.fields.filter((f) => !f.computed);
+    const customHeaders = importableFields.map((f) => `${f.label} [${f.id}]`);
     const allHeaders = [...baseHeaders, ...customHeaders];
 
     // Sample Row 1
@@ -89,7 +90,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
       'good',
       'उपभोक्ता समिति / पालिका',
     ];
-    currentModule.fields.forEach((f) => {
+    importableFields.forEach((f) => {
       if (f.defaultValue !== undefined) {
         sampleRow1.push(f.defaultValue);
       } else if (f.type === 'number') {
@@ -115,7 +116,7 @@ export const ThematicExcelImportModal: React.FC<ThematicExcelImportModalProps> =
       'excellent',
       'पालिका योजना शाखा',
     ];
-    currentModule.fields.forEach((f) => {
+    importableFields.forEach((f) => {
       if (f.defaultValue !== undefined) {
         sampleRow2.push(f.defaultValue);
       } else if (f.type === 'number') {

@@ -39,13 +39,13 @@ const LazyGisMapPage = React.lazy(() => import('../../features/gis/GisMapPage'))
 const LazyDashboardOverview = React.lazy(() => import('../../features/dashboard/DashboardOverview'));
 
 const GOV = {
-  navy: '#2460B9',
-  navyDark: '#19478C',
-  crimson: '#DC143C',
-  bg: '#f4f7fb',
+  navy: '#264F8B',
+  navyDark: '#1C3B6A',
+  crimson: '#CC1424',
+  bg: '#F4F8FF',
   card: '#ffffff',
-  border: '#dbe4f0',
-  text: '#0f172a',
+  border: '#E2E8F0',
+  text: '#1E293B',
   muted: '#475569',
 };
 
@@ -62,6 +62,8 @@ export const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [noticeTab, setNoticeTab] = useState<'notices' | 'vacancies' | 'projects' | 'badapatra' | 'tourism' | null>(null);
   const [showCommandDashboard, setShowCommandDashboard] = useState(false);
+  const [showInlineGis, setShowInlineGis] = useState(false);
+  const [showAllModules, setShowAllModules] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
 
@@ -509,30 +511,27 @@ export const Home: React.FC = () => {
                     to={it.to}
                     className="gov-ticker-item"
                     style={{
-                      color: '#1e293b',
+                      color: isUrgent ? GOV.crimson : '#1e293b',
                       textDecoration: 'none',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.45rem',
-                      fontWeight: 600,
+                      fontWeight: isUrgent ? 700 : 500,
                       transition: 'color 0.15s ease',
                     }}
                   >
                     <span
                       style={{
-                        fontSize: '0.7rem',
-                        backgroundColor: isUrgent ? '#fef2f2' : '#e0f2fe',
-                        color: isUrgent ? GOV.crimson : GOV.navy,
-                        border: isUrgent ? '1px solid #fecaca' : '1px solid #bae6fd',
-                        padding: '1px 7px',
-                        borderRadius: '4px',
-                        fontWeight: 800,
+                        width: '6px',
+                        height: '6px',
+                        borderRadius: '50%',
+                        backgroundColor: GOV.crimson,
+                        display: 'inline-block',
+                        flexShrink: 0,
                       }}
-                    >
-                      {it.tag}
-                    </span>
+                    />
                     <span>{it.label}</span>
-                    <span style={{ color: '#cbd5e1', marginLeft: '0.45rem' }}>•</span>
+                    <span style={{ color: '#cbd5e1', marginLeft: '0.5rem' }}>|</span>
                   </Link>
                 );
               })}
@@ -662,49 +661,15 @@ export const Home: React.FC = () => {
                 )}
               </div>
 
-              <h1 style={{ fontSize: 'clamp(1.45rem, 2.5vw, 2.05rem)', fontWeight: 900, lineHeight: 1.28, margin: '0 0 0.6rem', color: '#ffffff' }}>
-                {palikaName}: <span style={{ color: '#fde047' }}>नागरिक सेवा र डिजिटल ट्विन</span>
+              <h1 style={{ fontSize: 'clamp(1.45rem, 2.5vw, 2.05rem)', fontWeight: 700, lineHeight: 1.3, margin: '0 0 0.55rem', color: '#ffffff' }}>
+                {palikaName}
               </h1>
 
-              <p style={{ fontSize: '0.9rem', color: '#e2e8f0', maxWidth: '660px', margin: '0 0 1.2rem', lineHeight: 1.55 }}>
+              <p style={{ fontSize: '0.96rem', color: '#f1f5f9', maxWidth: '660px', margin: '0 0 1.15rem', lineHeight: 1.55, fontWeight: 400 }}>
                 {settings?.slogan || 'पारदर्शी स्थानीय सरकार, छिटो अनलाइन ई-सिफारिस, योजना ट्र्याकिङ र भू-स्थानिक (GIS) नक्सामा आधारित आधुनिक विकास।'}
               </p>
 
-              {/* Unified Search Box */}
-              <form onSubmit={handleSearch} style={{ maxWidth: '580px', marginBottom: '0.9rem' }}>
-                <div style={{ display: 'flex', backgroundColor: '#ffffff', borderRadius: '8px', padding: '0.25rem', boxShadow: '0 6px 20px rgba(0,0,0,0.2)' }}>
-                  <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                    <Search size={16} color={GOV.navy} style={{ marginLeft: '0.65rem', flexShrink: 0 }} />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="सिफारिस, घर-नक्सा, योजना वा वडा सेवा खोज्नुहोस्..."
-                      style={{ width: '100%', border: 'none', outline: 'none', padding: '0.5rem 0.65rem', fontSize: '0.86rem', color: '#0f172a', backgroundColor: 'transparent' }}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    style={{
-                      backgroundColor: GOV.crimson,
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '6px',
-                      padding: '0.5rem 1.15rem',
-                      fontWeight: 700,
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                    }}
-                  >
-                    खोज्नुहोस् <ArrowRight size={14} />
-                  </button>
-                </div>
-              </form>
-
-              {/* Quick Tags */}
+              {/* Quick Tags (Search is cleanly integrated in the navbar above) */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1.25rem' }}>
                 {(isRestrictedPackage
                   ? [
@@ -728,15 +693,14 @@ export const Home: React.FC = () => {
                     key={t.path}
                     to={t.path}
                     style={{
-                      backgroundColor: t.highlight ? '#fde047' : 'rgba(255,255,255,0.14)',
-                      border: t.highlight ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.25)',
-                      color: t.highlight ? '#0f172a' : '#f8fafc',
+                      backgroundColor: t.highlight ? GOV.crimson : 'rgba(255,255,255,0.14)',
+                      border: t.highlight ? '1px solid rgba(255,255,255,0.35)' : '1px solid rgba(255,255,255,0.32)',
+                      color: '#ffffff',
                       textDecoration: 'none',
-                      fontSize: '0.75rem',
-                      fontWeight: t.highlight ? 800 : 600,
-                      padding: '0.24rem 0.7rem',
-                      borderRadius: '999px',
-                      boxShadow: t.highlight ? '0 2px 8px rgba(250,204,21,0.35)' : 'none',
+                      fontSize: '0.8rem',
+                      fontWeight: t.highlight ? 700 : 500,
+                      padding: '0.32rem 0.85rem',
+                      borderRadius: '6px',
                     }}
                   >
                     {t.label}
@@ -871,27 +835,27 @@ export const Home: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.75rem',
-                        padding: '0.55rem 0.65rem',
+                        padding: '0.55rem 0.7rem',
                         borderRadius: '8px',
-                        backgroundColor: '#f8fafc',
+                        backgroundColor: '#ffffff',
                         border: '1px solid #e2e8f0',
-                        borderLeft: `3.5px solid ${leader.accent}`,
+                        borderLeft: `3px solid ${GOV.navy}`,
                       }}
                     >
                       {leader.photo ? (
-                        <img src={leader.photo} alt={leader.name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                        <img src={leader.photo} alt={leader.name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid #e2e8f0' }} />
                       ) : (
                         <div
                           style={{
                             width: '42px',
                             height: '42px',
                             borderRadius: '50%',
-                            backgroundColor: `${leader.accent}18`,
-                            color: leader.accent,
+                            backgroundColor: '#F4F8FF',
+                            color: GOV.navy,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontWeight: 800,
+                            fontWeight: 700,
                             fontSize: '0.88rem',
                             flexShrink: 0,
                           }}
@@ -900,10 +864,10 @@ export const Home: React.FC = () => {
                         </div>
                       )}
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontWeight: 800, fontSize: '0.86rem', color: GOV.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.9rem', color: GOV.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {leader.name}
                         </div>
-                        <div style={{ fontSize: '0.74rem', fontWeight: 700, color: leader.accent }}>
+                        <div style={{ fontSize: '0.76rem', fontWeight: 600, color: GOV.navy }}>
                           {leader.role}
                         </div>
                         {leader.phone && (
@@ -961,38 +925,38 @@ export const Home: React.FC = () => {
                 key={svc.title}
                 to={svc.to}
                 style={{
-                  backgroundColor: svc.highlight ? '#fffbeb' : GOV.card,
-                  border: svc.highlight ? '1.5px solid #f59e0b' : `1px solid ${GOV.border}`,
-                  borderRadius: '10px',
-                  padding: '1rem',
+                  backgroundColor: GOV.card,
+                  border: svc.highlight ? `1px solid ${GOV.crimson}` : `1px solid ${GOV.border}`,
+                  borderRadius: '8px',
+                  padding: '0.95rem',
                   textDecoration: 'none',
                   color: 'inherit',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '0.8rem',
-                  boxShadow: svc.highlight ? '0 4px 14px rgba(245, 158, 11, 0.14)' : '0 2px 8px rgba(15,23,42,0.03)',
+                  boxShadow: '0 1px 3px rgba(15,23,42,0.04)',
                   transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.boxShadow = svc.highlight ? '0 8px 20px rgba(217, 119, 6, 0.22)' : '0 8px 18px rgba(0, 56, 147, 0.1)';
-                  e.currentTarget.style.borderColor = svc.highlight ? '#d97706' : GOV.navy;
+                  e.currentTarget.style.transform = 'translateY(-1px)';
+                  e.currentTarget.style.boxShadow = '0 6px 14px rgba(38, 79, 139, 0.08)';
+                  e.currentTarget.style.borderColor = GOV.navy;
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = svc.highlight ? '0 4px 14px rgba(245, 158, 11, 0.14)' : '0 2px 8px rgba(15,23,42,0.03)';
-                  e.currentTarget.style.borderColor = svc.highlight ? '#f59e0b' : GOV.border;
+                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(15,23,42,0.04)';
+                  e.currentTarget.style.borderColor = svc.highlight ? GOV.crimson : GOV.border;
                 }}
               >
-                <div style={{ padding: svc.highlight ? '0.25rem' : '0.6rem', borderRadius: '10px', backgroundColor: svc.highlight ? '#fef3c7' : '#f1f5f9', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ padding: svc.highlight ? '0.25rem' : '0.55rem', borderRadius: '8px', backgroundColor: '#F4F8FF', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {svc.icon}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', marginBottom: '0.2rem' }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: svc.highlight ? '#92400e' : GOV.text }}>{svc.title}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', marginBottom: '0.15rem' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.92rem', color: GOV.text }}>{svc.title}</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: '0.76rem', color: GOV.muted, lineHeight: 1.4 }}>{svc.desc}</p>
-                  <span style={{ display: 'inline-block', marginTop: '0.4rem', fontSize: '0.69rem', fontWeight: 800, color: svc.highlight ? '#ffffff' : GOV.navy, backgroundColor: svc.highlight ? GOV.crimson : '#eff6ff', padding: '2px 8px', borderRadius: '4px' }}>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: GOV.muted, lineHeight: 1.4 }}>{svc.desc}</p>
+                  <span style={{ display: 'inline-block', marginTop: '0.35rem', fontSize: '0.72rem', fontWeight: 600, color: svc.highlight ? GOV.crimson : GOV.navy }}>
                     {svc.tag} →
                   </span>
                 </div>
@@ -1353,43 +1317,73 @@ export const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* ── 6. INTERACTIVE GIS DIGITAL TWIN MAP SECTION ──────────────────────── */}
-      <section style={{ padding: '1rem 0' }}>
+      {/* ── 6. INTERACTIVE GIS DIGITAL TWIN MAP SECTION (Clean Collapsible Preview) ── */}
+      <section style={{ padding: '0.75rem 0' }}>
         <div className="gov-container" style={{ padding: '0 1.25rem' }}>
-          <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, boxShadow: '0 4px 14px rgba(15,23,42,0.04)', padding: '1.25rem', overflow: 'hidden' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem', borderBottom: `1px solid ${GOV.border}`, paddingBottom: '0.75rem' }}>
+          <div style={{ backgroundColor: GOV.card, borderRadius: '10px', border: `1px solid ${GOV.border}`, boxShadow: '0 1px 4px rgba(15,23,42,0.04)', padding: '1.1rem 1.25rem', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', borderBottom: showInlineGis ? `1px solid ${GOV.border}` : 'none', paddingBottom: showInlineGis ? '0.8rem' : 0, marginBottom: showInlineGis ? '0.9rem' : 0 }}>
               <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: GOV.crimson }}>भौगोलिक सूचना प्रणाली (GIS Digital Twin)</div>
-                <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: GOV.navy }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: GOV.crimson }}>भौगोलिक सूचना प्रणाली (GIS Digital Twin)</div>
+                <h2 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 700, color: GOV.navy }}>
                   {palikaName} — वडा नक्सा, पूर्वाधार र सेवा केन्द्रहरू
                 </h2>
               </div>
-              <div style={{ display: 'flex', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowInlineGis((v) => !v)}
+                  style={{ backgroundColor: showInlineGis ? '#f1f5f9' : GOV.navy, color: showInlineGis ? GOV.navy : '#ffffff', border: `1px solid ${GOV.navy}`, padding: '0.45rem 0.9rem', borderRadius: '6px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <MapPin size={14} /> {showInlineGis ? 'नक्सा लुकाउनुहोस्' : 'यहीं नक्सा खोल्नुहोस्'}
+                </button>
                 <Link
                   to="/gis-map"
-                  style={{ backgroundColor: GOV.navy, color: '#ffffff', padding: '0.48rem 0.95rem', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  style={{ backgroundColor: '#ffffff', color: GOV.navy, padding: '0.45rem 0.9rem', borderRadius: '6px', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', border: `1px solid ${GOV.border}` }}
                 >
-                  <Layers size={14} /> पूर्ण GIS नक्सा खोल्नुहोस्
+                  <Layers size={14} /> पूर्ण GIS नक्सा
                 </Link>
                 <Link
                   to="/land-classification"
-                  style={{ backgroundColor: '#f1f5f9', color: GOV.text, padding: '0.48rem 0.95rem', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', border: `1px solid ${GOV.border}` }}
+                  style={{ backgroundColor: '#f8fafc', color: GOV.text, padding: '0.45rem 0.9rem', borderRadius: '6px', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', border: `1px solid ${GOV.border}` }}
                 >
                   <Compass size={14} /> भू-उपयोग नक्सा
                 </Link>
               </div>
             </div>
-            <React.Suspense fallback={<div style={{ padding: '2.5rem', textAlign: 'center', color: GOV.muted }}>GIS नक्सा लोड हुँदैछ...</div>}>
-              <LazyGisMapPage isPublic={true} />
-            </React.Suspense>
+            {showInlineGis && (
+              <React.Suspense fallback={<div style={{ padding: '2.5rem', textAlign: 'center', color: GOV.muted }}>GIS नक्सा लोड हुँदैछ...</div>}>
+                <LazyGisMapPage isPublic={true} />
+              </React.Suspense>
+            )}
           </div>
         </div>
       </section>
 
-      {/* ── 7. INTEGRATED DIGITAL MODULES DIRECTORY (Collapsible/Organized) ──── */}
+      {/* ── 7. INTEGRATED DIGITAL MODULES DIRECTORY (Collapsible for Clean Home) ── */}
       <section style={{ padding: '0.75rem 0 1.5rem' }}>
         <div className="gov-container" style={{ padding: '0 1.25rem' }}>
-          <PublicModulesDirectory />
+          <div style={{ backgroundColor: GOV.card, borderRadius: '10px', border: `1px solid ${GOV.border}`, boxShadow: '0 1px 4px rgba(15,23,42,0.04)', overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#f8fafc', borderBottom: showAllModules ? `1px solid ${GOV.border}` : 'none' }}>
+              <div>
+                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: GOV.navy }}>स्थानीय सरकार एकीकृत प्रणाली v3.0</div>
+                <div style={{ fontSize: '1.08rem', fontWeight: 700, color: GOV.text }}>
+                  पालिकाका सम्पूर्ण डिजिटल सेवा तथा विषयगत मोड्युलहरू
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllModules((v) => !v)}
+                style={{ backgroundColor: showAllModules ? '#ffffff' : GOV.navy, color: showAllModules ? GOV.navy : '#ffffff', border: `1px solid ${GOV.navy}`, padding: '0.45rem 0.95rem', borderRadius: '6px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+              >
+                {showAllModules ? 'मोड्युल सूची लुकाउनुहोस्' : 'सबै ५४ मोड्युलहरू हेर्नुहोस्'}
+              </button>
+            </div>
+            {showAllModules && (
+              <div style={{ padding: '1rem' }}>
+                <PublicModulesDirectory />
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </div>

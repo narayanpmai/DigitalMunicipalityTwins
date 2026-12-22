@@ -18,18 +18,18 @@
 
 /* ── DESIGN TOKENS (LIGHT THEME DEFAULT) ────────────────────────────────── */
 :root {
-  /* Brand & Government Palette (Nepal Gov DoIT Standard) */
-  --gov-primary: #2460B9;           /* Nepal Government Official Blue */
-  --gov-primary-hover: #19478C;     /* Darker hover state */
-  --gov-primary-light: #EFF6FF;     /* Soft blue tint background */
-  --gov-primary-border: #BFDBFE;    /* Clean blue border */
+  /* Brand & Government Palette (Official MoFAGA / gov.np Standard) */
+  --gov-primary: #264F8B;           /* Official MoFAGA Navy Blue */
+  --gov-primary-hover: #1C3B6A;     /* Darker hover state */
+  --gov-primary-light: #F4F8FF;     /* Soft blue tint background */
+  --gov-primary-border: #C2DAFF;    /* Clean blue border */
 
-  --gov-secondary: #DC143C;         /* Nepal Flag Crimson Accent */
-  --gov-secondary-hover: #B91C1C;
+  --gov-secondary: #CC1424;         /* Official Crimson Accent */
+  --gov-secondary-hover: #A3101D;
   --gov-secondary-light: #FEF2F2;
   
-  --gov-accent: #1D4ED8;            /* Bright Digital Blue */
-  --gov-accent-hover: #1E40AF;
+  --gov-accent: #273C92;            /* Official Heading Blue */
+  --gov-accent-hover: #1E3178;
 
   /* Neutrals & Surfaces */
   --gov-bg: #F8FAFC;                /* Very light slate background */
@@ -68,7 +68,7 @@
   --gov-info-text: #075985;
 
   /* Typography Scale */
-  --gov-font-nepali: 'Noto Sans Devanagari', sans-serif;
+  --gov-font-nepali: 'Mukta', 'Noto Sans Devanagari', sans-serif;
   --gov-font-english: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --gov-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 

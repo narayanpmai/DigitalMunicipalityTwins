@@ -41,14 +41,14 @@ import {
 import './shell.css';
 
 const GOV = {
-  navy: 'var(--dt-brand-primary, #2460B9)',
-  navyDark: 'var(--dt-brand-primary-dark, #19478C)',
-  crimson: 'var(--dt-brand-accent, #DC143C)',
-  crimsonDark: 'var(--dt-brand-accent-dark, #B01030)',
+  navy: 'var(--dt-brand-primary, #264F8B)',
+  navyDark: 'var(--dt-brand-primary-dark, #1C3B6A)',
+  crimson: 'var(--dt-brand-accent, #CC1424)',
+  crimsonDark: 'var(--dt-brand-accent-dark, #A3101D)',
   bg: 'var(--dt-surface, #ffffff)',
   surface: 'var(--dt-bg, #f8fafc)',
   border: 'var(--dt-border, #e2e8f0)',
-  text: 'var(--dt-text-main, #0f172a)',
+  text: 'var(--dt-text-main, #1e293b)',
   muted: 'var(--dt-text-muted, #475569)',
 };
 
@@ -304,15 +304,15 @@ export const GovPublicHeader: React.FC = () => {
 
   return (
     <div ref={navRef} className="dt-pub-header-wrap">
-      {/* ── TIER 1: TOP OFFICIAL GOVERNMENT UTILITY BAR ──────────────────────── */}
+      {/* ── TIER 1: CALM OFFICIAL MoFAGA UTILITY BAR ─────────────────────────── */}
       <div className="dt-pub-utility-bar">
         <div className="gov-container dt-pub-utility-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#bfdbfe', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#ffffff', fontWeight: 500 }}>
               <Calendar size={12} /> {nepaliDateStr}
             </span>
             <span style={{ opacity: 0.35 }}>|</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#fde68a', fontWeight: 600 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#e2e8f0', fontWeight: 500 }}>
               <Coins size={12} /> आ.व.
               <select
                 aria-label="आर्थिक वर्ष"
@@ -321,9 +321,9 @@ export const GovPublicHeader: React.FC = () => {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#fde68a',
-                  fontWeight: 700,
-                  fontSize: '0.75rem',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  fontSize: '0.76rem',
                   cursor: 'pointer',
                   outline: 'none',
                 }}
@@ -338,44 +338,48 @@ export const GovPublicHeader: React.FC = () => {
                 ))}
               </select>
             </span>
+            {settings?.phone && (
+              <>
+                <span className="dt-hide-on-mobile" style={{ opacity: 0.35 }}>|</span>
+                <a
+                  href={`tel:${settings.phone}`}
+                  className="dt-hide-on-mobile"
+                  style={{ color: '#ffffff', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.28rem', fontWeight: 500 }}
+                >
+                  <Phone size={12} /> {settings.phone}
+                </a>
+              </>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             {isPathAllowed('/recruitment') && (
               <NavLink
                 to="/recruitment"
                 style={({ isActive }) => ({
-                  background: isActive
-                    ? GOV.crimson
-                    : 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)',
-                  color: isActive ? '#ffffff' : '#0f172a',
-                  border: isActive ? '1px solid rgba(255,255,255,0.4)' : '1px solid #fbbf24',
-                  borderRadius: '5px',
-                  padding: '2px 9px',
+                  backgroundColor: isActive ? GOV.crimson : 'rgba(255,255,255,0.14)',
+                  color: '#ffffff',
+                  border: '1px solid rgba(255,255,255,0.38)',
+                  borderRadius: '4px',
+                  padding: '2px 8px',
                   fontSize: '0.74rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.35rem',
-                  boxShadow: '0 2px 8px rgba(245, 158, 11, 0.35)',
+                  gap: '0.32rem',
                   whiteSpace: 'nowrap',
                 })}
                 title="पालिका करार तथा पदपूर्ति अनलाइन दरखास्त (e-Recruit)"
               >
-                <img
-                  src="/e-recruit-emblem.svg"
-                  alt=""
-                  style={{ width: '16px', height: '16px', objectFit: 'contain', borderRadius: '50%', flexShrink: 0 }}
-                />
-                <span>अनलाइन दरखास्त (e-Recruit)</span>
+                <span>अनलाइन दरखास्त</span>
                 {openVacancies.length > 0 && (
                   <span
                     style={{
                       backgroundColor: GOV.crimson,
                       color: '#ffffff',
                       fontSize: '0.64rem',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       padding: '0 5px',
                       borderRadius: '999px',
                       lineHeight: 1.4,
@@ -386,25 +390,15 @@ export const GovPublicHeader: React.FC = () => {
                 )}
               </NavLink>
             )}
-            {settings?.phone && (
-              <a
-                href={`tel:${settings.phone}`}
-                className="dt-hide-on-mobile"
-                style={{ color: '#e2e8f0', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}
-              >
-                <Phone size={12} /> {settings.phone}
-              </a>
-            )}
             <div
               className="dt-hide-on-mobile"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '2px',
-                background: 'rgba(255,255,255,0.12)',
-                border: '1px solid rgba(255,255,255,0.18)',
-                borderRadius: '5px',
-                padding: '2px 4px',
+                border: '1px solid rgba(255,255,255,0.35)',
+                borderRadius: '999px',
+                padding: '1px 3px',
               }}
               role="group"
               aria-label="अक्षरको आकार परिवर्तन गर्नुहोस्"
@@ -415,15 +409,15 @@ export const GovPublicHeader: React.FC = () => {
                 onClick={() => setFontScale((s) => Math.max(80, s - 10))}
                 disabled={fontScale <= 80}
                 style={{
-                  background: fontScale < 100 ? '#0284c7' : 'transparent',
+                  background: fontScale < 100 ? 'rgba(255,255,255,0.28)' : 'transparent',
                   border: 'none',
-                  borderRadius: '3px',
+                  borderRadius: '999px',
                   color: '#fff',
                   cursor: fontScale <= 80 ? 'not-allowed' : 'pointer',
                   opacity: fontScale <= 80 ? 0.45 : 1,
                   fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '1px 5px',
+                  fontWeight: 600,
+                  padding: '1px 6px',
                 }}
                 title="अक्षर सानो बनाउनुहोस् (Smaller Text)"
               >
@@ -433,13 +427,13 @@ export const GovPublicHeader: React.FC = () => {
                 type="button"
                 onClick={() => setFontScale(100)}
                 style={{
-                  background: fontScale === 100 ? 'rgba(255,255,255,0.22)' : 'transparent',
+                  background: fontScale === 100 ? 'rgba(255,255,255,0.24)' : 'transparent',
                   border: 'none',
-                  borderRadius: '3px',
+                  borderRadius: '999px',
                   color: '#fff',
                   cursor: 'pointer',
                   fontSize: '12px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   padding: '1px 6px',
                 }}
                 title="सामान्य अक्षर आकार (100% Reset)"
@@ -451,15 +445,15 @@ export const GovPublicHeader: React.FC = () => {
                 onClick={() => setFontScale((s) => Math.min(130, s + 10))}
                 disabled={fontScale >= 130}
                 style={{
-                  background: fontScale > 100 ? '#f59e0b' : 'transparent',
+                  background: fontScale > 100 ? 'rgba(255,255,255,0.28)' : 'transparent',
                   border: 'none',
-                  borderRadius: '3px',
-                  color: fontScale > 100 ? '#0f172a' : '#fff',
+                  borderRadius: '999px',
+                  color: '#fff',
                   cursor: fontScale >= 130 ? 'not-allowed' : 'pointer',
                   opacity: fontScale >= 130 ? 0.45 : 1,
-                  fontSize: '13px',
-                  fontWeight: 800,
-                  padding: '1px 5px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  padding: '1px 6px',
                 }}
                 title="अक्षर ठूलो बनाउनुहोस् (Larger Text)"
               >
@@ -474,42 +468,42 @@ export const GovPublicHeader: React.FC = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                padding: '3px 10px',
-                borderRadius: '5px',
-                background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
-                border: '1px solid #34d399',
-                fontWeight: 800,
-                boxShadow: '0 2px 8px rgba(5, 150, 105, 0.35)',
+                padding: '2px 8px',
+                borderRadius: '4px',
+                border: '1px solid rgba(255,255,255,0.38)',
+                fontWeight: 600,
                 whiteSpace: 'nowrap',
               }}
               title="Google Account वा छोटकरी विवरणबाट नागरिक पोर्टल सक्रिय गर्नुहोस्"
             >
-              <UserCheck size={13} />
+              <UserCheck size={12} />
               <span>नागरिक पोर्टल</span>
             </Link>
             <Link
               to="/badapatra"
-              style={{ color: '#ffffff', textDecoration: 'none', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(255,255,255,0.12)', fontWeight: 600 }}
+              className="dt-hide-on-mobile"
+              style={{ color: '#e2e8f0', textDecoration: 'none', padding: '2px 6px', fontWeight: 500 }}
             >
               नागरिक बडापत्र
             </Link>
             {isPathAllowed('/pwa') && (
               <Link
                 to="/pwa"
-                style={{ color: '#bae6fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 7px', borderRadius: '4px', backgroundColor: 'rgba(14,165,233,0.18)', fontWeight: 700 }}
+                className="dt-hide-on-mobile"
+                style={{ color: '#e2e8f0', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 6px', fontWeight: 500 }}
               >
                 <Smartphone size={12} /> नागरिक एप
               </Link>
             )}
             {isAuthenticated && user ? (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                 <Link
                   to={user.role?.startsWith('public_') ? '/citizen-portal' : '/app'}
                   style={{
-                    backgroundColor: user.role?.startsWith('public_') ? '#0f766e' : GOV.crimson,
-                    color: '#ffffff',
+                    backgroundColor: '#ffffff',
+                    color: GOV.navy,
                     textDecoration: 'none',
-                    padding: '3px 9px',
+                    padding: '2px 9px',
                     borderRadius: '4px',
                     fontWeight: 700,
                     display: 'inline-flex',
@@ -534,10 +528,10 @@ export const GovPublicHeader: React.FC = () => {
                     window.location.href = '/';
                   }}
                   style={{
-                    background: 'rgba(255,255,255,0.12)',
-                    border: 'none',
-                    color: '#fecaca',
-                    padding: '3px 7px',
+                    background: 'transparent',
+                    border: '1px solid rgba(255,255,255,0.35)',
+                    color: '#ffffff',
+                    padding: '2px 6px',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     display: 'inline-flex',
@@ -554,10 +548,10 @@ export const GovPublicHeader: React.FC = () => {
               <Link
                 to="/login"
                 style={{
-                  backgroundColor: GOV.crimson,
-                  color: '#ffffff',
+                  backgroundColor: '#ffffff',
+                  color: GOV.navy,
                   textDecoration: 'none',
-                  padding: '3px 10px',
+                  padding: '2px 10px',
                   borderRadius: '4px',
                   fontWeight: 700,
                   display: 'inline-flex',
@@ -572,99 +566,51 @@ export const GovPublicHeader: React.FC = () => {
         </div>
       </div>
 
-      {/* ── TIER 2: OFFICIAL MASTHEAD HEADER ─────────────────────────────────── */}
+      {/* ── TIER 2: DISTINCTIVE OFFICIAL INTEGRATED SYSTEM MASTHEAD ──────────── */}
       <div className="dt-pub-masthead">
         <div className="gov-container dt-pub-masthead-inner">
-          {/* Left: Palika Logo + Official Title */}
+          {/* Left: Nepal Official Emblem (निशान छाप) & Distinctive Headline */}
           <Link to="/" className="dt-pub-brand-link">
             <img
-              src={settings?.logo_url || settings?.emblem_url || '/emblem-of-nepal.png'}
-              alt={palikaName}
-              style={{ width: '60px', height: '60px', objectFit: 'contain', flexShrink: 0 }}
+              src={settings?.emblem_url || '/emblem-of-nepal.png'}
+              alt="नेपाल सरकारको निशान छाप"
+              style={{ width: '62px', height: '62px', objectFit: 'contain', flexShrink: 0 }}
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
               }}
             />
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25, minWidth: 0 }}>
-              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: GOV.crimson }}>
-                {provinceText}
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.22, minWidth: 0 }}>
+              <span className="dt-eyebrow-pill">
+                <span className="dt-eyebrow-dot" aria-hidden="true" />
+                <span>स्थानीय सरकार एकीकृत प्रणाली v3.0 • {settings?.province || (isPanchpokhari ? 'बागमती प्रदेश' : 'नेपाल')}</span>
               </span>
-              <span style={{ fontSize: 'clamp(1.12rem, 2.1vw, 1.52rem)', fontWeight: 900, color: GOV.navy, letterSpacing: '-0.01em' }}>
+              <span style={{ fontSize: 'clamp(1.22rem, 2.2vw, 1.72rem)', fontWeight: 700, color: GOV.navy, letterSpacing: '-0.01em' }}>
                 {palikaName}
               </span>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: GOV.muted }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#334155' }}>
                 {officeTitle} • {locationText}
               </span>
-              {settings?.slogan && (
-                <span className="dt-hide-on-mobile" style={{ fontSize: '0.72rem', color: '#64748b', fontStyle: 'italic', marginTop: '1px' }}>
-                  {settings.slogan}
-                </span>
-              )}
             </div>
           </Link>
 
-          {/* Right: Citizen Search + Official Flag */}
-          <div className="dt-pub-search-cluster">
-            <form onSubmit={handleSearchSubmit} className="dt-pub-search-form" role="search" aria-label="पोर्टल खोज">
-              <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                <input
-                  type="text"
-                  aria-label="सूचना, ई-सिफारिस, योजना, कर वा नक्सा खोज्नुहोस्"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="सूचना, ई-सिफारिस, योजना, कर वा नक्सा खोज्नुहोस्..."
-                  style={{
-                    width: '100%',
-                    padding: '0.48rem 0.75rem 0.48rem 2.15rem',
-                    border: `1.5px solid #cbd5e1`,
-                    borderRight: 'none',
-                    borderRadius: '6px 0 0 6px',
-                    fontSize: '0.82rem',
-                    outline: 'none',
-                    backgroundColor: '#f8fafc',
-                    color: '#0f172a',
-                  }}
-                />
+          {/* Right: Distinct Digital Twin System Card + Palika Logo */}
+          <div className="dt-pub-slogan-cluster">
+            <div className="dt-pub-slogan-card">
+              <div style={{ fontSize: '0.94rem', fontWeight: 700, color: GOV.navy, lineHeight: 1.3 }}>
+                एकीकृत डिजिटल ट्विन तथा नागरिक सेवा पोर्टल
               </div>
-              <button
-                type="submit"
-                style={{
-                  backgroundColor: GOV.navy,
-                  color: '#ffffff',
-                  border: `1.5px solid ${GOV.navy}`,
-                  borderRadius: '0 6px 6px 0',
-                  padding: '0.48rem 0.9rem',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                खोज्नुहोस्
-              </button>
-            </form>
-
-            {/* Right: Nepal Official Emblem (निशान छाप) on opposite side */}
-            <div
-              className="dt-hide-on-mobile"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                flexShrink: 0,
-              }}
-              title="नेपाल सरकारको आधिकारिक निशान छाप"
-            >
-              <img
-                src={settings?.emblem_url || '/emblem-of-nepal.png'}
-                alt="नेपाल सरकारको निशान छाप"
-                style={{ width: '56px', height: '56px', objectFit: 'contain' }}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
-                }}
-              />
+              <div style={{ fontSize: '0.76rem', fontWeight: 500, color: '#475569', marginTop: '2px' }}>
+                ई-सिफारिस • योजना र बजेट • ३D/GIS नक्सा • खुला तथ्याङ्क
+              </div>
             </div>
+            <img
+              src={settings?.logo_url || '/panchpokhari-logo.png'}
+              alt={palikaName}
+              style={{ width: '60px', height: '60px', objectFit: 'contain', flexShrink: 0, borderRadius: '50%' }}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = '/panchpokhari-logo.png';
+              }}
+            />
           </div>
         </div>
       </div>
@@ -697,20 +643,12 @@ export const GovPublicHeader: React.FC = () => {
             {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />} मेनु
           </button>
 
-          {/* Desktop Horizontal Navigation */}
-          <div className="gov-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', flexWrap: 'wrap' }}>
+          {/* Desktop Horizontal Navigation (Always Single Line) */}
+          <div className="gov-desktop-nav dt-pub-nav-links">
             <NavLink
               to="/"
               end
-              style={({ isActive }) => ({
-                color: '#ffffff',
-                textDecoration: 'none',
-                padding: '0.68rem 0.85rem',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                backgroundColor: isActive ? GOV.crimson : 'transparent',
-                transition: 'background-color 0.15s',
-              })}
+              className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
             >
               गृहपृष्ठ
             </NavLink>
@@ -719,21 +657,10 @@ export const GovPublicHeader: React.FC = () => {
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('profile')} onMouseLeave={() => setActiveDropdown(null)}>
               <button
                 type="button"
+                className="dt-pub-nav-link"
                 aria-haspopup="true"
                 aria-expanded={activeDropdown === 'profile'}
                 onClick={() => setActiveDropdown(activeDropdown === 'profile' ? null : 'profile')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#ffffff',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
               >
                 तथ्याङ्क र प्रोफाइल <ChevronDown size={13} />
               </button>
@@ -766,23 +693,12 @@ export const GovPublicHeader: React.FC = () => {
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('wards')} onMouseLeave={() => setActiveDropdown(null)}>
               <button
                 type="button"
+                className="dt-pub-nav-link"
                 aria-haspopup="true"
                 aria-expanded={activeDropdown === 'wards'}
                 onClick={() => setActiveDropdown(activeDropdown === 'wards' ? null : 'wards')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#ffffff',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
               >
-                वडा कार्यालय ({wardsList.length}) <ChevronDown size={13} />
+                वडा ({wardsList.length}) <ChevronDown size={13} />
               </button>
               {activeDropdown === 'wards' && (
                 <div style={{ position: 'absolute', top: '100%', left: 0, width: '280px', maxHeight: '360px', overflowY: 'auto', backgroundColor: '#ffffff', color: '#0f172a', boxShadow: '0 10px 25px rgba(0,0,0,0.16)', borderRadius: '0 0 8px 8px', borderTop: `3px solid ${GOV.crimson}`, zIndex: 200, padding: '0.4rem 0' }}>
@@ -811,21 +727,10 @@ export const GovPublicHeader: React.FC = () => {
             <div style={{ position: 'relative' }} onMouseEnter={() => setActiveDropdown('services')} onMouseLeave={() => setActiveDropdown(null)}>
               <button
                 type="button"
+                className="dt-pub-nav-link"
                 aria-haspopup="true"
                 aria-expanded={activeDropdown === 'services'}
                 onClick={() => setActiveDropdown(activeDropdown === 'services' ? null : 'services')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#ffffff',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
               >
                 नागरिक सेवा <ChevronDown size={13} />
               </button>
@@ -878,14 +783,7 @@ export const GovPublicHeader: React.FC = () => {
             {isPathAllowed('/projects') && (
               <NavLink
                 to="/projects"
-                style={({ isActive }) => ({
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  backgroundColor: isActive ? GOV.crimson : 'transparent',
-                })}
+                className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
               >
                 योजना तथा बजेट
               </NavLink>
@@ -895,40 +793,19 @@ export const GovPublicHeader: React.FC = () => {
               <>
                 <NavLink
                   to="/ai-assistant"
-                  style={({ isActive }) => ({
-                    color: '#ffffff',
-                    textDecoration: 'none',
-                    padding: '0.68rem 0.85rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    backgroundColor: isActive ? GOV.crimson : 'transparent',
-                  })}
+                  className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
                 >
-                  AI डिजिटल सहायक
+                  AI सहायक
                 </NavLink>
                 <NavLink
                   to="/progress-reports"
-                  style={({ isActive }) => ({
-                    color: '#ffffff',
-                    textDecoration: 'none',
-                    padding: '0.68rem 0.85rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    backgroundColor: isActive ? GOV.crimson : 'transparent',
-                  })}
+                  className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
                 >
-                  प्रगति / RTI प्रकाशन
+                  प्रगति / RTI
                 </NavLink>
                 <NavLink
                   to="/civic-feed"
-                  style={({ isActive }) => ({
-                    color: '#ffffff',
-                    textDecoration: 'none',
-                    padding: '0.68rem 0.85rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    backgroundColor: isActive ? GOV.crimson : 'transparent',
-                  })}
+                  className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
                 >
                   नागरिक चौतारी
                 </NavLink>
@@ -938,46 +815,25 @@ export const GovPublicHeader: React.FC = () => {
             {isPathAllowed('/notices') && (
               <NavLink
                 to="/notices"
-                style={({ isActive }) => ({
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  backgroundColor: isActive ? GOV.crimson : 'transparent',
-                })}
+                className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
               >
-                सूचना तथा समाचार
+                सूचना/समाचार
               </NavLink>
             )}
 
             {isPathAllowed('/gis-map') && (
               <NavLink
                 to="/gis-map"
-                style={({ isActive }) => ({
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  backgroundColor: isActive ? GOV.crimson : 'transparent',
-                })}
+                className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
               >
-                GIS नक्सा ट्विन
+                GIS नक्सा
               </NavLink>
             )}
 
             {isPathAllowed('/open-data') && (
               <NavLink
                 to="/open-data"
-                style={({ isActive }) => ({
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  backgroundColor: isActive ? GOV.crimson : 'transparent',
-                })}
+                className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
               >
                 खुला तथ्याङ्क
               </NavLink>
@@ -986,46 +842,55 @@ export const GovPublicHeader: React.FC = () => {
             {isPathAllowed('/complaints') && (
               <NavLink
                 to="/complaints"
-                style={({ isActive }) => ({
-                  color: '#ffffff',
-                  textDecoration: 'none',
-                  padding: '0.68rem 0.85rem',
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  backgroundColor: isActive ? GOV.crimson : 'transparent',
-                })}
+                className={({ isActive }) => `dt-pub-nav-link${isActive ? ' is-active' : ''}`}
               >
-                गुनासो र सम्पर्क
+                गुनासो/सम्पर्क
               </NavLink>
             )}
           </div>
 
-          {/* Right: Mega Menu Toggle for all 33+ Digital Modules */}
-          <button
-            type="button"
-            aria-expanded={megaMenuOpen}
-            aria-controls="gov-public-mega-menu"
-            onClick={() => setMegaMenuOpen((v) => !v)}
-            style={{
-              backgroundColor: megaMenuOpen ? GOV.crimson : 'rgba(255,255,255,0.14)',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.25)',
-              borderRadius: '6px',
-              padding: '0.35rem 0.85rem',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <LayoutGrid size={14} />
-            <span>सबै डिजिटल सेवाहरू</span>
-            <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-          </button>
+          {/* Right: Inline Navbar Search + Mega Menu Toggle */}
+          <div className="dt-pub-search-cluster">
+            <form onSubmit={handleSearchSubmit} className="dt-pub-nav-search-form" role="search" aria-label="पोर्टल खोज">
+              <input
+                type="text"
+                className="dt-pub-nav-search-input"
+                aria-label="खोज्नुहोस्"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="खोज्नुहोस्..."
+              />
+              <button type="submit" className="dt-pub-nav-search-btn" aria-label="खोज्नुहोस्">
+                <Search size={15} />
+              </button>
+            </form>
+
+            <button
+              type="button"
+              aria-expanded={megaMenuOpen}
+              aria-controls="gov-public-mega-menu"
+              onClick={() => setMegaMenuOpen((v) => !v)}
+              style={{
+                backgroundColor: megaMenuOpen ? GOV.crimson : 'transparent',
+                color: '#ffffff',
+                border: '1px solid rgba(255,255,255,0.65)',
+                borderRadius: '6px',
+                padding: '0.32rem 0.78rem',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.38rem',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              <LayoutGrid size={14} />
+              <span>सबै डिजिटल सेवाहरू</span>
+              <ChevronDown size={13} style={{ transform: megaMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+            </button>
+          </div>
         </div>
 
         {/* Mega Menu Drawer */}

@@ -31,10 +31,10 @@ import './shell.css';
 const N = {
   bg: 'var(--dt-surface, #ffffff)',
   border: 'var(--dt-border, #e2e8f0)',
-  text: 'var(--dt-text-main, #0f172a)',
+  text: 'var(--dt-text-main, #1e293b)',
   textMuted: 'var(--dt-text-muted, #475569)',
-  primary: 'var(--dt-brand-primary, #2460B9)',
-  primaryLight: 'var(--dt-brand-primary-light, #EBF3FE)',
+  primary: 'var(--dt-brand-primary, #264F8B)',
+  primaryLight: 'var(--dt-brand-primary-light, #F4F8FF)',
   height: 'var(--dt-navbar-height, 68px)',
 };
 
@@ -252,29 +252,25 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         )}
 
-        {/* Palika Official Logo Only */}
-        {settings?.logo_url ? (
-          <img
-            src={settings.logo_url}
-            alt="पालिका लोगो"
-            style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0 }}
-          />
-        ) : (
-          <img
-            src="/emblem-of-nepal.png"
-            alt="पालिका लोगो"
-            style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0 }}
-          />
-        )}
+        {/* Left: Nepal Official Emblem (निशान छाप) */}
+        <img
+          src={settings?.emblem_url || '/emblem-of-nepal.png'}
+          alt="नेपाल सरकारको निशान छाप"
+          style={{ width: '42px', height: '42px', objectFit: 'contain', flexShrink: 0 }}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
+          }}
+        />
 
         <div className="dt-staff-navbar-title-wrap">
-          <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#dc2626', letterSpacing: '0.02em', lineHeight: 1.15 }}>
-            {settings?.province_name || `स्थानीय सरकार • ${settings?.province || 'बागमती प्रदेश'}`}
-          </div>
+          <span className="dt-eyebrow-pill" style={{ fontSize: '0.66rem', padding: '0 7px' }}>
+            <span className="dt-eyebrow-dot" aria-hidden="true" />
+            <span>स्थानीय सरकार एकीकृत प्रणाली v3.0 • कार्यालय कार्यकक्ष</span>
+          </span>
           <div className="dt-staff-navbar-title">
             {palikaName}
           </div>
-          <div className="dt-hide-on-mobile" style={{ fontSize: '0.68rem', color: '#475569', fontWeight: 600, lineHeight: 1.2 }}>
+          <div className="dt-hide-on-mobile" style={{ fontSize: '0.69rem', color: '#475569', fontWeight: 500, lineHeight: 1.2 }}>
             {settings?.office_title || (palikaName.includes('गाउँपालिका') ? 'गाउँकार्यपालिकाको कार्यालय' : 'नगरकार्यपालिकाको कार्यालय')} • {slogan}
           </div>
         </div>
@@ -1064,6 +1060,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             कर्मचारी लगइन
           </Link>
         )}
+
+        {/* Right: Palika Logo */}
+        <img
+          className="dt-hide-on-mobile"
+          src={settings?.logo_url || '/panchpokhari-logo.png'}
+          alt={palikaName}
+          style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0, borderRadius: '50%', marginLeft: '0.2rem' }}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src = '/panchpokhari-logo.png';
+          }}
+        />
       </div>
 
       <style>{`

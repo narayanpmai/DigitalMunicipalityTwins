@@ -4,14 +4,14 @@
  * while aligning typography, spacing, radii, elevation, and z-index layers with mobile-app.
  */
 :root {
-  /* ── Brand Palette (Web: Nepal Government Standard) ───────────────────── */
-  --dt-brand-primary: #2460B9;
-  --dt-brand-primary-dark: #19478C;
-  --dt-brand-primary-active: #143A73;
-  --dt-brand-primary-light: #EBF3FE;
-  --dt-brand-primary-border: #BFDBFE;
-  --dt-brand-accent: #DC143C;
-  --dt-brand-accent-dark: #B01030;
+  /* ── Brand Palette (Web: Official MoFAGA / gov.np Standard) ──────────── */
+  --dt-brand-primary: #264F8B;
+  --dt-brand-primary-dark: #1C3B6A;
+  --dt-brand-primary-active: #162F54;
+  --dt-brand-primary-light: #F4F8FF;
+  --dt-brand-primary-border: #C2DAFF;
+  --dt-brand-accent: #CC1424;
+  --dt-brand-accent-dark: #A3101D;
 
   /* ── Neutral Surfaces & Text (WCAG AA Contrast) ───────────────────────── */
   --dt-bg: #F8FAFC;
@@ -33,8 +33,8 @@
   --dt-info: #0284C7;
   --dt-info-light: #F0F9FF;
 
-  /* ── Shared Typography Scale ──────────────────────────────────────────── */
-  --dt-font-nepali: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
+  /* ── Shared Typography Scale (Official Mukta first) ──────────────────── */
+  --dt-font-nepali: 'Mukta', 'Noto Sans Devanagari', 'Kalimati', sans-serif;
   --dt-font-latin: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
 
   /* ── Shared Spacing, Radii & Shadows ──────────────────────────────────── */
