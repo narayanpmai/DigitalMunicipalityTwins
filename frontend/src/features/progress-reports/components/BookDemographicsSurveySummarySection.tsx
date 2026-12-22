@@ -444,7 +444,7 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
               {(survey.wardSurveyBreakdown?.length ?? 0) > 0 && (
                 <div className="book-avoid-break">
                   <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#065F46', margin: '0.1rem 0 0.45rem' }}>
-                    ३.१ वडागत घरधुरी सर्वेक्षण तथा समेटिएका टोल/बस्तीहरू
+                    २.ख.१ वडागत घरधुरी सर्वेक्षण तथा समेटिएका टोल/बस्तीहरू
                   </h3>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.73rem' }}>
                     <thead>
@@ -478,7 +478,7 @@ export const BookDemographicsSurveySummarySection: React.FC<BookDemographicsSurv
           {hasLandSurvey && survey.landUseSurvey && (
             <div className="book-avoid-break">
               <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#065F46', margin: '0.1rem 0 0.45rem' }}>
-                {hasHhSurvey ? '३.२ ' : '३.१ '}
+                {hasHhSurvey ? '२.ख.२ ' : '२.ख.१ '}
                 {survey.landUseSurvey.surveyName || 'भू-उपयोग वर्गीकरण तथा डिजिटल नापी कित्ता GIS सर्वेक्षण'}
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.6rem', marginBottom: '0.65rem' }}>

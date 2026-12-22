@@ -12,6 +12,10 @@ export interface BookTourismEnterpriseSectionProps {
   cooperatives: any[];
   businessStats: any;
   includeStoriesAndPhotos: boolean;
+  includeFullBusinessList?: boolean;
+  onToggleFullBusinessList?: () => void;
+  businesses?: any[];
+  isLoadingBusinesses?: boolean;
 }
 
 const DEST_CATEGORY_NP: Record<string, string> = {
@@ -32,7 +36,8 @@ const DEST_CATEGORY_NP: Record<string, string> = {
 /**
  * Part 4 of the tenure publication book:
  * Tourism, Heritage & Enterprise Management System (Live PostgreSQL data only; zero demo fallbacks).
- * Displays businesses strictly in summary form (KPIs, category breakdown & ward-wise table).
+ * Displays businesses in summary form by default (KPIs, category breakdown & ward-wise table),
+ * with an optional toggle to include the full registered business directory (excluding sensitive PII).
  */
 export const BookTourismEnterpriseSection: React.FC<BookTourismEnterpriseSectionProps> = ({
   palikaName,
@@ -44,6 +49,10 @@ export const BookTourismEnterpriseSection: React.FC<BookTourismEnterpriseSection
   cooperatives,
   businessStats,
   includeStoriesAndPhotos,
+  includeFullBusinessList = false,
+  onToggleFullBusinessList,
+  businesses = [],
+  isLoadingBusinesses = false,
 }) => {
   const filteredDestinations = useMemo(() => {
     const list = Array.isArray(destinations) ? destinations : [];
@@ -84,6 +93,20 @@ export const BookTourismEnterpriseSection: React.FC<BookTourismEnterpriseSection
       ? list.filter((c) => Number(c?.wardNo ?? c?.wardNumber ?? c?.ward_no ?? 0) === selectedWard)
       : list;
   }, [cooperatives, selectedWard]);
+
+  const filteredBusinesses = useMemo(() => {
+    const list = Array.isArray(businesses) ? businesses : [];
+    const scoped =
+      selectedWard > 0
+        ? list.filter((b) => Number(b?.wardNumber ?? b?.wardNo ?? b?.ward_no ?? 0) === selectedWard)
+        : list;
+    return [...scoped].sort((a, b) => {
+      const wa = Number(a?.wardNumber ?? a?.wardNo ?? 99);
+      const wb = Number(b?.wardNumber ?? b?.wardNo ?? 99);
+      if (wa !== wb) return wa - wb;
+      return String(a?.businessName || '').localeCompare(String(b?.businessName || ''), 'ne');
+    });
+  }, [businesses, selectedWard]);
 
   const categoryRows = useMemo(() => {
     const raw = businessStats?.categoryBreakdown;
@@ -279,16 +302,44 @@ export const BookTourismEnterpriseSection: React.FC<BookTourismEnterpriseSection
         </div>
       )}
 
-      {/* 4.3 Enterprise & Registered Business Summary (Strictly summary tables as requested) */}
+      {/* 4.3 Enterprise & Registered Business Summary (Default concise view + optional full list toggle) */}
       {totalBusinesses > 0 && (
         <div className="book-avoid-break" style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.4rem' }}>
-            <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#264F8B', margin: 0 }}>
-              ४.३ दर्ता व्यवसाय तथा उद्यमशीलता सारांश (कुल {npNum(totalBusinesses)} व्यवसाय)
-            </h3>
-            <span style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>
-              सक्रिय: {npNum(activeBusinesses)} • नवीकृत: {npNum(renewedBusinesses)} • नवीकरण बाँकी: {npNum(pendingRenewal)}
-            </span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div>
+              <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#264F8B', margin: 0 }}>
+                ४.३ दर्ता व्यवसाय तथा उद्यमशीलता सारांश (कुल {npNum(totalBusinesses)} व्यवसाय)
+              </h3>
+              <span style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>
+                सक्रिय: {npNum(activeBusinesses)} • नवीकृत: {npNum(renewedBusinesses)} • नवीकरण बाँकी: {npNum(pendingRenewal)}
+              </span>
+            </div>
+            {onToggleFullBusinessList && (
+              <label
+                className="no-print"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: includeFullBusinessList ? '#FFFFFF' : '#264F8B',
+                  backgroundColor: includeFullBusinessList ? '#264F8B' : '#F4F8FF',
+                  border: '1px solid #264F8B',
+                  borderRadius: '6px',
+                  padding: '0.28rem 0.65rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={includeFullBusinessList}
+                  onChange={onToggleFullBusinessList}
+                  style={{ accentColor: '#CC1424', cursor: 'pointer' }}
+                />
+                <span>पूरा व्यवसाय सूची ({npNum(totalBusinesses)}) समावेश गर्नुहोस्</span>
+              </label>
+            )}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: '0.85rem', alignItems: 'start' }}>
@@ -360,7 +411,80 @@ export const BookTourismEnterpriseSection: React.FC<BookTourismEnterpriseSection
         </div>
       )}
 
-      {/* 4.4 Hotels/Homestays, Local Products & Cooperatives (Rendered only when DB has rows) */}
+      {/* 4.4 Optional Full Registered Business Directory (Only rendered when user enables toggle) */}
+      {includeFullBusinessList && totalBusinesses > 0 && (
+        <div className="book-page-break" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.3rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.4rem' }}>
+            <h3 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0B3B66', margin: 0 }}>
+              ४.४ दर्ता व्यवसाय तथा उद्यमहरूको पूर्ण सूची ({npNum(filteredBusinesses.length)} अभिलेख)
+            </h3>
+            <span style={{ fontSize: '0.67rem', color: '#64748B', fontWeight: 600 }}>
+              नोट: गोपनीयताका लागि फोन, नागरिकता तथा प्यान नं. मुद्रण सूचीबाट हटाइएको छ।
+            </span>
+          </div>
+          {isLoadingBusinesses ? (
+            <div style={{ padding: '0.9rem', textAlign: 'center', fontSize: '0.76rem', color: '#475569', border: '1px dashed #CBD5E1', borderRadius: '6px', backgroundColor: '#F8FAFC' }}>
+              दर्ता व्यवसायहरूको पूर्ण सूची लोड हुँदैछ...
+            </div>
+          ) : filteredBusinesses.length === 0 ? (
+            <div style={{ padding: '0.9rem', textAlign: 'center', fontSize: '0.76rem', color: '#64748B', border: '1px dashed #CBD5E1', borderRadius: '6px', backgroundColor: '#F8FAFC' }}>
+              चयन गरिएको वडामा कुनै दर्ता व्यवसाय अभिलेख फेला परेन।
+            </div>
+          ) : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.66rem' }}>
+              <thead>
+                <tr style={{ backgroundColor: '#0B3B66', color: '#FFFFFF', textAlign: 'left' }}>
+                  <th style={{ padding: '0.32rem', border: '1px solid #0B3B66', textAlign: 'center', width: '32px' }}>क्र.सं.</th>
+                  <th style={{ padding: '0.32rem 0.36rem', border: '1px solid #0B3B66', width: '82px' }}>दर्ता नं.</th>
+                  <th style={{ padding: '0.32rem 0.36rem', border: '1px solid #0B3B66' }}>व्यवसाय / फर्मको नाम</th>
+                  <th style={{ padding: '0.32rem 0.36rem', border: '1px solid #0B3B66', width: '115px' }}>प्रोप्राइटर</th>
+                  <th style={{ padding: '0.32rem 0.36rem', border: '1px solid #0B3B66', width: '125px' }}>वर्ग / प्रकार</th>
+                  <th style={{ padding: '0.32rem 0.36rem', border: '1px solid #0B3B66', width: '82px' }}>वडा / टोल</th>
+                  <th style={{ padding: '0.32rem 0.36rem', border: '1px solid #0B3B66', textAlign: 'center', width: '76px' }}>अवस्था</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBusinesses.map((b, idx) => {
+                  const wardNo = Number(b?.wardNumber ?? b?.wardNo ?? 0);
+                  const locText = [
+                    wardNo > 0 ? `वडा ${npNum(wardNo)}` : 'वडा नखुलेको',
+                    b?.tole || b?.toleAddress || '',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ');
+                  return (
+                    <tr key={b?.id || b?.registrationNo || idx} className="book-avoid-break" style={{ backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF' }}>
+                      <td style={{ padding: '0.26rem', border: '1px solid #CBD5E1', textAlign: 'center', verticalAlign: 'top' }}>
+                        {npNum(idx + 1)}
+                      </td>
+                      <td style={{ padding: '0.26rem 0.34rem', border: '1px solid #CBD5E1', verticalAlign: 'top', color: '#334155', wordBreak: 'break-word' }}>
+                        {b?.registrationNo ? npText(b.registrationNo) : '—'}
+                      </td>
+                      <td style={{ padding: '0.26rem 0.34rem', border: '1px solid #CBD5E1', verticalAlign: 'top', fontWeight: 700, color: '#0F172A' }}>
+                        {b?.businessName || '—'}
+                      </td>
+                      <td style={{ padding: '0.26rem 0.34rem', border: '1px solid #CBD5E1', verticalAlign: 'top', color: '#1E293B' }}>
+                        {b?.proprietorName || '—'}
+                      </td>
+                      <td style={{ padding: '0.26rem 0.34rem', border: '1px solid #CBD5E1', verticalAlign: 'top', color: '#334155' }}>
+                        {b?.category || b?.firmType || '—'}
+                      </td>
+                      <td style={{ padding: '0.26rem 0.34rem', border: '1px solid #CBD5E1', verticalAlign: 'top', color: '#334155' }}>
+                        {locText}
+                      </td>
+                      <td style={{ padding: '0.26rem 0.34rem', border: '1px solid #CBD5E1', textAlign: 'center', verticalAlign: 'top', fontWeight: 600, color: b?.status === 'रद्द' ? '#B91C1C' : '#065F46' }}>
+                        {b?.status || '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 4.5 Hotels/Homestays, Local Products & Cooperatives (Rendered only when DB has rows) */}
       {(filteredHotels.length > 0 || filteredProducts.length > 0 || filteredCoops.length > 0) && (
         <div className="book-avoid-break" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.7rem' }}>
           {filteredHotels.length > 0 && (

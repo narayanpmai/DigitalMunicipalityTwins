@@ -23,14 +23,6 @@ export const getSensorsSocket = (): Socket => {
       // Disconnect cleanly if WebSocket is not mounted on backend
       socket?.disconnect();
     });
-
-    socket.on('connect', () => {
-      console.log('✅ Connected to Sensors WebSocket');
-    });
-
-    socket.on('disconnect', () => {
-      console.log('❌ Disconnected from Sensors WebSocket');
-    });
   }
   
   return socket;

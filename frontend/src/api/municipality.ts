@@ -32,10 +32,6 @@ export const municipalityApi = {
     return res?.data || res;
   },
 
-  deleteWard: async (id: string): Promise<void> => {
-    await api.delete(`/wards/${id}`);
-  },
-
   getDemographicsSummary: async (): Promise<any> => {
     const res: any = await api.get('/demographics/summary');
     return res?.data || res;

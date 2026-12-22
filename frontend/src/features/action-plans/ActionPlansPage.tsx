@@ -624,19 +624,19 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
         fontFamily: "'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif",
       }}
     >
-      {/* Official Nepal Gov Clean Header */}
+      {/* Official Nepal Gov Clean Header (Compact in reporting mode inside hub) */}
       <div
         className="no-print"
         style={{
           backgroundColor: '#FFFFFF',
-          borderRadius: '14px',
+          borderRadius: '12px',
           border: '1px solid #E2E8F0',
-          borderTop: '4px solid #2460B9',
-          padding: '16px 20px',
-          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
+          borderTop: '3px solid #264F8B',
+          padding: standaloneMode === 'reporting' ? '12px 16px' : '16px 20px',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.85rem',
+          gap: standaloneMode === 'reporting' ? '0.6rem' : '0.85rem',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
@@ -791,8 +791,109 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
         </div>
       )}
 
-      {/* Balanced Tab Dock (Plans standalone shows 2-tab switch: 12-Month Work Plan + Quarterly Source Budget; Reporting shows 2-tab; All shows all) */}
-      {(standaloneMode === 'plans' || standaloneMode === 'all' || standaloneMode === 'reporting') && (
+      {/* Balanced Tab Dock — Compact pill strip when embedded in /app/branch-progress reporting hub */}
+      {standaloneMode === 'reporting' ? (
+        <div
+          className="no-print"
+          role="tablist"
+          aria-label="शाखा प्रगति खण्डहरू"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+            backgroundColor: '#F1F5F9',
+            border: '1px solid #CBD5E1',
+            borderRadius: '10px',
+            padding: '0.3rem',
+          }}
+        >
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', flex: '1 1 360px' }}>
+            {[
+              { id: 'branch_quarterly' as ActiveTab, label: 'शाखा / वडा प्रगति', icon: BookOpen },
+              { id: 'proactive_disclosure' as ActiveTab, label: 'स्वतः प्रकाशन (RTI)', icon: ShieldCheck },
+              { id: 'quarterly' as ActiveTab, label: 'वित्तीय Rollup र Excel', icon: Printer },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active =
+                activeTab === t.id ||
+                (t.id === 'branch_quarterly' && activeTab === 'monthly');
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(t.id)}
+                  style={{
+                    flex: '1 1 150px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
+                    padding: '0.46rem 0.75rem',
+                    borderRadius: '7px',
+                    border: active ? '1px solid #CBD5E1' : '1px solid transparent',
+                    backgroundColor: active ? '#FFFFFF' : 'transparent',
+                    color: active ? '#264F8B' : '#475569',
+                    fontWeight: active ? 800 : 700,
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                    boxShadow: active ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                  }}
+                >
+                  <Icon size={14} />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {(activeTab === 'branch_quarterly' || activeTab === 'monthly') && (
+            <div style={{ display: 'inline-flex', backgroundColor: '#E2E8F0', padding: '2px', borderRadius: '7px', gap: '2px' }}>
+              <button
+                type="button"
+                onClick={() => setActiveTab('branch_quarterly')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '0.32rem 0.7rem',
+                  borderRadius: '5px',
+                  border: 'none',
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  backgroundColor: activeTab === 'branch_quarterly' ? '#059669' : 'transparent',
+                  color: activeTab === 'branch_quarterly' ? '#FFFFFF' : '#334155',
+                }}
+              >
+                <BookOpen size={12} /> त्रैमासिक (Q1–Q4)
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('monthly')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '0.32rem 0.7rem',
+                  borderRadius: '5px',
+                  border: 'none',
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  backgroundColor: activeTab === 'monthly' ? '#264F8B' : 'transparent',
+                  color: activeTab === 'monthly' ? '#FFFFFF' : '#334155',
+                }}
+              >
+                <Clock size={12} /> मासिक (७-दिने SLA)
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (standaloneMode === 'plans' || standaloneMode === 'all') && (
       <div
         className={`no-print gov-tab-dock ${standaloneMode === 'plans' ? 'gov-tab-dock--2' : 'gov-tab-dock--3'}`}
         role="tablist"
@@ -802,12 +903,6 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
           ? [
               { id: 'plans' as ActiveTab, label: `१. वार्षिक कार्ययोजना (१२ महिने समय तालिका • ${toNepaliNum(plans.length)})`, icon: ClipboardList },
               { id: 'source_budget' as ActiveTab, label: `२. बजेट स्रोत विवरण (त्रैमासिक विभाजन Q1–Q4 • ${toNepaliNum(sourceBudgetRows.length)})`, icon: Coins },
-            ]
-          : standaloneMode === 'reporting'
-          ? [
-              { id: 'branch_quarterly' as ActiveTab, label: '१. शाखा / वडा प्रगति (त्रैमासिक र मासिक)', icon: BookOpen },
-              { id: 'proactive_disclosure' as ActiveTab, label: '२. स्वतः प्रकाशन (RTI ऐन २०६४ दफा ५)', icon: ShieldCheck },
-              { id: 'quarterly' as ActiveTab, label: '३. वित्तीय Rollup र Excel', icon: Printer },
             ]
           : [
               { id: 'plans' as ActiveTab, label: '१. वार्षिक कार्ययोजना (१२ महिने तालिका)', icon: ClipboardList },
@@ -820,9 +915,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
             ]
         ).map((t) => {
           const Icon = t.icon;
-          const active =
-            activeTab === t.id ||
-            (standaloneMode === 'reporting' && t.id === 'branch_quarterly' && activeTab === 'monthly');
+          const active = activeTab === t.id;
           return (
             <button
               key={t.id}
@@ -838,67 +931,6 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
           );
         })}
       </div>
-      )}
-
-      {standaloneMode === 'reporting' && (activeTab === 'branch_quarterly' || activeTab === 'monthly') && (
-        <div
-          className="no-print"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.6rem',
-            padding: '0.45rem 0.75rem',
-            backgroundColor: '#F8FAFC',
-            borderRadius: '10px',
-            border: '1px solid #E2E8F0',
-          }}
-        >
-          <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155' }}>
-            प्रगति प्रतिवेदन अवधि चयन गर्नुहोस्:
-          </span>
-          <div style={{ display: 'inline-flex', backgroundColor: '#E2E8F0', padding: '3px', borderRadius: '8px', gap: '3px' }}>
-            <button
-              type="button"
-              onClick={() => setActiveTab('branch_quarterly')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '0.35rem 0.85rem',
-                borderRadius: '6px',
-                border: 'none',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                backgroundColor: activeTab === 'branch_quarterly' ? '#059669' : 'transparent',
-                color: activeTab === 'branch_quarterly' ? '#FFFFFF' : '#334155',
-              }}
-            >
-              <BookOpen size={13} /> त्रैमासिक (Q1–Q4)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('monthly')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '0.35rem 0.85rem',
-                borderRadius: '6px',
-                border: 'none',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                backgroundColor: activeTab === 'monthly' ? '#0F4C81' : 'transparent',
-                color: activeTab === 'monthly' ? '#FFFFFF' : '#334155',
-              }}
-            >
-              <Clock size={13} /> मासिक (७-दिने SLA)
-            </button>
-          </div>
-        </div>
       )}
 
       <input

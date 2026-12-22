@@ -186,10 +186,21 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
   const [includeDemographics, setIncludeDemographics] = useState(true);
   const [includeSurvey, setIncludeSurvey] = useState(true);
   const [includeTourismEnterprise, setIncludeTourismEnterprise] = useState(true);
+  const [includeFullBusinessList, setIncludeFullBusinessList] = useState(false);
   const [includeBeforeAfter, setIncludeBeforeAfter] = useState(true);
   const [includeBestPracticesChapter, setIncludeBestPracticesChapter] = useState(true);
   const [includeWardSnapshots, setIncludeWardSnapshots] = useState(true);
   const [includeStoriesAndPhotos, setIncludeStoriesAndPhotos] = useState(true);
+
+  const { data: liveBusinesses = [], isFetching: isLoadingBusinesses } = useQuery<any[]>({
+    queryKey: ['book-businesses-full', tenantId, selectedWard],
+    queryFn: () => {
+      const qs = selectedWard > 0 ? `?ward=${selectedWard}` : '';
+      return api.get(`/businesses${qs}`).then((r: any) => (Array.isArray(r) ? r : r?.data || [])).catch(() => []);
+    },
+    enabled: includeTourismEnterprise && includeFullBusinessList,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const foundation = report.foundationContext;
   const geo = foundation?.geography;
@@ -633,6 +644,23 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeTourismEnterprise} onChange={(e) => setIncludeTourismEnterprise(e.target.checked)} />
               ४. पर्यटन, सम्पदा र उद्यमशीलता
+            </label>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                cursor: includeTourismEnterprise ? 'pointer' : 'not-allowed',
+                opacity: includeTourismEnterprise ? 1 : 0.5,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={includeFullBusinessList}
+                disabled={!includeTourismEnterprise}
+                onChange={(e) => setIncludeFullBusinessList(e.target.checked)}
+              />
+              ४.४ पूरा व्यवसाय सूची ({npNum(Number(liveBusinessStats?.totalRegistered || 0))})
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={includeBeforeAfter} onChange={(e) => setIncludeBeforeAfter(e.target.checked)} />
@@ -1082,6 +1110,10 @@ export const BookPublicationView: React.FC<BookPublicationViewProps> = ({
             cooperatives={liveCooperatives}
             businessStats={liveBusinessStats}
             includeStoriesAndPhotos={includeStoriesAndPhotos}
+            includeFullBusinessList={includeFullBusinessList}
+            onToggleFullBusinessList={() => setIncludeFullBusinessList((v) => !v)}
+            businesses={liveBusinesses}
+            isLoadingBusinesses={isLoadingBusinesses}
           />
         )}
 

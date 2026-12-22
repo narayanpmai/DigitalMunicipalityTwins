@@ -387,99 +387,97 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
 
   const tabItems: Array<{ id: ActiveTabType; label: string; badge?: string | number; icon: React.FC<any> }> = [
     {
-      id: 'generator',
-      label: '१-वर्षे प्रस्तुति र प्रतिवेदन (DCC / MoFAGA)',
-      icon: FileText,
-    },
-    {
       id: 'forms',
-      label: `विषयगत प्रगति अभिलेख`,
+      label: 'अभिलेख र सूचक',
       badge: reportStats?.totalIndicators ?? 0,
       icon: Layers,
     },
     {
+      id: 'generator',
+      label: 'प्रतिवेदन र १० वर्षे पुस्तक',
+      icon: BookOpen,
+    },
+    {
       id: 'kpis',
-      label: 'समग्र ड्यासबोर्ड र सूचकाङ्क',
+      label: 'समग्र ड्यासबोर्ड',
       icon: PieChart,
     },
     {
       id: 'best_practices',
-      label: 'असल अभ्यास र गौरव',
+      label: 'असल अभ्यास',
       badge: reportStats?.bestPracticesCount ?? kpiData?.bestPracticesCount ?? 0,
       icon: Award,
     },
   ];
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' ||
+    selectedPeriodFilter !== 'all' ||
+    selectedFiscalYear !== 'all' ||
+    selectedCondition !== 'all' ||
+    selectedDomain !== 'all';
 
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.15rem',
-        paddingBottom: '3rem',
+        gap: '0.85rem',
+        paddingBottom: '2.5rem',
         color: '#0F172A',
         fontFamily: '"Noto Sans Devanagari", Inter, sans-serif',
       }}
     >
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* HIGH-CONTRAST EXECUTIVE HERO HEADER                                    */}
+      {/* COMPACT EXECUTIVE HEADER (No Duplicate Buttons, Live Metrics Only)     */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       <div
         className="no-print gov-hero-banner gov-hero-banner--navy"
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '1rem',
+          gap: '0.75rem',
+          padding: embeddedInHub ? '0.95rem 1.2rem' : undefined,
         }}
       >
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'flex-start',
+            alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '1rem',
+            gap: '0.75rem',
           }}
         >
-          <div style={{ flex: '1 1 420px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
-              <span
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                  border: '1px solid rgba(255, 255, 255, 0.28)',
-                  color: '#FFFFFF',
-                  padding: '0.18rem 0.65rem',
-                  borderRadius: '999px',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                }}
-              >
-                स्थानीय सरकार सञ्चालन ऐन, २०७४ • आ.व. {activeFyDefault} ({tenureConfig.termRangeLabel})
-              </span>
+          <div style={{ flex: '1 1 360px' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#DBEAFE', marginBottom: '0.2rem' }}>
+              स्थानीय सरकार सञ्चालन ऐन, २०७४ • आ.व. {activeFyDefault} • {tenureConfig.termRangeLabel}
             </div>
-
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.3 }}>
-              प्रगति प्रतिवेदन, जनप्रतिनिधि {tenureConfig.tenureYears} वर्षे उपलब्धि र असल अभ्यास प्रणाली
+            <h1 style={{ fontSize: embeddedInHub ? '1.22rem' : '1.45rem', fontWeight: 800, color: '#FFFFFF', margin: 0, lineHeight: 1.28 }}>
+              एकीकृत विषयगत प्रगति प्रतिवेदन ({tenureConfig.tenureYears} वर्षे कार्यकाल)
             </h1>
-            <p style={{ fontSize: '0.85rem', color: '#DBEAFE', margin: '0.3rem 0 0' }}>
-              {palikaName}
-              {palikaProvince ? ` • ${palikaProvince}` : ''}
-              {palikaDistrict ? `, ${palikaDistrict}` : ''} — {palikaSlogan}
-            </p>
+            {!embeddedInHub && (
+              <p style={{ fontSize: '0.82rem', color: '#DBEAFE', margin: '0.25rem 0 0' }}>
+                {palikaName}
+                {palikaProvince ? ` • ${palikaProvince}` : ''}
+                {palikaDistrict ? `, ${palikaDistrict}` : ''} — {palikaSlogan}
+              </p>
+            )}
           </div>
 
-          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
             <select
               value={selectedWard}
               onChange={(e) => setSelectedWard(Number(e.target.value))}
+              aria-label="वडा छनोट"
               style={{
-                padding: '0.52rem 0.85rem',
+                padding: '0.46rem 0.78rem',
                 borderRadius: '8px',
                 border: '1px solid rgba(255,255,255,0.28)',
-                backgroundColor: 'rgba(255,255,255,0.12)',
+                backgroundColor: 'rgba(255,255,255,0.14)',
                 color: '#FFFFFF',
                 fontWeight: 700,
-                fontSize: '0.82rem',
+                fontSize: '0.8rem',
                 cursor: 'pointer',
               }}
             >
@@ -493,30 +491,6 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               ))}
             </select>
 
-            <button
-              type="button"
-              onClick={() => {
-                setReportType('10_year');
-                setActiveTab('generator');
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                padding: '0.52rem 0.9rem',
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.35)',
-                backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                fontSize: '0.82rem',
-                cursor: 'pointer',
-              }}
-            >
-              <BookOpen size={15} />
-              <span>१० वर्षे पुस्तक (Book)</span>
-            </button>
-
             {!embeddedInHub && (
               <a
                 href={onePagerUrl}
@@ -526,17 +500,17 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.35rem',
-                  padding: '0.52rem 0.85rem',
+                  padding: '0.46rem 0.8rem',
                   borderRadius: '8px',
                   border: '1px solid rgba(255, 255, 255, 0.35)',
                   backgroundColor: 'rgba(255, 255, 255, 0.14)',
                   color: '#FFFFFF',
                   fontWeight: 700,
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   textDecoration: 'none',
                 }}
               >
-                <ExternalLink size={15} />
+                <ExternalLink size={14} />
                 <span>One-Pager पोष्टर</span>
               </a>
             )}
@@ -549,18 +523,18 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.4rem',
-                    padding: '0.52rem 0.9rem',
+                    gap: '0.35rem',
+                    padding: '0.46rem 0.82rem',
                     borderRadius: '8px',
                     border: '1px solid #166534',
                     backgroundColor: '#15803D',
                     color: '#FFFFFF',
                     fontWeight: 700,
-                    fontSize: '0.82rem',
+                    fontSize: '0.78rem',
                     cursor: 'pointer',
                   }}
                 >
-                  <FileSpreadsheet size={16} />
+                  <FileSpreadsheet size={15} />
                   <span>Excel अपलोड</span>
                 </button>
 
@@ -577,33 +551,32 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.4rem',
-                    padding: '0.52rem 1rem',
+                    gap: '0.35rem',
+                    padding: '0.46rem 0.92rem',
                     borderRadius: '8px',
                     border: '1px solid #B91C1C',
-                    backgroundColor: '#DC143C',
+                    backgroundColor: '#CC1424',
                     color: '#FFFFFF',
-                    fontWeight: 700,
-                    fontSize: '0.82rem',
+                    fontWeight: 800,
+                    fontSize: '0.78rem',
                     cursor: 'pointer',
                   }}
                 >
-                  <Plus size={16} />
-                  <span>नयाँ प्रगति / असल अभ्यास</span>
+                  <Plus size={15} />
+                  <span>नयाँ प्रगति</span>
                 </button>
               </>
             )}
           </div>
         </div>
 
-        {/* Live PostgreSQL Snapshot Strip (Real Dynamic Numbers) */}
+        {/* Live PostgreSQL Snapshot Strip (Uses always-loaded kpiData & reportStats — zero stale 0s) */}
         {(() => {
-          const fyAct = generatedReport?.currentFyActivities;
-          const totalBudgetVal = fyAct?.budgets?.allocated || kpiData?.allocatedBudgetTotal || 0;
-          const spentBudgetVal = fyAct?.budgets?.spent || kpiData?.spentBudgetTotal || 0;
-          const burnPct = fyAct?.budgets?.burnRate ?? kpiData?.budgetUtilizationPercent ?? 0;
-          const totalPrograms = fyAct?.actionPlans?.totalPrograms ?? 0;
-          const totalProjects = fyAct?.projects?.total ?? ((kpiData?.completedProjectsCount ?? 0) + (kpiData?.ongoingProjectsCount ?? 0));
+          const totalBudgetVal = kpiData?.allocatedBudgetTotal || 0;
+          const spentBudgetVal = kpiData?.spentBudgetTotal || 0;
+          const burnPct = kpiData?.budgetUtilizationPercent ?? 0;
+          const completedProj = kpiData?.completedProjectsCount ?? 0;
+          const ongoingProj = kpiData?.ongoingProjectsCount ?? 0;
           const totalThematic = reportStats?.totalIndicators || kpiData?.thematicRecordsCount || 0;
           const totalBest = reportStats?.bestPracticesCount || kpiData?.bestPracticesCount || 0;
           return (
@@ -611,35 +584,35 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-                gap: '0.65rem',
+                gap: '0.55rem',
                 backgroundColor: 'rgba(255, 255, 255, 0.1)',
                 border: '1px solid rgba(255, 255, 255, 0.18)',
-                borderRadius: '12px',
-                padding: '0.75rem 1rem',
-                fontSize: '0.8rem',
+                borderRadius: '10px',
+                padding: '0.55rem 0.85rem',
+                fontSize: '0.78rem',
               }}
             >
               <div>
-                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>कुल जनसंख्या / घरधुरी</div>
-                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#FFFFFF', marginTop: '2px' }}>
+                <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>जनसंख्या / घरधुरी</div>
+                <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#FFFFFF', marginTop: '1px' }}>
                   {npNum(kpiData?.totalPopulation ?? 0)} जना • {npNum(kpiData?.totalHouseholds ?? 0)} घर
                 </div>
               </div>
               <div>
-                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>चालु आ.व. कुल बजेट / खर्च</div>
-                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#6EE7B7', marginTop: '2px' }}>
+                <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>कुल बजेट / खर्च</div>
+                <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#6EE7B7', marginTop: '1px' }}>
                   {formatNprShort(totalBudgetVal)} ({npNum(burnPct)}% • {formatNprShort(spentBudgetVal)})
                 </div>
               </div>
               <div>
-                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>कार्ययोजना / विकास आयोजना</div>
-                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#FFFFFF', marginTop: '2px' }}>
-                  {npNum(totalPrograms)} कार्यक्रम • {npNum(totalProjects)} आयोजना
+                <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>विकास आयोजना (सम्पन्न / चालु)</div>
+                <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#FFFFFF', marginTop: '1px' }}>
+                  {npNum(completedProj)} सम्पन्न • {npNum(ongoingProj)} चालु
                 </div>
               </div>
               <div>
-                <div style={{ color: '#CBD5E1', fontSize: '0.74rem' }}>प्रगति अभिलेख / असल अभ्यास</div>
-                <div style={{ fontWeight: 800, fontSize: '1rem', color: '#FDE68A', marginTop: '2px' }}>
+                <div style={{ color: '#CBD5E1', fontSize: '0.7rem' }}>विषयगत अभिलेख / असल अभ्यास</div>
+                <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#FDE68A', marginTop: '1px' }}>
                   {npNum(totalThematic)} अभिलेख • {npNum(totalBest)} असल अभ्यास
                 </div>
               </div>
@@ -649,12 +622,21 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
-      {/* CLEAN SINGLE-ROW 4-TAB NAVIGATION                                      */}
+      {/* SLEEK SINGLE-ROW 4-TAB BAR                                             */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       <div
-        className="no-print gov-tab-dock gov-tab-dock--2"
+        className="no-print"
         role="tablist"
         aria-label="प्रगति प्रतिवेदन खण्डहरू"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+          gap: '0.4rem',
+          backgroundColor: '#F1F5F9',
+          border: '1px solid #CBD5E1',
+          borderRadius: '10px',
+          padding: '0.3rem',
+        }}
       >
         {tabItems.map((tab) => {
           const Icon = tab.icon;
@@ -666,12 +648,37 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`gov-tab-btn${active ? ' active' : ''}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                padding: '0.48rem 0.7rem',
+                borderRadius: '7px',
+                border: active ? '1px solid #CBD5E1' : '1px solid transparent',
+                backgroundColor: active ? '#FFFFFF' : 'transparent',
+                color: active ? '#264F8B' : '#475569',
+                fontWeight: active ? 800 : 700,
+                fontSize: '0.8rem',
+                cursor: 'pointer',
+                boxShadow: active ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+              }}
             >
-              <Icon size={17} />
+              <Icon size={15} />
               <span>{tab.label}</span>
               {tab.badge !== undefined && (
-                <span className="gov-tab-badge">{npNum(tab.badge)}</span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    padding: '0.06rem 0.42rem',
+                    borderRadius: '999px',
+                    backgroundColor: active ? '#EFF6FF' : '#E2E8F0',
+                    color: active ? '#264F8B' : '#334155',
+                  }}
+                >
+                  {npNum(tab.badge)}
+                </span>
               )}
             </button>
           );
@@ -769,86 +776,7 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
               </button>
             </div>
 
-            {/* Direct Module Switcher + Quick FY Toggle */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem', paddingTop: '0.55rem', borderTop: '1px solid #F1F5F9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: '1 1 320px' }}>
-                <label htmlFor="module-quick-select" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
-                  विषयगत एकाइ:
-                </label>
-                <select
-                  id="module-quick-select"
-                  value={selectedModuleKey}
-                  onChange={(e) => setSelectedModuleKey(Number(e.target.value))}
-                  style={{
-                    flex: 1,
-                    maxWidth: '460px',
-                    padding: '0.48rem 0.75rem',
-                    borderRadius: '8px',
-                    border: `1.5px solid ${currentDomain.color}`,
-                    backgroundColor: currentDomain.bgSoft,
-                    color: '#0F172A',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {visibleModules.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.title} ({reportStats?.byModuleKey?.[String(m.key)] || 0} अभिलेख)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedFiscalYear((prev) => (prev === activeFyDefault ? 'all' : activeFyDefault))
-                  }
-                  style={{
-                    padding: '0.42rem 0.8rem',
-                    borderRadius: '8px',
-                    border: selectedFiscalYear === activeFyDefault ? 'none' : '1px solid #BFDBFE',
-                    backgroundColor: selectedFiscalYear === activeFyDefault ? '#0F4C81' : '#EFF6FF',
-                    color: selectedFiscalYear === activeFyDefault ? '#FFFFFF' : '#0F4C81',
-                    fontSize: '0.76rem',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {selectedFiscalYear === activeFyDefault
-                    ? `✓ चालु आ.व. (${activeFyDefault}) मात्र`
-                    : `चालु आ.व. (${activeFyDefault}) फिल्टर गर्नुहोस्`}
-                </button>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingRecord(null);
-                      setModalInitialPeriod('1_year');
-                      setIsModalOpen(true);
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      padding: '0.44rem 0.9rem',
-                      borderRadius: '8px',
-                      border: 'none',
-                      backgroundColor: '#059669',
-                      color: '#FFFFFF',
-                      fontSize: '0.78rem',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Plus size={14} /> यसै क्षेत्रमा नयाँ थप्नुहोस्
-                  </button>
-                )}
-              </div>
-            </div>
-
+            {/* Direct Module Switcher (Duplicate FY toggle & '+ Add' removed — unified in filter bar below) */}
             {showAllModuleCards && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))', gap: '0.6rem', paddingTop: '0.5rem' }}>
                 {visibleModules.map((mod) => {
@@ -929,21 +857,48 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 </h3>
               </div>
 
-              {/* Filter Bar */}
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                <div style={{ position: 'relative' }}>
-                  <Search size={14} style={{ position: 'absolute', left: '9px', top: '10px', color: '#64748B' }} />
+              {/* Unified Single-Row Filter Bar */}
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center', width: '100%', paddingTop: '0.6rem', borderTop: '1px solid #F1F5F9' }}>
+                <select
+                  id="module-quick-select"
+                  aria-label="विषयगत एकाइ"
+                  value={selectedModuleKey}
+                  onChange={(e) => setSelectedModuleKey(Number(e.target.value))}
+                  style={{
+                    flex: '1 1 240px',
+                    maxWidth: '340px',
+                    padding: '0.44rem 0.65rem',
+                    borderRadius: '8px',
+                    border: `1.5px solid ${currentDomain.color}`,
+                    backgroundColor: currentDomain.bgSoft,
+                    color: '#0F172A',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {visibleModules.map((m) => (
+                    <option key={m.key} value={m.key}>
+                      {m.title} ({reportStats?.byModuleKey?.[String(m.key)] || 0})
+                    </option>
+                  ))}
+                </select>
+
+                <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: '250px' }}>
+                  <Search size={14} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                   <input
                     type="text"
                     placeholder="योजना वा बस्ती खोज्नुहोस्..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     style={{
-                      padding: '0.45rem 0.7rem 0.45rem 1.85rem',
+                      width: '100%',
+                      padding: '0.44rem 0.7rem 0.44rem 1.85rem',
                       borderRadius: '8px',
                       border: '1px solid #CBD5E1',
                       fontSize: '0.8rem',
                       color: '#0F172A',
+                      boxSizing: 'border-box',
                     }}
                   />
                 </div>
@@ -951,7 +906,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 <select
                   value={selectedPeriodFilter}
                   onChange={(e) => setSelectedPeriodFilter(e.target.value)}
-                  style={{ padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', color: '#0F172A' }}
+                  aria-label="अवधि फिल्टर"
+                  style={{ padding: '0.44rem 0.6rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', color: '#0F172A' }}
                 >
                   <option value="all">सबै अवधि</option>
                   {PERIOD_TYPES.map((p) => (
@@ -964,12 +920,13 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 <select
                   value={selectedFiscalYear}
                   onChange={(e) => setSelectedFiscalYear(e.target.value)}
-                  style={{ padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', color: '#0F172A' }}
+                  aria-label="आर्थिक वर्ष फिल्टर"
+                  style={{ padding: '0.44rem 0.6rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', color: '#0F172A' }}
                 >
                   <option value="all">सबै आ.व.</option>
                   {TEN_YEAR_FISCAL_YEARS.map((fy) => (
                     <option key={fy} value={fy}>
-                      आ.व. {fy}
+                      आ.व. {fy}{fy === activeFyDefault ? ' (चालु)' : ''}
                     </option>
                   ))}
                 </select>
@@ -977,7 +934,8 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                 <select
                   value={selectedCondition}
                   onChange={(e) => setSelectedCondition(e.target.value)}
-                  style={{ padding: '0.45rem 0.65rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', color: '#0F172A' }}
+                  aria-label="अवस्था फिल्टर"
+                  style={{ padding: '0.44rem 0.6rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.8rem', color: '#0F172A' }}
                 >
                   <option value="all">सबै अवस्था</option>
                   <option value="excellent">उत्कृष्ट</option>
@@ -985,6 +943,34 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                   <option value="fair">सामान्य</option>
                   <option value="needs_repair">मर्मत / सुधार आवश्यक</option>
                 </select>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedDomain('all');
+                      setSearchTerm('');
+                      setSelectedPeriodFilter('all');
+                      setSelectedFiscalYear('all');
+                      setSelectedCondition('all');
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      padding: '0.44rem 0.7rem',
+                      borderRadius: '8px',
+                      border: '1px solid #FECACA',
+                      backgroundColor: '#FEF2F2',
+                      color: '#B91C1C',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <X size={13} /> रिसेट
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1039,28 +1025,43 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                       const isInlineEditing = inlineEditId === rec.id;
                       return (
                         <tr key={rec.id} style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: isInlineEditing ? '#EFF6FF' : undefined }}>
-                          <td style={{ padding: '0.65rem 0.75rem' }}>
-                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{rec.assetName}</div>
-                            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginTop: '0.2rem', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '0.68rem', color: '#64748B', fontFamily: 'monospace' }}>
-                                {rec.assetUniqueId}
-                              </span>
-                              {rec.periodType === '5_year' && (
-                                <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#EDE9FE', color: '#6D28D9', padding: '0.06rem 0.4rem', borderRadius: '999px' }}>
-                                  ५ वर्षे आवधिक
-                                </span>
-                              )}
-                              {rec.periodType === '10_year' && (
-                                <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#FEF3C7', color: '#B45309', padding: '0.06rem 0.4rem', borderRadius: '999px' }}>
-                                  १० वर्षे निरन्तर कार्यकाल
-                                </span>
-                              )}
-                              {isBp && (
-                                <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#DCFCE7', color: '#15803D', padding: '0.06rem 0.4rem', borderRadius: '999px' }}>
-                                  ★ असल अभ्यास
-                                </span>
-                              )}
-                            </div>
+                          <td style={{ padding: '0.6rem 0.75rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRecordForDetail(rec)}
+                              title={`अभिलेख कोड: ${rec.assetUniqueId || rec.id} — विस्तृत विवरण हेर्न क्लिक गर्नुहोस्`}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                padding: 0,
+                                textAlign: 'left',
+                                fontWeight: 700,
+                                fontSize: '0.82rem',
+                                color: '#0F172A',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {rec.assetName}
+                            </button>
+                            {(rec.periodType === '5_year' || rec.periodType === '10_year' || isBp) && (
+                              <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', marginTop: '0.18rem', flexWrap: 'wrap' }}>
+                                {rec.periodType === '5_year' && (
+                                  <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#EDE9FE', color: '#6D28D9', padding: '0.05rem 0.38rem', borderRadius: '999px' }}>
+                                    ५ वर्षे
+                                  </span>
+                                )}
+                                {rec.periodType === '10_year' && (
+                                  <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#FEF3C7', color: '#B45309', padding: '0.05rem 0.38rem', borderRadius: '999px' }}>
+                                    १० वर्षे
+                                  </span>
+                                )}
+                                {isBp && (
+                                  <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#DCFCE7', color: '#15803D', padding: '0.05rem 0.38rem', borderRadius: '999px' }}>
+                                    ★ असल अभ्यास
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td style={{ padding: '0.65rem 0.75rem' }}>
                             <div style={{ fontWeight: 600 }}>
@@ -1207,21 +1208,19 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                                 <button
                                   type="button"
                                   onClick={() => setSelectedRecordForDetail(rec)}
-                                  title="विस्तृत विवरण"
+                                  title="विस्तृत विवरण हेर्नुहोस्"
+                                  aria-label="हेर्नुहोस्"
                                   style={{
-                                    padding: '0.32rem 0.55rem',
+                                    padding: '0.32rem 0.48rem',
                                     borderRadius: '6px',
                                     border: '1px solid #CBD5E1',
                                     backgroundColor: '#FFFFFF',
                                     color: '#0F4C81',
-                                    fontWeight: 700,
-                                    fontSize: '0.74rem',
                                     cursor: 'pointer',
-                                    marginRight: isAdmin ? '0.3rem' : 0,
+                                    marginRight: isAdmin ? '0.25rem' : 0,
                                   }}
                                 >
-                                  <Eye size={13} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
-                                  हेर्नुहोस्
+                                  <Eye size={13} style={{ verticalAlign: 'middle' }} />
                                 </button>
                                 {isAdmin && (
                                   <>
@@ -1236,17 +1235,18 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                                           achievedMilestone: String(rec.thematicData?.achievedMilestone || ''),
                                         });
                                       }}
-                                      title="तालिकामै प्रगति % / खर्च छिटो अपडेट गर्नुहोस्"
+                                      title="तालिकामै प्रगति % र खर्च छिटो अपडेट गर्नुहोस्"
+                                      aria-label="छिटो अपडेट"
                                       style={{
-                                        padding: '0.32rem 0.55rem',
+                                        padding: '0.32rem 0.5rem',
                                         borderRadius: '6px',
                                         border: '1px solid #A7F3D0',
                                         backgroundColor: '#ECFDF5',
                                         color: '#065F46',
-                                        fontWeight: 800,
-                                        fontSize: '0.74rem',
+                                        fontWeight: 700,
+                                        fontSize: '0.72rem',
                                         cursor: 'pointer',
-                                        marginRight: '0.3rem',
+                                        marginRight: '0.25rem',
                                       }}
                                     >
                                       <ZapQuick size={12} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
@@ -1259,20 +1259,18 @@ export const ProgressReportsPage: React.FC<ProgressReportsPageProps> = ({ isRead
                                         setIsModalOpen(true);
                                       }}
                                       title="पूर्ण फाराममा सम्पादन गर्नुहोस्"
+                                      aria-label="सम्पादन"
                                       style={{
-                                        padding: '0.32rem 0.55rem',
+                                        padding: '0.32rem 0.48rem',
                                         borderRadius: '6px',
                                         border: '1px solid #BFDBFE',
                                         backgroundColor: '#EFF6FF',
                                         color: '#0F4C81',
-                                        fontWeight: 700,
-                                        fontSize: '0.74rem',
                                         cursor: 'pointer',
-                                        marginRight: '0.3rem',
+                                        marginRight: '0.25rem',
                                       }}
                                     >
-                                      <Edit2 size={13} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
-                                      सम्पादन
+                                      <Edit2 size={13} style={{ verticalAlign: 'middle' }} />
                                     </button>
                                     <button
                                       type="button"
