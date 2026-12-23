@@ -721,30 +721,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                 : 'टिप: समय तालिकाको महिना कोठामा क्लिक गर्दा सम्बन्धित त्रैमासिक बजेट (Q1–Q4) र प्रतिवेदन स्वतः अद्यावधिक हुन्छ।'}
             </div>
           </div>
-        ) : activeTab === 'procurement' ? (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid #F1F5F9', fontSize: '13px' }}>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <span>
-                शाखा: <strong style={{ color: '#19478C' }}>{selectedBranch !== 'all' ? selectedBranch : 'सबै शाखाहरू'}</strong>
-              </span>
-              <span>
-                वार्षिक खरिद योजनामा समावेश: <strong style={{ color: '#047857' }}>{toNepaliNum(plansData?.procurementSummary?.includedCount ?? 0)} कार्यक्रम</strong> ({formatNpr(plansData?.procurementSummary?.includedBudgetNpr ?? 0)})
-              </span>
-              <span>
-                नियम ८(१) (&gt; रु. १० लाख): <strong style={{ color: '#1D4ED8' }}>{toNepaliNum(plansData?.procurementSummary?.mandatoryOver10LakhCount ?? 0)} वटा</strong>
-              </span>
-              <span>
-                e-GP (≤ रु. १० लाख): <strong style={{ color: '#19478C' }}>{toNepaliNum(plansData?.procurementSummary?.mandatoryEgpUnder10LakhCount ?? 0)} वटा</strong>
-              </span>
-              <span>
-                पुष्टि बाँकी: <strong style={{ color: '#B45309' }}>{toNepaliNum(plansData?.procurementSummary?.pendingReviewCount ?? 0)} वटा</strong>
-              </span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#64748B' }}>
-              नियम ८(१): रु. १० लाखभन्दा बढी वा e-GP बाट खरिद हुने जुनसुकै रकमको कार्यक्रम अनिवार्य रूपमा वार्षिक खरिद योजनामा समावेश गर्नुपर्दछ।
-            </div>
-          </div>
-        ) : (
+        ) : activeTab === 'procurement' ? null : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.6rem 0.9rem', fontSize: '0.78rem' }}>
             <div>
               <div style={{ color: '#64748B', fontSize: '0.7rem' }}>कुल योजना र बजेट</div>

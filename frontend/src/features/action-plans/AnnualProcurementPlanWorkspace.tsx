@@ -683,168 +683,131 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
-      {/* Statutory Legal Banner (PPR 2064 Rule 8(1) + e-GP Mandate) */}
-      <div
-        className="no-print"
-        style={{
-          backgroundColor: '#EFF6FF',
-          border: '1px solid #BFDBFE',
-          borderLeft: '4px solid #19478C',
-          borderRadius: '10px',
-          padding: '0.75rem 1rem',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <div style={{ flex: '1 1 420px' }}>
-          <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#19478C', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <ShieldCheck size={16} /> सार्वजनिक खरिद नियमावली, २०६४ — नियम ८(१) तथा विद्युतीय खरिद प्रणाली (e-GP) मापदण्ड
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#334155', marginTop: '2px', lineHeight: 1.45 }}>
-            दश लाख रुपैयाँभन्दा बढी रकमको खरिदमा वार्षिक खरिद योजना अनिवार्य छ। <strong>विद्युतीय खरिद प्रणाली (e-GP)</strong> बाट खरिद गर्दा <strong>जतिसुकै रकम भए पनि</strong> वार्षिक खरिद योजनामा अनिवार्य समावेश गर्नुपर्दछ।
-          </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+      {/* Sleek Unified Tab Bar + Primary Actions on one clean band */}
+      <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div
+          className="gov-tab-dock gov-tab-dock--4"
+          role="tablist"
+          aria-label="वार्षिक खरिद योजना खण्डहरू"
+          style={{ marginBottom: 0, flex: '1 1 560px' }}
+        >
+          {[
+            { id: 'app' as ProcSubTab, label: `१. खरिद योजना (${toNepaliNum(liveStats.includedCount)})`, icon: ClipboardCheck },
+            { id: 'screening' as ProcSubTab, label: `२. छनोट / प्याकेजिङ (${toNepaliNum(liveStats.pendingCount)})`, icon: Layers },
+            { id: 'summary' as ProcSubTab, label: '३. सारांश र निर्देशन', icon: ShieldCheck },
+            { id: 'source_register' as ProcSubTab, label: `४. बजेट स्रोत (${toNepaliNum(liveStats.totalRows)})`, icon: FileSpreadsheet },
+          ].map((t) => {
+            const Icon = t.icon;
+            const active = subTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSubTab(t.id)}
+                className={`gov-tab-btn${active ? ' active' : ''}`}
+              >
+                <Icon size={15} />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
         </div>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+
+        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
             disabled={autoClassifyMutation.isPending}
             onClick={() => autoClassifyMutation.mutate({ overwriteExisting: true, autoMergeMultiSource: false })}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.45rem 0.8rem', borderRadius: '8px', border: '1px solid #19478C', backgroundColor: '#FFFFFF', color: '#19478C', fontWeight: 700, fontSize: '0.77rem', cursor: 'pointer' }}
-            title="सबै बजेट पङ्क्तिलाई नियम ८(१) र e-GP अनुसार स्वतः वर्गीकरण गर्नुहोस्"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.46rem 0.75rem', borderRadius: '8px', border: '1px solid #264F8B', backgroundColor: '#FFFFFF', color: '#264F8B', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
+            title="PPR २०६४ नियम ८(१) (> रु. १० लाख) र e-GP मापदण्ड अनुसार स्वतः वर्गीकरण गर्नुहोस्"
           >
-            <RefreshCw size={13} /> {autoClassifyMutation.isPending ? 'वर्गीकरण हुँदैछ...' : 'नियम ८(१) स्वतः वर्गीकरण'}
+            <RefreshCw size={13} /> {autoClassifyMutation.isPending ? 'वर्गीकरण...' : 'स्वतः वर्गीकरण'}
           </button>
           <button
             type="button"
             onClick={openAddModal}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.45rem 0.85rem', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)', color: '#FFFFFF', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.46rem 0.85rem', borderRadius: '8px', border: 'none', backgroundColor: '#264F8B', color: '#FFFFFF', fontWeight: 700, fontSize: '0.76rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
           >
-            <Plus size={14} /> नयाँ खरिद योजना थप्नुहोस्
+            <Plus size={14} /> नयाँ खरिद योजना
           </button>
         </div>
       </div>
 
-      {/* 4 Sub-Tab Switcher (Matches the 4 Excel Workbook Sheets!) */}
-      <div
-        className="no-print"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '0.45rem',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #E2E8F0',
-          borderRadius: '12px',
-          padding: '0.5rem',
-        }}
-      >
-        {[
-          { id: 'app' as ProcSubTab, label: `१. वार्षिक खरिद योजना (${toNepaliNum(liveStats.includedCount)})`, icon: ClipboardCheck },
-          { id: 'screening' as ProcSubTab, label: `२. छनोट तथा प्याकेजिङ (${toNepaliNum(liveStats.pendingCount)} बाँकी)`, icon: Layers },
-          { id: 'summary' as ProcSubTab, label: '३. सारांश तथा निर्देशन', icon: ShieldCheck },
-          { id: 'source_register' as ProcSubTab, label: `४. बजेट कार्यक्रम स्रोत (${toNepaliNum(liveStats.totalRows)})`, icon: FileSpreadsheet },
-        ].map((t) => {
-          const Icon = t.icon;
-          const active = subTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSubTab(t.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                padding: '0.62rem 0.75rem',
-                borderRadius: '9px',
-                border: active ? '1.5px solid #19478C' : '1px solid #CBD5E1',
-                borderBottom: active ? '3px solid #DC143C' : '1px solid #CBD5E1',
-                backgroundColor: active ? '#19478C' : '#F8FAFC',
-                color: active ? '#FFFFFF' : '#1E293B',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-              }}
-            >
-              <Icon size={15} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* SUB-TAB 1: OFFICIAL ANNUAL PROCUREMENT PLAN (APP — Rule 8(1) + e-GP) */}
       {subTab === 'app' && (
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0', padding: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #CBD5E1', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
           {/* Compact KPI Strip */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.6rem' }}>
-            <div style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderLeft: '4px solid #19478C', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
-              <div style={{ fontSize: '0.71rem', fontWeight: 700, color: '#1E40AF' }}>वार्षिक खरिद योजनामा समावेश</div>
-              <div style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(appDisplayRows.length)} प्याकेज • रु. {formatBudgetAmt(appTotalCost)}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.5rem' }}>
+            <div style={{ backgroundColor: '#F4F8FF', border: '1px solid #BFDBFE', borderLeft: '3.5px solid #264F8B', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
+              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#1E40AF' }}>खरिद योजनामा समावेश</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(appDisplayRows.length)} प्याकेज • रु. {formatBudgetAmt(appTotalCost)}</div>
             </div>
-            <div style={{ backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', borderLeft: '4px solid #059669', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
-              <div style={{ fontSize: '0.71rem', fontWeight: 700, color: '#065F46' }}>नियम ८(१) अनिवार्य (&gt; रु. १० लाख)</div>
-              <div style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.mandatoryOver10Lakh)} कार्यक्रम</div>
+            <div style={{ backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', borderLeft: '3.5px solid #059669', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
+              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#065F46' }}>नियम ८(१) (&gt; रु. १० लाख)</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.mandatoryOver10Lakh)} कार्यक्रम</div>
             </div>
-            <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderLeft: '4px solid #0284C7', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
-              <div style={{ fontSize: '0.71rem', fontWeight: 700, color: '#0369A1' }}>e-GP अनिवार्य (≤ रु. १० लाख)</div>
-              <div style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.mandatoryEgpUnder10Lakh)} कार्यक्रम</div>
+            <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderLeft: '3.5px solid #0284C7', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
+              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#0369A1' }}>e-GP अनिवार्य (≤ रु. १० लाख)</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.mandatoryEgpUnder10Lakh)} कार्यक्रम</div>
             </div>
-            <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderLeft: '4px solid #D97706', borderRadius: '10px', padding: '0.65rem 0.85rem' }}>
-              <div style={{ fontSize: '0.71rem', fontWeight: 700, color: '#92400E' }}>छनोट बाँकी / बहु-स्रोत प्याकेज</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.pendingCount)} बाँकी • {toNepaliNum(multiSourceGroups.length)} बहु-स्रोत</div>
+            <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderLeft: '3.5px solid #D97706', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
+              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#92400E' }}>छनोट बाँकी / बहु-स्रोत</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.pendingCount)} बाँकी • {toNepaliNum(multiSourceGroups.length)} बहु-स्रोत</div>
             </div>
           </div>
 
-          {/* Filter + Print/PDF/Excel Toolbar */}
-          <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.55rem' }}>
-            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 440px' }}>
-              <div style={{ position: 'relative', flex: '1 1 190px', maxWidth: '260px' }}>
-                <Search size={14} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+          {/* Clean Two-Part Aligned Toolbar (Filters Left, Actions Right) */}
+          <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', paddingTop: '0.5rem', borderTop: '1px solid #E2E8F0' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: '250px' }}>
+                <Search size={13} style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                 <input
                   type="text"
                   placeholder="कार्यक्रम, प्याकेज, खर्च शीर्षक..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ ...inputStyle, paddingLeft: '1.9rem', height: '36px' }}
+                  style={{ ...inputStyle, paddingLeft: '1.85rem', height: '34px', fontSize: '0.78rem' }}
                 />
               </div>
-              <select value={appScope} onChange={(e) => setAppScope(e.target.value as any)} style={{ ...inputStyle, width: 'auto', height: '36px', fontWeight: 700 }}>
+              <select value={appScope} onChange={(e) => setAppScope(e.target.value as any)} style={{ ...inputStyle, width: 'auto', height: '34px', fontSize: '0.78rem', fontWeight: 700 }}>
                 <option value="included_only">आधिकारिक समावेश मात्र (नियम ८ + e-GP)</option>
                 <option value="included_and_pending">समावेश + पुष्टि बाँकी सबै</option>
               </select>
-              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', height: '36px' }}>
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', height: '34px', fontSize: '0.78rem' }}>
                 <option value="all">सबै खरिद प्रकार</option>
                 <option value="works">निर्माण कार्य / पूँजीगत</option>
                 <option value="goods">मालसामान खरिद</option>
                 <option value="services">सेवा / परामर्श</option>
                 <option value="program_review">कार्यक्रम (२२५…)</option>
               </select>
-              <select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', height: '36px' }}>
+              <select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} style={{ ...inputStyle, width: 'auto', height: '34px', fontSize: '0.78rem' }}>
                 <option value="all">सबै खरिद विधि</option>
                 {Object.entries(METHOD_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>{v}</option>
                 ))}
               </select>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', fontWeight: 700, color: '#19478C', cursor: 'pointer' }}>
-                <input type="checkbox" checked={groupByPackage} onChange={(e) => setGroupByPackage(e.target.checked)} />
-                प्याकेज एकीकृत
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', fontWeight: 700, color: '#0369A1', cursor: 'pointer' }}>
-                <input type="checkbox" checked={egpOnly} onChange={(e) => setEgpOnly(e.target.checked)} />
-                e-GP मात्र
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', fontWeight: 700, color: '#B91C1C', cursor: 'pointer' }}>
-                <input type="checkbox" checked={freezeRiskOnly} onChange={(e) => setFreezeRiskOnly(e.target.checked)} />
-                फ्रिज जोखिम
-              </label>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 700, color: '#264F8B', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={groupByPackage} onChange={(e) => setGroupByPackage(e.target.checked)} />
+                  प्याकेज एकीकृत
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 700, color: '#0369A1', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={egpOnly} onChange={(e) => setEgpOnly(e.target.checked)} />
+                  e-GP मात्र
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 700, color: '#B91C1C', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={freezeRiskOnly} onChange={(e) => setFreezeRiskOnly(e.target.checked)} />
+                  फ्रिज जोखिम
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 disabled={syncToProjectsMutation.isPending}
@@ -859,38 +822,39 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
-                  padding: '0.45rem 0.85rem',
-                  borderRadius: '8px',
+                  padding: '0.38rem 0.72rem',
+                  borderRadius: '7px',
                   border: 'none',
-                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                  backgroundColor: '#047857',
                   color: '#FFFFFF',
                   fontWeight: 700,
-                  fontSize: '0.79rem',
+                  fontSize: '0.75rem',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.28)',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <FolderGit2 size={14} />
+                <FolderGit2 size={13} />
                 {syncToProjectsMutation.isPending
                   ? 'पठाइँदैछ...'
                   : pendingWorksForProjectsCount > 0
-                  ? `सबै निर्माण योजना सम्झौतामा पठाउनुहोस् (${toNepaliNum(pendingWorksForProjectsCount)})`
-                  : `सबै निर्माण योजना सम्झौतामा पठाउनुहोस् (${toNepaliNum(syncedWorksForProjectsCount)} जोडिएको ✓)`}
+                  ? `सम्झौतामा पठाउनुहोस् (${toNepaliNum(pendingWorksForProjectsCount)})`
+                  : `सम्झौतामा जोडिएको (${toNepaliNum(syncedWorksForProjectsCount)} ✓)`}
               </button>
               <button
                 type="button"
                 onClick={handleExportFourSheetExcel}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.45rem 0.85rem', borderRadius: '8px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#065F46', fontWeight: 700, fontSize: '0.79rem', cursor: 'pointer' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.38rem 0.7rem', borderRadius: '7px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#065F46', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
               >
-                <FileSpreadsheet size={14} /> ४-पाना Excel (.xlsx)
+                <FileSpreadsheet size={13} /> Excel (.xlsx)
               </button>
               <button
                 type="button"
                 onClick={handlePrintOfficialAPP}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '0.45rem 0.9rem', borderRadius: '8px', border: 'none', backgroundColor: '#047857', color: '#FFFFFF', fontWeight: 700, fontSize: '0.79rem', cursor: 'pointer' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '0.38rem 0.75rem', borderRadius: '7px', border: 'none', backgroundColor: '#264F8B', color: '#FFFFFF', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
               >
-                <Printer size={14} /> प्रिन्ट / PDF डाउनलोड
+                <Printer size={13} /> प्रिन्ट / PDF
               </button>
+              </div>
             </div>
           </div>
 

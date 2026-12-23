@@ -203,7 +203,7 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
       {/* ── HEADER BANNER ── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
+          background: 'linear-gradient(135deg, #1c3b6a 0%, #264f8b 100%)',
           borderRadius: '18px',
           padding: '1.75rem',
           color: '#ffffff',

@@ -965,7 +965,7 @@ export const ProjectsPage: React.FC = () => {
               width: '44px',
               height: '44px',
               borderRadius: '11px',
-              background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+              background: 'linear-gradient(135deg, #1c3b6a 0%, #264f8b 100%)',
               color: '#ffffff',
               display: 'flex',
               alignItems: 'center',

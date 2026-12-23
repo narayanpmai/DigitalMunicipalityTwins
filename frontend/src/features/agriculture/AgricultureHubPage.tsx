@@ -47,8 +47,8 @@ export const AgricultureHubPage: React.FC<{ defaultTab?: AgricultureHubTab }> = 
   ];
 
   return (
-    <div style={{ padding: '1rem 1.25rem', maxWidth: '1560px', margin: '0 auto', fontFamily: "'Mukta', 'Noto Sans Devanagari', sans-serif" }}>
-      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="कृषि तथा पशुपन्छी हब खण्डहरू" style={{ marginBottom: '1.15rem' }}>
+    <div style={{ padding: '0.65rem 1rem', maxWidth: '1560px', margin: '0 auto', fontFamily: "'Mukta', 'Noto Sans Devanagari', sans-serif" }}>
+      <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="कृषि तथा पशुपन्छी हब खण्डहरू" style={{ marginBottom: '0.75rem' }}>
         {hubTabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -56,6 +56,7 @@ export const AgricultureHubPage: React.FC<{ defaultTab?: AgricultureHubTab }> = 
               key={tab.id}
               type="button"
               role="tab"
+              title={tab.subtitle}
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`gov-tab-btn${active ? ' active' : ''}`}

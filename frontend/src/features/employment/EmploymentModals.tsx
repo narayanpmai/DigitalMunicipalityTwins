@@ -908,7 +908,7 @@ export const EmploymentModals: React.FC<EmploymentModalsProps> = ({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              background: 'linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%)',
+              background: 'linear-gradient(135deg, #1c3b6a 0%, #264f8b 100%)',
               color: '#fff',
               borderTopLeftRadius: '16px',
               borderTopRightRadius: '16px'

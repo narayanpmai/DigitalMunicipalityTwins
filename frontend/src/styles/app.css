@@ -505,37 +505,31 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   OFFICIAL NEPAL GOVERNMENT EXECUTIVE CARD TAB SYSTEM (Admin & Public Pages)
-   Matches 2-column White Card Tiles • Top Accent Bar • Soft Blue Active State
+   OFFICIAL NEPAL GOVERNMENT COMPACT TAB BAR SYSTEM (Admin & Public Pages)
+   Sleek Single-Row/Responsive Bar • Official Navy (#264F8B) + Crimson (#CC1424)
+   Replaces oversized 68px+ stacked card tiles across all 48+ modules.
    ========================================================================== */
 .gov-tab-dock {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  margin-bottom: 1.35rem;
-  box-shadow: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.35rem;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-bottom: 2.5px solid #264f8b;
+  border-radius: 10px;
+  padding: 0.3rem;
+  margin-bottom: 0.9rem;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
   font-family: 'Noto Sans Devanagari', 'Mukta', 'Kalimati', sans-serif;
 }
 
 .gov-tab-dock--2,
-.gov-tab-dock--4 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .gov-tab-dock--3,
+.gov-tab-dock--4,
 .gov-tab-dock--5 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 960px) {
-  .gov-tab-dock--3,
-  .gov-tab-dock--5 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  display: flex;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 640px) {
@@ -544,155 +538,179 @@ textarea:focus-visible {
   .gov-tab-dock--3,
   .gov-tab-dock--4,
   .gov-tab-dock--5 {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
   }
 }
 
 .gov-tab-btn {
   position: relative;
   overflow: hidden;
-  display: flex;
+  flex: 1 1 auto;
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.85rem;
-  padding: 0.85rem 1.1rem;
-  min-height: 68px;
-  border-radius: 14px;
-  border: 1.5px solid #e2e8f0;
-  background: #ffffff;
-  color: #1e293b;
-  font-size: 0.92rem;
-  font-weight: 800;
-  line-height: 1.3;
-  text-align: left;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.46rem 0.78rem;
+  min-height: 40px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: none;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   box-sizing: border-box;
   font-family: inherit;
+  min-width: 0;
 }
 
 .gov-tab-btn::before {
   content: '';
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
-  height: 4px;
+  height: 2.5px;
   background: transparent;
-  transition: background 0.22s ease;
+  transition: background 0.18s ease;
 }
 
 .gov-tab-btn > svg,
 .gov-tab-btn .gov-tab-icon {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  padding: 10px;
-  border-radius: 11px;
-  background: #eff6ff;
-  color: #0284c7;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #264f8b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  transition: all 0.22s ease;
+  transition: color 0.16s ease;
 }
 
 .gov-tab-btn .gov-tab-icon > svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
 }
 
 .gov-tab-btn .gov-tab-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.14rem;
-  flex: 1 1 auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
 .gov-tab-btn .gov-tab-title {
-  font-size: 0.92rem;
-  font-weight: 800;
-  color: #1e293b;
-  line-height: 1.3;
-  transition: color 0.18s ease;
+  font-size: 0.82rem;
+  font-weight: inherit;
+  color: inherit;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gov-tab-btn .gov-tab-sub {
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: #64748b;
-  line-height: 1.3;
+  display: none;
 }
 
 .gov-tab-btn > span:not(.gov-tab-icon):not(.gov-tab-badge) {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
-  color: #1e293b;
-  transition: color 0.18s ease;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gov-tab-btn .gov-tab-badge {
-  margin-left: auto;
-  font-size: 0.72rem;
+  margin-left: 0.1rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  padding: 0.3rem 0.78rem;
+  padding: 0.1rem 0.44rem;
   border-radius: 9999px;
-  background: #e0f2fe;
-  color: #0369a1;
+  background: #e2e8f0;
+  color: #1e293b;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.22s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .gov-tab-btn:hover {
-  transform: translateY(-2px);
   background: #ffffff;
-  border-color: #93c5fd;
-  box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.09), 0 4px 8px rgba(0, 0, 0, 0.03);
+  border-color: #cbd5e1;
+  color: #264f8b;
 }
 
 .gov-tab-btn:hover > span:not(.gov-tab-icon):not(.gov-tab-badge),
 .gov-tab-btn:hover .gov-tab-title {
-  color: #0369a1;
+  color: #264f8b;
 }
 
 .gov-tab-btn.active {
-  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
-  color: #0369a1;
-  border: 1.5px solid #0284c7;
-  box-shadow: 0 10px 24px -4px rgba(2, 132, 199, 0.18), 0 0 0 1px rgba(2, 132, 199, 0.12);
+  background: #264f8b;
+  color: #ffffff;
+  border: 1px solid #1c3b6a;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(38, 79, 139, 0.25);
 }
 
 .gov-tab-btn.active::before {
-  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
+  background: #cc1424;
 }
 
 .gov-tab-btn.active > svg,
 .gov-tab-btn.active .gov-tab-icon {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: transparent;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+  box-shadow: none;
 }
 
 .gov-tab-btn.active > span:not(.gov-tab-icon):not(.gov-tab-badge),
 .gov-tab-btn.active .gov-tab-title {
-  color: #0369a1;
+  color: #ffffff;
 }
 
 .gov-tab-btn.active .gov-tab-badge {
-  background: #0284c7;
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+  box-shadow: none;
 }
 
 .gov-tab-btn.active:hover {
-  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
-  border-color: #0284c7;
-  color: #0369a1;
+  background: #1c3b6a;
+  border-color: #1c3b6a;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .gov-tab-btn {
+    padding: 0.42rem 0.5rem;
+    font-size: 0.76rem;
+    justify-content: center;
+  }
+
+  .gov-tab-btn .gov-tab-title,
+  .gov-tab-btn > span:not(.gov-tab-icon):not(.gov-tab-badge) {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .gov-tab-btn .gov-tab-badge {
+    display: none;
+  }
 }
 
 .gov-tab-badge--alert {
@@ -717,28 +735,28 @@ textarea:focus-visible {
 
 /* ==========================================================================
    OFFICIAL NEPAL GOVERNMENT HERO BANNER & METRIC STRIP
-   Clean White / Slate surface • Official Blue (#19478C) + Crimson (#DC143C)
+   Clean, compact Official Blue (#264F8B) + Crimson (#CC1424) header
    ========================================================================== */
 .gov-hero-banner {
   background-color: var(--dt-surface, #ffffff);
   border: 1px solid var(--dt-border-strong, #cbd5e1);
-  border-top: 4px solid var(--dt-brand-primary-dark, #19478c);
-  border-radius: 14px;
-  padding: 1.75rem 1.75rem 1.5rem;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  border-top: 3px solid var(--dt-brand-primary-dark, #264f8b);
+  border-radius: 12px;
+  padding: 1.15rem 1.35rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   font-family: var(--dt-font-nepali);
   position: relative;
 }
 
 .gov-hero-banner--navy {
-  background: linear-gradient(135deg, #12366e 0%, #19478c 55%, #2460b9 100%);
-  border: 1px solid #19478c;
+  background: linear-gradient(135deg, #1c3b6a 0%, #264f8b 100%);
+  border: 1px solid #1c3b6a;
   border-top: none;
-  border-bottom: 4px solid #dc143c;
+  border-bottom: 3.5px solid #cc1424;
   color: #ffffff;
-  border-radius: 16px;
-  padding: 1.5rem 1.75rem;
-  box-shadow: 0 10px 26px rgba(25, 71, 140, 0.2);
+  border-radius: 12px;
+  padding: 1.05rem 1.35rem;
+  box-shadow: 0 6px 18px rgba(28, 59, 106, 0.16);
 }
 
 .gov-hero-banner__kicker {

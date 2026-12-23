@@ -343,85 +343,48 @@ export const DartaChalaniPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', fontFamily: 'Outfit, "Noto Sans Devanagari", sans-serif' }}>
-      {/* ─── 1. TOP HERO BANNER (नेपाल सरकार मानक डिजिटल ब्यानर) ─── */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontFamily: 'Outfit, "Noto Sans Devanagari", sans-serif' }}>
+      {/* ─── 1. COMPACT GoN HEADER ─── */}
       <div
+        className="gov-hero-banner gov-hero-banner--navy"
         style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%)',
-          borderRadius: '18px',
-          padding: '1.75rem 2rem',
-          color: '#ffffff',
-          boxShadow: '0 10px 30px -5px rgba(15, 23, 42, 0.35)',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: '1.25rem',
-          position: 'relative',
-          overflow: 'hidden',
+          gap: '0.75rem',
         }}
       >
-        {/* Decorative background glow */}
-        <div
-          style={{
-            position: 'absolute',
-            right: '-50px',
-            bottom: '-50px',
-            width: '220px',
-            height: '220px',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, rgba(255,255,255,0) 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-
-        <div style={{ zIndex: 1, maxWidth: '720px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.6rem', flexWrap: 'wrap' }}>
-            <span style={{ backgroundColor: 'rgba(239, 68, 68, 0.25)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.4)', padding: '0.2rem 0.65rem', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 700 }}>
-              🇳🇵 नेपाल सरकार मानक
-            </span>
-            <span style={{ backgroundColor: 'rgba(16, 185, 129, 0.25)', color: '#6ee7b7', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '0.2rem 0.65rem', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 700 }}>
-              DoIT NeGIF Standard
-            </span>
-            <span style={{ backgroundColor: 'rgba(255,255,255,0.15)', color: '#e2e8f0', padding: '0.2rem 0.65rem', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 600 }}>
-              आ.व. {activeFiscalYear}
-            </span>
-          </div>
-
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 900, margin: '0 0 0.4rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem', letterSpacing: '-0.01em', lineHeight: 1.2, color: '#ffffff' }}>
-            <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.3)' }}>
-              <FileText size={26} color="#ffffff" />
-            </div>
+        <div style={{ flex: '1 1 360px' }}>
+          <h1 style={{ fontSize: '1.28rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.55rem', lineHeight: 1.25, color: '#ffffff' }}>
+            <FileText size={20} color="#ffffff" />
             <span style={{ color: '#ffffff' }}>डिजिटल दर्ता तथा चलानी व्यवस्थापन प्रणाली</span>
           </h1>
-
-          <p style={{ margin: 0, opacity: 0.95, fontSize: '0.92rem', lineHeight: 1.5, color: '#f1f5f9' }}>
-            {palikaName} — अधिकारिक तोक आदेश, सरकारी लेटरहेड, डिजिटल QR प्रमाणीकरण र नागरिक पावती रसिद
+          <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: '#dbeafe' }}>
+            {palikaName} — तोक आदेश, सरकारी लेटरहेड, डिजिटल QR प्रमाणीकरण र नागरिक पावती
           </p>
         </div>
 
-        {/* Action Buttons in Hero */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', zIndex: 1 }}>
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
           <button
             onClick={() => openNewModal('darta')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+              gap: '0.35rem',
+              backgroundColor: '#CC1424',
               color: '#ffffff',
               fontWeight: 700,
-              fontSize: '0.88rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.35)',
+              fontSize: '0.8rem',
+              padding: '0.46rem 0.9rem',
+              borderRadius: '8px',
+              border: '1px solid rgba(255,255,255,0.28)',
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(220, 38, 38, 0.45)',
-              transition: 'all 0.2s ease',
             }}
           >
-            <Plus size={18} />
-            <span>+ नयाँ दर्ता (Inward)</span>
+            <Plus size={15} />
+            <span>नयाँ दर्ता</span>
           </button>
 
           <button
@@ -429,21 +392,19 @@ export const DartaChalaniPage: React.FC = () => {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+              gap: '0.35rem',
+              backgroundColor: '#047857',
               color: '#ffffff',
               fontWeight: 700,
-              fontSize: '0.88rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '10px',
+              fontSize: '0.8rem',
+              padding: '0.46rem 0.9rem',
+              borderRadius: '8px',
               border: '1px solid rgba(255,255,255,0.25)',
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
-              transition: 'all 0.2s ease',
             }}
           >
-            <Send size={16} />
-            <span>+ नयाँ चलानी (Outward)</span>
+            <Send size={14} />
+            <span>नयाँ चलानी</span>
           </button>
 
           <button
@@ -451,20 +412,19 @@ export const DartaChalaniPage: React.FC = () => {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.5rem',
+              gap: '0.35rem',
               backgroundColor: 'rgba(255,255,255,0.14)',
               color: '#ffffff',
               fontWeight: 600,
-              fontSize: '0.88rem',
-              padding: '0.65rem 1rem',
-              borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.25)',
+              fontSize: '0.78rem',
+              padding: '0.46rem 0.8rem',
+              borderRadius: '8px',
+              border: '1px solid rgba(255,255,255,0.28)',
               cursor: 'pointer',
-              transition: 'all 0.2s ease',
             }}
           >
-            <ShieldCheck size={17} />
-            <span>पत्र प्रमाणीकरण (QR)</span>
+            <ShieldCheck size={15} />
+            <span>QR जाँच</span>
           </button>
 
           <button
@@ -472,130 +432,56 @@ export const DartaChalaniPage: React.FC = () => {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.5rem',
+              gap: '0.35rem',
               backgroundColor: '#15803D',
               color: '#ffffff',
               fontWeight: 700,
-              fontSize: '0.88rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '10px',
+              fontSize: '0.78rem',
+              padding: '0.46rem 0.85rem',
+              borderRadius: '8px',
               border: '1px solid #166534',
               cursor: 'pointer',
-              boxShadow: '0 4px 10px rgba(21,128,61,0.3)',
-              transition: 'all 0.2s ease',
             }}
             title="वर्तमान सूची एक्सेल (.xlsx) मा डाउनलोड गर्नुहोस्"
           >
-            <FileSpreadsheet size={16} />
-            <span>एक्सेल निर्यात (.xlsx)</span>
+            <FileSpreadsheet size={15} />
+            <span>Excel</span>
           </button>
         </div>
       </div>
 
-      {/* ─── 2. FOUR KPI STATISTIC CARDS (आधुनिक तथ्याङ्क कार्डहरू) ─── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-        {/* Card 1: Total Darta */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '1.25rem 1.5rem',
-            border: '1.5px solid #e2e8f0',
-            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', backgroundColor: '#2563eb' }} />
+      {/* ─── 2. COMPACT KPI STRIP ─── */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.55rem' }}>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #264F8B', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>कुल दर्ता पत्र (Inward)</div>
-            <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#1e3a8a', margin: '4px 0 2px' }}>{toNepaliDigits(stats.totalDarta)}</div>
-            <div style={{ fontSize: '0.75rem', color: '#2563eb', fontWeight: 600 }}>आ.व. {toNepaliDigits(activeFiscalYear)} अभिलेख</div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>कुल दर्ता पत्र (Inward)</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#1e3a8a', lineHeight: 1.2 }}>{toNepaliDigits(stats.totalDarta)}</div>
           </div>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Inbox size={26} />
-          </div>
+          <Inbox size={20} color="#264F8B" />
         </div>
 
-        {/* Card 2: Total Chalani */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '1.25rem 1.5rem',
-            border: '1.5px solid #e2e8f0',
-            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', backgroundColor: '#16a34a' }} />
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>कुल चलानी पत्र (Outward)</div>
-            <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#14532d', margin: '4px 0 2px' }}>{toNepaliDigits(stats.totalChalani)}</div>
-            <div style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600 }}>बाहिर पठाइएका पत्राचार</div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>कुल चलानी पत्र (Outward)</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#14532d', lineHeight: 1.2 }}>{toNepaliDigits(stats.totalChalani)}</div>
           </div>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#f0fdf4', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Send size={24} />
-          </div>
+          <Send size={19} color="#16a34a" />
         </div>
 
-        {/* Card 3: Approved & Executed */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '1.25rem 1.5rem',
-            border: '1.5px solid #e2e8f0',
-            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', backgroundColor: '#19478C' }} />
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #19478C', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>स्वीकृत / फर्स्यौट</div>
-            <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#19478C', margin: '4px 0 2px' }}>{toNepaliDigits(stats.approvedCount)}</div>
-            <div style={{ fontSize: '0.75rem', color: '#2460B9', fontWeight: 600 }}>तोक आदेश कार्यान्वयन सम्पन्न</div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>स्वीकृत / फर्स्यौट</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#19478C', lineHeight: 1.2 }}>{toNepaliDigits(stats.approvedCount)}</div>
           </div>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#EBF3FE', color: '#19478C', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <CheckCircle size={26} />
-          </div>
+          <CheckCircle size={20} color="#19478C" />
         </div>
 
-        {/* Card 4: Pending Action */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '1.25rem 1.5rem',
-            border: '1.5px solid #e2e8f0',
-            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', backgroundColor: '#f59e0b' }} />
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #d97706', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>विचाराधीन / कारबाहीमा</div>
-            <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#78350f', margin: '4px 0 2px' }}>{toNepaliDigits(stats.pendingCount)}</div>
-            <div style={{ fontSize: '0.75rem', color: '#d97706', fontWeight: 600 }}>तोक आदेश वा फर्स्यौट बाँकी</div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>विचाराधीन / बाँकी</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#b45309', lineHeight: 1.2 }}>{toNepaliDigits(stats.pendingCount)}</div>
           </div>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#fffbeb', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Clock size={26} />
-          </div>
+          <Clock size={20} color="#d97706" />
         </div>
       </div>
 
@@ -645,19 +531,18 @@ export const DartaChalaniPage: React.FC = () => {
       <div
         style={{
           backgroundColor: '#ffffff',
-          borderRadius: '16px',
-          padding: '1rem 1.25rem',
-          border: '1.5px solid #e2e8f0',
-          boxShadow: '0 4px 15px rgba(15, 23, 42, 0.04)',
+          borderRadius: '12px',
+          padding: '0.7rem 0.9rem',
+          border: '1px solid #cbd5e1',
           display: 'flex',
           flexWrap: 'wrap',
-          gap: '1rem',
+          gap: '0.65rem',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
         {/* Official Nepal Gov 2-Column Dock (Darta vs Chalani) */}
-        <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="दर्ता तथा चलानी किताब" style={{ flex: '1 1 380px', maxWidth: '520px' }}>
+        <div className="gov-tab-dock gov-tab-dock--2" role="tablist" aria-label="दर्ता तथा चलानी किताब" style={{ marginBottom: 0, flex: '1 1 280px', maxWidth: '380px' }}>
           <button
             type="button"
             role="tab"
@@ -815,7 +700,7 @@ export const DartaChalaniPage: React.FC = () => {
                       }}
                     >
                       <Plus size={16} />
-                      <span>+ नयाँ दर्ता प्रविष्टि गर्नुहोस्</span>
+                      <span>नयाँ दर्ता प्रविष्टि गर्नुहोस्</span>
                     </button>
                   </td>
                 </tr>
@@ -1007,7 +892,7 @@ export const DartaChalaniPage: React.FC = () => {
                       }}
                     >
                       <Plus size={16} />
-                      <span>+ नयाँ चलानी प्रविष्टि गर्नुहोस्</span>
+                      <span>नयाँ चलानी प्रविष्टि गर्नुहोस्</span>
                     </button>
                   </td>
                 </tr>

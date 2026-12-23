@@ -16,7 +16,7 @@ export const EOfficeHubPage: React.FC<{ defaultTab?: EOfficeHubTab }> = ({
   }, [defaultTab]);
 
   return (
-    <div style={{ padding: '0.85rem 1.15rem', maxWidth: '1500px', margin: '0 auto' }}>
+    <div style={{ padding: '0.65rem 1rem', maxWidth: '1500px', margin: '0 auto' }}>
       <div className="gov-tab-dock gov-tab-dock--3" role="tablist" aria-label="एकीकृत ई-अफिस खण्डहरू">
         {[
           {
@@ -24,21 +24,21 @@ export const EOfficeHubPage: React.FC<{ defaultTab?: EOfficeHubTab }> = ({
             label: 'ई-अफिस (टिप्पणी र फाइल)',
             sub: 'फाइल पेश, टिप्पणी र डिजिटल स्वीकृति',
             badge: 'ई-अफिस',
-            icon: <Stamp size={18} />,
+            icon: <Stamp size={15} />,
           },
           {
             id: 'darta',
             label: 'दर्ता तथा चलानी',
             sub: 'आगमन दर्ता र बाह्य चलानी अभिलेख',
             badge: 'दर्ता/चलानी',
-            icon: <FileText size={18} />,
+            icon: <FileText size={15} />,
           },
           {
             id: 'circulars',
             label: 'परिपत्र र चिठ्ठीपत्र',
             sub: 'वडा र निकायगत डिजिटल पत्राचार',
             badge: 'परिपत्र',
-            icon: <Mail size={18} />,
+            icon: <Mail size={15} />,
           },
         ].map((tab) => {
           const active = activeTab === tab.id;
@@ -47,6 +47,7 @@ export const EOfficeHubPage: React.FC<{ defaultTab?: EOfficeHubTab }> = ({
               key={tab.id}
               type="button"
               role="tab"
+              title={tab.sub}
               aria-selected={active}
               onClick={() => setActiveTab(tab.id as EOfficeHubTab)}
               className={`gov-tab-btn${active ? ' active' : ''}`}
@@ -54,9 +55,7 @@ export const EOfficeHubPage: React.FC<{ defaultTab?: EOfficeHubTab }> = ({
               <span className="gov-tab-icon">{tab.icon}</span>
               <span className="gov-tab-text">
                 <span className="gov-tab-title">{tab.label}</span>
-                <span className="gov-tab-sub">{tab.sub}</span>
               </span>
-              <span className="gov-tab-badge">{tab.badge}</span>
             </button>
           );
         })}

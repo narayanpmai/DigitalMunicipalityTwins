@@ -1360,26 +1360,6 @@ export const FarmerProfileAdminPage: React.FC = () => {
                         यस घरधुरीले पालिका तथा संघ/प्रदेशबाट प्राप्त गरेका सबै अनुदानहरूको पूर्ण अडिट अभिलेख
                       </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowSubsidyModal(true)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        padding: '0.55rem 1rem',
-                        borderRadius: '8px',
-                        background: '#065f46',
-                        color: '#ffffff',
-                        fontWeight: 800,
-                        fontSize: '0.84rem',
-                        border: 'none',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <Plus size={16} /> नयाँ अनुदान दर्ता
-                    </button>
                   </div>
 
                   <div className="agri-glass-card-body" style={{ padding: '0' }}>

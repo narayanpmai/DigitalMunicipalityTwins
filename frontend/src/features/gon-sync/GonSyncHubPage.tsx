@@ -242,58 +242,42 @@ export const GonSyncHubPage: React.FC = () => {
   const totalInternalRecords = systems.reduce((acc, s) => acc + (s.internalRecordCount || 0), 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', paddingBottom: '3rem', color: '#0F172A' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '2.5rem', color: '#0F172A' }}>
       {/* Hero Banner */}
       <div
         className="gov-hero-banner gov-hero-banner--navy"
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.85rem',
+          gap: '0.65rem',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-              <span style={{ backgroundColor: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', color: '#FFFFFF', padding: '0.16rem 0.6rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 700 }}>
-                Official Excel + API Connector Hub • आ.व. {defaultFy}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
+              <span style={{ backgroundColor: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', color: '#FFFFFF', padding: '0.14rem 0.55rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 700 }}>
+                Excel + API Connector Hub • आ.व. {defaultFy}
               </span>
             </div>
-            <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#FFFFFF' }}>
+            <h1 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#FFFFFF' }}>
               नेपाल सरकार एकीकृत डाटा सिङ्क केन्द्र (GoN Sync Hub)
             </h1>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#DBEAFE' }}>
-              SuTRA, राजस्व SuTRA, PAMS, IEMIS, DHIS2, BIPAD, VERSPIS र COPOMIS सँग सुरक्षित द्वि-तर्फी आदानप्रदान
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#DBEAFE' }}>
+              SuTRA, VERSPIS, DHIS2, IEMIS, PAMS, BIPAD र COPOMIS सँग दोहोरो प्रविष्टि बिना द्वि-तर्फी सिङ्क
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '10px', padding: '0.5rem 0.85rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#DBEAFE' }}>एकीकृत प्रणाली</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>{systems.length} पोर्टल</div>
+          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+            <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '8px', padding: '0.4rem 0.75rem', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.66rem', color: '#DBEAFE' }}>प्रणाली</div>
+              <div style={{ fontSize: '1rem', fontWeight: 800 }}>{systems.length} पोर्टल</div>
             </div>
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '10px', padding: '0.5rem 0.85rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#DBEAFE' }}>डेटाबेस अभिलेख</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#FFFFFF' }}>{totalInternalRecords.toLocaleString()}</div>
+            <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '8px', padding: '0.4rem 0.75rem', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.66rem', color: '#DBEAFE' }}>अभिलेख</div>
+              <div style={{ fontSize: '1rem', fontWeight: 800, color: '#FFFFFF' }}>{totalInternalRecords.toLocaleString()}</div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Central Systems Lean-Mode Guidance Banner */}
-      <div
-        style={{
-          padding: '0.75rem 1rem',
-          borderRadius: '10px',
-          border: '1px solid #bae6fd',
-          backgroundColor: '#f0f9ff',
-          color: '#0c4a6e',
-          fontSize: '0.83rem',
-          fontWeight: 600,
-          lineHeight: 1.5,
-        }}
-      >
-        नेपाल सरकारका केन्द्रीय प्रणालीहरू (<b>SUTRA, VERSP-MIS, HMIS/DHIS2, IEMIS, COPOMIS</b>) मा दोहोरो प्रविष्टि नहोस् भनी यसै <b>GoN Sync Hub</b> मार्फत API / Excel सिङ्क गरिन्छ।
       </div>
 
       {/* Status Alert */}
