@@ -6,7 +6,7 @@ import {
   KeyRound,
   CheckCircle2,
   ArrowRight,
-  Sparkles,
+  BadgeCheck,
   Lock,
   QrCode,
   UserCheck,
@@ -249,7 +249,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               <div style={{ fontSize: '0.98rem', fontWeight: 900, lineHeight: 1.2 }}>
                 नागरिक लगइन तथा प्रमाणीकरण
               </div>
-              <div style={{ fontSize: '0.72rem', opacity: 0.9, marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
                 पाँचपोखरी थाङपाल गाउँपालिका • डिजिटल नागरिक प्रोफाइल
               </div>
             </div>
@@ -279,7 +279,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               padding: '8px 8px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: authMethod === 'otp' ? '#ffffff' : 'transparent',
@@ -306,7 +306,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               padding: '8px 8px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: authMethod === 'nagarik_app' ? '#ffffff' : 'transparent',
@@ -333,7 +333,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               padding: '8px 8px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: authMethod === 'nin' ? '#ffffff' : 'transparent',
@@ -360,7 +360,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               padding: '8px 8px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: authMethod === 'biometric' ? '#ffffff' : 'transparent',
@@ -387,7 +387,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               padding: '8px 8px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: authMethod === 'employee' ? '#ffffff' : 'transparent',
@@ -468,7 +468,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
                         }}
                       />
                     </div>
-                    <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '6px' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '6px' }}>
                       * वडा कार्यालयमा दर्ता भएको मोबाइल नम्बर राख्दा प्रोफाइल स्वतः सिङ्क हुन्छ।
                     </div>
                   </div>
@@ -518,7 +518,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
                     <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A' }}>
                       {phone} मा SMS कोड पठाइयो
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '3px' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '3px' }}>
                       कृपया प्राप्त ६ अंकको OTP कोड प्रविष्ट गर्नुहोस्
                     </div>
                   </div>
@@ -574,7 +574,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setOtpSent(false)}
-                      style={{ background: 'none', border: 'none', color: '#64748B', fontSize: '0.74rem', textDecoration: 'underline', cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: '#64748B', fontSize: '0.75rem', textDecoration: 'underline', cursor: 'pointer' }}
                     >
                       अर्को मोबाइल नम्बर प्रयोग गर्नुहोस्
                     </button>
@@ -636,7 +636,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
                 <span>{isLoading ? 'नागरिक एप सिङ्क हुँदै...' : 'नागरिक एप मार्फत सिधै लगइन गर्नुहोस्'}</span>
               </button>
 
-              <div style={{ fontSize: '0.68rem', color: '#64748B', marginTop: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '10px' }}>
                 🔒 VERSP-MICS तथा गृह मन्त्रालयको राष्ट्रिय प्रमाणीकरण मापदण्ड अनुरूप सुरक्षित।
               </div>
             </div>
@@ -749,7 +749,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               <div style={{ fontSize: '0.96rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
                 बायोमेट्रिक प्रमाणीकरण (Touch ID / Face ID)
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.25rem' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.25rem' }}>
                 मोबाइलको औंठाछाप सेन्सरमा औंला राख्नुहोस् वा १-ट्यापमा प्रमाणीकरण गर्नुहोस्।
               </div>
 
@@ -785,7 +785,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
                 <span>{isLoading ? 'सेन्सर प्रमाणीकरण हुँदैछ...' : 'औंठाछाप / फेस आइडीबाट लगइन'}</span>
               </button>
 
-              <div style={{ fontSize: '0.68rem', color: '#64748B', marginTop: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '10px' }}>
                 🔒 सुरक्षित यन्त्र (Device Hardware Keystore) मा इन्क्रिप्टेड।
               </div>
             </div>
@@ -814,7 +814,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               <div style={{ fontSize: '0.96rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
                 कर्मचारी तथा जनप्रतिनिधि लगइन
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.25rem' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.25rem' }}>
                 गाउँपालिकाको आधिकारिक इमेल वा Google Workspace मार्फत लगइन गर्नुहोस्।
               </div>
 
@@ -865,7 +865,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <div style={{ flex: 1, height: '1px', backgroundColor: '#E2E8F0' }}></div>
-                <span style={{ fontSize: '0.7rem', color: '#94A3B8', fontWeight: 600 }}>वा</span>
+                <span style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 600 }}>वा</span>
                 <div style={{ flex: 1, height: '1px', backgroundColor: '#E2E8F0' }}></div>
               </div>
 
@@ -915,7 +915,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
               textAlign: 'center',
             }}
           >
-            <div style={{ fontSize: '0.72rem', color: '#64748B', marginBottom: '8px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '8px' }}>
               💡 परीक्षणका लागि तत्काल १-ट्याप परीक्षण लगइन:
             </div>
             <button
@@ -938,7 +938,7 @@ export const CitizenAuthModal: React.FC<CitizenAuthModalProps> = ({
                 transition: 'all 0.15s ease',
               }}
             >
-              <Sparkles size={15} color="#D97706" />
+              <BadgeCheck size={15} color="#D97706" />
               <span>डेमो नागरिक खाताबाट तत्काल लगइन गर्नुहोस् (वडा ३)</span>
             </button>
           </div>

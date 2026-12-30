@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { showMobileConfirm } from '../../utils/mobileFeedback';
 import {
   X,
   Home,
@@ -194,7 +195,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
               <div style={{ fontSize: '0.95rem', fontWeight: 900, lineHeight: 1.2 }}>
                 पाँचपोखरी थाङपाल गाउँपालिका
               </div>
-              <div style={{ fontSize: '0.7rem', opacity: 0.85, marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', opacity: 0.85, marginTop: '2px' }}>
                 Municipal Digital Twins - नागरिक सेवा पोर्टल
               </div>
             </div>
@@ -209,7 +210,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
               backgroundColor: 'rgba(255,255,255,0.14)',
               padding: '6px 10px',
               borderRadius: '10px',
-              fontSize: '0.72rem',
+              fontSize: '0.75rem',
             }}
           >
             <span>स्थिति: <strong>सक्रिय अनलाइन</strong></span>
@@ -259,7 +260,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                   <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A' }}>
                     {currentUser.fullName}
                   </div>
-                  <div style={{ fontSize: '0.64rem', color: '#059669', fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 700 }}>
                     वडा नं {currentUser.permanentAddress.wardNo} • प्रमाणित नागरिक ✅
                   </div>
                 </div>
@@ -267,8 +268,14 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm('के तपाईं लगआउट गर्न चाहनुहुन्छ?')) {
+                onClick={async () => {
+                  const ok = await showMobileConfirm({
+                    title: 'लगआउट पुष्टि',
+                    message: 'के तपाईं लगआउट गर्न चाहनुहुन्छ?',
+                    confirmLabel: 'लगआउट',
+                    danger: true,
+                  });
+                  if (ok) {
                     onLogout();
                     onClose();
                   }
@@ -303,7 +310,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                 <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#92400E' }}>
                   अतिथि नागरिक (Guest User)
                 </div>
-                <div style={{ fontSize: '0.64rem', color: '#B45309' }}>
+                <div style={{ fontSize: '0.72rem', color: '#B45309' }}>
                   नागरिक सेवा लिन कृपया लगइन गर्नुहोस्
                 </div>
               </div>
@@ -320,7 +327,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                   border: 'none',
                   padding: '6px 10px',
                   borderRadius: '10px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'flex',
@@ -341,7 +348,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
             <div key={idx} style={{ marginBottom: '1.15rem' }}>
               <div
                 style={{
-                  fontSize: '0.7rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px',
@@ -389,7 +396,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
 
         {/* Language Selection in Drawer */}
         <div style={{ padding: '0 1rem 0.65rem 1rem' }}>
-          <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px' }}>
             भाषा छनोट (Language):
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
@@ -409,7 +416,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                   border: '1px solid #CBD5E1',
                   padding: '5px 2px',
                   borderRadius: '8px',
-                  fontSize: '0.66rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                 }}
@@ -426,7 +433,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
             padding: '0.85rem 1rem',
             borderTop: '1px solid #E2E8F0',
             backgroundColor: '#F8FAFC',
-            fontSize: '0.7rem',
+            fontSize: '0.75rem',
             color: '#64748B',
           }}
         >
@@ -445,7 +452,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
                 background: 'none',
                 border: 'none',
                 color: '#0F4C81',
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 textDecoration: 'underline',
                 cursor: 'pointer',
@@ -458,7 +465,7 @@ export const DigiSideDrawer: React.FC<DigiSideDrawerProps> = ({
               <ShieldCheck size={12} />
               <span>गोपनीयता नीति (Privacy Policy)</span>
             </button>
-            <span style={{ fontSize: '0.6rem', color: '#94A3B8' }}>v२.४ Compliant</span>
+            <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>v२.४ Compliant</span>
           </div>
         </div>
       </div>

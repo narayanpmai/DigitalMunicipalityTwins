@@ -3,7 +3,7 @@ import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import {
   FileText,
   Printer,
-  Sparkles,
+  BadgeCheck,
   Stethoscope,
   Syringe,
   X,
@@ -567,7 +567,7 @@ export const VetMedicineModals: React.FC<VetMedicineModalsProps> = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem' }}>
               <div>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Sparkles size={20} className="text-purple-600" />
+                  <BadgeCheck size={20} className="text-purple-600" />
                   नयाँ कृत्रिम गर्भाधान (AI) दर्ता फारम
                 </h3>
                 <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>

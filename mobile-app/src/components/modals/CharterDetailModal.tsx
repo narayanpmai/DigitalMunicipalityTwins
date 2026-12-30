@@ -37,7 +37,7 @@ export const CharterDetailModal: React.FC<CharterDetailModalProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
           <div>
-            <span style={{ fontSize: '0.7rem', fontWeight: 700, backgroundColor: '#EBF3FA', color: '#0F4C81', padding: '3px 10px', borderRadius: '8px' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#EBF3FA', color: '#0F4C81', padding: '3px 10px', borderRadius: '8px' }}>
               {service.category}
             </span>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#0F4C81', margin: '6px 0 0 0' }}>

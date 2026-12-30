@@ -18,7 +18,6 @@ import {
   ExternalLink,
   Share2,
   RotateCcw,
-  Sparkles,
   Layers,
   MapPin,
   Clock,
@@ -370,7 +369,7 @@ export const Library: React.FC = () => {
         <div className="pub-library-hero-content">
           <div className="pub-library-hero-top-row">
             <div className="pub-library-badge-top">
-              <Sparkles size={14} /> {palikaName} • खुला ज्ञान तथा डिजिटल सूचना केन्द्र
+              <BookOpen size={14} /> {palikaName} • खुला ज्ञान तथा डिजिटल सूचना केन्द्र
               <span className="pub-library-readonly-pill"><CheckCircle2 size={12} /> खुला पहुँच (Read-Only)</span>
             </div>
 

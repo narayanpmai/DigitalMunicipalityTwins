@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { X, Building2, HeartPulse, Printer, CheckCircle2, ShieldCheck, FileText, Sparkles } from 'lucide-react';
+import { X, Building2, HeartPulse, Printer, CheckCircle2, ShieldCheck, FileText, FileCheck2 } from 'lucide-react';
 import type { IpdAdmission, HealthDischargeSummary } from '../../../types/health';
 import { useHealthTenant } from '../healthTenant';
 
@@ -569,7 +569,7 @@ export const DischargeSummaryModal: React.FC<DischargeSummaryModalProps> = ({
                       gap: '6px',
                     }}
                   >
-                    <Sparkles size={16} />
+                    <FileCheck2 size={16} />
                     {isSubmitting ? 'डिस्चार्ज गर्दै...' : 'डिस्चार्ज गर्नुहोस् र रिपोर्ट बनाउनुहोस्'}
                   </button>
                 </div>

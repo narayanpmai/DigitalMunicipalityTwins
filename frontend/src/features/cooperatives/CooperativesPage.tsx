@@ -339,7 +339,7 @@ export const CooperativesPage: React.FC<CooperativesPageProps> = ({ isPublic: pr
                 </h1>
                 <span
                   style={{
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: 700,
                     padding: '3px 10px',
                     borderRadius: '9999px',

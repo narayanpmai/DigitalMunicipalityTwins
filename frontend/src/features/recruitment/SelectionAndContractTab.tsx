@@ -8,7 +8,7 @@ import {
   Printer,
   RefreshCw,
   Save,
-  Sparkles,
+  BadgeCheck,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -951,7 +951,7 @@ export const SelectionAndContractTab: React.FC<SelectionAndContractTabProps> = (
               onClick={handleAutoAssignMerit}
               style={{ padding: '0.45rem 0.85rem', borderRadius: '8px', border: '1px solid #FDE68A', backgroundColor: '#FFFBEB', color: '#92400E', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
-              <Sparkles size={14} /> योग्यताक्रम अनुसार मुख्य/वैकल्पिक स्वतः तोक्नुहोस्
+              <BadgeCheck size={14} /> योग्यताक्रम अनुसार मुख्य/वैकल्पिक स्वतः तोक्नुहोस्
             </button>
             <button
               type="button"

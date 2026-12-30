@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useQuery } from '@tanstack/react-query';
 import type { GisFacility } from '../../types/profile';
 import type { SensorItem } from '../../api/municipality';
@@ -36,7 +37,7 @@ import {
   ShieldCheck,
   Calendar,
   Users,
-  Sparkles,
+  Compass as CivicCompass,
 } from 'lucide-react';
 
 interface PalikaMapProps {
@@ -1668,7 +1669,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           borderRadius: '20px',
           padding: '5px 12px',
           color: '#ffffff',
-          fontSize: '11.5px',
+          fontSize: '12px',
           fontWeight: 700,
           boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35)',
         }}
@@ -1726,7 +1727,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             style={{
               background: '#38bdf8',
               color: '#082f49',
-              fontSize: '10px',
+              fontSize: '12px',
               fontWeight: 800,
               padding: '1px 7px',
               borderRadius: '10px',
@@ -1744,7 +1745,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             border: 'none',
             borderRadius: '20px',
             padding: '4px 10px',
-            fontSize: '11px',
+            fontSize: '12px',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
@@ -1766,7 +1767,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             border: 'none',
             borderRadius: '20px',
             padding: '4px 10px',
-            fontSize: '11px',
+            fontSize: '12px',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
@@ -1788,7 +1789,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             border: 'none',
             borderRadius: '20px',
             padding: '4px 11px',
-            fontSize: '11px',
+            fontSize: '12px',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
@@ -1798,7 +1799,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
           }}
           title="पाँचवटै पवित्र कुण्डहरू (भैरव, सरस्वती, सूर्य, गणेश, नाग/तारा) मा जुम गर्नुहोस्"
         >
-          <Sparkles size={12} />
+          <CivicCompass size={12} />
           <span>✨ ५ पवित्र कुण्डहरू (Lakes)</span>
         </button>
 
@@ -1810,7 +1811,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             border: 'none',
             borderRadius: '20px',
             padding: '4px 11px',
-            fontSize: '11px',
+            fontSize: '12px',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
@@ -1831,7 +1832,7 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             border: `1px solid ${isTrailActive ? '#10b981' : '#ef4444'}`,
             borderRadius: '20px',
             padding: '4px 8px',
-            fontSize: '11px',
+            fontSize: '12px',
             fontWeight: 700,
             cursor: 'pointer',
           }}
@@ -1869,11 +1870,11 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
             <div>
               <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>{pendingMove.name}</span>
-                <span style={{ fontSize: '11px', color: '#059669', background: '#d1fae5', padding: '1px 6px', borderRadius: '4px' }}>
+                <span style={{ fontSize: '12px', color: '#059669', background: '#d1fae5', padding: '1px 6px', borderRadius: '4px' }}>
                   नयाँ स्थानमा सारियो
                 </span>
               </div>
-              <div style={{ fontSize: '11.5px', color: '#475569', fontFamily: 'monospace', marginTop: '2px' }}>
+              <div style={{ fontSize: '12px', color: '#475569', fontFamily: 'monospace', marginTop: '2px' }}>
                 GPS अक्षांश: <strong>{pendingMove.newLat.toFixed(5)}° N</strong> | देशान्तर: <strong>{pendingMove.newLng.toFixed(5)}° E</strong>
               </div>
             </div>
@@ -2010,11 +2011,11 @@ export const PalikaMap: React.FC<PalikaMapProps> = ({
               </button>
 
               <div style={{ position: 'absolute', top: '12px', left: '12px', display: 'flex', gap: '6px' }}>
-                <span style={{ background: '#7c3aed', color: 'white', fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
+                <span style={{ background: '#7c3aed', color: 'white', fontSize: '12px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
                   🏨 {modalHotel.typeNepali}
                 </span>
                 {modalHotel.isOxygenAvailable && (
-                  <span style={{ background: '#10b981', color: 'white', fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
+                  <span style={{ background: '#10b981', color: 'white', fontSize: '12px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
                     🫁 अक्सिजन उपलब्ध
                   </span>
                 )}

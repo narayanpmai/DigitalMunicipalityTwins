@@ -175,7 +175,7 @@ export const TaskBoardPage: React.FC = () => {
           {task.priority.toUpperCase()}
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(255, 255, 255, 0.9)', padding: '0.2rem 0.4rem', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-          <button onClick={() => handleEdit(task)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6366f1', padding: '4px' }} title="Edit Task">
+          <button onClick={() => handleEdit(task)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1B3B6F', padding: '4px' }} title="Edit Task">
             <Edit2 size={14} />
           </button>
           <button onClick={() => handleDelete(task.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: '4px' }} title="Delete Task">
@@ -236,7 +236,7 @@ export const TaskBoardPage: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <ClipboardList size={28} color="#8b5cf6" /> कार्य व्यवस्थापन (Task Board)
+            <ClipboardList size={28} color="#264F8B" /> कार्य व्यवस्थापन (Task Board)
           </h1>
           <p style={{ color: '#64748b', margin: 0, fontSize: '0.95rem' }}>कर्मचारीहरूलाई कार्य तोक्ने र प्रगति ट्र्याक गर्ने आधुनिक Kanban बोर्ड।</p>
         </div>
@@ -251,7 +251,7 @@ export const TaskBoardPage: React.FC = () => {
           </select>
           <button
             onClick={() => setShowAddModal(true)}
-            style={{ padding: '0.85rem 1.5rem', background: '#8b5cf6', color: '#fff', borderRadius: '12px', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 12px rgba(139, 92, 246, 0.25)' }}
+            style={{ padding: '0.85rem 1.5rem', background: '#264F8B', color: '#fff', borderRadius: '12px', border: 'none', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 12px rgba(139, 92, 246, 0.25)' }}
           >
             <Plus size={18} /> कार्य असाइन गर्नुहोस्
           </button>
@@ -362,7 +362,7 @@ export const TaskBoardPage: React.FC = () => {
               </div>
               <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
                 <button type="button" onClick={() => setShowAddModal(false)} style={{ padding: '0.75rem 1.5rem', background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>रद्द गर्नुहोस्</button>
-                <button type="submit" disabled={addMutation.isPending} style={{ padding: '0.75rem 1.5rem', background: '#8b5cf6', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button type="submit" disabled={addMutation.isPending} style={{ padding: '0.75rem 1.5rem', background: '#264F8B', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <CheckCircle size={18} /> असाइन गर्नुहोस्
                 </button>
               </div>

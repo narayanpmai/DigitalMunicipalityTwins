@@ -742,19 +742,19 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
           {/* Compact KPI Strip */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.5rem' }}>
             <div style={{ backgroundColor: '#F4F8FF', border: '1px solid #BFDBFE', borderLeft: '3.5px solid #264F8B', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
-              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#1E40AF' }}>खरिद योजनामा समावेश</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1E40AF' }}>खरिद योजनामा समावेश</div>
               <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(appDisplayRows.length)} प्याकेज • रु. {formatBudgetAmt(appTotalCost)}</div>
             </div>
             <div style={{ backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', borderLeft: '3.5px solid #059669', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
-              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#065F46' }}>नियम ८(१) (&gt; रु. १० लाख)</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#065F46' }}>नियम ८(१) (&gt; रु. १० लाख)</div>
               <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.mandatoryOver10Lakh)} कार्यक्रम</div>
             </div>
             <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderLeft: '3.5px solid #0284C7', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
-              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#0369A1' }}>e-GP अनिवार्य (≤ रु. १० लाख)</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0369A1' }}>e-GP अनिवार्य (≤ रु. १० लाख)</div>
               <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.mandatoryEgpUnder10Lakh)} कार्यक्रम</div>
             </div>
             <div style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderLeft: '3.5px solid #D97706', borderRadius: '8px', padding: '0.48rem 0.75rem' }}>
-              <div style={{ fontSize: '0.69rem', fontWeight: 700, color: '#92400E' }}>छनोट बाँकी / बहु-स्रोत</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#92400E' }}>छनोट बाँकी / बहु-स्रोत</div>
               <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F172A' }}>{toNepaliNum(liveStats.pendingCount)} बाँकी • {toNepaliNum(multiSourceGroups.length)} बहु-स्रोत</div>
             </div>
           </div>
@@ -889,14 +889,14 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '6px 8px' }}>
                         <div style={{ fontWeight: 700, color: '#0F172A' }}>{r.programTitle}</div>
-                        <div style={{ fontSize: '0.69rem', color: '#64748B', marginTop: '2px' }}>{r.costCenterOrBranch}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>{r.costCenterOrBranch}</div>
                         {r.isMergedPackage && (
-                          <span style={{ display: 'inline-block', marginTop: '3px', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#DBEAFE', color: '#1E40AF', fontSize: '0.68rem', fontWeight: 700 }}>
+                          <span style={{ display: 'inline-block', marginTop: '3px', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#DBEAFE', color: '#1E40AF', fontSize: '0.75rem', fontWeight: 700 }}>
                             एकीकृत प्याकेज ({toNepaliNum(r.memberItems.length)} स्रोत गाभिएको)
                           </span>
                         )}
                         {r.decisionNote && (
-                          <div style={{ fontSize: '0.69rem', color: '#475569', marginTop: '2px' }}>{r.decisionNote}</div>
+                          <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '2px' }}>{r.decisionNote}</div>
                         )}
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '6px 4px', textAlign: 'center', fontWeight: 700 }}>{r.subHeadNo || '-'}</td>
@@ -909,17 +909,17 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                       <td style={{ border: '1px solid #94A3B8', padding: '6px 6px', textAlign: 'right', fontWeight: 800, color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
                         {formatBudgetAmt(r.estimatedCost)}
                         {r.estimatedCost <= liveStats.threshold && r.isEgp && (
-                          <div style={{ fontSize: '0.65rem', color: '#0369A1', fontWeight: 700 }}>≤ १० लाख (e-GP अनिवार्य)</div>
+                          <div style={{ fontSize: '0.75rem', color: '#0369A1', fontWeight: 700 }}>≤ १० लाख (e-GP अनिवार्य)</div>
                         )}
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '6px 5px', textAlign: 'center' }}>
                         <div style={{ fontWeight: 700, fontSize: '0.73rem' }}>{METHOD_LABELS[r.method] || r.method}</div>
                         {r.isEgp ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', marginTop: '2px', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#DBEAFE', color: '#1E40AF', border: '1px solid #93C5FD', fontSize: '0.67rem', fontWeight: 800 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', marginTop: '2px', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#DBEAFE', color: '#1E40AF', border: '1px solid #93C5FD', fontSize: '0.75rem', fontWeight: 800 }}>
                             <Globe size={10} /> e-GP
                           </span>
                         ) : (
-                          <span style={{ display: 'inline-block', marginTop: '2px', fontSize: '0.67rem', color: '#64748B' }}>अफलाइन</span>
+                          <span style={{ display: 'inline-block', marginTop: '2px', fontSize: '0.75rem', color: '#64748B' }}>अफलाइन</span>
                         )}
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '6px 5px', textAlign: 'center', fontSize: '0.72rem', fontWeight: 700, color: '#19478C' }}>
@@ -927,9 +927,9 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '6px 5px', textAlign: 'center', fontSize: '0.73rem' }}>
                         <div>{QUARTER_LABELS[r.quarterFocus] || r.quarterFocus}</div>
-                        {r.contractDate && <div style={{ fontSize: '0.67rem', color: '#475569' }}>सम्झौता: {r.contractDate}</div>}
+                        {r.contractDate && <div style={{ fontSize: '0.75rem', color: '#475569' }}>सम्झौता: {r.contractDate}</div>}
                         {r.freezeRisk && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', color: '#DC2626', fontSize: '0.66rem', fontWeight: 800, marginTop: '2px' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', color: '#DC2626', fontSize: '0.75rem', fontWeight: 800, marginTop: '2px' }}>
                             <AlertTriangle size={10} /> फ्रिज जोखिम
                           </span>
                         )}
@@ -984,7 +984,7 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                                     border: '1px solid #86EFAC',
                                     backgroundColor: '#DCFCE7',
                                     color: '#166534',
-                                    fontSize: '0.68rem',
+                                    fontSize: '0.75rem',
                                     fontWeight: 800,
                                     cursor: 'pointer',
                                   }}
@@ -1011,7 +1011,7 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                                   border: 'none',
                                   backgroundColor: '#059669',
                                   color: '#FFFFFF',
-                                  fontSize: '0.68rem',
+                                  fontSize: '0.75rem',
                                   fontWeight: 700,
                                   cursor: 'pointer',
                                 }}
@@ -1024,7 +1024,7 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={onNavigateToProcurement}
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '3px 7px', borderRadius: '6px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#065F46', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '3px 7px', borderRadius: '6px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#065F46', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
                             >
                               <CheckCircle2 size={11} /> ई-बोलपत्रमा छ
                             </button>
@@ -1033,7 +1033,7 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                               type="button"
                               disabled={isPushing}
                               onClick={() => onPushToProcurement(r.primaryItem.id)}
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '3px 7px', borderRadius: '6px', border: 'none', backgroundColor: '#19478C', color: '#FFFFFF', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '3px 7px', borderRadius: '6px', border: 'none', backgroundColor: '#19478C', color: '#FFFFFF', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
                             >
                               <Send size={10} /> ई-बोलपत्र पठाउनुहोस्
                             </button>
@@ -1232,7 +1232,7 @@ export const AnnualProcurementPlanWorkspace: React.FC<Props> = ({
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '5px 8px' }}>
                         <div style={{ fontWeight: 600, color: inc === 'excluded' ? '#64748B' : '#0F172A' }}>{p.programTitle}</div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{p.branchName} • {p.sourceOfFund || '-'}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.branchName} • {p.sourceOfFund || '-'}</div>
                       </td>
                       <td style={{ border: '1px solid #94A3B8', padding: '5px 4px', textAlign: 'center', fontWeight: 700 }}>{p.subHeadNo || '-'}</td>
                       <td style={{ border: '1px solid #94A3B8', padding: '5px 6px', textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>

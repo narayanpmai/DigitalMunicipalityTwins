@@ -10,7 +10,7 @@ import {
   FileCheck2,
   Users,
   Pill,
-  Sparkles,
+  FileCheck2 as CivicFileCheck2,
   Building2,
 } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
@@ -744,7 +744,7 @@ export const HealthExcelImportModal: React.FC<HealthExcelImportModalProps> = ({
           >
             <div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={16} color="#0284c7" />
+                <CivicFileCheck2 size={16} color="#0284c7" />
                 <span>चरण १: आधिकारिक Excel नमुना (.xlsx) डाउनलोड गर्नुहोस्</span>
               </div>
               <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>

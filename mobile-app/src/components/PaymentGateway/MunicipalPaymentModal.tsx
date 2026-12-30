@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showMobileToast } from '../../utils/mobileFeedback';
 import {
   X,
   CreditCard,
@@ -70,7 +71,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
   };
 
   const handleDownload = () => {
-    alert(`आधिकारिक मलेप १०२ रसिद (${generatedReceipt?.receiptNo}) सफलतापूर्वक डाउनलोड भयो!`);
+    showMobileToast(`आधिकारिक मलेप १०२ रसिद (${generatedReceipt?.receiptNo}) सफलतापूर्वक डाउनलोड भयो!`, 'success');
   };
 
   return (
@@ -155,7 +156,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
               <div style={{ fontSize: '0.92rem', fontWeight: 900 }}>
                 {step === 'receipt' ? 'मलेप १०२ डिजिटल रसिद' : 'सुरक्षित डिजिटल भुक्तानी'}
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#FCD34D' }}>
+              <div style={{ fontSize: '0.75rem', color: '#FCD34D' }}>
                 पाँचपोखरी थाङपाल गाउँपालिका सञ्चित कोष खाता
               </div>
             </div>
@@ -178,12 +179,12 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                   marginBottom: '1.15rem',
                 }}
               >
-                <div style={{ fontSize: '0.72rem', color: '#64748B', marginBottom: '2px' }}>भुक्तानी प्रयोजन:</div>
+                <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '2px' }}>भुक्तानी प्रयोजन:</div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 900, color: '#0F172A', marginBottom: '8px' }}>
                   {purpose}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '0.74rem', borderTop: '1px dashed #E2E8F0', paddingTop: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '0.75rem', borderTop: '1px dashed #E2E8F0', paddingTop: '8px' }}>
                   <div>
                     <span style={{ color: '#64748B' }}>संकेत नं:</span> <strong>{referenceNo}</strong>
                   </div>
@@ -255,7 +256,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                     </div>
                     <div>
                       <div style={{ fontSize: '0.86rem', fontWeight: 900, color: '#0F172A' }}>eSewa Mobile Wallet</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>ईसेवा वालेट / मोबाइल बैंकिङ मार्फत</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B' }}>ईसेवा वालेट / मोबाइल बैंकिङ मार्फत</div>
                     </div>
                   </div>
                   <input type="radio" checked={gateway === 'esewa'} readOnly />
@@ -295,7 +296,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                     </div>
                     <div>
                       <div style={{ fontSize: '0.86rem', fontWeight: 900, color: '#0F172A' }}>Khalti Digital Wallet</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>खल्ती वालेट / स्मार्ट भुक्तानी</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B' }}>खल्ती वालेट / स्मार्ट भुक्तानी</div>
                     </div>
                   </div>
                   <input type="radio" checked={gateway === 'khalti'} readOnly />
@@ -333,7 +334,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                     </div>
                     <div>
                       <div style={{ fontSize: '0.86rem', fontWeight: 900, color: '#0F172A' }}>Fonepay Interbank QR</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>नेपालका कुनै पनि ५०+ बैंकका एपबाट स्क्यान</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B' }}>नेपालका कुनै पनि ५०+ बैंकका एपबाट स्क्यान</div>
                     </div>
                   </div>
                   <input type="radio" checked={gateway === 'fonepay'} readOnly />
@@ -390,7 +391,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
               <div style={{ fontSize: '1rem', fontWeight: 900, color: '#0F172A', marginBottom: '6px' }}>
                 भुक्तानी प्रमाणीकरण हुँदैछ...
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748B', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.5 }}>
                 नेपाल राष्ट्र बैंक स्वीकृत गेटवे र पालिका सञ्चित कोष सर्भरसँग सम्पर्क स्थापित हुँदैछ। कृपया केही सेकेन्ड प्रतीक्षा गर्नुहोस्।
               </div>
             </div>
@@ -447,13 +448,13 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
 
                 {/* Receipt Header */}
                 <div style={{ textAlign: 'center', borderBottom: '1.5px solid #0F172A', paddingBottom: '8px', marginBottom: '10px' }}>
-                  <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#64748B' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748B' }}>
                     महालेखा नियन्त्रक कार्यालय (म.ले.प. फाराम नं. १०२)
                   </div>
                   <div style={{ fontSize: '0.98rem', fontWeight: 900, color: '#0F172A' }}>
                     पाँचपोखरी थाङपाल गाउँपालिका
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: '#475569' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#475569' }}>
                     गाउँ कार्यपालिकाको कार्यालय, मानेखर्क, सिन्धुपाल्चोक • बागमती प्रदेश
                   </div>
                   <div
@@ -462,7 +463,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                       backgroundColor: '#F1F5F9',
                       padding: '2px 10px',
                       borderRadius: '10px',
-                      fontSize: '0.68rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
                       marginTop: '4px',
                     }}
@@ -472,7 +473,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                 </div>
 
                 {/* Receipt Metadata */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '0.72rem', marginBottom: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '0.75rem', marginBottom: '8px' }}>
                   <div>
                     <span style={{ color: '#64748B' }}>रसिद नं.:</span> <strong style={{ color: '#DC2626' }}>{generatedReceipt.receiptNo}</strong>
                   </div>
@@ -488,7 +489,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                 </div>
 
                 {/* Taxpayer Information */}
-                <div style={{ backgroundColor: '#F8FAFC', padding: '8px 10px', borderRadius: '8px', fontSize: '0.72rem', marginBottom: '10px' }}>
+                <div style={{ backgroundColor: '#F8FAFC', padding: '8px 10px', borderRadius: '8px', fontSize: '0.75rem', marginBottom: '10px' }}>
                   <div>
                     करदाता / सेवाग्राही: <strong>{generatedReceipt.payerName}</strong>
                   </div>
@@ -498,7 +499,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                 </div>
 
                 {/* Particulars Table */}
-                <div style={{ border: '1px solid #CBD5E1', borderRadius: '8px', overflow: 'hidden', marginBottom: '10px', fontSize: '0.72rem' }}>
+                <div style={{ border: '1px solid #CBD5E1', borderRadius: '8px', overflow: 'hidden', marginBottom: '10px', fontSize: '0.75rem' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', backgroundColor: '#F1F5F9', padding: '6px 8px', fontWeight: 800 }}>
                     <span>विवरण (Particulars)</span>
                     <span style={{ textAlign: 'right' }}>रकम (रु.)</span>
@@ -527,7 +528,7 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                         alignItems: 'center',
                         justifyContent: 'center',
                         color: '#16A34A',
-                        fontSize: '0.45rem',
+                        fontSize: '0.72rem',
                         fontWeight: 900,
                         lineHeight: 1.1,
                       }}
@@ -536,14 +537,14 @@ export const MunicipalPaymentModal: React.FC<MunicipalPaymentModalProps> = ({
                       <span>पाँचपोखरी</span>
                       <span>२०८१</span>
                     </div>
-                    <span style={{ fontSize: '0.58rem', color: '#64748B', display: 'block', marginTop: '2px' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block', marginTop: '2px' }}>
                       प्रमाणित नगदी रसिद
                     </span>
                   </div>
 
                   <div style={{ textAlign: 'right' }}>
                     <QrCode size={36} color="#0F172A" />
-                    <span style={{ fontSize: '0.55rem', color: '#64748B', display: 'block' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#64748B', display: 'block' }}>
                       स्क्यान गरी जाँच्नुहोस्
                     </span>
                   </div>

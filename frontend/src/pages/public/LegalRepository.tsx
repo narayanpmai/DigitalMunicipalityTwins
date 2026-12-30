@@ -246,7 +246,7 @@ export const LegalRepository: React.FC = () => {
               <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0F172A', margin: 0 }}>
                 कानुन तथा ऐन संगालो
               </h1>
-              <span style={{ fontSize: '0.65rem', padding: '3px 8px', borderRadius: '9999px', background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ fontSize: '0.75rem', padding: '3px 8px', borderRadius: '9999px', background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <CheckCircle2 size={11} /> आधिकारिक स्रोत
               </span>
             </div>

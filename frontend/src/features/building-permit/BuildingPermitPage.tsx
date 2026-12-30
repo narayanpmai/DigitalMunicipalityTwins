@@ -492,7 +492,7 @@ export const BuildingPermitPage: React.FC = () => {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <h1 style={{ fontSize: '1.55rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em', color: '#ffffff' }}>
+                <h1 style={{ fontSize: '1.55rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em', color: '#ffffff' }}>
                   डिजिटल घर-नक्सा पास तथा भवन निर्माण अनुमति प्रणाली (e-BPS)
                 </h1>
                 <span
@@ -608,7 +608,7 @@ export const BuildingPermitPage: React.FC = () => {
           style={{
             background: 'linear-gradient(135deg, #eff6ff 0%, #ffffff 100%)',
             padding: '1.25rem',
-            borderRadius: '16px',
+            borderRadius: '8px',
             border: selectedStatus === 'all' ? '2px solid #2563eb' : '1.5px solid #bfdbfe',
             boxShadow: '0 2px 8px rgba(37, 99, 235, 0.08)',
             display: 'flex',
@@ -622,7 +622,7 @@ export const BuildingPermitPage: React.FC = () => {
             <span style={{ fontSize: '0.78rem', color: '#1d4ed8', fontWeight: 700, textTransform: 'uppercase' }}>
               कुल घर-नक्सा दरखास्त
             </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#1e3a8a', margin: '0.2rem 0' }}>
+            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#1e3a8a', margin: '0.2rem 0' }}>
               {(stats?.totalApplications ?? permits.length ?? 0).toLocaleString('ne-NP')} वटा
             </div>
             <div style={{ fontSize: '0.75rem', color: '#3b82f6', fontWeight: 600 }}>
@@ -641,7 +641,7 @@ export const BuildingPermitPage: React.FC = () => {
           style={{
             background: 'linear-gradient(135deg, #fffbeb 0%, #ffffff 100%)',
             padding: '1.25rem',
-            borderRadius: '16px',
+            borderRadius: '8px',
             border: selectedStatus === 'कागजात रुजु सम्पन्न' ? '2px solid #d97706' : '1.5px solid #fde68a',
             boxShadow: '0 2px 8px rgba(217, 119, 6, 0.08)',
             display: 'flex',
@@ -655,7 +655,7 @@ export const BuildingPermitPage: React.FC = () => {
             <span style={{ fontSize: '0.78rem', color: '#b45309', fontWeight: 700, textTransform: 'uppercase' }}>
               प्राविधिक / १५ दिने सूचना चरण
             </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#92400e', margin: '0.2rem 0' }}>
+            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#92400e', margin: '0.2rem 0' }}>
               {(stats?.pendingInspections ?? 3).toLocaleString('ne-NP')} वटा
             </div>
             <div style={{ fontSize: '0.75rem', color: '#d97706', fontWeight: 600 }}>
@@ -674,7 +674,7 @@ export const BuildingPermitPage: React.FC = () => {
           style={{
             background: 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)',
             padding: '1.25rem',
-            borderRadius: '16px',
+            borderRadius: '8px',
             border: selectedStatus === 'प्लिन्थ लेभल (DPC) स्वीकृत' ? '2px solid #16a34a' : '1.5px solid #bbf7d0',
             boxShadow: '0 2px 8px rgba(22, 163, 74, 0.08)',
             display: 'flex',
@@ -688,7 +688,7 @@ export const BuildingPermitPage: React.FC = () => {
             <span style={{ fontSize: '0.78rem', color: '#15803d', fontWeight: 700, textTransform: 'uppercase' }}>
               प्लिन्थ (DPC) स्तर स्वीकृत
             </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#166534', margin: '0.2rem 0' }}>
+            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#166534', margin: '0.2rem 0' }}>
               {(stats?.plinthApproved ?? 2).toLocaleString('ne-NP')} वटा
             </div>
             <div style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600 }}>
@@ -707,7 +707,7 @@ export const BuildingPermitPage: React.FC = () => {
           style={{
             background: 'linear-gradient(135deg, #EBF3FE 0%, #ffffff 100%)',
             padding: '1.25rem',
-            borderRadius: '16px',
+            borderRadius: '8px',
             border: selectedStatus === 'भवन निर्माण सम्पन्न प्रमाणपत्र जारी' ? '2px solid #19478C' : '1.5px solid #BFDBFE',
             boxShadow: '0 2px 8px rgba(25, 71, 140, 0.08)',
             display: 'flex',
@@ -721,7 +721,7 @@ export const BuildingPermitPage: React.FC = () => {
             <span style={{ fontSize: '0.78rem', color: '#19478C', fontWeight: 700, textTransform: 'uppercase' }}>
               निर्माण सम्पन्न प्रमाणपत्र जारी
             </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', margin: '0.2rem 0' }}>
+            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#0F172A', margin: '0.2rem 0' }}>
               {(stats?.completedCertificates ?? 2).toLocaleString('ne-NP')} वटा
             </div>
             <div style={{ fontSize: '0.75rem', color: '#2460B9', fontWeight: 600 }}>
@@ -738,7 +738,7 @@ export const BuildingPermitPage: React.FC = () => {
           style={{
             background: 'linear-gradient(135deg, #fff7ed 0%, #ffffff 100%)',
             padding: '1.25rem',
-            borderRadius: '16px',
+            borderRadius: '8px',
             border: '1.5px solid #fed7aa',
             boxShadow: '0 2px 8px rgba(234, 88, 12, 0.05)',
             display: 'flex',
@@ -750,7 +750,7 @@ export const BuildingPermitPage: React.FC = () => {
             <span style={{ fontSize: '0.78rem', color: '#c2410c', fontWeight: 700, textTransform: 'uppercase' }}>
               नक्सा पास दस्तुर संकलन
             </span>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#9a3412', margin: '0.2rem 0' }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#9a3412', margin: '0.2rem 0' }}>
               रु. {(stats?.totalPermitRevenue ?? 230500).toLocaleString('ne-NP')}
             </div>
             <div style={{ fontSize: '0.75rem', color: '#ea580c', fontWeight: 600 }}>
@@ -767,7 +767,7 @@ export const BuildingPermitPage: React.FC = () => {
           style={{
             background: 'linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%)',
             padding: '1.25rem',
-            borderRadius: '16px',
+            borderRadius: '8px',
             border: '1.5px solid #99f6e4',
             boxShadow: '0 2px 8px rgba(13, 148, 136, 0.05)',
             display: 'flex',
@@ -779,7 +779,7 @@ export const BuildingPermitPage: React.FC = () => {
             <span style={{ fontSize: '0.78rem', color: '#0f766e', fontWeight: 700, textTransform: 'uppercase' }}>
               संहिता अनुपालन दर
             </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: 800, color: '#115e59', margin: '0.2rem 0' }}>
+            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#115e59', margin: '0.2rem 0' }}>
               {(stats?.complianceRate ?? 100)}%
             </div>
             <div style={{ fontSize: '0.75rem', color: '#0d9488', fontWeight: 600 }}>

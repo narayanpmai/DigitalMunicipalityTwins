@@ -313,7 +313,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
       <div
         style={{
           background: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #0369a1 100%)',
-          borderRadius: '16px',
+          borderRadius: '8px',
           padding: '1.75rem',
           color: '#ffffff',
           boxShadow: '0 10px 25px -5px rgba(30, 58, 138, 0.3)',
@@ -327,14 +327,14 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-            <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 600 }}>
+            <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '0.2rem 0.6rem', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600 }}>
               नेपाल सरकार • स्थानीय सरकार
             </span>
-            <span style={{ backgroundColor: '#10b981', padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 600 }}>
+            <span style={{ backgroundColor: '#10b981', padding: '0.2rem 0.6rem', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600 }}>
               लाइभ डिजिटल लगत
             </span>
           </div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <Users size={32} />
             नागरिक पोर्टल तथा सेवाग्राही लगत व्यवस्थापन प्रणाली
           </h1>
@@ -410,7 +410,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>कुल दर्ता नागरिक / सेवाग्राही</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main, #0f172a)' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
               {stats?.total || citizens.length} जना
             </div>
           </div>
@@ -422,7 +422,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>स्वास्थ्य बीमा आबद्ध</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#15803d' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#15803d' }}>
               {citizens.filter((c) => c.insuranceNumber).length} जना
             </div>
           </div>
@@ -434,7 +434,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>लक्षित तथा सामाजिक सुरक्षा</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#b45309' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#b45309' }}>
               {citizens.filter((c) => c.targetedGroup && !c.targetedGroup.includes('General')).length} जना
             </div>
           </div>
@@ -446,7 +446,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           </div>
           <div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>राष्ट्रिय परिचयपत्र (NID) प्रविष्ट</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#7e22ce' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#7e22ce' }}>
               {citizens.filter((c) => c.nationalId).length} जना
             </div>
           </div>
@@ -475,7 +475,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           onClick={() => setSelectedVerificationStatus('all')}
           style={{
             padding: '0.4rem 0.85rem',
-            borderRadius: '20px',
+            borderRadius: '8px',
             border: selectedVerificationStatus === 'all' ? '1px solid #3b82f6' : '1px solid #e2e8f0',
             backgroundColor: selectedVerificationStatus === 'all' ? '#eff6ff' : 'transparent',
             color: selectedVerificationStatus === 'all' ? '#1d4ed8' : '#64748b',
@@ -497,7 +497,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           onClick={() => setSelectedVerificationStatus('pending')}
           style={{
             padding: '0.4rem 0.85rem',
-            borderRadius: '20px',
+            borderRadius: '8px',
             border: selectedVerificationStatus === 'pending' ? '2px solid #f59e0b' : '1px solid #fde68a',
             backgroundColor: selectedVerificationStatus === 'pending' ? '#fffbeb' : '#fefce8',
             color: '#b45309',
@@ -511,7 +511,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           }}
         >
           <span>⏳ अनलाइन दर्ता / प्रमाणीकरण बाँकी</span>
-          <span style={{ backgroundColor: '#f59e0b', color: '#ffffff', padding: '1px 7px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 800 }}>
+          <span style={{ backgroundColor: '#f59e0b', color: '#ffffff', padding: '1px 7px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 700 }}>
             {pendingCount}
           </span>
         </button>
@@ -520,7 +520,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           onClick={() => setSelectedVerificationStatus('verified')}
           style={{
             padding: '0.4rem 0.85rem',
-            borderRadius: '20px',
+            borderRadius: '8px',
             border: selectedVerificationStatus === 'verified' ? '1px solid #16a34a' : '1px solid #e2e8f0',
             backgroundColor: selectedVerificationStatus === 'verified' ? '#f0fdf4' : 'transparent',
             color: selectedVerificationStatus === 'verified' ? '#15803d' : '#64748b',
@@ -542,7 +542,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           onClick={() => setSelectedVerificationStatus('rejected')}
           style={{
             padding: '0.4rem 0.85rem',
-            borderRadius: '20px',
+            borderRadius: '8px',
             border: selectedVerificationStatus === 'rejected' ? '1px solid #dc2626' : '1px solid #e2e8f0',
             backgroundColor: selectedVerificationStatus === 'rejected' ? '#fef2f2' : 'transparent',
             color: selectedVerificationStatus === 'rejected' ? '#b91c1c' : '#64748b',
@@ -958,7 +958,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           <div
             style={{
               backgroundColor: '#ffffff',
-              borderRadius: '16px',
+              borderRadius: '8px',
               width: '100%',
               maxWidth: '650px',
               maxHeight: '90vh',
@@ -983,7 +983,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#ffffff' }}>
                   नागरिक लगत प्रमाणीकरण (Verification Review)
                 </h3>
                 <span style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
@@ -1004,7 +1004,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
             {/* Content Details */}
             <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '10px', padding: '1rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.875rem' }}>
+                <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.875rem' }}>
                   <div><strong>नागरिकको नाम:</strong> {verifyingCitizen.fullName}</div>
                   <div><strong>English:</strong> {verifyingCitizen.fullNameEn || '—'}</div>
                   <div><strong>नागरिक कोड:</strong> {verifyingCitizen.citizenCode}</div>
@@ -1134,7 +1134,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           <div
             style={{
               backgroundColor: '#ffffff',
-              borderRadius: '16px',
+              borderRadius: '8px',
               width: '100%',
               maxWidth: '850px',
               maxHeight: '90vh',
@@ -1159,7 +1159,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#ffffff' }}>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#ffffff' }}>
                   {editingCitizen ? 'नागरिक / सेवाग्राही विवरण सम्पादन' : 'नयाँ नागरिक / सेवाग्राही दर्ता फारम'}
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.8rem', color: '#cbd5e1' }}>
@@ -1666,7 +1666,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
           <div
             style={{
               backgroundColor: '#ffffff',
-              borderRadius: '16px',
+              borderRadius: '8px',
               width: '100%',
               maxWidth: '650px',
               maxHeight: '90vh',
@@ -1697,20 +1697,20 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
               {/* Slip Header */}
               <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>नेपाल सरकार • {palikaProvince}</div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: '#b91c1c' }}>{palikaName}</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#b91c1c' }}>{palikaName}</div>
                 <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{officeTitle}{palikaDistrict ? `, ${palikaDistrict}` : ''}</div>
-                <div style={{ marginTop: '0.5rem', display: 'inline-block', backgroundColor: '#0f172a', color: '#ffffff', padding: '0.2rem 0.8rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700 }}>
+                <div style={{ marginTop: '0.5rem', display: 'inline-block', backgroundColor: '#0f172a', color: '#ffffff', padding: '0.2rem 0.8rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700 }}>
                   नागरिक लगत तथा सेवाग्राही पहिचान पत्र (Citizen Master Slip)
                 </div>
               </div>
 
               {/* Citizen Details */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: '1rem', marginBottom: '1.5rem' }}>
                 <div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>{viewingCitizen.fullName}</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>{viewingCitizen.fullName}</div>
                   <div style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: '0.75rem' }}>{viewingCitizen.fullNameEn || ''}</div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.85rem' }}>
+                  <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.85rem' }}>
                     <div><strong>नागरिक कोड:</strong> <span style={{ fontFamily: 'monospace', color: '#2563eb' }}>{viewingCitizen.citizenCode || (viewingCitizen.id ? `CIT-${viewingCitizen.id.slice(0, 5)}` : 'CIT-NEW')}</span></div>
                     <div><strong>राष्ट्रिय परिचयपत्र:</strong> {viewingCitizen.nationalId || '—'}</div>
                     <div><strong>नागरिकता नं.:</strong> {viewingCitizen.citizenshipNo || '—'}</div>
@@ -1725,7 +1725,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
                 {/* QR / Photo Placeholder */}
                 <div style={{ border: '1px dashed #94a3b8', borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0.5rem', textAlign: 'center' }}>
                   <QrCode size={64} style={{ color: '#0f172a', marginBottom: '0.25rem' }} />
-                  <span style={{ fontSize: '0.65rem', color: '#64748b' }}>आधिकारिक QR लगत</span>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>आधिकारिक QR लगत</span>
                 </div>
               </div>
 
@@ -1745,7 +1745,7 @@ export const CitizenPortalPage: React.FC<{ embedded?: boolean }> = ({ embedded =
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '0.7rem', color: '#15803d' }}>जम्मा पोइन्ट / रकम</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#166534' }}>रु. ४५०.००</div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#166534' }}>रु. ४५०.००</div>
                   </div>
                   <Wallet size={24} style={{ color: '#22c55e' }} />
                 </div>

@@ -128,12 +128,12 @@ export const RecruitmentVacancyModals: React.FC<RecruitmentAdminModalsProps> = (
                           {receiptQrDataUrl && (
                             <img src={receiptQrDataUrl} alt="Receipt QR" style={{ width: '90px', height: '90px', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '3px' }} />
                           )}
-                          <span style={{ fontSize: '0.65rem', color: '#64748b', display: 'block', marginTop: '0.2rem' }}>डिजिटल छाप तथा प्रमाणीकरण</span>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block', marginTop: '0.2rem' }}>डिजिटल छाप तथा प्रमाणीकरण</span>
                         </div>
                         <div style={{ textAlign: 'center' }}>
                           <div style={{ width: '160px', borderBottom: '1px dashed #0f172a', marginBottom: '0.35rem' }}></div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0f172a' }}>राजस्व अधिकृत / कम्प्युटर प्रणाली</span>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b', display: 'block' }}>{dynamicPalikaName}</span>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>{dynamicPalikaName}</span>
                         </div>
                       </div>
                     </div>

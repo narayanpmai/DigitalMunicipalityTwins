@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showMobileToast } from '../../utils/mobileFeedback';
 import {
   MOCK_HOTEL_HOMESTAYS,
   HotelHomestayItem,
@@ -9,7 +10,7 @@ import {
   MapPin,
   Bed,
   Calendar,
-  Sparkles,
+  BadgeCheck,
   Star,
   CheckCircle2,
   FileText,
@@ -70,7 +71,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestName || !guestPhone) {
-      alert('कृपया तपाईंको नाम र सम्पर्क फोन नम्बर अनिवार्य भर्नुहोस्।');
+      showMobileToast('कृपया तपाईंको नाम र सम्पर्क फोन नम्बर अनिवार्य भर्नुहोस्।', 'warning');
       return;
     }
 
@@ -101,7 +102,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
           <span
             style={{
-              fontSize: '0.66rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               backgroundColor: 'rgba(255, 255, 255, 0.2)',
               color: '#FDE047',
@@ -112,10 +113,10 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
               gap: '4px',
             }}
           >
-            <Sparkles size={11} />
+            <BadgeCheck size={11} />
             <span>गाउँपालिका पर्यटन शाखा आधिकारिक अभिलेख</span>
           </span>
-          <span style={{ fontSize: '0.64rem', color: '#A7F3D0', fontWeight: 700 }}>
+          <span style={{ fontSize: '0.72rem', color: '#A7F3D0', fontWeight: 700 }}>
             ८ वटै वडा कभरेज
           </span>
         </div>
@@ -123,7 +124,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
         <h3 style={{ margin: '0 0 4px 0', fontSize: '1.15rem', fontWeight: 900 }}>
           होटल तथा होमस्टे डिजिटल व्यवस्थापन
         </h3>
-        <p style={{ margin: '0 0 10px 0', fontSize: '0.74rem', color: '#D1FAE5', lineHeight: 1.4 }}>
+        <p style={{ margin: '0 0 10px 0', fontSize: '0.75rem', color: '#D1FAE5', lineHeight: 1.4 }}>
           पाँचपोखरी थाङपाल गाउँपालिकामा विधिवत दर्ता भएका सामुदायिक होमस्टे, रिसोर्ट र लजहरूको विवरण तथा अनलाइन बुकिङ।
         </p>
 
@@ -140,19 +141,19 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
           }}
         >
           <div>
-            <div style={{ fontSize: '0.6rem', color: '#A7F3D0' }}>🏡 कुल दर्ता</div>
+            <div style={{ fontSize: '0.72rem', color: '#A7F3D0' }}>🏡 कुल दर्ता</div>
             <div style={{ fontSize: '0.86rem', fontWeight: 900 }}>{MOCK_HOTEL_HOMESTAYS.length}+</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.6rem', color: '#A7F3D0' }}>🛏️ बेड क्षमता</div>
+            <div style={{ fontSize: '0.72rem', color: '#A7F3D0' }}>🛏️ बेड क्षमता</div>
             <div style={{ fontSize: '0.86rem', fontWeight: 900 }}>१५०+ जना</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.6rem', color: '#A7F3D0' }}>⭐ 'क' वर्ग</div>
+            <div style={{ fontSize: '0.72rem', color: '#A7F3D0' }}>⭐ 'क' वर्ग</div>
             <div style={{ fontSize: '0.86rem', fontWeight: 900 }}>५०%</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.6rem', color: '#A7F3D0' }}>📞 प्रत्यक्ष कल</div>
+            <div style={{ fontSize: '0.72rem', color: '#A7F3D0' }}>📞 प्रत्यक्ष कल</div>
             <div style={{ fontSize: '0.86rem', fontWeight: 900 }}>१-ट्याप</div>
           </div>
         </div>
@@ -220,7 +221,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
               style={{
                 padding: '5px 11px',
                 borderRadius: '18px',
-                fontSize: '0.7rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
                 border: selectedType === c.id ? 'none' : '1px solid #E2E8F0',
@@ -237,7 +238,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
 
         {/* Ward Filter Pills */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', overflowX: 'auto', paddingBottom: '2px', scrollbarWidth: 'none' }}>
-          <span style={{ fontSize: '0.64rem', color: '#64748B', fontWeight: 800, whiteSpace: 'nowrap' }}>वडा:</span>
+          <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 800, whiteSpace: 'nowrap' }}>वडा:</span>
           {wards.map((w) => (
             <button
               key={String(w)}
@@ -246,7 +247,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
               style={{
                 padding: '3px 8px',
                 borderRadius: '12px',
-                fontSize: '0.66rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
                 border: selectedWard === w ? 'none' : '1px solid #E2E8F0',
@@ -276,7 +277,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
           >
             <Building size={32} style={{ margin: '0 auto 8px auto', opacity: 0.5 }} />
             <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>कुनै होटल वा होमस्टे भेटिएन</div>
-            <div style={{ fontSize: '0.74rem' }}>कृपया खोजी शब्द वा फिल्टर परिवर्तन गरि हेर्नुहोस्।</div>
+            <div style={{ fontSize: '0.75rem' }}>कृपया खोजी शब्द वा फिल्टर परिवर्तन गरि हेर्नुहोस्।</div>
           </div>
         ) : (
           filteredHotels.map((hotel) => (
@@ -322,7 +323,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                         ? '#0F4C81'
                         : '#334155',
                     color: '#ffffff',
-                    fontSize: '0.64rem',
+                    fontSize: '0.72rem',
                     fontWeight: 800,
                     padding: '3px 8px',
                     borderRadius: '8px',
@@ -344,7 +345,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                     right: '10px',
                     backgroundColor: '#FEF3C7',
                     color: '#92400E',
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 900,
                     padding: '3px 8px',
                     borderRadius: '8px',
@@ -364,7 +365,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                   <div style={{ fontSize: '0.94rem', fontWeight: 900, lineHeight: 1.25, textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
                     {hotel.name}
                   </div>
-                  <div style={{ fontSize: '0.68rem', opacity: 0.9, marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
                     {hotel.locationName} • {hotel.altitudeMeters} मिटर
                   </div>
                 </div>
@@ -376,7 +377,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span
                     style={{
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       fontWeight: 700,
                       backgroundColor: '#EFF6FF',
                       color: '#1D4ED8',
@@ -394,7 +395,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
 
                   <span
                     style={{
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       fontWeight: 700,
                       backgroundColor: '#F1F5F9',
                       color: '#0F4C81',
@@ -411,14 +412,14 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                 </div>
 
                 {/* Capacity & Operator Details */}
-                <div style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
                     <Bed size={13} color="#047857" />
                     <span>कोठा: {hotel.totalRooms} • बेड क्षमता: {hotel.bedCapacity} जना</span>
                   </span>
                 </div>
 
-                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
+                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
                   <span>📞 {hotel.phone} ({hotel.proprietorName}) | {hotel.operatorPanOrCitizenship}</span>
                 </div>
 
@@ -428,7 +429,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                     <span
                       key={i}
                       style={{
-                        fontSize: '0.62rem',
+                        fontSize: '0.72rem',
                         fontWeight: 600,
                         backgroundColor: '#F8FAFC',
                         color: '#334155',
@@ -454,7 +455,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '0.62rem', color: '#64748B' }}>प्रति रात</div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748B' }}>प्रति रात</div>
                     <div style={{ fontSize: '0.96rem', fontWeight: 900, color: '#047857' }}>
                       रु {hotel.pricePerNight}
                     </div>
@@ -472,7 +473,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                           border: '1px solid #BFDBFE',
                           padding: '6px 9px',
                           borderRadius: '10px',
-                          fontSize: '0.68rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           cursor: 'pointer',
                           display: 'flex',
@@ -494,7 +495,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                         border: '1px solid #BBF7D0',
                         padding: '6px 10px',
                         borderRadius: '10px',
-                        fontSize: '0.68rem',
+                        fontSize: '0.75rem',
                         fontWeight: 800,
                         textDecoration: 'none',
                         display: 'flex',
@@ -516,7 +517,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                         border: 'none',
                         padding: '6px 14px',
                         borderRadius: '10px',
-                        fontSize: '0.72rem',
+                        fontSize: '0.75rem',
                         fontWeight: 800,
                         cursor: 'pointer',
                         display: 'flex',
@@ -575,13 +576,13 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
               }}
             >
               <div>
-                <span style={{ fontSize: '0.64rem', backgroundColor: '#F59E0B', color: '#0F172A', fontWeight: 800, padding: '2px 7px', borderRadius: '6px' }}>
+                <span style={{ fontSize: '0.72rem', backgroundColor: '#F59E0B', color: '#0F172A', fontWeight: 800, padding: '2px 7px', borderRadius: '6px' }}>
                   {selectedHotelForBooking.typeNepali}
                 </span>
                 <h4 style={{ margin: '4px 0 0 0', fontSize: '1rem', fontWeight: 900 }}>
                   {selectedHotelForBooking.name}
                 </h4>
-                <div style={{ fontSize: '0.7rem', opacity: 0.9, marginTop: '2px' }}>
+                <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
                   दर: रु {selectedHotelForBooking.pricePerNight} प्रति रात
                 </div>
               </div>
@@ -628,7 +629,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
               ) : (
                 <form onSubmit={handleBookingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
                       पर्यटक / नागरिकको पूरा नाम *
                     </label>
                     <input
@@ -649,7 +650,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
                       सम्पर्क फोन / ह्वाट्सएप नम्बर *
                     </label>
                     <input
@@ -671,7 +672,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                     <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
                         आगमन मिति
                       </label>
                       <input
@@ -688,7 +689,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
                         पर्यटक संख्या (Pax)
                       </label>
                       <select
@@ -713,7 +714,7 @@ export const MobileAccommodationsHub: React.FC<MobileAccommodationsHubProps> = (
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#334155', display: 'block', marginBottom: '3px' }}>
                       खानाको प्राथमिकता (Meal Preference)
                     </label>
                     <select

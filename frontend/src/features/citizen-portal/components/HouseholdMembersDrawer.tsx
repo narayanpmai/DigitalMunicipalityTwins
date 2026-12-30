@@ -295,7 +295,7 @@ export const HouseholdMembersDrawer: React.FC<HouseholdMembersDrawerProps> = ({
                   border: '1px solid rgba(0,0,0,0.04)',
                 }}
               >
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>{k.label}</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>{k.label}</div>
                 <div style={{ fontSize: '1.25rem', fontWeight: 800, color: k.color }}>{k.val}</div>
               </div>
             ))}

@@ -978,7 +978,7 @@ export const FertilizerQuotaTab: React.FC = () => {
               {/* QR Verification Box */}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px dashed #94a3b8', borderRadius: '8px', padding: '0.5rem', backgroundColor: '#f8fafc' }}>
                 <QrCode size={64} color="#0f172a" />
-                <div style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center' }}>
+                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center' }}>
                   डिजिटल प्रमाणीकरण QR
                 </div>
               </div>
@@ -1016,7 +1016,7 @@ export const FertilizerQuotaTab: React.FC = () => {
               </div>
 
               <div style={{ textAlign: 'center' }}>
-                <div style={{ width: '80px', height: '40px', border: '1px dashed #cbd5e1', margin: '0 auto 0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', color: '#94a3b8' }}>
+                <div style={{ width: '80px', height: '40px', border: '1px dashed #cbd5e1', margin: '0 auto 0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', color: '#94a3b8' }}>
                   [ पालिका छाप ]
                 </div>
                 <div>डिपो / सहकारी छाप</div>

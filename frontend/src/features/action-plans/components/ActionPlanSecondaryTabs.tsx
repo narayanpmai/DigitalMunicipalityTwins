@@ -529,7 +529,7 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
                         <td style={{ border: '1px solid #94A3B8', padding: '6px 8px' }}>
                           <div style={{ fontWeight: 600, color: '#0F172A' }}>{p.programTitle}</div>
                           {selectedBranch === 'all' && (
-                            <div style={{ fontSize: '0.68rem', color: '#64748B', marginTop: '1px' }}>{p.branchName}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '1px' }}>{p.branchName}</div>
                           )}
                           {isEditing && (
                             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', color: '#19478C', fontWeight: 700, marginTop: '4px', cursor: 'pointer' }}>
@@ -957,7 +957,7 @@ export const ActionPlanSecondaryTabs: React.FC<ActionPlanSecondaryTabsProps> = (
                           <td style={{ padding: '0.55rem', fontWeight: 700 }}>{b.branchName}</td>
                           <td style={{ padding: '0.55rem', textAlign: 'center' }}>
                             <div style={{ fontWeight: 800 }}>{b.planCount} कार्यक्रम</div>
-                            <div style={{ fontSize: '0.68rem', color: '#475569', display: 'flex', gap: '5px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2px' }}>
+                            <div style={{ fontSize: '0.75rem', color: '#475569', display: 'flex', gap: '5px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '2px' }}>
                               <span style={{ color: '#166534', fontWeight: 700 }}>सम्पन्न: {b.completedPlansCount ?? 0}</span>
                               <span style={{ color: '#1E40AF', fontWeight: 700 }}>चालु: {b.ongoingPlansCount ?? 0}</span>
                               <span style={{ color: '#64748B' }}>बाँकी: {b.notStartedPlansCount ?? 0}</span>

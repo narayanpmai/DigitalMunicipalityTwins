@@ -82,8 +82,8 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.08)')}
           onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
         >
-          <div style={{ fontSize: '1.45rem', lineHeight: 1 }}>🙏</div>
-          <span style={{ fontSize: '0.56rem', fontWeight: 900, color: '#DC2626', marginTop: '1px' }}>सहायक</span>
+          <div style={{ fontSize: '1.35rem', lineHeight: 1 }}>🙏</div>
+          <span style={{ fontSize: '0.64rem', fontWeight: 900, color: '#DC2626', marginTop: '1px', lineHeight: 1 }}>सहायक</span>
         </button>
       </div>
 

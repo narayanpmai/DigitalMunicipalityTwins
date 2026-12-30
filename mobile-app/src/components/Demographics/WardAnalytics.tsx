@@ -142,7 +142,7 @@ export const WardAnalytics: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     justifyContent: 'center',
                     flexShrink: 0
                   }}>
-                    <div style={{ fontSize: '0.65rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>वडा नं</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>वडा नं</div>
                     <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#0F4C81', lineHeight: 1 }}>{ward.ward_number}</div>
                   </div>
 
@@ -175,19 +175,19 @@ export const WardAnalytics: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 {/* Additional Integrated Stats */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '4px' }}>
                    <div style={{ backgroundColor: '#F8FAFC', padding: '8px 10px', borderRadius: '10px' }}>
-                      <div style={{ fontSize: '0.65rem', color: '#64748B', marginBottom: '2px' }}>पुरुष / महिला अनुपात</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '2px' }}>पुरुष / महिला अनुपात</div>
                       <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0F4C81' }}>{ward.male_count || 0} / {ward.female_count || 0}</div>
                    </div>
                    <div style={{ backgroundColor: '#FEF2F2', padding: '8px 10px', borderRadius: '10px' }}>
-                      <div style={{ fontSize: '0.65rem', color: '#64748B', marginBottom: '2px' }}>जोखिमयुक्त घरधुरी</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '2px' }}>जोखिमयुक्त घरधुरी</div>
                       <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#DC2626' }}>{ward.vulnerable_households || 0}</div>
                    </div>
                    <div style={{ backgroundColor: '#F0FDF4', padding: '8px 10px', borderRadius: '10px' }}>
-                      <div style={{ fontSize: '0.65rem', color: '#64748B', marginBottom: '2px' }}>बैंक पहुँच भएका</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '2px' }}>बैंक पहुँच भएका</div>
                       <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#16A34A' }}>{ward.bank_access_households || 0} घर</div>
                    </div>
                    <div style={{ backgroundColor: '#EFF6FF', padding: '8px 10px', borderRadius: '10px' }}>
-                      <div style={{ fontSize: '0.65rem', color: '#64748B', marginBottom: '2px' }}>स्वास्थ्य बीमा भएका</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '2px' }}>स्वास्थ्य बीमा भएका</div>
                       <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563EB' }}>{ward.health_insurance_households || 0} घर</div>
                    </div>
                 </div>

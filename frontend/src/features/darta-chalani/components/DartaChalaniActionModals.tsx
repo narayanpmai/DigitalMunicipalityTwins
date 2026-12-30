@@ -173,8 +173,8 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
           <div className="modal-panel" style={{ maxWidth: '620px' }}>
             <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fffbeb' }}>
               <div>
-                <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#b45309', textTransform: 'uppercase' }}>अधिकारिक तोक आदेश तथा शाखा हस्तान्तरण</span>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '2px 0 0 0', color: '#78350f' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#b45309', textTransform: 'uppercase' }}>अधिकारिक तोक आदेश तथा शाखा हस्तान्तरण</span>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '2px 0 0 0', color: '#78350f' }}>
                   ✍️ तोक आदेश (दर्ता नं. {toNepaliDigits(tokRecord.registrationNo)})
                 </h2>
               </div>
@@ -226,7 +226,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
               </div>
 
               {/* Branch & Officer */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                     तोकिएको शाखा / फाँट *
@@ -256,7 +256,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
               </div>
 
               {/* Priority, Deadline, Given By */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                     <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>
@@ -266,7 +266,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
                       type="button"
                       onClick={() => setDeadlineCalendarOpen(true)}
                       style={{
-                        fontSize: '0.68rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         backgroundColor: '#eff6ff',
                         color: '#1d4ed8',
@@ -378,7 +378,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
               </div>
 
               {/* Subject */}
-              <div style={{ textAlign: 'center', margin: '1.5rem 0 1.25rem 0', fontSize: '1.08rem', fontWeight: 800 }}>
+              <div style={{ textAlign: 'center', margin: '1.5rem 0 1.25rem 0', fontSize: '1.08rem', fontWeight: 700 }}>
                 विषय: <span style={{ textDecoration: 'underline' }}>{letterRecord.subject || '-'}</span>
               </div>
 
@@ -396,7 +396,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
                 </div>
                 <div style={{ textAlign: 'center', minWidth: '220px' }}>
                   <div style={{ width: '160px', borderBottom: '1px dashed #64748b', margin: '0 auto 4px auto' }}></div>
-                  <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a' }}>
                     {letterRecord.signedBy || 'प्रमुख प्रशासकीय अधिकृत'}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#64748b' }}>गाउँ कार्यपालिकाको कार्यालय</div>
@@ -442,7 +442,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
                   <tbody>
                     <tr>
                       <td style={{ fontWeight: 700, width: '38%', color: '#475569' }}>दर्ता नम्बर (Reg No):</td>
-                      <td style={{ fontWeight: 900, color: '#1d4ed8', fontSize: '1.15rem' }}>{toNepaliDigits(slipRecord.registrationNo)}</td>
+                      <td style={{ fontWeight: 700, color: '#1d4ed8', fontSize: '1.15rem' }}>{toNepaliDigits(slipRecord.registrationNo)}</td>
                     </tr>
                     <tr>
                       <td style={{ fontWeight: 700, color: '#475569' }}>दर्ता मिति (Date):</td>
@@ -499,7 +499,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
             <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f0fdf4' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <ShieldCheck size={22} color="#16a34a" />
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#166534' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#166534' }}>
                   आधिकारिक पत्र प्रमाणीकरण तथा ट्र्याकिङ
                 </h3>
               </div>
@@ -527,7 +527,7 @@ export const DartaChalaniActionModals: React.FC<DartaChalaniActionModalsProps> =
                 <div>
                   {verificationResult.verified ? (
                     <div style={{ padding: '1.25rem', backgroundColor: '#f0fdf4', border: '2px solid #86efac', borderRadius: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#166534', fontWeight: 800, fontSize: '1rem', marginBottom: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#166534', fontWeight: 700, fontSize: '1rem', marginBottom: '8px' }}>
                         <CheckCircle size={22} />
                         <span>नेपाल सरकारको आधिकारिक प्रणालीबाट प्रमाणित (VERIFIED)</span>
                       </div>

@@ -186,14 +186,14 @@ export const DigitalHousePlateModal: React.FC<DigitalHousePlateModalProps> = ({
                     QR Loading...
                   </div>
                 )}
-                <div style={{ fontSize: '0.6rem', fontWeight: 800, color: '#1e3a8a', marginTop: '3px', letterSpacing: '0.06em' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#1e3a8a', marginTop: '3px', letterSpacing: '0.06em' }}>
                   SCAN TO VERIFY
                 </div>
               </div>
 
               {/* Right Official Matrix Info */}
               <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <div style={{ fontSize: '0.68rem', color: '#bfdbfe', fontWeight: 700, letterSpacing: '0.04em', marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#bfdbfe', fontWeight: 700, letterSpacing: '0.04em', marginBottom: '4px' }}>
                   अधिकारिक घर नम्बर (HOUSE NUMBER)
                 </div>
                 <div
@@ -215,12 +215,12 @@ export const DigitalHousePlateModal: React.FC<DigitalHousePlateModalProps> = ({
                   {household.matrixHouseNo}
                 </div>
 
-                <div style={{ fontSize: '0.68rem', color: '#bfdbfe' }}>घरमूलीको नाम:</div>
+                <div style={{ fontSize: '0.75rem', color: '#bfdbfe' }}>घरमूलीको नाम:</div>
                 <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.45rem' }}>
                   {household.householdName || 'निजी घरधुरी'}
                 </div>
 
-                <div style={{ fontSize: '0.68rem', color: '#bfdbfe' }}>Google Plus Code:</div>
+                <div style={{ fontSize: '0.75rem', color: '#bfdbfe' }}>Google Plus Code:</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 800, fontFamily: 'monospace', color: '#fde047' }}>
                   {plusCode}
                 </div>
@@ -236,7 +236,7 @@ export const DigitalHousePlateModal: React.FC<DigitalHousePlateModalProps> = ({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 color: '#cbd5e1',
                 fontFamily: 'monospace',
                 position: 'relative',

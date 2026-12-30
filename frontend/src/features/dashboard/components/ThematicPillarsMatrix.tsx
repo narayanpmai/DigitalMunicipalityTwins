@@ -31,9 +31,9 @@ export const THEMATIC_PILLARS = [
     key: 'social',
     title: '१. सामाजिक विकास (Social Development)',
     desc: 'शिक्षा, स्वास्थ्य, खानेपानी, सरसफाइ तथा सामाजिक सुरक्षा',
-    color: '#EC4899',
+    color: '#B81424',
     bgColor: 'rgba(236, 72, 153, 0.12)',
-    icon: <Users size={22} color="#EC4899" />,
+    icon: <Users size={22} color="#B81424" />,
     avgProgress: 88,
   },
   {
@@ -67,9 +67,9 @@ export const THEMATIC_PILLARS = [
     key: 'governance',
     title: '५. सुशासन तथा संस्थागत विकास (Governance & Institutional)',
     desc: 'डिजिटल ई-सेवा, पालिका प्रोफाइल, वडा श्रेणी तथा नागरिक सन्तुष्टि',
-    color: '#6366F1',
+    color: '#1B3B6F',
     bgColor: 'rgba(99, 102, 241, 0.12)',
-    icon: <ShieldCheck size={22} color="#6366F1" />,
+    icon: <ShieldCheck size={22} color="#1B3B6F" />,
     avgProgress: 91,
   },
 ];
@@ -97,7 +97,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: 'आधारभूत स्वास्थ्य सेवा, खोप कभरेज, प्रसूति सेवा तथा जनस्वास्थ्य अभिलेख',
     progressPct: 0,
     icon: <HeartPulse size={20} />,
-    color: '#EC4899',
+    color: '#B81424',
     fieldsCount: 10,
   },
   {
@@ -121,7 +121,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: '६ लक्षित समूह • ३,२४० लाभग्राही • १००% डिजिटल बैंक खातामार्फत भुक्तानी',
     progressPct: 94,
     icon: <Users size={20} />,
-    color: '#D946EF',
+    color: '#B81424',
     fieldsCount: 5,
   },
   {
@@ -195,7 +195,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: 'प्रशासकीय भवन तथा वडा कार्यालयहरूको भौतिक पूर्वाधार विवरण',
     progressPct: 0,
     icon: <Building2 size={20} />,
-    color: '#6366F1',
+    color: '#1B3B6F',
     fieldsCount: 11,
   },
   {
@@ -243,7 +243,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: '२८ वटा यात्रु प्रतिक्षालय • मुख्य सडक तथा पर्यटकीय पदमार्गमा निर्मित',
     progressPct: 90,
     icon: <Home size={20} />,
-    color: '#8B5CF6',
+    color: '#264F8B',
     fieldsCount: 5,
   },
   {
@@ -341,7 +341,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: 'स्थानीय कोसेली घर, कृषि बजार र हस्तकला प्रवर्द्धन अभिलेख',
     progressPct: 0,
     icon: <Home size={20} />,
-    color: '#D946EF',
+    color: '#B81424',
     fieldsCount: 5,
   },
   {
@@ -417,7 +417,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: '९१.०% अनलाइन ई-सिफारिस दर • डिजिटल बडापत्र र टोकन प्रणाली सक्रिय',
     progressPct: 93,
     icon: <Activity size={20} />,
-    color: '#6366F1',
+    color: '#1B3B6F',
     fieldsCount: 7,
   },
   {
@@ -441,7 +441,7 @@ export const PANCHPOKHARI_33_SECTORS: ThematicItem[] = [
     indicator: '८ वटै वडाको मासिक कार्यसम्पादन मूल्याङ्कन • सुशासन तथा वित्तीय पारदर्शिता',
     progressPct: 91,
     icon: <Layers size={20} />,
-    color: '#8B5CF6',
+    color: '#264F8B',
     fieldsCount: 4,
   },
   {

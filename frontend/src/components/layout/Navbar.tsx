@@ -266,7 +266,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="dt-staff-navbar-title">
             {palikaName}
           </div>
-          <div className="dt-hide-on-mobile" style={{ fontSize: '0.69rem', color: '#475569', fontWeight: 500, lineHeight: 1.2 }}>
+          <div className="dt-hide-on-mobile" style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 500, lineHeight: 1.2 }}>
             {settings?.office_title || (palikaName.includes('गाउँपालिका') ? 'गाउँकार्यपालिकाको कार्यालय' : 'नगरकार्यपालिकाको कार्यालय')} • {slogan}
           </div>
         </div>
@@ -320,7 +320,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               right: '8px',
               top: '50%',
               transform: 'translateY(-50%)',
-              fontSize: '0.64rem',
+              fontSize: '0.72rem',
               fontWeight: 700,
               color: '#64748b',
               backgroundColor: '#e2e8f0',
@@ -378,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span style={{ flexShrink: 0 }}>{m.icon}</span>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{m.label}</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748b' }}>{m.section}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{m.section}</div>
                     </div>
                   </button>
                 ))
@@ -493,7 +493,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 position: 'absolute', top: '-4px', right: '-4px',
                 minWidth: '17px', height: '17px', borderRadius: '999px',
                 backgroundColor: '#dc2626', color: '#ffffff', border: '2px solid white',
-                fontSize: '0.62rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '0.72rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 padding: '0 3px',
               }}>
                 {pendingAlerts.length}
@@ -847,7 +847,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       borderRadius: '999px',
                       backgroundColor: '#dc2626',
                       color: '#ffffff',
-                      fontSize: '0.62rem',
+                      fontSize: '0.72rem',
                       fontWeight: 800,
                       display: 'flex',
                       alignItems: 'center',
@@ -864,7 +864,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div style={{ fontSize: '0.8rem', fontWeight: 600, color: N.text, lineHeight: 1.2 }}>
                   {user.fullName || user.email.split('@')[0]}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: roleBadgeColor, fontWeight: 600, lineHeight: 1.2 }}>
+                <div style={{ fontSize: '0.75rem', color: roleBadgeColor, fontWeight: 600, lineHeight: 1.2 }}>
                   {roleBadgeLabel}
                 </div>
               </div>
@@ -965,7 +965,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 {item.subject}
                               </div>
                             </div>
-                            <div style={{ fontSize: '0.67rem', color: '#64748b', marginTop: '1px' }}>
+                            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '1px' }}>
                               च.नं. {item.chalaniNo || item.circularNo} • {item.senderBranch}
                             </div>
                           </Link>

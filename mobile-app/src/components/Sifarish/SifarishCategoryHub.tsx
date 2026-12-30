@@ -322,7 +322,7 @@ export const SifarishCategoryHub: React.FC<SifarishCategoryHubProps> = ({
                   {cat.title}
                 </span>
 
-                <span style={{ fontSize: '0.65rem', color: '#94a3b8', marginTop: '3px' }}>
+                <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px' }}>
                   {cat.count} वटा सेवाहरू
                 </span>
               </button>
@@ -479,10 +479,10 @@ export const SifarishCategoryHub: React.FC<SifarishCategoryHubProps> = ({
                 <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F4C81' }}>
                   आवेदन नं: {trackedResult.appNo}
                 </div>
-                <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '2px' }}>
                   आवेदक: <strong>{trackedResult.name}</strong> (वडा नं. {trackedResult.ward})
                 </div>
-                <div style={{ fontSize: '0.74rem', color: '#475569' }}>
+                <div style={{ fontSize: '0.75rem', color: '#475569' }}>
                   सेवा: {trackedResult.service}
                 </div>
                 <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#16a34a', marginTop: '3px' }}>
@@ -509,13 +509,13 @@ export const SifarishCategoryHub: React.FC<SifarishCategoryHubProps> = ({
                 }}
               >
                 <div style={{ flex: 1, paddingRight: '0.75rem' }}>
-                  <div style={{ fontSize: '0.68rem', color: '#E65100', fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.75rem', color: '#E65100', fontWeight: 700 }}>
                     {tpl.category}
                   </div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0F172A', marginTop: '1px' }}>
                     {tpl.name}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
                     दस्तुर: <strong style={{ color: '#D97706' }}>रु. {tpl.fee}</strong> • समय: {tpl.timeDays} दिन • {tpl.department}
                   </div>
                 </div>

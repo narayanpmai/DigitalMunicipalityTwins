@@ -12,7 +12,7 @@ import {
   Video,
   PhoneCall,
   MapPin,
-  Sparkles,
+  MessageSquare,
   ArrowRight,
   CreditCard,
   Phone,
@@ -39,14 +39,14 @@ const LazyGisMapPage = React.lazy(() => import('../../features/gis/GisMapPage'))
 const LazyDashboardOverview = React.lazy(() => import('../../features/dashboard/DashboardOverview'));
 
 const GOV = {
-  navy: '#264F8B',
-  navyDark: '#1C3B6A',
-  crimson: '#CC1424',
-  bg: '#F4F8FF',
-  card: '#ffffff',
-  border: '#E2E8F0',
-  text: '#1E293B',
-  muted: '#475569',
+  navy: 'var(--dt-brand-primary, #1B3B6F)',
+  navyDark: 'var(--dt-brand-primary-dark, #142D54)',
+  crimson: 'var(--dt-brand-accent, #B81424)',
+  bg: 'var(--dt-bg, #F6F7F9)',
+  card: 'var(--dt-surface, #FFFFFF)',
+  border: 'var(--dt-border, #D9DEE7)',
+  text: 'var(--dt-text-main, #141C2B)',
+  muted: 'var(--dt-text-muted, #4B5565)',
 };
 
 function getInitials(name: string): string {
@@ -442,10 +442,10 @@ export const Home: React.FC = () => {
     { title: 'घर-नक्सा पास (e-BPS)', desc: 'अनलाइन नक्सा पेश र ट्र्याकिङ', icon: <Building2 size={24} color="#0284c7" />, to: '/ebps', tag: 'भवन' },
     { title: 'स्थानीय कर / राजस्व (e-Tax)', desc: 'सम्पत्ति, भूमि तथा व्यवसाय कर', icon: <CreditCard size={24} color="#d97706" />, to: '/revenue', tag: 'ई-भुक्तानी' },
     { title: 'डिजिटल घर नम्बर जाँच (QR)', desc: 'आधिकारिक घर नम्बर र Plus Code सत्यता जाँच', icon: <Users size={24} color="#059669" />, to: '/verify-house', tag: 'QR जाँच' },
-    { title: '३D / GIS डिजिटल नक्सा', desc: 'वडा सिमाना, घरधुरी र पूर्वाधार', icon: <MapPin size={24} color="#7c3aed" />, to: '/gis-map', tag: 'GIS ट्विन' },
+    { title: '३D / GIS डिजिटल नक्सा', desc: 'वडा सिमाना, घरधुरी र पूर्वाधार', icon: <MapPin size={24} color="#264F8B" />, to: '/gis-map', tag: 'GIS नक्सा' },
     { title: 'गुनासो / हेल्लो प्रमुख', desc: 'प्रत्यक्ष उजुरी तथा सुझाव दर्ता', icon: <AlertTriangle size={24} color="#dc2626" />, to: '/complaints', tag: 'सुनुवाई' },
-    { title: 'खुला तथ्याङ्क पोर्टल', desc: 'बजेट, योजना र जनगणना तथ्याङ्क', icon: <Database size={24} color="#0f766e" />, to: '/open-data', tag: 'Open Data' },
-    { title: 'एआई पालिका सहायक', desc: '२४सै घण्टा डिजिटल सूचना र सेवा सहायता', icon: <Sparkles size={24} color="#7c3aed" />, to: '/ai-assistant', tag: 'AI Copilot' },
+    { title: 'खुला तथ्याङ्क पोर्टल', desc: 'बजेट, योजना र जनगणना तथ्याङ्क', icon: <Database size={24} color="#0f766e" />, to: '/open-data', tag: 'तथ्याङ्क' },
+    { title: 'डिजिटल सूचना सहायक', desc: 'पालिकाका सूचना र सेवा सम्बन्धी प्रश्नोत्तर', icon: <MessageSquare size={24} color="#1C3B6A" />, to: '/ai-assistant', tag: 'सहायता' },
   ];
 
   return (
@@ -460,8 +460,8 @@ export const Home: React.FC = () => {
           flex: 1;
           overflow: hidden;
           position: relative;
-          mask-image: linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%);
-          -webkit-mask-image: linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%);
+          mask-image: linear-gradient(to right, transparent 0%, black 12px, black calc(100% - 20px), transparent 100%);
+          -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12px, black calc(100% - 20px), transparent 100%);
         }
         .gov-ticker-track {
           display: inline-flex;
@@ -469,7 +469,7 @@ export const Home: React.FC = () => {
           gap: 1.75rem;
           white-space: nowrap;
           width: max-content;
-          animation: gov-ticker-scroll 34s linear infinite;
+          animation: gov-ticker-scroll 34s linear 1.5s infinite;
         }
         .gov-ticker-wrap:hover .gov-ticker-track {
           animation-play-state: paused;
@@ -478,10 +478,54 @@ export const Home: React.FC = () => {
           color: ${GOV.crimson} !important;
           text-decoration: underline !important;
         }
+        .dt-hero-badge-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          background-color: rgba(255,255,255,0.14);
+          border: 1px solid rgba(255,255,255,0.25);
+          padding: 0.28rem 0.75rem;
+          border-radius: 999px;
+          font-size: 0.76rem;
+          font-weight: 700;
+          line-height: 1.3;
+          max-width: 100%;
+        }
+        .dt-hero-badge-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background-color: #22c55e;
+          flex-shrink: 0;
+        }
+        @media (max-width: 640px) {
+          .dt-home-ticker-inner {
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+            gap: 0.5rem !important;
+          }
+          .dt-home-hero-section {
+            padding: 0.75rem 0 0.85rem !important;
+          }
+          .dt-home-hero-grid {
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+          }
+          .dt-hero-badge-pill {
+            font-size: 0.74rem;
+            align-items: flex-start;
+          }
+          .dt-hero-badge-dot {
+            margin-top: 0.32rem;
+          }
+          .dt-hero-caption-pill {
+            display: none !important;
+          }
+        }
       `}</style>
       {tickerItems.length > 0 && (
       <div style={{ backgroundColor: '#ffffff', borderBottom: `1px solid ${GOV.border}`, padding: '0.45rem 0' }}>
-        <div className="gov-container" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0 1.25rem', overflow: 'hidden' }}>
+        <div className="gov-container dt-home-ticker-inner" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0 1.25rem', overflow: 'hidden' }}>
           <Link
             to="/notices"
             style={{
@@ -542,9 +586,9 @@ export const Home: React.FC = () => {
       )}
 
       {/* ── 2. OFFICIAL 2-COLUMN HERO + LEADERSHIP GRID ──────────────────────── */}
-      <section style={{ padding: '1.35rem 0 1rem' }}>
+      <section className="dt-home-hero-section" style={{ padding: '1.35rem 0 1rem' }}>
         <div
-          className="gov-container gov-hero-grid"
+          className="gov-container gov-hero-grid dt-home-hero-grid"
           style={{
             padding: '0 1.25rem',
             display: 'grid',
@@ -617,13 +661,14 @@ export const Home: React.FC = () => {
 
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.85rem' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
-                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                <div className="dt-hero-badge-pill">
+                  <span className="dt-hero-badge-dot" aria-hidden="true" />
                   <span>आधिकारिक डिजिटल पोर्टल • {toNepaliDigits(totalWards)} वडा • एकीकृत ई-सुशासन</span>
                 </div>
 
                 {sliderConfig.showCaptions && currentSlide?.caption && (
                   <div
+                    className="dt-hero-caption-pill"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -890,8 +935,8 @@ export const Home: React.FC = () => {
               <Link to="/profile" style={{ fontSize: '0.78rem', fontWeight: 700, color: GOV.navy, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                 पालिका प्रोफाइल र परिचय <ChevronRight size={14} />
               </Link>
-              <Link to="/ai-assistant" style={{ fontSize: '0.76rem', fontWeight: 700, color: '#7c3aed', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <Sparkles size={13} /> AI सहायक
+              <Link to="/ai-assistant" style={{ fontSize: '0.76rem', fontWeight: 700, color: '#1C3B6A', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <MessageSquare size={13} /> सूचना सहायक
               </Link>
             </div>
           </div>
@@ -904,8 +949,8 @@ export const Home: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ width: '4px', height: '20px', backgroundColor: GOV.crimson, borderRadius: '2px', display: 'inline-block' }} />
-              <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: GOV.navy }}>
-                द्रुत अनलाइन नागरिक सेवाहरू (Citizen E-Services)
+              <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: GOV.navy }}>
+                मुख्य नागरिक सेवाहरू
               </h2>
             </div>
             {isPathAllowed('/citizen-services') ? (
@@ -934,29 +979,27 @@ export const Home: React.FC = () => {
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '0.8rem',
-                  boxShadow: '0 1px 3px rgba(15,23,42,0.04)',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
+                  boxShadow: 'none',
+                  transition: 'border-color 150ms ease, background-color 150ms ease',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = '0 6px 14px rgba(38, 79, 139, 0.08)';
                   e.currentTarget.style.borderColor = GOV.navy;
+                  e.currentTarget.style.backgroundColor = '#F8FAFC';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(15,23,42,0.04)';
                   e.currentTarget.style.borderColor = svc.highlight ? GOV.crimson : GOV.border;
+                  e.currentTarget.style.backgroundColor = GOV.card;
                 }}
               >
-                <div style={{ padding: svc.highlight ? '0.25rem' : '0.55rem', borderRadius: '8px', backgroundColor: '#F4F8FF', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ padding: svc.highlight ? '0.25rem' : '0.5rem', borderRadius: '6px', backgroundColor: 'var(--dt-brand-primary-light, #EDF2FA)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {svc.icon}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', marginBottom: '0.15rem' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.92rem', color: GOV.text }}>{svc.title}</span>
+                    <span style={{ fontWeight: 600, fontSize: '0.94rem', color: GOV.text }}>{svc.title}</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: GOV.muted, lineHeight: 1.4 }}>{svc.desc}</p>
-                  <span style={{ display: 'inline-block', marginTop: '0.35rem', fontSize: '0.72rem', fontWeight: 600, color: svc.highlight ? GOV.crimson : GOV.navy }}>
+                  <p style={{ margin: 0, fontSize: '0.8125rem', color: GOV.muted, lineHeight: 1.5 }}>{svc.desc}</p>
+                  <span style={{ display: 'inline-block', marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: svc.highlight ? GOV.crimson : GOV.navy }}>
                     {svc.tag} →
                   </span>
                 </div>
@@ -978,15 +1021,15 @@ export const Home: React.FC = () => {
           }}
         >
           {/* Left: Tabbed Information & Notice Board */}
-          <div style={{ backgroundColor: GOV.card, borderRadius: '12px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: '0 2px 10px rgba(15,23,42,0.04)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ backgroundColor: GOV.card, borderRadius: '8px', border: `1px solid ${GOV.border}`, overflow: 'hidden', boxShadow: 'none', display: 'flex', flexDirection: 'column' }}>
             {/* Tabs Header */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: '#f1f5f9', borderBottom: `2px solid ${GOV.navy}` }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', backgroundColor: 'var(--dt-surface-subtle, #EEF1F5)', borderBottom: `2px solid ${GOV.navy}` }}>
               {[
-                { id: 'notices', label: `सूचना, समाचार र गतिविधि (${toNepaliDigits(publicNotices.length)})`, path: '/notices' },
-                { id: 'vacancies', label: `अनलाइन दरखास्त (${toNepaliDigits(vacancies.length)})`, highlight: true, path: '/recruitment' },
-                { id: 'projects', label: `योजना तथा कार्यक्रम (${toNepaliDigits(projects.length)})`, path: '/projects' },
-                { id: 'badapatra', label: 'नागरिक बडापत्र सेवा', path: '/badapatra' },
-                { id: 'tourism', label: `पर्यटन तथा सम्पदा (${toNepaliDigits(destinations.length)})`, path: '/tourism' },
+                { id: 'notices', label: `सूचना तथा गतिविधि (${toNepaliDigits(publicNotices.length)})`, path: '/notices' },
+                { id: 'vacancies', label: `दरखास्त (${toNepaliDigits(vacancies.length)})`, highlight: true, path: '/recruitment' },
+                { id: 'projects', label: `योजना (${toNepaliDigits(projects.length)})`, path: '/projects' },
+                { id: 'badapatra', label: 'बडापत्र सेवा', path: '/badapatra' },
+                { id: 'tourism', label: `पर्यटन (${toNepaliDigits(destinations.length)})`, path: '/tourism' },
               ].filter((t: any) => isPathAllowed(t.path)).map((t: any) => {
                 const active = activeNoticeTab === t.id;
                 return (
@@ -996,11 +1039,13 @@ export const Home: React.FC = () => {
                     onClick={() => setNoticeTab(t.id as any)}
                     style={{
                       padding: '0.72rem 0.9rem',
+                      minHeight: '42px',
                       border: 'none',
-                      backgroundColor: active ? GOV.navy : t.highlight ? '#fef3c7' : 'transparent',
-                      color: active ? '#ffffff' : t.highlight ? '#92400e' : '#334155',
-                      fontWeight: 700,
-                      fontSize: '0.8rem',
+                      borderBottom: active ? `2px solid ${GOV.crimson}` : '2px solid transparent',
+                      backgroundColor: active ? GOV.navy : 'transparent',
+                      color: active ? '#FFFFFF' : t.highlight ? GOV.crimson : '#334155',
+                      fontWeight: active ? 600 : 500,
+                      fontSize: '0.84rem',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1009,7 +1054,7 @@ export const Home: React.FC = () => {
                   >
                     <span>{t.label}</span>
                     {t.highlight && vacancies.length > 0 && (
-                      <span style={{ fontSize: '0.66rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 5px', borderRadius: '999px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 5px', borderRadius: '999px' }}>
                         खुला
                       </span>
                     )}
@@ -1046,9 +1091,9 @@ export const Home: React.FC = () => {
                                           ? 'गतिविधि'
                                           : 'सूचना'}
                           </span>
-                          {n.referenceNo && <span style={{ fontSize: '0.68rem', color: '#475569', fontWeight: 700 }}>{n.referenceNo}</span>}
+                          {n.referenceNo && <span style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>{n.referenceNo}</span>}
                           {n.publishedDateBs && <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: 700 }}>{n.publishedDateBs}</span>}
-                          {n.attachmentUrl && <span style={{ fontSize: '0.68rem', backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>PDF</span>}
+                          {n.attachmentUrl && <span style={{ fontSize: '0.75rem', backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>PDF</span>}
                         </div>
                         <div style={{ fontWeight: 800, fontSize: '0.88rem', color: GOV.text }}>{n.title}</div>
                       </div>
@@ -1236,19 +1281,19 @@ export const Home: React.FC = () => {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', fontSize: '0.78rem' }}>
                 <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
-                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>प्रहरी (Police)</div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>प्रहरी (Police)</div>
                   <strong style={{ color: '#991b1b' }}>{settings?.emergency_police || '१००'}</strong>
                 </div>
                 <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
-                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>एम्बुलेन्स</div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>एम्बुलेन्स</div>
                   <strong style={{ color: '#047857' }}>{settings?.emergency_ambulance || '१०२'}</strong>
                 </div>
                 <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
-                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>दमकल (Fire)</div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>दमकल (Fire)</div>
                   <strong style={{ color: '#b45309' }}>{settings?.emergency_fire || '१०१'}</strong>
                 </div>
                 <div style={{ background: '#ffffff', padding: '0.4rem 0.55rem', borderRadius: '6px', border: '1px solid #fee2e2' }}>
-                  <div style={{ color: '#64748b', fontSize: '0.68rem' }}>विपद् उद्धार</div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>विपद् उद्धार</div>
                   <strong style={{ color: GOV.navy }}>{settings?.emergency_disaster || '११४४'}</strong>
                 </div>
               </div>

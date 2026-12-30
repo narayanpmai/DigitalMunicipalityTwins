@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Compass,
   MapPin,
-  Sparkles,
+  Landmark,
   Mountain,
   Headphones,
   ExternalLink,
@@ -88,7 +88,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
             <span
               style={{
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 backgroundColor: 'rgba(245, 158, 11, 0.22)',
                 color: '#FDE047',
@@ -100,7 +100,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                 gap: '5px',
               }}
             >
-              <Sparkles size={12} />
+              <Landmark size={12} />
               <span>Municipal Digital Twin • ३D GIS</span>
             </span>
 
@@ -113,7 +113,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                 border: '1px solid rgba(255, 255, 255, 0.35)',
                 padding: '4px 10px',
                 borderRadius: '20px',
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
@@ -150,15 +150,15 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
           >
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#FDE047' }}>४,१०० मि.</div>
-              <div style={{ fontSize: '0.6rem', opacity: 0.85 }}>पाँचपोखरी उचाइ</div>
+              <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>पाँचपोखरी उचाइ</div>
             </div>
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#67E8F9' }}>८ वटै वडा</div>
-              <div style={{ fontSize: '0.6rem', opacity: 0.85 }}>डिजिटल कभरेज</div>
+              <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>डिजिटल कभरेज</div>
             </div>
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#A7F3D0' }}>३६०° भ्यू</div>
-              <div style={{ fontSize: '0.6rem', opacity: 0.85 }}>आमायाङ्ग्री दृश्य</div>
+              <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>आमायाङ्ग्री दृश्य</div>
             </div>
           </div>
         </div>
@@ -186,7 +186,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
             backgroundColor: viewMode === 'trek_map' ? '#0F4C81' : 'transparent',
             color: viewMode === 'trek_map' ? '#ffffff' : '#334155',
             fontWeight: 800,
-            fontSize: '0.72rem',
+            fontSize: '0.75rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -196,7 +196,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
             transition: 'all 0.15s ease',
           }}
         >
-          <Sparkles size={13} color={viewMode === 'trek_map' ? '#FDE047' : '#0F4C81'} />
+          <Compass size={13} color={viewMode === 'trek_map' ? '#FDE047' : '#0F4C81'} />
           <span>🗺️ पदमार्ग नक्सा</span>
         </button>
 
@@ -210,7 +210,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
             backgroundColor: viewMode === 'accommodations' ? '#047857' : 'transparent',
             color: viewMode === 'accommodations' ? '#ffffff' : '#334155',
             fontWeight: 800,
-            fontSize: '0.72rem',
+            fontSize: '0.75rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -233,7 +233,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
             backgroundColor: viewMode === 'heritage_cards' ? '#0F4C81' : 'transparent',
             color: viewMode === 'heritage_cards' ? '#ffffff' : '#334155',
             fontWeight: 800,
-            fontSize: '0.72rem',
+            fontSize: '0.75rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
@@ -288,7 +288,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                 style={{
                   padding: '6px 12px',
                   borderRadius: '20px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   whiteSpace: 'nowrap',
                   border: selectedCategory === c.id ? 'none' : '1px solid #E2E8F0',
@@ -351,7 +351,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                       left: '10px',
                       backgroundColor: 'rgba(15, 23, 42, 0.85)',
                       color: '#FDE047',
-                      fontSize: '0.66rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
                       padding: '3px 8px',
                       borderRadius: '10px',
@@ -373,7 +373,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                       right: '10px',
                       backgroundColor: '#0F4C81',
                       color: '#ffffff',
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       fontWeight: 800,
                       padding: '3px 8px',
                       borderRadius: '10px',
@@ -387,7 +387,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                     <div style={{ fontSize: '0.92rem', fontWeight: 900, lineHeight: 1.25, textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
                       {dest.nameNp}
                     </div>
-                    <div style={{ fontSize: '0.68rem', opacity: 0.9, marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
                       {dest.category} • पदयात्रा: {dest.trekDuration}
                     </div>
                   </div>
@@ -405,7 +405,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                       <span
                         key={i}
                         style={{
-                          fontSize: '0.62rem',
+                          fontSize: '0.72rem',
                           fontWeight: 600,
                           backgroundColor: '#F1F5F9',
                           color: '#0F4C81',
@@ -447,7 +447,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                           color: '#1D4ED8',
                           padding: '4px 9px',
                           borderRadius: '16px',
-                          fontSize: '0.66rem',
+                          fontSize: '0.75rem',
                           fontWeight: 800,
                           cursor: 'pointer',
                           display: 'flex',
@@ -472,7 +472,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                             color: playingAudioId === dest.id ? '#0284C7' : '#475569',
                             padding: '4px 10px',
                             borderRadius: '16px',
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             cursor: 'pointer',
                             display: 'flex',
@@ -493,11 +493,11 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                           )}
                         </button>
                       ) : (
-                        <span style={{ fontSize: '0.65rem', color: '#94A3B8' }}>अडियो: चाँडै</span>
+                        <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>अडियो: चाँडै</span>
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 800, color: '#0F4C81' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 800, color: '#0F4C81' }}>
                       <span>विस्तृत विवरण</span>
                       <ChevronRight size={14} />
                     </div>
@@ -567,7 +567,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
               </button>
 
               <div style={{ position: 'absolute', bottom: '12px', left: '16px', right: '16px', color: '#ffffff' }}>
-                <span style={{ fontSize: '0.65rem', backgroundColor: '#F59E0B', color: '#0F172A', fontWeight: 800, padding: '2px 8px', borderRadius: '8px' }}>
+                <span style={{ fontSize: '0.75rem', backgroundColor: '#F59E0B', color: '#0F172A', fontWeight: 800, padding: '2px 8px', borderRadius: '8px' }}>
                   {selectedDestination.code}
                 </span>
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 900, margin: '4px 0 0 0', lineHeight: 1.25 }}>
@@ -592,15 +592,15 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#64748B' }}>उचाइ</div>
+                  <div style={{ fontSize: '0.72rem', color: '#64748B' }}>उचाइ</div>
                   <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F4C81' }}>{selectedDestination.altitudeMeters} मी.</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#64748B' }}>उत्कृष्ट मौसम</div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#16A34A' }}>{selectedDestination.bestSeason}</div>
+                  <div style={{ fontSize: '0.72rem', color: '#64748B' }}>उत्कृष्ट मौसम</div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#16A34A' }}>{selectedDestination.bestSeason}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#64748B' }}>अवधि</div>
+                  <div style={{ fontSize: '0.72rem', color: '#64748B' }}>अवधि</div>
                   <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#D97706' }}>{selectedDestination.trekDuration}</div>
                 </div>
               </div>
@@ -658,7 +658,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                     boxShadow: '0 3px 10px rgba(4, 120, 87, 0.25)',
                   }}
                 >
-                  <Sparkles size={16} color="#FDE047" />
+                  <Landmark size={16} color="#FDE047" />
                   <span>🗺️ मोबाइलमै प्रत्यक्ष ५ कुण्ड तथा पदमार्ग नक्सा खोल्नुहोस्</span>
                 </button>
 
@@ -681,7 +681,7 @@ export const TourismHeritageTwin: React.FC<TourismHeritageTwinProps> = ({
                     boxShadow: '0 3px 10px rgba(15, 76, 129, 0.25)',
                   }}
                 >
-                  <Sparkles size={16} color="#FDE047" />
+                  <Landmark size={16} color="#FDE047" />
                   <span>३D GIS पदमार्ग, कुण्ड तथा होटल म्याप</span>
                 </button>
 

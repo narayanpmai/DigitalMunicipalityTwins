@@ -352,7 +352,7 @@ export const TrackingResultPanel: React.FC<TrackingResultPanelProps> = ({
                   <div style={{ color: '#334155', fontStyle: 'italic', fontSize: '0.78rem' }}>
                     "{palikaLabel}: तपाईंको सिफारिस आवेदन (टोकन: {trackingResult.applicationNo}) दर्ता भयो। शुल्क: रु. {trackingResult.fee || '०'}।"
                   </div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '3px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '3px' }}>
                     प्रापक: {trackingResult.applicantPhone || 'नम्बर उपलब्ध छैन'} • प्रेषक: PALIKA-ESRV • टेलिकम: SMS
                   </div>
                 </div>
@@ -385,7 +385,7 @@ export const TrackingResultPanel: React.FC<TrackingResultPanelProps> = ({
                   <div style={{ color: '#334155', fontStyle: 'italic', fontSize: '0.78rem' }}>
                     "वडा नं. {trackingResult.wardNumber || '३'} कार्यालयबाट तपाईंको कागजात रुजु सम्पन्न भई सिफारिस निर्णय प्रक्रियामा राखिएको छ।"
                   </div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '3px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '3px' }}>
                     अधिकृत: {trackingResult.processedBy || 'रामकृष्ण श्रेष्ठ (वडा सचिव)'} • प्रेषक: PANCHPOKHARI
                   </div>
                 </div>
@@ -418,7 +418,7 @@ export const TrackingResultPanel: React.FC<TrackingResultPanelProps> = ({
                   <div style={{ color: '#334155', fontStyle: 'italic', fontSize: '0.78rem' }}>
                     "बधाई छ! तपाईंको सिफारिस (टोकन: {trackingResult.applicationNo}) स्वीकृत भई डिजिटल हस्ताक्षर सम्पन्न भएको छ। डाउनलोड: {window.location.origin}/app/citizen-services?track={trackingResult.applicationNo}"
                   </div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '3px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '3px' }}>
                     सुरक्षा: SHA256 क्रिप्टोग्राफिक हस्ताक्षर • Aakash SMS Gateway Verified
                   </div>
                 </div>

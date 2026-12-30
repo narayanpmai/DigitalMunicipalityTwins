@@ -218,7 +218,7 @@ export const SocialInclusionRecordsTable: React.FC<SocialInclusionRecordsTablePr
                               color: '#059669',
                               padding: '1px 5px',
                               borderRadius: '4px',
-                              fontSize: '0.68rem',
+                              fontSize: '0.75rem',
                               fontWeight: 700,
                               textDecoration: 'none',
                               border: '1px solid #a7f3d0',
@@ -229,7 +229,7 @@ export const SocialInclusionRecordsTable: React.FC<SocialInclusionRecordsTablePr
                             <span>{Number(r.latitude).toFixed(4)}, {Number(r.longitude).toFixed(4)}</span>
                           </a>
                         ) : (
-                          <span style={{ fontSize: '0.66rem', color: '#94a3b8' }}>GPS छैन</span>
+                          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>GPS छैन</span>
                         )}
                       </td>
 
@@ -268,7 +268,7 @@ export const SocialInclusionRecordsTable: React.FC<SocialInclusionRecordsTablePr
                       <td style={{ padding: '9px 12px', textAlign: 'center', fontWeight: 700, color: '#0f172a', borderRight: '1px solid #e2e8f0' }}>
                         <div>{toNepaliNumber(r.beneficiariesCount)} जना</div>
                         {(r.femaleBeneficiaries !== undefined && r.femaleBeneficiaries > 0) && (
-                          <span style={{ fontSize: '0.68rem', color: '#db2777' }}>
+                          <span style={{ fontSize: '0.75rem', color: '#db2777' }}>
                             (म: {toNepaliNumber(r.femaleBeneficiaries)})
                           </span>
                         )}

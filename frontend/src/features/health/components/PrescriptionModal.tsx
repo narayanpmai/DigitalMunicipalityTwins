@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
-import { X, Plus, Trash2, Pill, CheckCircle2, Sparkles, FileText } from 'lucide-react';
+import { X, Plus, Trash2, Pill, CheckCircle2, FileCheck2, FileText } from 'lucide-react';
 import type { HealthPrescription, PrescribedMedicine, MedicineStockItem, PatientRecord } from '../../../types/health';
 import { getHealthDoctors, getHealthDepartments } from '../healthSettingsStorage';
 import { useHealthTenant } from '../healthTenant';
@@ -745,7 +745,7 @@ export const PrescriptionModal: React.FC<PrescriptionModalProps> = ({
                   gap: '6px',
                 }}
               >
-                <Sparkles size={16} />
+                <FileCheck2 size={16} />
                 {isSubmitting ? 'जारी गर्दै...' : 'प्रेस्क्रिप्सन जारी गर्नुहोस् (Save & Send to Pharmacy)'}
               </button>
             </div>

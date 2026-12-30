@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   RotateCw,
-  Sparkles,
+  SunMedium,
   Sliders,
   Check,
   X,
@@ -120,7 +120,7 @@ export const CropFilterModal: React.FC<CropFilterModalProps> = ({
 
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '0.9rem', fontWeight: 800 }}>कागजात सम्पादन तथा फिल्टर</div>
-          <div style={{ fontSize: '0.68rem', color: '#38bdf8' }}>किनारा, रंग र कन्ट्रास्ट मिलाउनुहोस्</div>
+          <div style={{ fontSize: '0.75rem', color: '#38bdf8' }}>किनारा, रंग र कन्ट्रास्ट मिलाउनुहोस्</div>
         </div>
 
         <button
@@ -213,7 +213,7 @@ export const CropFilterModal: React.FC<CropFilterModalProps> = ({
             border: 'none',
             padding: '6px 12px',
             borderRadius: '20px',
-            fontSize: '0.72rem',
+            fontSize: '0.75rem',
             fontWeight: 700,
             display: 'flex',
             alignItems: 'center',
@@ -278,7 +278,7 @@ export const CropFilterModal: React.FC<CropFilterModalProps> = ({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700 }}>फिल्टर छान्नुहोस्:</span>
+          <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 700 }}>फिल्टर छान्नुहोस्:</span>
           <button
             type="button"
             onClick={() => setShowSliders(!showSliders)}
@@ -286,7 +286,7 @@ export const CropFilterModal: React.FC<CropFilterModalProps> = ({
               background: 'none',
               border: 'none',
               color: showSliders ? '#38bdf8' : '#94a3b8',
-              fontSize: '0.72rem',
+              fontSize: '0.75rem',
               display: 'flex',
               alignItems: 'center',
               gap: '4px',
@@ -300,7 +300,7 @@ export const CropFilterModal: React.FC<CropFilterModalProps> = ({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
           {[
-            { id: 'magic', label: 'म्याजिक कलर', desc: 'सफा र चहकिलो', icon: <Sparkles size={14} /> },
+            { id: 'magic', label: 'चहकिलो कलर', desc: 'सफा र स्पष्ट', icon: <SunMedium size={14} /> },
             { id: 'bw', label: 'कालो-सेतो', desc: 'पत्र तथा छाप', icon: <Layers size={14} /> },
             { id: 'grayscale', label: 'ग्रेस्केल', desc: 'कागज प्रतिलिपि', icon: <Contrast size={14} /> },
             { id: 'original', label: 'सक्कली', desc: 'क्यामेरा फोटो', icon: <CropIcon size={14} /> },
@@ -325,8 +325,8 @@ export const CropFilterModal: React.FC<CropFilterModalProps> = ({
                 }}
               >
                 <div style={{ marginBottom: '2px' }}>{item.icon}</div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800 }}>{item.label}</div>
-                <div style={{ fontSize: '0.6rem', color: '#94a3b8' }}>{item.desc}</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 800 }}>{item.label}</div>
+                <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{item.desc}</div>
               </button>
             );
           })}

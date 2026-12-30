@@ -803,7 +803,7 @@ export const ApplyWizardTab: React.FC<ApplyWizardTabProps> = ({
                           alt="नेपाल इन्भेष्टमेन्ट मेगा बैंक (NIMB) आधिकारिक Fonepay QR स्ट्यान्डी"
                           style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '8px' }}
                         />
-                        <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(15, 23, 42, 0.82)', color: '#ffffff', padding: '4px 8px', borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px', backdropFilter: 'blur(3px)' }}>
+                        <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(15, 23, 42, 0.82)', color: '#ffffff', padding: '4px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px', backdropFilter: 'blur(3px)' }}>
                           <ExternalLink size={12} /> ठूलो हेर्नुहोस्
                         </div>
                       </div>
@@ -854,7 +854,7 @@ export const ApplyWizardTab: React.FC<ApplyWizardTabProps> = ({
                         <div style={{ background: '#ffffff', border: '1px dashed #ca8a04', borderRadius: '6px', padding: '0.35rem 0.6rem', fontFamily: 'monospace', fontWeight: 800, color: '#0f172a', fontSize: '0.86rem' }}>
                           {`${activeDraftAppNo || 'PTRM-2083-XXXX'} ${applyForm.fullNameNp || applyForm.fullNameEn || ''}`}
                         </div>
-                        <span style={{ fontSize: '0.67rem', color: '#713f12', marginTop: '0.25rem', display: 'block' }}>
+                        <span style={{ fontSize: '0.75rem', color: '#713f12', marginTop: '0.25rem', display: 'block' }}>
                           * मोबाइल बैंकिङमा भुक्तानी गर्दा Remarks मा यो विवरण हाल्नुभएमा बैंक स्टेटमेन्टमा तुरुन्तै पहिचान हुन्छ।
                         </span>
                       </div>

@@ -70,7 +70,7 @@ export const DigiChairmanModal: React.FC<DigiChairmanModalProps> = ({
               <h3 style={{ fontSize: '0.98rem', fontWeight: 900, color: '#1E293B', margin: 0 }}>
                 अध्यक्ष / प्रमुख सचिवालय
               </h3>
-              <div style={{ fontSize: '0.72rem', color: '#0F4C81', fontWeight: 700 }}>
+              <div style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 700 }}>
                 {palikaName}
               </div>
             </div>

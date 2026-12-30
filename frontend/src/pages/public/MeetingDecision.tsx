@@ -483,7 +483,7 @@ export const MeetingDecisionPage: React.FC = () => {
                       { label: 'एजेन्डा संख्या', value: `${meeting.agendaCount} वटा` },
                     ].map((info) => (
                       <div key={info.label} style={{ background: '#fff', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px 12px' }}>
-                        <div style={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600, textTransform: 'uppercase', marginBottom: '2px' }}>{info.label}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600, textTransform: 'uppercase', marginBottom: '2px' }}>{info.label}</div>
                         <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>{info.value}</div>
                       </div>
                     ))}

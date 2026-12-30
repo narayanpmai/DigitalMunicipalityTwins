@@ -358,7 +358,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                     <div>
                       <div
                         style={{
-                          fontSize: '0.65rem',
+                          fontSize: '0.75rem',
                           letterSpacing: '0.5px',
                           opacity: 0.9,
                           fontWeight: 700,
@@ -459,7 +459,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                         <User size={46} color="#94a3b8" />
                         <span
                           style={{
-                            fontSize: '0.65rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             marginTop: '4px',
                             color: '#475569',
@@ -474,7 +474,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                           backgroundColor: '#ecfdf5',
                           border: '1px solid #a7f3d0',
                           color: '#065f46',
-                          fontSize: '0.68rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           padding: '2px 6px',
                           borderRadius: '9999px',
@@ -612,7 +612,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                       )}
                       <span
                         style={{
-                          fontSize: '0.62rem',
+                          fontSize: '0.72rem',
                           color: '#166534',
                           fontWeight: 700,
                           marginTop: '4px',
@@ -714,7 +714,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                         बैंक खाता: {farmer.bankName || 'नेपाल बैंक'} (
                         {farmer.bankAccountNo || 'खाता प्रमाणित'})
                       </div>
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                         * यो कार्ड पाँचपोखरी थाङपाल गाउँपालिकाको आधिकारिक डिजिटल परिचयपत्र हो।
                       </div>
                     </div>
@@ -737,7 +737,7 @@ export const FarmerDigitalIdModal: React.FC<FarmerDigitalIdModalProps> = ({
                           margin: '2px 0',
                         }}
                       />
-                      <span style={{ fontSize: '0.65rem', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>
                         प्रमाणीकरण अधिकारी
                       </span>
                     </div>

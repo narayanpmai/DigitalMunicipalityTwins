@@ -944,7 +944,7 @@ export const ProjectTimeExtensionModal: React.FC<ProjectTimeExtensionModalProps>
                 </div>
 
                 {/* Footer Stamp */}
-                <div style={{ marginTop: '1.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#94a3b8' }}>
+                <div style={{ marginTop: '1.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#94a3b8' }}>
                   <span>{lh.palikaName} — डिजिटल ट्विन योजना व्यवस्थापन प्रणाली</span>
                   <span>प्रमाणीकरण कोड: {project.projectCode} | आधिकारिक कम्प्युटर सिर्जित पत्र</span>
                 </div>

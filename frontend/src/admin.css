@@ -103,8 +103,8 @@ body.theme-green {
 }
 
 body.theme-purple {
-  --p5-blue: #7c3aed;
-  --p5-blue-light: #8b5cf6;
+  --p5-blue: #1B3B6F;
+  --p5-blue-light: #264F8B;
   --p5-orange: #c026d3;
   --dark-bg: #0b0517;
   --dark-surface: #140b29;
@@ -118,10 +118,10 @@ body.theme-purple {
   --topbar-bg: #160d33;
   --input-bg: #0d061c;
   --input-text: #ffffff;
-  --input-border: #7c3aed;
-  --input-placeholder: #c084fc;
-  --brand-primary: #7c3aed;
-  --brand-gradient: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  --input-border: #1B3B6F;
+  --input-placeholder: #94A3B8;
+  --brand-primary: #1B3B6F;
+  --brand-gradient: linear-gradient(135deg, #1B3B6F 0%, #142D54 100%);
   --nav-item-bg: rgba(124, 58, 237, 0.08);
   --nav-item-hover: rgba(124, 58, 237, 0.18);
 }
@@ -820,7 +820,7 @@ canvas {
 .badge-priority-urgent { background-color: #EF4444 !important; color: white !important; }
 .badge-priority-immediate { background-color: #F97316 !important; color: white !important; }
 .badge-priority-ordinary { background-color: #3B82F6 !important; color: white !important; }
-.badge-priority-confidential { background-color: #8B5CF6 !important; color: white !important; }
+.badge-priority-confidential { background-color: #264F8B !important; color: white !important; }
 
 .table-gon {
   font-size: 0.86rem;

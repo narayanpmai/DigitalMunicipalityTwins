@@ -4,7 +4,7 @@ import {
   Upload,
   Search,
   FileText,
-  Sparkles,
+  ScanText,
   Download,
   Share2,
   Folder,
@@ -331,7 +331,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
               <span
                 style={{
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   backgroundColor: 'rgba(255,255,255,0.2)',
                   backdropFilter: 'blur(4px)',
                   padding: '2px 8px',
@@ -342,12 +342,12 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                   gap: '4px',
                 }}
               >
-                <Sparkles size={11} />
+                <ScanText size={11} />
                 <span>AI-Powered DocuScan</span>
               </span>
             </div>
             <h1 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0 }}>स्मार्ट कागजात स्क्यानर</h1>
-            <p style={{ fontSize: '0.72rem', opacity: 0.9, marginTop: '2px' }}>
+            <p style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
               नागरिक कागजात, लालपुर्जा, सिफारिस र कर रसिद सुरक्षित डिजिटलाइजेसन
             </p>
           </div>
@@ -361,8 +361,8 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
             }}
           >
             <ShieldCheck size={18} style={{ margin: '0 auto', display: 'block' }} />
-            <div style={{ fontSize: '0.62rem', fontWeight: 800, marginTop: '2px' }}>१००% स्थानीय</div>
-            <div style={{ fontSize: '0.55rem', opacity: 0.85 }}>अफलाइन सुरक्षित</div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 800, marginTop: '2px' }}>१००% स्थानीय</div>
+            <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>अफलाइन सुरक्षित</div>
           </div>
         </div>
 
@@ -476,7 +476,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                 borderRadius: '50%',
                 width: '20px',
                 height: '20px',
-                fontSize: '0.65rem',
+                fontSize: '0.75rem',
                 cursor: 'pointer',
               }}
             >
@@ -508,7 +508,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                   border: isSelected ? '1px solid #0284c7' : '1px solid #e2e8f0',
                   borderRadius: '20px',
                   padding: '5px 12px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: isSelected ? 800 : 600,
                   display: 'flex',
                   alignItems: 'center',
@@ -523,7 +523,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                 <span>{cat.label}</span>
                 <span
                   style={{
-                    fontSize: '0.62rem',
+                    fontSize: '0.72rem',
                     backgroundColor: isSelected ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
                     padding: '1px 5px',
                     borderRadius: '10px',
@@ -555,7 +555,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
           <div style={{ fontSize: '0.75rem', color: '#1e40af', fontWeight: 700 }}>
             📌 ई-सिफारिसका लागि कागजात छान्नुहोस्
           </div>
-          <span style={{ fontSize: '0.68rem', color: '#3b82f6' }}>ट्याप गरी संलग्न गर्नुहोस्</span>
+          <span style={{ fontSize: '0.75rem', color: '#3b82f6' }}>ट्याप गरी संलग्न गर्नुहोस्</span>
         </div>
       )}
 
@@ -565,7 +565,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
           <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#334155' }}>
             कागजातहरू ({filteredDocuments.length})
           </div>
-          <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
             Auto-Crop • PDF Merge • Nepali OCR
           </div>
         </div>
@@ -585,7 +585,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
             <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#334155' }}>
               कुनै कागजात फेला परेन
             </div>
-            <div style={{ fontSize: '0.72rem', marginTop: '4px' }}>
+            <div style={{ fontSize: '0.75rem', marginTop: '4px' }}>
               नयाँ कागजात स्क्यान गर्न माथिको "कागजात स्क्यान" बटन थिच्नुहोस्।
             </div>
           </div>
@@ -651,7 +651,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           right: 0,
                           backgroundColor: 'rgba(15, 23, 42, 0.85)',
                           color: '#ffffff',
-                          fontSize: '0.62rem',
+                          fontSize: '0.72rem',
                           fontWeight: 700,
                           textAlign: 'center',
                           padding: '2px 0',
@@ -672,7 +672,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
                           <span
                             style={{
-                              fontSize: '0.65rem',
+                              fontSize: '0.75rem',
                               backgroundColor: '#e0f2fe',
                               color: '#0284c7',
                               fontWeight: 700,
@@ -703,7 +703,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                         {doc.notes && (
                           <p
                             style={{
-                              fontSize: '0.7rem',
+                              fontSize: '0.75rem',
                               color: '#64748b',
                               margin: 0,
                               whiteSpace: 'nowrap',
@@ -721,7 +721,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          fontSize: '0.68rem',
+                          fontSize: '0.75rem',
                           color: '#94a3b8',
                           marginTop: '4px',
                         }}
@@ -758,7 +758,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           border: '1px solid #cbd5e1',
                           borderRadius: '6px',
                           padding: '4px 8px',
-                          fontSize: '0.7rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           color: '#334155',
                           display: 'flex',
@@ -782,7 +782,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           border: '1px solid #bae6fd',
                           borderRadius: '6px',
                           padding: '4px 8px',
-                          fontSize: '0.7rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           color: '#0284c7',
                           display: 'flex',
@@ -791,7 +791,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           cursor: 'pointer',
                         }}
                       >
-                        <Sparkles size={12} />
+                        <ScanText size={12} />
                         <span>OCR टेक्स्ट</span>
                       </button>
                     </div>
@@ -806,7 +806,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           border: 'none',
                           borderRadius: '6px',
                           padding: '4px 10px',
-                          fontSize: '0.72rem',
+                          fontSize: '0.75rem',
                           fontWeight: 800,
                           cursor: 'pointer',
                         }}
@@ -827,7 +827,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                           border: 'none',
                           borderRadius: '6px',
                           padding: '4px 10px',
-                          fontSize: '0.7rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           display: 'flex',
                           alignItems: 'center',
@@ -1061,7 +1061,7 @@ export const DocumentScanner: React.FC<DocumentScannerProps> = ({ onSelectForSif
                 margin: '0 auto 12px auto',
               }}
             >
-              <Sparkles size={24} color="#0284c7" />
+              <ScanText size={24} color="#0284c7" />
             </div>
             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a' }}>
               AI OCR विश्लेषण हुँदैछ

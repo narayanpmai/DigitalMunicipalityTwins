@@ -542,13 +542,13 @@ export const FacilityDetailTabPanels: React.FC<FacilityDetailTabPanelsProps> = (
                                     <div style={{ fontWeight: 700, color: '#0f172a' }}>{emp.fullName}</div>
                                     <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
                                       {emp.isDepartmentHead && (
-                                        <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#DBEAFE', color: '#1E40AF' }}>शाखा प्रमुख</span>
+                                        <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#DBEAFE', color: '#1E40AF' }}>शाखा प्रमुख</span>
                                       )}
                                       {emp.isInformationOfficer && (
-                                        <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#FEF3C7', color: '#92400E' }}>सूचना अधिकारी</span>
+                                        <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#FEF3C7', color: '#92400E' }}>सूचना अधिकारी</span>
                                       )}
                                       {emp.isGrievanceOfficer && (
-                                        <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#FCE7F3', color: '#9D174D' }}>गुनासो अधिकारी</span>
+                                        <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#FCE7F3', color: '#9D174D' }}>गुनासो अधिकारी</span>
                                       )}
                                     </div>
                                   </div>
@@ -985,7 +985,7 @@ export const FacilityDetailTabPanels: React.FC<FacilityDetailTabPanelsProps> = (
                   {data.assessment?.scale?.map((tier: any, i: number) => (
                     <div key={i} className={`scale-tier ${tier.current ? 'active' : ''}`} style={tier.current ? { background: tier.color, borderColor: tier.color } : {}}>
                       <div style={{ fontWeight: 800 }}>{tier.level}</div>
-                      <div style={{ fontSize: '10.5px', opacity: 0.9 }}>{tier.range}</div>
+                      <div style={{ fontSize: '12px', opacity: 0.9 }}>{tier.range}</div>
                     </div>
                   ))}
                 </div>
@@ -1155,21 +1155,21 @@ export const FacilityDetailTabPanels: React.FC<FacilityDetailTabPanelsProps> = (
                   <button
                     onClick={() => changeTileLayer('satellite')}
                     className={`btn-action-pill ${selectedMapLayer === 'satellite' ? 'primary' : ''}`}
-                    style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                    style={{ padding: '4px 10px', fontSize: '12px' }}
                   >
                     🛰️ स्याटेलाइट
                   </button>
                   <button
                     onClick={() => changeTileLayer('streets')}
                     className={`btn-action-pill ${selectedMapLayer === 'streets' ? 'primary' : ''}`}
-                    style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                    style={{ padding: '4px 10px', fontSize: '12px' }}
                   >
                     🗺️ सडक
                   </button>
                   <button
                     onClick={() => changeTileLayer('terrain')}
                     className={`btn-action-pill ${selectedMapLayer === 'terrain' ? 'primary' : ''}`}
-                    style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                    style={{ padding: '4px 10px', fontSize: '12px' }}
                   >
                     ⛰️ टोपो
                   </button>

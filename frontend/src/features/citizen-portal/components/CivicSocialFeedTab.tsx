@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   Building2,
   Send,
-  Sparkles,
   Search,
   TrendingUp,
   Vote,
@@ -493,7 +492,7 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '3px',
-                      fontSize: '0.68rem',
+                      fontSize: '0.75rem',
                       backgroundColor: currentUser.isVerified ? '#e0f2fe' : '#f1f5f9',
                       color: currentUser.isVerified ? '#0284c7' : '#475569',
                       padding: '2px 7px',
@@ -732,10 +731,10 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
                           <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 900, color: '#0f172a' }}>
                             {post.author}
                           </h4>
-                          <span style={{ fontSize: '0.65rem', backgroundColor: isOfficial ? '#e0f2fe' : '#f1f5f9', color: isOfficial ? '#0284c7' : '#475569', padding: '1px 7px', borderRadius: '999px', fontWeight: 800 }}>
+                          <span style={{ fontSize: '0.75rem', backgroundColor: isOfficial ? '#e0f2fe' : '#f1f5f9', color: isOfficial ? '#0284c7' : '#475569', padding: '1px 7px', borderRadius: '999px', fontWeight: 800 }}>
                             {post.authorRole} {post.wardNo > 0 ? `(वडा ${toNepaliDigits(post.wardNo)})` : '(पालिका स्तर)'}
                           </span>
-                          <span style={{ fontSize: '0.66rem', backgroundColor: badge.bg, color: badge.color, border: `1px solid ${badge.border}`, padding: '1px 8px', borderRadius: '999px', fontWeight: 800 }}>
+                          <span style={{ fontSize: '0.75rem', backgroundColor: badge.bg, color: badge.color, border: `1px solid ${badge.border}`, padding: '1px 8px', borderRadius: '999px', fontWeight: 800 }}>
                             {post.officialStatus}
                           </span>
                         </div>
@@ -870,7 +869,7 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
                         to={post.actionLink.url}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#0284c7', color: '#ffffff', padding: '7px 14px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 800, textDecoration: 'none' }}
                       >
-                        <Sparkles size={14} /> {post.actionLink.label} <ExternalLink size={13} />
+                        <MessageSquare size={14} /> {post.actionLink.label} <ExternalLink size={13} />
                       </Link>
                     </div>
                   )}
@@ -932,12 +931,12 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <span style={{ fontWeight: 800, color: isRep ? '#166534' : '#0f172a' }}>{cm.author}</span>
                                   {isRep && (
-                                    <span style={{ fontSize: '0.6rem', backgroundColor: '#22c55e', color: '#fff', padding: '1px 5px', borderRadius: '4px', fontWeight: 800 }}>
+                                    <span style={{ fontSize: '0.72rem', backgroundColor: '#22c55e', color: '#fff', padding: '1px 5px', borderRadius: '4px', fontWeight: 800 }}>
                                       ✓ आधिकारिक जवाफ
                                     </span>
                                   )}
                                 </div>
-                                <span style={{ fontSize: '0.65rem', color: '#64748b' }}>{cm.timeAgo}</span>
+                                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{cm.timeAgo}</span>
                               </div>
                               <div style={{ color: '#334155', lineHeight: 1.45 }}>{cm.text}</div>
                             </div>
@@ -1032,14 +1031,14 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
                     {pr.name}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-                    <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       {pr.wardNumber > 0 ? `वडा ${toNepaliDigits(pr.wardNumber)} • ` : ''}
                       प्रगति: {toNepaliDigits(pr.progressPercent)}%
                     </span>
                     <button
                       type="button"
                       onClick={() => openSuggestionWithPreset('विकास निर्माण सुझाव', pr.name, pr.wardNumber || 0, pr.sector || 'पूर्वाधार विकास')}
-                      style={{ fontSize: '0.68rem', fontWeight: 800, color: '#059669', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '6px', padding: '2px 7px', cursor: 'pointer' }}
+                      style={{ fontSize: '0.75rem', fontWeight: 800, color: '#059669', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '6px', padding: '2px 7px', cursor: 'pointer' }}
                     >
                       + प्रतिक्रिया दिनुहोस्
                     </button>
@@ -1067,7 +1066,7 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
                   <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '4px 0' }}>
                     <div>
                       <div style={{ fontWeight: 800, color: '#0f172a' }}>{p.name}</div>
-                      <div style={{ fontSize: '0.66rem', color: '#64748b' }}>{p.role}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{p.role}</div>
                     </div>
                     {hasPhone && (
                       <a
@@ -1103,7 +1102,7 @@ export const CivicSocialFeedTab: React.FC<CivicSocialFeedTabProps> = ({ quickInt
           <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', maxWidth: '580px', width: '100%', maxHeight: '92vh', overflowY: 'auto', padding: '1.4rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ fontSize: '1.02rem', fontWeight: 900, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Sparkles size={18} color="#0284c7" />
+                <CheckCircle2 size={18} color="#0284c7" />
                 <span>विकास, बजेट सुझाव वा सामाजिक संवाद लेख्नुहोस्</span>
               </div>
               <button type="button" onClick={() => setIsCreateModalOpen(false)} style={{ background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer' }}>✕</button>

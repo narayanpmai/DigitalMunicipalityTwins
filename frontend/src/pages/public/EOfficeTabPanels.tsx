@@ -115,7 +115,7 @@ export const EOfficeMovementsTab: React.FC<EOfficeMovementsTabProps> = ({
                       style={{
                         display: 'inline-block',
                         marginTop: '4px',
-                        fontSize: '11.5px',
+                        fontSize: '12px',
                         background: '#EFF6FF',
                         color: '#19478C',
                         border: '1px solid #BFDBFE',
@@ -131,7 +131,7 @@ export const EOfficeMovementsTab: React.FC<EOfficeMovementsTabProps> = ({
                 <td style={{ padding: '12px 16px', color: '#1E293B', fontWeight: 600 }}>
                   <div>{m.from_employee_id}</div>
                   {m.from_branch && (
-                    <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>शाखा: {m.from_branch}</div>
+                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>शाखा: {m.from_branch}</div>
                   )}
                 </td>
                 <td style={{ padding: '12px 16px' }}>
@@ -139,7 +139,7 @@ export const EOfficeMovementsTab: React.FC<EOfficeMovementsTabProps> = ({
                     <ArrowRight size={13} style={{ color: '#2460B9' }} /> {m.to_employee_id}
                   </span>
                   {m.to_branch && (
-                    <div style={{ fontSize: '11.5px', color: '#19478C', fontWeight: 700, marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: '#19478C', fontWeight: 700, marginTop: '2px' }}>
                       लक्ष्य शाखा: {m.to_branch}
                     </div>
                   )}
@@ -152,7 +152,7 @@ export const EOfficeMovementsTab: React.FC<EOfficeMovementsTabProps> = ({
                       border: '1px solid #E2E8F0',
                       padding: '3px 9px',
                       borderRadius: '6px',
-                      fontSize: '11.5px',
+                      fontSize: '12px',
                       fontWeight: 600,
                     }}
                   >
@@ -169,7 +169,7 @@ export const EOfficeMovementsTab: React.FC<EOfficeMovementsTabProps> = ({
                       style={{
                         display: 'inline-block',
                         marginTop: '4px',
-                        fontSize: '11.5px',
+                        fontSize: '12px',
                         color: '#047857',
                         background: '#ECFDF5',
                         padding: '1px 7px',
@@ -186,7 +186,7 @@ export const EOfficeMovementsTab: React.FC<EOfficeMovementsTabProps> = ({
                       style={{
                         marginTop: '4px',
                         padding: '3px 9px',
-                        fontSize: '11.5px',
+                        fontSize: '12px',
                         fontWeight: 700,
                         borderRadius: '6px',
                         border: '1px solid #2460B9',
@@ -265,7 +265,7 @@ export const EOfficeBranchesTab: React.FC<EOfficeBranchesTabProps> = ({
                   style={{
                     background: '#DC143C',
                     color: '#FFFFFF',
-                    fontSize: '11px',
+                    fontSize: '12px',
                     fontWeight: 800,
                     padding: '2px 8px',
                     borderRadius: '999px',
@@ -389,7 +389,7 @@ export const EOfficeBranchesTab: React.FC<EOfficeBranchesTabProps> = ({
                           color: st.color,
                           padding: '2px 8px',
                           borderRadius: '999px',
-                          fontSize: '11.5px',
+                          fontSize: '12px',
                           fontWeight: 700,
                         }}
                       >
@@ -527,7 +527,7 @@ export const EOfficeTippaniTab: React.FC<EOfficeTippaniTabProps> = ({
                         color: st.color,
                         padding: '3px 10px',
                         borderRadius: '12px',
-                        fontSize: '11.5px',
+                        fontSize: '12px',
                         fontWeight: 700,
                       }}
                     >
@@ -707,7 +707,7 @@ export const EOfficeSignaturesTab: React.FC<EOfficeSignaturesTabProps> = ({
                       color: s.document_type === 'TIPPANI' ? '#19478C' : '#047857',
                       padding: '3px 8px',
                       borderRadius: '4px',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: 700,
                     }}
                   >
@@ -716,7 +716,7 @@ export const EOfficeSignaturesTab: React.FC<EOfficeSignaturesTabProps> = ({
                 </td>
                 <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{s.signed_by}</td>
                 <td style={{ padding: '12px 16px' }}>
-                  <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', color: '#334155' }}>
+                  <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '12px', color: '#334155' }}>
                     {s.cert_thumbprint ? `${s.cert_thumbprint.slice(0, 23)}...` : 'N/A'}
                   </code>
                 </td>

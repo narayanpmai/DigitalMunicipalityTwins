@@ -732,7 +732,7 @@ export const FarmerRegistryTab: React.FC = () => {
                               }}
                             />
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px' }}>
                             <span>४.० (कडा अम्लीय)</span>
                             <span>६.०-७.० (सर्वोत्तम)</span>
                             <span>८.५ (क्षारीय)</span>
@@ -742,25 +742,25 @@ export const FarmerRegistryTab: React.FC = () => {
                         {/* N-P-K & Organic Matter Nutrient Gauges */}
                         <div className="agri-grid-4" style={{ textAlign: 'center' }}>
                           <div style={{ backgroundColor: '#ffffff', padding: '0.4rem', borderRadius: '6px', border: '1px solid #e9d5ff' }}>
-                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>नाइट्रोजन (N)</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>नाइट्रोजन (N)</div>
                             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: card.nitrogen.includes('न्यून') ? '#dc2626' : '#16a34a' }}>
                               {card.nitrogen}
                             </div>
                           </div>
                           <div style={{ backgroundColor: '#ffffff', padding: '0.4rem', borderRadius: '6px', border: '1px solid #e9d5ff' }}>
-                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>फस्फोरस (P)</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>फस्फोरस (P)</div>
                             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: card.phosphorus.includes('न्यून') ? '#dc2626' : '#16a34a' }}>
                               {card.phosphorus}
                             </div>
                           </div>
                           <div style={{ backgroundColor: '#ffffff', padding: '0.4rem', borderRadius: '6px', border: '1px solid #e9d5ff' }}>
-                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>पोटास (K)</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>पोटास (K)</div>
                             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: card.potassium.includes('न्यून') ? '#dc2626' : '#16a34a' }}>
                               {card.potassium}
                             </div>
                           </div>
                           <div style={{ backgroundColor: '#ffffff', padding: '0.4rem', borderRadius: '6px', border: '1px solid #e9d5ff' }}>
-                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>प्राङ्गारिक (OM)</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>प्राङ्गारिक (OM)</div>
                             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#047857' }}>
                               {card.organicMatter}
                             </div>

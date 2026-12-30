@@ -357,7 +357,7 @@ export const MunicipalIndicatorsView: React.FC<MunicipalIndicatorsViewProps> = (
                         <div style={{ marginTop: '0.5rem', padding: '0.65rem', borderRadius: '6px', backgroundColor: '#f1f5f9', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.4rem', fontSize: '0.75rem' }}>
                           {Object.entries(ind.ward_breakdown).map(([ward, val]) => (
                             <div key={ward} style={{ padding: '4px', backgroundColor: '#ffffff', borderRadius: '4px', textAlign: 'center', border: '1px solid #e2e8f0' }}>
-                              <div style={{ color: '#64748b', fontSize: '0.68rem', fontWeight: 600 }}>{ward}</div>
+                              <div style={{ color: '#64748b', fontSize: '0.75rem', fontWeight: 600 }}>{ward}</div>
                               <div style={{ fontWeight: 800, color: '#0f172a' }}>{String(val)}</div>
                             </div>
                           ))}

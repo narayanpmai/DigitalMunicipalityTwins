@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calculator, CheckCircle2, Search, Sparkles } from 'lucide-react';
+import { Calculator, CheckCircle2, Search, FileCheck2 } from 'lucide-react';
 import type {
   ImplementationStage,
   ProgramProgressRow,
@@ -380,7 +380,7 @@ export const BranchProgramProgressTable: React.FC<Props> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '0.65rem' }}>
           <div>
             <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F4C81', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={15} />
+              <FileCheck2 size={15} />
               <span>
                 चालु आ.व. का बजेट तथा कार्ययोजना कार्यक्रमहरूको कार्यान्वयन अवस्था ({toNepaliDigits(programRows.length)} कार्यक्रम)
               </span>
@@ -501,7 +501,7 @@ export const BranchProgramProgressTable: React.FC<Props> = ({
                         <div style={{ fontWeight: 700, color: '#0F172A', lineHeight: 1.35 }}>
                           {row.programTitle}
                         </div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748B' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
                           {row.subHeadNo ? `कोड: ${row.subHeadNo} • ` : ''}
                           {row.sector}
                           {row.wardNumber > 0 ? ` • वडा ${toNepaliDigits(row.wardNumber)}` : ''}

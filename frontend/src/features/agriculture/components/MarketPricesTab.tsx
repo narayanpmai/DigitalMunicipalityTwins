@@ -25,7 +25,7 @@ import {
   Layers,
   ArrowUpRight,
   ArrowDownRight,
-  Sparkles,
+  BadgeCheck,
   RefreshCw,
   FileText,
   ShieldCheck
@@ -441,7 +441,7 @@ export const MarketPricesTab: React.FC = () => {
               }}
               title="पछिल्लो आधार दररेटबाट मिति अनुसार स्वतः प्रमाणित गर्नुहोस्"
             >
-              <Sparkles size={15} className="text-emerald-600" />
+              <BadgeCheck size={15} className="text-emerald-600" />
               <span>पछिल्लो दररेटबाट स्वतः भर्नुहोस्</span>
             </button>
 
@@ -658,11 +658,11 @@ export const MarketPricesTab: React.FC = () => {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                           {isDbRecorded ? (
-                            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#047857', backgroundColor: '#d1fae5', padding: '1px 6px', borderRadius: '4px' }}>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#047857', backgroundColor: '#d1fae5', padding: '1px 6px', borderRadius: '4px' }}>
                               ✓ आजको प्रमाणित दर
                             </span>
                           ) : (
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', backgroundColor: '#e0f2fe', padding: '1px 6px', borderRadius: '4px' }}>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0284c7', backgroundColor: '#e0f2fe', padding: '1px 6px', borderRadius: '4px' }}>
                               📌 पछिल्लो आधार दर
                             </span>
                           )}
@@ -708,7 +708,7 @@ export const MarketPricesTab: React.FC = () => {
                             <div className="agri-price-spread-fill" style={{ width: `${spreadPercent}%` }}></div>
                             <div className="agri-price-spread-thumb" style={{ left: `${spreadPercent}%` }}></div>
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100px', fontSize: '0.68rem', color: '#64748b' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', width: '100px', fontSize: '0.75rem', color: '#64748b' }}>
                             <span>रु.{minP}</span>
                             <span style={{ fontWeight: 800, color: '#047857' }}>औसत</span>
                             <span>रु.{maxP}</span>

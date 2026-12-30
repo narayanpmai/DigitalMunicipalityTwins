@@ -168,7 +168,7 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        fontSize: '11px',
+        fontSize: '12px',
         color: '#475569',
         fontWeight: 600,
       }}
@@ -194,9 +194,9 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
         <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.25 }}>
           {title}
         </h2>
-        <div style={{ fontSize: '11.5px', color: '#BFDBFE', marginTop: '2px' }}>{subtitle}</div>
+        <div style={{ fontSize: '12px', color: '#BFDBFE', marginTop: '2px' }}>{subtitle}</div>
       </div>
-      <div style={{ textAlign: 'right', fontSize: '11.5px', color: '#E2E8F0', fontWeight: 700 }}>
+      <div style={{ textAlign: 'right', fontSize: '12px', color: '#E2E8F0', fontWeight: 700 }}>
         <div>{palikaName}</div>
         <div style={{ color: '#FDE68A' }}>आ.व. {fyLabel}</div>
       </div>
@@ -299,7 +299,7 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
                   padding: '12px 14px',
                 }}
               >
-                <div style={{ fontSize: '11px', color: '#CBD5E1', marginBottom: '4px' }}>{item.label}</div>
+                <div style={{ fontSize: '12px', color: '#CBD5E1', marginBottom: '4px' }}>{item.label}</div>
                 <div style={{ fontSize: '16px', fontWeight: 900, color: item.tone }}>{item.val}</div>
               </div>
             ))}
@@ -519,7 +519,7 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
                 'क्षेत्रगत भौतिक सम्पन्नता, यथार्थ खर्च तथा मुख्य उपलब्धि तालिका',
               )}
               <div style={{ padding: '18px 28px 48px', flex: 1 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#0F4C81', color: '#FFFFFF', textAlign: 'left' }}>
                       <th style={{ padding: '8px 10px' }}>विषयगत क्षेत्र</th>
@@ -587,16 +587,16 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
                         <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
                           {item.assetName}
                         </div>
-                        <span style={{ fontSize: '11px', fontWeight: 800, backgroundColor: '#DCFCE7', color: '#166534', padding: '2px 8px', borderRadius: '999px', flexShrink: 0 }}>
+                        <span style={{ fontSize: '12px', fontWeight: 800, backgroundColor: '#DCFCE7', color: '#166534', padding: '2px 8px', borderRadius: '999px', flexShrink: 0 }}>
                           {pct}%
                         </span>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#0F4C81', fontWeight: 700, display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                      <div style={{ fontSize: '12px', color: '#0F4C81', fontWeight: 700, display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <span>{item.wardNumber > 0 ? `वडा नं. ${toNepaliDigits(item.wardNumber)}` : 'पालिकास्तर'}</span>
                         <span>• खर्च/बजेट: {formatNprShort(item.expenditureAmount || item.constructionCost || 0)}</span>
                       </div>
                       {milestone && (
-                        <div style={{ fontSize: '11px', color: '#475569', lineHeight: 1.35, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <div style={{ fontSize: '12px', color: '#475569', lineHeight: 1.35, display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <CheckCircle2 size={12} color="#059669" style={{ flexShrink: 0 }} />
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{milestone}</span>
                         </div>
@@ -944,7 +944,7 @@ export const PresentationDeckView: React.FC<PresentationDeckViewProps> = ({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: '11px',
+                  fontSize: '12px',
                   color: '#475569',
                   fontWeight: 600,
                 }}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, CheckCircle2, Globe, FileText, Check, ExternalLink, Sparkles, BookOpen } from 'lucide-react';
+import { X, CheckCircle2, Globe, FileText, Check, ExternalLink, FileCheck2, BookOpen } from 'lucide-react';
 import type { DocumentExtractionItem } from '../../../types/document';
 
 interface ExtractionDetailModalProps {
@@ -312,7 +312,7 @@ export const ExtractionDetailModal: React.FC<ExtractionDetailModalProps> = ({
                   gap: '0.3rem',
                 }}
               >
-                <Sparkles size={15} /> आधाररेखामा प्रकाशित गर्नुहोस् (Publish)
+                <FileCheck2 size={15} /> आधाररेखामा प्रकाशित गर्नुहोस् (Publish)
               </button>
             )}
           </div>

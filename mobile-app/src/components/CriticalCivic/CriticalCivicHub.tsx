@@ -17,7 +17,7 @@ import {
   FileText,
   UserCheck,
   Volume2,
-  Sparkles,
+  Info,
   ChevronRight,
   Send,
   X,
@@ -191,7 +191,7 @@ export const CriticalCivicHub: React.FC = () => {
                 border: isActive ? '1.5px solid #0F4C81' : '1px solid #e2e8f0',
                 backgroundColor: isActive ? '#0F4C81' : '#ffffff',
                 color: isActive ? '#ffffff' : '#334155',
-                fontSize: '0.74rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -203,7 +203,7 @@ export const CriticalCivicHub: React.FC = () => {
               <span>{tab.label}</span>
               <span
                 style={{
-                  fontSize: '0.62rem',
+                  fontSize: '0.72rem',
                   padding: '1px 6px',
                   borderRadius: '10px',
                   backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
@@ -242,7 +242,7 @@ export const CriticalCivicHub: React.FC = () => {
               <span
                 style={{
                   backgroundColor: 'rgba(255,255,255,0.25)',
-                  fontSize: '0.65rem',
+                  fontSize: '0.75rem',
                   padding: '2px 8px',
                   borderRadius: '10px',
                   fontWeight: 700,
@@ -327,13 +327,13 @@ export const CriticalCivicHub: React.FC = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.4rem' }}>
                     <div>
                       <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>{rg.riverName}</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         {rg.stationName} • वडा नं. {rg.wardNo}
                       </div>
                     </div>
                     <span
                       style={{
-                        fontSize: '0.68rem',
+                        fontSize: '0.75rem',
                         fontWeight: 800,
                         padding: '3px 8px',
                         borderRadius: '6px',
@@ -346,7 +346,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   {/* Water Meter Bar */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem', color: '#475569', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', marginBottom: '4px' }}>
                     <span>हालको सतह: <strong style={{ color, fontSize: '0.88rem' }}>{rg.currentLevelM} मिटर</strong></span>
                     <span>खतरा तह: <strong>{rg.dangerLevelM} मिटर</strong></span>
                   </div>
@@ -363,7 +363,7 @@ export const CriticalCivicHub: React.FC = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '0.65rem', color: '#64748b' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '0.75rem', color: '#64748b' }}>
                     <span>प्रवृत्ति: {rg.trend === 'rising' ? '🔺 जलसतह बढ्दो क्रममा' : '➖ स्थिर'}</span>
                     <span>अपडेट: {rg.updatedAt}</span>
                   </div>
@@ -393,12 +393,12 @@ export const CriticalCivicHub: React.FC = () => {
               >
                 <div>
                   <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0f172a' }}>{sh.name}</div>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                     {sh.location} (वडा नं. {sh.wardNo}) • क्षमता: {sh.capacityPersons} जना
                   </div>
                   <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
                     {sh.facilities.map((fac, i) => (
-                      <span key={i} style={{ fontSize: '0.6rem', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', color: '#475569' }}>
+                      <span key={i} style={{ fontSize: '0.72rem', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', color: '#475569' }}>
                         ✓ {fac}
                       </span>
                     ))}
@@ -454,7 +454,7 @@ export const CriticalCivicHub: React.FC = () => {
 
           {/* Citizen Search / Card Selection */}
           <div style={{ backgroundColor: '#ffffff', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-            <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>
+            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569' }}>
               लाभग्राही छान्नुहोस् वा नागरिकता नं. हाल्नुहोस्:
             </label>
             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '4px' }}>
@@ -500,7 +500,7 @@ export const CriticalCivicHub: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
                 <div>
-                  <span style={{ fontSize: '0.68rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '4px', fontWeight: 800 }}>
+                  <span style={{ fontSize: '0.75rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '4px', fontWeight: 800 }}>
                     {selectedBeneficiary.category}
                   </span>
                   <div style={{ fontSize: '1rem', fontWeight: 900, color: '#0f172a', marginTop: '4px' }}>
@@ -509,7 +509,7 @@ export const CriticalCivicHub: React.FC = () => {
                 </div>
                 <span
                   style={{
-                    fontSize: '0.7rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     padding: '3px 8px',
                     borderRadius: '6px',
@@ -529,7 +529,7 @@ export const CriticalCivicHub: React.FC = () => {
                 <div style={{ gridColumn: 'span 2' }}>
                   बैंक खाता: <strong>{selectedBeneficiary.bankName}</strong> ({selectedBeneficiary.accountNo})
                 </div>
-                <div style={{ gridColumn: 'span 2', color: '#64748b', fontSize: '0.7rem' }}>
+                <div style={{ gridColumn: 'span 2', color: '#64748b', fontSize: '0.75rem' }}>
                   अन्तिम नवीकरण: {selectedBeneficiary.lastRenewedDateBs}
                 </div>
               </div>
@@ -551,10 +551,10 @@ export const CriticalCivicHub: React.FC = () => {
                   <div style={{ fontSize: '0.92rem', fontWeight: 900, color: '#166534' }}>
                     ✓ जीवन प्रमाणीकरण (e-KYC) सफल भयो!
                   </div>
-                  <p style={{ fontSize: '0.74rem', color: '#15803d', margin: '4px 0 8px 0' }}>
+                  <p style={{ fontSize: '0.75rem', color: '#15803d', margin: '4px 0 8px 0' }}>
                     राष्ट्रिय परिचयपत्र तथा पञ्जीकरण विभाग (VERSP-MICS) प्रणालीमा चालु आ.व. को भत्ता नवीकरण अद्यावधिक भयो।
                   </p>
-                  <div style={{ fontSize: '0.7rem', color: '#475569', backgroundColor: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px dashed #86efac' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#475569', backgroundColor: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px dashed #86efac' }}>
                     प्रमाणीकरण कोड: <strong>KYC-PPK-8821-2081</strong>
                   </div>
                 </div>
@@ -583,14 +583,14 @@ export const CriticalCivicHub: React.FC = () => {
                     }}
                   >
                     <Camera size={32} color="#38bdf8" />
-                    <span style={{ fontSize: '0.62rem', color: '#94a3b8', marginTop: '4px' }}>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '4px' }}>
                       {livenessStep === 'scanning' ? 'आँखा झिम्क्याउनुहोस्' : 'प्रमाणीकरण हुँदै...'}
                     </span>
                   </div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 800 }}>
                     {livenessStep === 'scanning' ? 'अनुहार फ्रेमभित्र राख्नुहोस्...' : 'बायोमेट्रिक प्रमाणीकरण हुँदैछ...'}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '4px' }}>
                     कृपया क्यामेरातिर सिधा हेर्नुहोस् र उज्यालोमा बस्नुहोस्।
                   </div>
                 </div>
@@ -643,7 +643,7 @@ export const CriticalCivicHub: React.FC = () => {
                 <Truck size={18} />
                 <span style={{ fontSize: '0.88rem', fontWeight: 900 }}>फोहोर गाडी प्रत्यक्ष GPS ट्र्याकिङ</span>
               </div>
-              <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', fontSize: '0.62rem', padding: '2px 8px', borderRadius: '10px', fontWeight: 700 }}>
+              <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', fontSize: '0.72rem', padding: '2px 8px', borderRadius: '10px', fontWeight: 700 }}>
                 प्रत्यक्ष लाइभ
               </span>
             </div>
@@ -651,7 +651,7 @@ export const CriticalCivicHub: React.FC = () => {
             <div style={{ fontSize: '0.78rem', opacity: 0.95 }}>
               गाडी नं.: <strong>{MOCK_GARBAGE_TRUCK.vehicleNumber}</strong>
             </div>
-            <div style={{ fontSize: '0.72rem', opacity: 0.85, marginTop: '2px' }}>
+            <div style={{ fontSize: '0.75rem', opacity: 0.85, marginTop: '2px' }}>
               चालक: {MOCK_GARBAGE_TRUCK.driverName} • आजको संकलन: <strong>{MOCK_GARBAGE_TRUCK.wasteType}</strong>
             </div>
 
@@ -668,7 +668,7 @@ export const CriticalCivicHub: React.FC = () => {
                   border: 'none',
                   padding: '4px 8px',
                   borderRadius: '6px',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'flex',
@@ -741,13 +741,13 @@ export const CriticalCivicHub: React.FC = () => {
                 >
                   <Truck size={17} />
                 </div>
-                <span style={{ fontSize: '0.6rem', fontWeight: 800, backgroundColor: '#0f172a', color: '#fff', padding: '1px 5px', borderRadius: '4px', marginTop: '2px', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, backgroundColor: '#0f172a', color: '#fff', padding: '1px 5px', borderRadius: '4px', marginTop: '2px', whiteSpace: 'nowrap' }}>
                   {MOCK_GARBAGE_TRUCK.speedKmH} किमी/घण्टा
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#64748b', marginTop: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginTop: '6px' }}>
               <span>भोटेनाम्लाङ बसपार्क</span>
               <span>गुन्सा बजार (तपाईंको टोल)</span>
               <span>वडा कार्यालय</span>
@@ -774,7 +774,7 @@ export const CriticalCivicHub: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '0.62rem',
+                        fontSize: '0.72rem',
                         fontWeight: 900,
                       }}
                     >
@@ -784,7 +784,7 @@ export const CriticalCivicHub: React.FC = () => {
                       {stop.name}
                     </span>
                   </div>
-                  <span style={{ fontSize: '0.7rem', color: stop.passed ? '#10b981' : '#64748b', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.75rem', color: stop.passed ? '#10b981' : '#64748b', fontWeight: 700 }}>
                     {stop.passed ? 'सम्पन्न भयो' : stop.time}
                   </span>
                 </div>
@@ -837,7 +837,7 @@ export const CriticalCivicHub: React.FC = () => {
                 <Scale size={18} />
                 <span style={{ fontSize: '0.88rem', fontWeight: 900 }}>न्यायिक समिति डिजिटल इजलास</span>
               </div>
-              <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', fontSize: '0.62rem', padding: '2px 8px', borderRadius: '10px' }}>
+              <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', fontSize: '0.72rem', padding: '2px 8px', borderRadius: '10px' }}>
                 ऐन, २०७४
               </span>
             </div>
@@ -909,12 +909,12 @@ export const CriticalCivicHub: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.35rem' }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: 800, backgroundColor: '#f1f5f9', color: '#334155', padding: '2px 8px', borderRadius: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, backgroundColor: '#f1f5f9', color: '#334155', padding: '2px 8px', borderRadius: '4px' }}>
                     {c.caseNo}
                   </span>
                   <span
                     style={{
-                      fontSize: '0.68rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
                       padding: '2px 8px',
                       borderRadius: '6px',
@@ -930,15 +930,15 @@ export const CriticalCivicHub: React.FC = () => {
                   {c.disputeCategory}
                 </div>
 
-                <div style={{ fontSize: '0.74rem', color: '#475569', marginBottom: '6px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#475569', marginBottom: '6px' }}>
                   वादी: <strong>{c.plaintiff}</strong> • प्रतिवादी: <strong>{c.defendant}</strong> (वडा नं. {c.wardNo})
                 </div>
 
-                <div style={{ backgroundColor: '#f8fafc', padding: '0.65rem', borderRadius: '8px', fontSize: '0.72rem', color: '#334155', lineHeight: 1.4, marginBottom: '6px' }}>
+                <div style={{ backgroundColor: '#f8fafc', padding: '0.65rem', borderRadius: '8px', fontSize: '0.75rem', color: '#334155', lineHeight: 1.4, marginBottom: '6px' }}>
                   {c.summary}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.68rem', color: '#64748b' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: '#64748b' }}>
                   <span>📅 आगामी पेशी/तारेख: <strong style={{ color: '#0284c7' }}>{c.nextHearingDateBs}</strong></span>
                   <span>दर्ता: {c.filingDateBs}</span>
                 </div>
@@ -994,7 +994,7 @@ export const CriticalCivicHub: React.FC = () => {
                   style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}
                 >
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>वादी (निवेदक) को नाम:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>वादी (निवेदक) को नाम:</label>
                     <input
                       type="text"
                       required
@@ -1005,7 +1005,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>प्रतिवादीको नाम र वडा:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>प्रतिवादीको नाम र वडा:</label>
                     <input
                       type="text"
                       required
@@ -1017,7 +1017,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>विवादको विषय:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>विवादको विषय:</label>
                     <select
                       value={newCaseForm.category}
                       onChange={(e) => setNewCaseForm({ ...newCaseForm, category: e.target.value })}
@@ -1032,7 +1032,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>उजुरीको विस्तृत व्यहोरा:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>उजुरीको विस्तृत व्यहोरा:</label>
                     <textarea
                       rows={3}
                       required
@@ -1096,7 +1096,7 @@ export const CriticalCivicHub: React.FC = () => {
                 <Wrench size={18} />
                 <span style={{ fontSize: '0.88rem', fontWeight: 900 }}>पालिका सीप तथा रोजगार बैंक</span>
               </div>
-              <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', fontSize: '0.62rem', padding: '2px 8px', borderRadius: '10px' }}>
+              <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', fontSize: '0.72rem', padding: '2px 8px', borderRadius: '10px' }}>
                 प्रमाणित जनशक्ति
               </span>
             </div>
@@ -1122,7 +1122,7 @@ export const CriticalCivicHub: React.FC = () => {
                 gap: '6px',
               }}
             >
-              <Sparkles size={14} />
+              <Info size={14} />
               <span>+ आफ्नो सीप दर्ता गर्नुहोस् (काम पाउनुहोस्)</span>
             </button>
           </div>
@@ -1148,7 +1148,7 @@ export const CriticalCivicHub: React.FC = () => {
                   border: skillCategoryFilter === cat ? '1px solid #d97706' : '1px solid #e2e8f0',
                   backgroundColor: skillCategoryFilter === cat ? '#d97706' : '#ffffff',
                   color: skillCategoryFilter === cat ? '#ffffff' : '#475569',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -1204,12 +1204,12 @@ export const CriticalCivicHub: React.FC = () => {
                         {w.fullName}
                       </span>
                       {w.isVerified && (
-                        <span style={{ fontSize: '0.6rem', backgroundColor: '#e0f2fe', color: '#0284c7', padding: '1px 5px', borderRadius: '4px', fontWeight: 800 }}>
+                        <span style={{ fontSize: '0.72rem', backgroundColor: '#e0f2fe', color: '#0284c7', padding: '1px 5px', borderRadius: '4px', fontWeight: 800 }}>
                           ✓ प्रमाणित
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: '#d97706', fontWeight: 700, marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#d97706', fontWeight: 700, marginTop: '2px' }}>
                       {w.skillCategory} • वडा नं. {w.wardNo}
                     </div>
                   </div>
@@ -1218,17 +1218,17 @@ export const CriticalCivicHub: React.FC = () => {
                     <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#f59e0b' }}>
                       ⭐ {w.rating}
                     </div>
-                    <div style={{ fontSize: '0.62rem', color: '#64748b' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
                       {w.totalJobsDone} काम सम्पन्न
                     </div>
                   </div>
                 </div>
 
-                <p style={{ fontSize: '0.74rem', color: '#475569', margin: '6px 0', lineHeight: 1.4 }}>
+                <p style={{ fontSize: '0.75rem', color: '#475569', margin: '6px 0', lineHeight: 1.4 }}>
                   {w.about}
                 </p>
 
-                <div style={{ fontSize: '0.68rem', color: '#0284c7', backgroundColor: '#f0f9ff', padding: '4px 8px', borderRadius: '6px', marginBottom: '8px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#0284c7', backgroundColor: '#f0f9ff', padding: '4px 8px', borderRadius: '6px', marginBottom: '8px' }}>
                   🎓 {w.trainingInstitute} (अनुभव: {w.experienceYears} वर्ष)
                 </div>
 
@@ -1305,7 +1305,7 @@ export const CriticalCivicHub: React.FC = () => {
                   style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}
                 >
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>तपाईंको पूरा नाम:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>तपाईंको पूरा नाम:</label>
                     <input
                       type="text"
                       required
@@ -1316,7 +1316,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>मोबाइल नम्बर:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>मोबाइल नम्बर:</label>
                     <input
                       type="tel"
                       required
@@ -1327,7 +1327,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>मुख्य सीप / पेशा:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>मुख्य सीप / पेशा:</label>
                     <select
                       value={skillForm.skill}
                       onChange={(e) => setSkillForm({ ...skillForm, skill: e.target.value })}
@@ -1344,7 +1344,7 @@ export const CriticalCivicHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>अनुभव (वर्ष) र तालिम विवरण:</label>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>अनुभव (वर्ष) र तालिम विवरण:</label>
                     <textarea
                       rows={3}
                       placeholder="कुन संस्थाबाट तालिम लिनुभएको छ र के-के काम गर्न सक्नुहुन्छ..."
@@ -1379,7 +1379,7 @@ export const CriticalCivicHub: React.FC = () => {
               <div style={{ color: '#16a34a', fontWeight: 800, fontSize: '0.85rem' }}>
                 ✓ तपाईंको सीप विवरण रोजगार बैंकमा सुरक्षित भयो!
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#334155', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#334155', marginTop: '2px' }}>
                 वडा शाखाबाट प्रमाणीकरणपछि नागरिकहरूले तपाईंलाई सिधै सम्पर्क गर्न सक्नेछन्।
               </div>
             </div>

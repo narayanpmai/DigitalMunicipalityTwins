@@ -115,8 +115,8 @@ export const SosSirenPanel: React.FC<SosSirenPanelProps> = ({
           >
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>{c.title}</div>
-              <div style={{ fontSize: '0.72rem', color: '#475569' }}>{c.desc}</div>
-              {c.person && <div style={{ fontSize: '0.7rem', color: '#0284c7', marginTop: '2px' }}>{c.person}</div>}
+              <div style={{ fontSize: '0.75rem', color: '#475569' }}>{c.desc}</div>
+              {c.person && <div style={{ fontSize: '0.75rem', color: '#0284c7', marginTop: '2px' }}>{c.person}</div>}
             </div>
             <a
               href={`tel:${c.number}`}

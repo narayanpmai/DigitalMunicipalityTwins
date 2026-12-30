@@ -667,13 +667,13 @@ export const DashboardOverview: React.FC<{ readOnly?: boolean; defaultTab?: stri
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.45rem 0.75rem', textAlign: 'center', minWidth: '88px' }}>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कुल घरधुरी</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>कुल घरधुरी</div>
                   <div style={{ fontSize: '1rem', fontWeight: 800, color: '#003893' }}>
                     {toNepaliDigits(profile?.totalHouseholds || stats.totalHouseholds || 0)}
                   </div>
                 </div>
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.45rem 0.75rem', textAlign: 'center', minWidth: '88px' }}>
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कुल जनसंख्या</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>कुल जनसंख्या</div>
                   <div style={{ fontSize: '1rem', fontWeight: 800, color: '#059669' }}>
                     {toNepaliDigits(profile?.totalPopulation || stats.totalPopulation || 0)}
                   </div>

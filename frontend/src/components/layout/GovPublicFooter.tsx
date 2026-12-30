@@ -138,19 +138,19 @@ export const GovPublicFooter: React.FC = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(60px, 1fr))', gap: '0.45rem' }}>
             <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: '6px', padding: '0.35rem 0.5rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#e2e8f0' }}>प्रहरी</div>
+              <div style={{ fontSize: '0.75rem', color: '#e2e8f0' }}>प्रहरी</div>
               <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{settings?.emergency_police || '१००'}</div>
             </div>
             <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: '6px', padding: '0.35rem 0.5rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#e2e8f0' }}>एम्बुलेन्स</div>
+              <div style={{ fontSize: '0.75rem', color: '#e2e8f0' }}>एम्बुलेन्स</div>
               <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{settings?.emergency_ambulance || '१०२'}</div>
             </div>
             <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: '6px', padding: '0.35rem 0.5rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#e2e8f0' }}>दमकल</div>
+              <div style={{ fontSize: '0.75rem', color: '#e2e8f0' }}>दमकल</div>
               <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{settings?.emergency_fire || '१०१'}</div>
             </div>
             <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: '6px', padding: '0.35rem 0.5rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.68rem', color: '#e2e8f0' }}>विपद्</div>
+              <div style={{ fontSize: '0.75rem', color: '#e2e8f0' }}>विपद्</div>
               <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{settings?.emergency_disaster || '११४४'}</div>
             </div>
           </div>

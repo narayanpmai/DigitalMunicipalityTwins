@@ -25,7 +25,6 @@ import {
   CheckCircle2,
   LayoutGrid,
   List,
-  Sparkles,
   Award,
   ChevronRight,
   X,
@@ -132,7 +131,7 @@ export const Education: React.FC = () => {
       <div className="edu-info-strip">
         <div className="edu-info-strip-left">
           <span className="edu-badge-pulsing">
-            <Sparkles size={14} />
+            <Award size={14} />
             शैक्षिक सत्र २०८१/२०८२
           </span>
           <span style={{ fontWeight: 600 }}>
@@ -474,7 +473,7 @@ export const Education: React.FC = () => {
                           </div>
                           <div className="edu-card-metric-item">
                             <span className="label">कुल शिक्षक</span>
-                            <span className="val" style={{ color: '#7c3aed' }}>{school.totalTeachers || 0}</span>
+                            <span className="val" style={{ color: '#1B3B6F' }}>{school.totalTeachers || 0}</span>
                           </div>
                           <div className="edu-card-metric-item">
                             <span className="label">अनुपात (PTR)</span>
@@ -643,8 +642,8 @@ export const Education: React.FC = () => {
 
               <div style={{ background: '#ffffff', padding: '1.25rem', borderRadius: '12px', border: '1.5px solid #ddd6fe', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
                 <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>SEE (कक्षा १०) उत्तीर्ण दर</div>
-                <div style={{ fontSize: '2rem', fontWeight: 800, color: '#7c3aed', marginTop: '0.2rem' }}>८८.५%</div>
-                <div style={{ fontSize: '0.75rem', color: '#6d28d9', marginTop: '0.2rem' }}>औसत GPA: २.७६</div>
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1B3B6F', marginTop: '0.2rem' }}>८८.५%</div>
+                <div style={{ fontSize: '0.75rem', color: '#142D54', marginTop: '0.2rem' }}>औसत GPA: २.७६</div>
               </div>
             </div>
 
@@ -661,7 +660,7 @@ export const Education: React.FC = () => {
                     { subject: isPanchpokhari ? "स्थानीय विषय 'हाम्रो पाँचपोखरी'" : "स्थानीय पाठ्यक्रम (Local Curriculum)", score: 86.5, color: '#16a34a' },
                     { subject: 'नेपाली', score: 81.4, color: '#0284c7' },
                     { subject: 'सामाजिक अध्ययन तथा मानवमूल्य शिक्षा', score: 78.2, color: '#0d9488' },
-                    { subject: 'विज्ञान तथा प्रविधि', score: 74.5, color: '#7c3aed' },
+                    { subject: 'विज्ञान तथा प्रविधि', score: 74.5, color: '#1B3B6F' },
                     { subject: 'अंग्रेजी', score: 72.0, color: '#d97706' },
                     { subject: 'अनिवार्य गणित', score: 68.1, color: '#dc2626' },
                   ].map((sub, i) => (
@@ -807,7 +806,7 @@ export const Education: React.FC = () => {
                 { title: 'जेहेन्दार छात्रवृत्ति', beneficiaries: '२४० जना विद्यार्थी', amount: 'रु. १२,००,०००', rate: 'रु. ५,००० / वर्ष', color: '#16a34a', desc: 'कक्षा ८ र १० मा उत्कृष्ट अंक ल्याउने जेहेन्दार विद्यार्थीहरूलाई प्रोत्साहन।' },
                 { title: 'दलित तथा सीमान्तकृत छात्रवृत्ति', beneficiaries: '३८० जना विद्यार्थी', amount: 'रु. १५,२०,०००', rate: 'रु. ४,००० / वर्ष', color: '#0284c7', desc: 'दलित तथा लोपोन्मुख समुदायका बालबालिकाको शतप्रतिशत भर्ना सुनिश्चितता।' },
                 { title: 'विपन्न तथा लक्षित वर्ग छात्रवृत्ति', beneficiaries: '४२० जना विद्यार्थी', amount: 'रु. १४,७०,०००', rate: 'रु. ३,५०० / वर्ष', color: '#d97706', desc: 'अति विपन्न, एकल अभिभावक तथा टुहुरा बालबालिकाहरूलाई शैक्षिक सामग्री सहायता।' },
-                { title: 'अपाङ्गता समावेशी छात्रवृत्ति', beneficiaries: '४५ जना विद्यार्थी', amount: 'रु. २,२५,०००', rate: 'रु. ५,००० / वर्ष', color: '#7c3aed', desc: 'अपाङ्गता भएका छात्र-छात्रालाई विशेष सिकाइ सामग्री र यातायात सहायता।' },
+                { title: 'अपाङ्गता समावेशी छात्रवृत्ति', beneficiaries: '४५ जना विद्यार्थी', amount: 'रु. २,२५,०००', rate: 'रु. ५,००० / वर्ष', color: '#1B3B6F', desc: 'अपाङ्गता भएका छात्र-छात्रालाई विशेष सिकाइ सामग्री र यातायात सहायता।' },
               ].map((sc, i) => (
                 <div key={i} style={{ background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
@@ -883,7 +882,7 @@ export const Education: React.FC = () => {
                         <td style={{ color: '#475569' }}>{wardNames[w.wardNumber] || `वडा नं. ${w.wardNumber} क्षेत्र`}</td>
                         <td><strong style={{ color: '#0f172a' }}>{w.schoolCount}</strong> वटा विद्यालय</td>
                         <td><strong style={{ color: '#0284c7' }}>{w.totalStudents.toLocaleString('ne-NP')}</strong> विद्यार्थी</td>
-                        <td><strong style={{ color: '#7c3aed' }}>{w.totalTeachers}</strong> शिक्षक</td>
+                        <td><strong style={{ color: '#1B3B6F' }}>{w.totalTeachers}</strong> शिक्षक</td>
                         <td>
                           <span style={{ fontWeight: 700, color: ptr <= 25 ? '#16a34a' : '#d97706', backgroundColor: ptr <= 25 ? '#dcfce7' : '#fef3c7', padding: '0.2rem 0.5rem', borderRadius: '6px' }}>
                             {ptr}:१
@@ -957,7 +956,7 @@ export const Education: React.FC = () => {
               </div>
 
               <div className="edu-program-card">
-                <div className="edu-program-icon" style={{ background: '#ede9fe', color: '#7c3aed' }}>
+                <div className="edu-program-icon" style={{ background: '#ede9fe', color: '#1B3B6F' }}>
                   <Laptop size={24} />
                 </div>
                 <h3>राष्ट्रपति शैक्षिक सुधार र डिजिटल कक्षा</h3>

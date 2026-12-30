@@ -29,7 +29,7 @@ import {
   Mail,
   MessageSquare,
   Smartphone,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CircularChatBox } from './components/CircularChatBox';
@@ -1272,7 +1272,7 @@ export const CircularCorrespondencePage: React.FC = () => {
                 {[
                   { id: 'circular_only', title: 'परिपत्र मात्र', desc: 'चलानी + पोर्टल इनबक्स', icon: <FileText size={16} /> },
                   { id: 'sms_only', title: 'SMS मात्र', desc: 'मोबाइलमा तुरुन्त सूचना', icon: <Smartphone size={16} /> },
-                  { id: 'both', title: 'परिपत्र + SMS दुवै', desc: 'पोर्टल र मोबाइल अलर्ट', icon: <Sparkles size={16} /> },
+                  { id: 'both', title: 'परिपत्र + SMS दुवै', desc: 'पोर्टल र मोबाइल अलर्ट', icon: <BadgeCheck size={16} /> },
                 ].map((m) => {
                   const active = formDeliveryMode === m.id;
                   return (

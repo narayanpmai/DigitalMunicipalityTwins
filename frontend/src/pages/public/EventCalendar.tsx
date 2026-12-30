@@ -286,8 +286,8 @@ export const EventCalendarPage: React.FC = () => {
                       }}
                     >
                       <div style={{ fontWeight: 700, color: TYPE_CONFIG[ev.type].color, marginBottom: '2px' }}>{ev.title}</div>
-                      {ev.time && <div style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#475569', fontSize: '0.65rem' }}><Clock size={10} /> {ev.time}</div>}
-                      {ev.location && <div style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#475569', fontSize: '0.65rem', marginTop: '2px' }}><MapPin size={10} /> {ev.location}</div>}
+                      {ev.time && <div style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#475569', fontSize: '0.75rem' }}><Clock size={10} /> {ev.time}</div>}
+                      {ev.location && <div style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#475569', fontSize: '0.75rem', marginTop: '2px' }}><MapPin size={10} /> {ev.location}</div>}
                       
                       {(isAdmin && isEditing) && (
                         <button 

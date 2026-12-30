@@ -7,7 +7,7 @@ import {
   Bot,
   User,
   Send,
-  Sparkles,
+  MessageSquare,
   RotateCcw,
   Download,
   Volume2,
@@ -348,7 +348,7 @@ export default function AiAssistantPortal() {
       {/* ── QUICK PROMPT CHIPS ── */}
       <div className="quick-prompts-bar">
         <span className="quick-prompt-label">
-          <Sparkles size={14} style={{ color: '#ed8936' }} /> द्रुत प्रश्नहरू:
+          <MessageSquare size={14} style={{ color: '#264F8B' }} /> द्रुत प्रश्नहरू:
         </span>
         <div className="quick-prompt-scroll">
           {quickPrompts.map((p, idx) => (

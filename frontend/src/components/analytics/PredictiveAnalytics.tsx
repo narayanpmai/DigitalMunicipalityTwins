@@ -46,8 +46,12 @@ export const PredictiveAnalytics: React.FC = () => {
     finally { setIsRevLoading(false); }
   };
 
-  const formatNPR = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'NPR', maximumFractionDigits: 0 }).format(amount);
+  const formatNPR = (amount: unknown) => {
+    const num = Number(amount);
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'NPR', maximumFractionDigits: 0 }).format(
+      Number.isFinite(num) ? num : 0
+    );
+  };
 
   return (
     <div className="analytics-container">
@@ -55,14 +59,14 @@ export const PredictiveAnalytics: React.FC = () => {
       <div className="analytics-header">
         <div className="analytics-header-left">
           <h2>
-            <Activity size={22} color="#0F4C81" />
-            AI Predictive Analytics — कृषि र राजश्व प्रक्षेपण
+            <Activity size={22} color="#1C3B6A" />
+            तथ्याङ्क प्रक्षेपण — कृषि उत्पादन र राजश्व अनुमान
           </h2>
-          <p>एआई मोडेलमा आधारित रियल-टाइम पूर्वानुमान प्रणाली</p>
+          <p>ऐतिहासिक पालिका तथ्याङ्कमा आधारित पूर्वानुमान विवरण</p>
         </div>
         <div className="analytics-live-badge">
           <span className="analytics-live-dot" />
-          Live AI Model
+          सक्रिय विश्लेषण
         </div>
       </div>
 
@@ -110,12 +114,12 @@ export const PredictiveAnalytics: React.FC = () => {
                 <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
                 एआई मोडेल गणना गर्दैछ...
               </div>
-            ) : agriResult && (
+            ) : agriResult && typeof agriResult === 'object' && !Array.isArray(agriResult) && (
               <div className="metrics-grid">
                 <div className="metric-box">
                   <span className="metric-label">कुल उत्पादन (Total Yield)</span>
                   <span className="metric-value text-green">
-                    {agriResult.total_estimated_production_metric_tons} <span>MT</span>
+                    {agriResult.total_estimated_production_metric_tons ?? 0} <span>MT</span>
                   </span>
                 </div>
                 <div className="metric-box">
@@ -161,23 +165,25 @@ export const PredictiveAnalytics: React.FC = () => {
                 <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
                 बजेट प्रक्षेपण गणना गर्दैछ...
               </div>
-            ) : revResult && (
+            ) : revResult && typeof revResult === 'object' && !Array.isArray(revResult) && (
               <div className="metrics-grid">
                 <div className="metric-box full-width">
-                  <span className="metric-label">प्रक्षेपित राजश्व ({revResult.forecast_fiscal_year})</span>
+                  <span className="metric-label">प्रक्षेपित राजश्व ({revResult.forecast_fiscal_year || activeFiscalYear})</span>
                   <span className="metric-value text-blue">{formatNPR(revResult.projected_revenue_npr)}</span>
                 </div>
-                <div className="metric-box full-width">
-                  <span className="metric-label">मुख्य वृद्धि हुने क्षेत्रहरू (Key Growth Sectors)</span>
-                  <div className="tags-container">
-                    {revResult.top_growing_sectors.map((sector: string, idx: number) => (
-                      <span key={idx} className="sector-tag">
-                        <CheckCircle2 size={10} style={{ display: 'inline', marginRight: '3px' }} />
-                        {sector}
-                      </span>
-                    ))}
+                {Array.isArray(revResult.top_growing_sectors) && revResult.top_growing_sectors.length > 0 && (
+                  <div className="metric-box full-width">
+                    <span className="metric-label">मुख्य वृद्धि हुने क्षेत्रहरू (Key Growth Sectors)</span>
+                    <div className="tags-container">
+                      {revResult.top_growing_sectors.map((sector: string, idx: number) => (
+                        <span key={idx} className="sector-tag">
+                          <CheckCircle2 size={10} style={{ display: 'inline', marginRight: '3px' }} />
+                          {sector}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
           </div>

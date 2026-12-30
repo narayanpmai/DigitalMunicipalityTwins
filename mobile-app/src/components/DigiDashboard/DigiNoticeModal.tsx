@@ -38,7 +38,7 @@ export const DigiNoticeModal: React.FC<DigiNoticeModalProps> = ({ notice, onClos
           <div>
             <span
               style={{
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 backgroundColor: '#EBF3FA',
                 color: '#0F4C81',

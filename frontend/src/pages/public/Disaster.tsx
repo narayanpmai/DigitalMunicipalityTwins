@@ -1313,7 +1313,7 @@ export const Disaster: React.FC = () => {
                     <div style={{ fontSize: '0.7rem', color: '#64748b' }}>H.264 HD Stream • 1080p @ 30fps</div>
                   </div>
 
-                  <div style={{ position: 'absolute', bottom: '8px', left: '12px', fontSize: '0.65rem', color: '#64748b', fontFamily: 'monospace' }}>
+                  <div style={{ position: 'absolute', bottom: '8px', left: '12px', fontSize: '0.75rem', color: '#64748b', fontFamily: 'monospace' }}>
                     STATUS: ACTIVE_STREAMING
                   </div>
                 </div>

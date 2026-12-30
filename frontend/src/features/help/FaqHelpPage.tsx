@@ -16,7 +16,7 @@ import {
   ExternalLink,
   ShieldCheck,
   Building,
-  Sparkles,
+  MessageSquare,
   Inbox,
   AlertCircle,
   Download,
@@ -98,7 +98,7 @@ export const FaqHelpPage: React.FC = () => {
 
         <div style={{ position: 'relative', zIndex: 1, maxWidth: '850px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', backgroundColor: 'rgba(255,255,255,0.18)', padding: '4px 14px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.85rem' }}>
-            <Sparkles size={14} />
+            <MessageSquare size={14} />
             <span>डिजिटल ट्विन आधिकारिक मद्दत तथा सहायता केन्द्र</span>
           </div>
 

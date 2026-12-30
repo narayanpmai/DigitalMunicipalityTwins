@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { showMobileToast } from '../../utils/mobileFeedback';
 import {
   ClipboardList,
   MapPin,
@@ -111,7 +112,7 @@ export const DynamicSurveyEngine: React.FC = () => {
   // Acquire Live GPS
   const handleCaptureGps = () => {
     if (!navigator.geolocation) {
-      alert('यस डिभाइसमा GPS समर्थन उपलब्ध छैन।');
+      showMobileToast('यस डिभाइसमा GPS समर्थन उपलब्ध छैन।', 'warning');
       return;
     }
     setIsCapturingGps(true);
@@ -149,7 +150,7 @@ export const DynamicSurveyEngine: React.FC = () => {
   // Add Family Member
   const handleAddMember = () => {
     if (!newMember.name) {
-      alert('कृपया सदस्यको नाम भर्नुहोस्।');
+      showMobileToast('कृपया सदस्यको नाम भर्नुहोस्।', 'warning');
       return;
     }
     const updatedMembers = [...(formData.familyMembers || []), { ...newMember, id: `m-${Date.now()}` }];
@@ -176,7 +177,7 @@ export const DynamicSurveyEngine: React.FC = () => {
   // Submit Final Survey
   const handleFinalSubmit = () => {
     if (!formData.headName) {
-      alert('कृपया घरमुलीको नाम अनिवार्य रूपमा भर्नुहोस्।');
+      showMobileToast('कृपया घरमुलीको नाम अनिवार्य रूपमा भर्नुहोस्।', 'warning');
       setCurrentStep(1);
       return;
     }
@@ -262,7 +263,7 @@ export const DynamicSurveyEngine: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
               <span
                 style={{
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   backgroundColor: 'rgba(255,255,255,0.2)',
                   backdropFilter: 'blur(4px)',
                   padding: '2px 8px',
@@ -278,7 +279,7 @@ export const DynamicSurveyEngine: React.FC = () => {
               </span>
             </div>
             <h1 style={{ fontSize: '1.2rem', fontWeight: 900, margin: 0 }}>एकिकृत घरधुरी सर्भे</h1>
-            <p style={{ fontSize: '0.72rem', opacity: 0.9, marginTop: '2px' }}>
+            <p style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
               फिल्ड गणक: <strong>पेम्बा दोर्जे तामाङ</strong> (ENUM-042) • वडा नं. ३
             </p>
           </div>
@@ -292,7 +293,7 @@ export const DynamicSurveyEngine: React.FC = () => {
             }}
           >
             <div style={{ fontSize: '1.1rem', fontWeight: 900 }}>{submissions.length}</div>
-            <div style={{ fontSize: '0.62rem', opacity: 0.9 }}>कुल घरधुरी</div>
+            <div style={{ fontSize: '0.72rem', opacity: 0.9 }}>कुल घरधुरी</div>
           </div>
         </div>
 
@@ -415,7 +416,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                 border: selectedWardFilter === 'all' ? 'none' : '1px solid #cbd5e1',
                 borderRadius: '16px',
                 padding: '4px 10px',
-                fontSize: '0.72rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -436,7 +437,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                     border: selectedWardFilter === w ? 'none' : '1px solid #cbd5e1',
                     borderRadius: '16px',
                     padding: '4px 10px',
-                    fontSize: '0.72rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
@@ -470,7 +471,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                   <div>
                     <span
                       style={{
-                        fontSize: '0.65rem',
+                        fontSize: '0.75rem',
                         fontWeight: 800,
                         backgroundColor: '#ccfbf1',
                         color: '#0f766e',
@@ -487,7 +488,7 @@ export const DynamicSurveyEngine: React.FC = () => {
 
                   <span
                     style={{
-                      fontSize: '0.65rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                       backgroundColor: srv.status === 'synced' ? '#f0fdf4' : '#fffbeb',
                       color: srv.status === 'synced' ? '#16a34a' : '#d97706',
@@ -508,7 +509,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                     backgroundColor: '#f8fafc',
                     padding: '6px 8px',
                     borderRadius: '8px',
-                    fontSize: '0.72rem',
+                    fontSize: '0.75rem',
                     color: '#475569',
                     marginTop: '6px',
                   }}
@@ -518,7 +519,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                   <div>जोखिम: <strong style={{ color: srv.disasterRisk.includes('उच्च') ? '#dc2626' : '#16a34a' }}>{srv.disasterRisk}</strong></div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '0.68rem', color: '#94a3b8' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '0.75rem', color: '#94a3b8' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                     <MapPin size={11} />
                     {srv.gps.lat}, {srv.gps.lng} ({srv.gps.altitude}m)
@@ -720,7 +721,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                         border: 'none',
                         padding: '6px 10px',
                         borderRadius: '6px',
-                        fontSize: '0.72rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
@@ -729,7 +730,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', fontSize: '0.72rem', color: '#134e4a' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', fontSize: '0.75rem', color: '#134e4a' }}>
                     <div>Lat: <strong>{formData.gps?.lat}</strong></div>
                     <div>Lng: <strong>{formData.gps?.lng}</strong></div>
                     <div>उचाइ: <strong>{formData.gps?.altitude}m</strong></div>
@@ -787,7 +788,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                     <h3 style={{ fontSize: '0.95rem', fontWeight: 900, color: '#0f172a', margin: 0 }}>
                       ३. पारिवारिक सदस्यहरूको लगत
                     </h3>
-                    <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       जम्मा सदस्य संख्या: <strong>{formData.familyMembers?.length || 0} जना</strong>
                     </div>
                   </div>
@@ -819,7 +820,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                   <div style={{ padding: '2rem 1rem', textAlign: 'center', border: '1px dashed #cbd5e1', borderRadius: '8px', color: '#64748b' }}>
                     <Users size={32} style={{ margin: '0 auto 6px auto', color: '#94a3b8' }} />
                     <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>कुनै सदस्य थपिएको छैन</div>
-                    <div style={{ fontSize: '0.7rem' }}>माथिको "+ सदस्य थप्नुहोस्" बटनबाट परिवारका सदस्यहरू जोड्नुहोस्।</div>
+                    <div style={{ fontSize: '0.75rem' }}>माथिको "+ सदस्य थप्नुहोस्" बटनबाट परिवारका सदस्यहरू जोड्नुहोस्।</div>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -840,7 +841,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                           <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a' }}>
                             {idx + 1}. {m.name} ({m.relation})
                           </div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
                             {m.gender} • {m.age} वर्ष • {m.education} • {m.occupation}
                             {m.isAbroad && <span style={{ color: '#d97706', fontWeight: 700 }}> (विदेश: {m.abroadCountry})</span>}
                           </div>
@@ -947,7 +948,7 @@ export const DynamicSurveyEngine: React.FC = () => {
 
                   {formData.hasRemittance && (
                     <div style={{ marginTop: '0.5rem' }}>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>अनुमानित वार्षिक विप्रेषण (रु.):</label>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>अनुमानित वार्षिक विप्रेषण (रु.):</label>
                       <input
                         type="number"
                         placeholder="उदा. ४०००००"
@@ -1053,7 +1054,7 @@ export const DynamicSurveyEngine: React.FC = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
               <div>
-                <span style={{ fontSize: '0.68rem', backgroundColor: '#ccfbf1', color: '#0f766e', padding: '2px 8px', borderRadius: '4px', fontWeight: 800 }}>
+                <span style={{ fontSize: '0.75rem', backgroundColor: '#ccfbf1', color: '#0f766e', padding: '2px 8px', borderRadius: '4px', fontWeight: 800 }}>
                   वडा {selectedSurvey.wardNo} • {selectedSurvey.tole}
                 </span>
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 900, color: '#0f172a', margin: '4px 0 0 0' }}>
@@ -1152,7 +1153,7 @@ export const DynamicSurveyEngine: React.FC = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <div>
-                <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>सदस्यको पूरा नाम:</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>सदस्यको पूरा नाम:</label>
                 <input
                   type="text"
                   required
@@ -1165,7 +1166,7 @@ export const DynamicSurveyEngine: React.FC = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>घरमुलीसँगको नाता:</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>घरमुलीसँगको नाता:</label>
                   <select
                     value={newMember.relation}
                     onChange={(e) => setNewMember({ ...newMember, relation: e.target.value })}
@@ -1182,7 +1183,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>लिंग:</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>लिंग:</label>
                   <select
                     value={newMember.gender}
                     onChange={(e) => setNewMember({ ...newMember, gender: e.target.value as any })}
@@ -1197,7 +1198,7 @@ export const DynamicSurveyEngine: React.FC = () => {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>उमेर (वर्ष):</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>उमेर (वर्ष):</label>
                   <input
                     type="number"
                     value={newMember.age}
@@ -1207,7 +1208,7 @@ export const DynamicSurveyEngine: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>शैक्षिक योग्यता:</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>शैक्षिक योग्यता:</label>
                   <select
                     value={newMember.education}
                     onChange={(e) => setNewMember({ ...newMember, education: e.target.value })}
@@ -1224,7 +1225,7 @@ export const DynamicSurveyEngine: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.72rem', fontWeight: 700 }}>मुख्य पेशा:</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>मुख्य पेशा:</label>
                 <select
                   value={newMember.occupation}
                   onChange={(e) => setNewMember({ ...newMember, occupation: e.target.value })}
@@ -1240,7 +1241,7 @@ export const DynamicSurveyEngine: React.FC = () => {
               </div>
 
               <div style={{ backgroundColor: '#f8fafc', padding: '6px 8px', borderRadius: '6px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', fontWeight: 700 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 700 }}>
                   <input
                     type="checkbox"
                     checked={newMember.isAbroad}

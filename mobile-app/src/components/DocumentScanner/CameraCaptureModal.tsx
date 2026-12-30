@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Camera, Image as ImageIcon, X, RefreshCw, Sparkles, Check } from 'lucide-react';
+import { Camera, Image as ImageIcon, X, RefreshCw, ScanText, Check } from 'lucide-react';
 
 interface CameraCaptureModalProps {
   isOpen: boolean;
@@ -139,7 +139,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ isOpen, 
 
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>स्मार्ट क्यामेरा स्क्यानर</div>
-          <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>कागजातलाई घेराभित्र मिलाउनुहोस्</div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>कागजातलाई घेराभित्र मिलाउनुहोस्</div>
         </div>
 
         <button
@@ -245,7 +245,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ isOpen, 
                   gap: '6px',
                 }}
               >
-                <Sparkles size={14} color="#DC2626" />
+                <ScanText size={14} color="#DC2626" />
                 <span>Auto Edge & Contrast Detection Active</span>
               </div>
 
@@ -297,7 +297,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ isOpen, 
           >
             <ImageIcon size={22} color="#38bdf8" />
           </div>
-          <span style={{ fontSize: '0.7rem' }}>ग्यालरी</span>
+          <span style={{ fontSize: '0.75rem' }}>ग्यालरी</span>
         </button>
 
         <input
@@ -374,7 +374,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ isOpen, 
           >
             <X size={20} color="#f87171" />
           </div>
-          <span style={{ fontSize: '0.7rem' }}>रद्द</span>
+          <span style={{ fontSize: '0.75rem' }}>रद्द</span>
         </button>
       </div>
     </div>

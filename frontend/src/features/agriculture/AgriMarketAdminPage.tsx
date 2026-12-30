@@ -614,7 +614,7 @@ export const AgriMarketAdminPage: React.FC = () => {
                               {price.item?.itemName}
                             </span>
                             {price.item?.isOrganic && (
-                              <span style={{ fontSize: '0.68rem', backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #86efac', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                              <span style={{ fontSize: '0.75rem', backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #86efac', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
                                 🌱 अग्र्यानिक
                               </span>
                             )}
@@ -663,7 +663,7 @@ export const AgriMarketAdminPage: React.FC = () => {
                                 title={`औसत दर: रु. ${avg}`}
                               />
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', width: '130px', fontSize: '0.68rem', color: '#64748b' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', width: '130px', fontSize: '0.75rem', color: '#64748b' }}>
                               <span>रु. {price.minPrice}</span>
                               <span>रु. {price.maxPrice}</span>
                             </div>

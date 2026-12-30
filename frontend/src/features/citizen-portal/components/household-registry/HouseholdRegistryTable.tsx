@@ -469,7 +469,7 @@ export const HouseholdRegistryTable: React.FC<HouseholdRegistryTableProps> = ({
                           {isRisky && h.riskDetails && (
                             <div
                               style={{
-                                fontSize: '0.68rem',
+                                fontSize: '0.75rem',
                                 color: '#dc2626',
                                 marginTop: '2px',
                                 maxWidth: '170px',

@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { api } from '../../api/client';
 import { municipalityApi } from '../../api/municipality';
-import { adToBs, isVacancyOpen } from '../../utils/nepaliCalendar';
+import { adToBs, isVacancyOpen, toNepaliDigits } from '../../utils/nepaliCalendar';
 import {
   Search,
   ChevronDown,
@@ -32,7 +32,8 @@ import {
   Database,
   Landmark,
   Briefcase,
-  Sparkles,
+  Tv,
+  Droplets,
   LogOut,
   Coins,
   Smartphone,
@@ -57,7 +58,7 @@ const MEGA_MENU_GROUPS = [
     title: 'एकद्वार तथा नागरिक सेवा',
     color: '#2460B9',
     items: [
-      { label: 'एकद्वार प्रतीक्षा TV डिस्प्ले (OSSD)', to: '/ossd-tv', icon: <Sparkles size={14} />, highlight: true },
+      { label: 'एकद्वार प्रतीक्षा TV डिस्प्ले (OSSD)', to: '/ossd-tv', icon: <Tv size={14} />, highlight: true },
       { label: 'सेवाग्राही सन्तुष्टि (QR पृष्ठपोषण)', to: '/ossd-feedback', icon: <UserCheck size={14} />, highlight: true },
       { label: 'अनलाइन ई-सिफारिस (४५+)', to: '/citizen-services', icon: <FileCheck2 size={14} /> },
       { label: 'डिजिटल नागरिक बडापत्र', to: '/badapatra', icon: <BookOpen size={14} /> },
@@ -88,13 +89,13 @@ const MEGA_MENU_GROUPS = [
       { label: 'अनलाइन नक्सा पास (e-BPS)', to: '/ebps', icon: <Building2 size={14} /> },
       { label: 'जग्गा वर्गीकरण र भू-उपयोग', to: '/land-classification', icon: <Layers size={14} /> },
       { label: 'सडक सञ्जाल (MTMP)', to: '/roads', icon: <Compass size={14} /> },
-      { label: 'खानेपानी र सरसफाइ (WASH)', to: '/wash', icon: <Sparkles size={14} /> },
+      { label: 'खानेपानी र सरसफाइ (WASH)', to: '/wash', icon: <Droplets size={14} /> },
       { label: 'विपद् व्यवस्थापन र पूर्वसूचना', to: '/disaster', icon: <AlertTriangle size={14} /> },
     ],
   },
   {
     title: 'आर्थिक, कृषि र सामाजिक विकास',
-    color: '#7c3aed',
+    color: '#1C3B6A',
     items: [
       { label: 'कृषि तथा पशुसेवा (एकीकृत)', to: '/agriculture', icon: <Sprout size={14} /> },
       { label: 'रोजगार सेवा केन्द्र (ESC)', to: '/employment', icon: <Briefcase size={14} /> },
@@ -223,13 +224,14 @@ export const GovPublicHeader: React.FC = () => {
     }));
   }, [wardsData, wardGeo, settings?.total_wards]);
 
-  // Nepali BS Date
+  // Nepali BS Date (consistent Devanagari digits matching आ.व.)
   const nepaliDateStr = useMemo(() => {
     try {
       const todayAd = new Date().toISOString().split('T')[0];
       const bs = adToBs(todayAd);
       const parts = bs.split('-');
-      return parts.length === 3 ? `वि.सं. ${parts[0]}/${parts[1]}/${parts[2]}` : `वि.सं. ${bs}`;
+      const formatted = parts.length === 3 ? `वि.सं. ${parts[0]}/${parts[1]}/${parts[2]}` : `वि.सं. ${bs}`;
+      return toNepaliDigits(formatted);
     } catch {
       return 'वि.सं. २०८३';
     }
@@ -352,10 +354,11 @@ export const GovPublicHeader: React.FC = () => {
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="dt-pub-utility-actions">
             {isPathAllowed('/recruitment') && (
               <NavLink
                 to="/recruitment"
+                className="dt-hide-on-mobile"
                 style={({ isActive }) => ({
                   backgroundColor: isActive ? GOV.crimson : 'rgba(255,255,255,0.14)',
                   color: '#ffffff',
@@ -378,7 +381,7 @@ export const GovPublicHeader: React.FC = () => {
                     style={{
                       backgroundColor: GOV.crimson,
                       color: '#ffffff',
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       fontWeight: 700,
                       padding: '0 5px',
                       borderRadius: '999px',
@@ -415,7 +418,7 @@ export const GovPublicHeader: React.FC = () => {
                   color: '#fff',
                   cursor: fontScale <= 80 ? 'not-allowed' : 'pointer',
                   opacity: fontScale <= 80 ? 0.45 : 1,
-                  fontSize: '11px',
+                  fontSize: '12px',
                   fontWeight: 600,
                   padding: '1px 6px',
                 }}
@@ -574,19 +577,19 @@ export const GovPublicHeader: React.FC = () => {
             <img
               src={settings?.emblem_url || '/emblem-of-nepal.png'}
               alt="नेपाल सरकारको निशान छाप"
-              style={{ width: '62px', height: '62px', objectFit: 'contain', flexShrink: 0 }}
+              className="dt-pub-emblem-img"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = '/emblem-of-nepal.png';
               }}
             />
             <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.22, minWidth: 0 }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: GOV.crimson }}>
+              <span className="dt-pub-province-text" style={{ fontSize: '0.8rem', fontWeight: 600, color: GOV.crimson }}>
                 {provinceText}
               </span>
-              <span style={{ fontSize: 'clamp(1.22rem, 2.2vw, 1.72rem)', fontWeight: 700, color: GOV.navy, letterSpacing: '-0.01em' }}>
+              <span className="dt-pub-palika-title" style={{ fontSize: 'clamp(1.12rem, 2.2vw, 1.72rem)', fontWeight: 700, color: GOV.navy, letterSpacing: '-0.01em' }}>
                 {palikaName}
               </span>
-              <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#334155' }}>
+              <span className="dt-pub-office-sub" style={{ fontSize: '0.82rem', fontWeight: 500, color: '#334155' }}>
                 {officeTitle} • {locationText}
               </span>
             </div>
@@ -636,7 +639,7 @@ export const GovPublicHeader: React.FC = () => {
               gap: '0.35rem',
               fontWeight: 700,
               fontSize: '0.84rem',
-              minHeight: '36px',
+              minHeight: '40px',
             }}
           >
             {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />} मेनु
@@ -765,7 +768,7 @@ export const GovPublicHeader: React.FC = () => {
                     >
                       <span>{item.label}</span>
                       {item.highlight && (
-                        <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: item.to === '/citizen-portal' ? '#047857' : GOV.crimson, color: '#fff', padding: '1px 6px', borderRadius: '999px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 800, backgroundColor: item.to === '/citizen-portal' ? '#047857' : GOV.crimson, color: '#fff', padding: '1px 6px', borderRadius: '999px' }}>
                           {item.to === '/citizen-portal'
                             ? 'सक्रिय'
                             : openVacancies.length > 0
@@ -934,7 +937,7 @@ export const GovPublicHeader: React.FC = () => {
                         <span style={{ color: (item as any).highlight ? '#d97706' : grp.color }}>{item.icon}</span>
                         <span>{item.label}</span>
                         {(item as any).highlight && (
-                          <span style={{ marginLeft: 'auto', fontSize: '0.66rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 6px', borderRadius: '999px' }}>
+                          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 800, backgroundColor: GOV.crimson, color: '#fff', padding: '1px 6px', borderRadius: '999px' }}>
                             खुला
                           </span>
                         )}

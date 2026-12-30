@@ -7,7 +7,7 @@ import {
   Plus,
   Check,
   Calendar,
-  Sparkles,
+  BadgeCheck,
   Edit2,
   Trash2,
   CheckCircle2,
@@ -448,7 +448,7 @@ export const FiscalYearManagement: React.FC = () => {
             animation: 'fadeIn 0.2s ease-in-out',
           }}
         >
-          <Sparkles size={18} color="#38bdf8" />
+          <BadgeCheck size={18} color="#38bdf8" />
           <span>{toastMessage}</span>
         </div>
       )}

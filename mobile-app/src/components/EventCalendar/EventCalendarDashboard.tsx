@@ -175,7 +175,7 @@ export const EventCalendarDashboard: React.FC<{ onBack: () => void }> = ({ onBac
                     borderRadius: '12px',
                     border: `1px solid ${conf.color}40`
                   }}>
-                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: conf.color, textTransform: 'uppercase' }}>{event.month}</span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: conf.color, textTransform: 'uppercase' }}>{event.month}</span>
                     <span style={{ fontSize: '1.4rem', fontWeight: 900, color: conf.color, lineHeight: 1 }}>{event.date}</span>
                   </div>
 
@@ -184,7 +184,7 @@ export const EventCalendarDashboard: React.FC<{ onBack: () => void }> = ({ onBac
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.25rem' }}>
                       <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>{event.title}</h3>
                       <span style={{ 
-                        fontSize: '0.6rem', 
+                        fontSize: '0.72rem', 
                         fontWeight: 700, 
                         color: conf.color, 
                         backgroundColor: conf.bg,

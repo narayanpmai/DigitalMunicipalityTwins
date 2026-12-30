@@ -631,10 +631,10 @@ export const EOfficeModals: React.FC<EOfficeModalsProps> = ({
                     <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
                       सहि गर्ने: {sig.signed_by}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
                       प्रमाणपत्र (SHA-256): <code>{sig.cert_thumbprint}</code>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
                       मिति: {sig.signed_at ? new Date(sig.signed_at).toLocaleString('ne-NP') : '—'}
                     </div>
                   </div>
@@ -825,7 +825,7 @@ export const EOfficeModals: React.FC<EOfficeModalsProps> = ({
                     alt={`QR ${printTippani.tippani_no}`}
                     style={{ width: '96px', height: '96px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '4px' }}
                   />
-                  <div style={{ fontSize: '0.66rem', color: '#475569', fontWeight: 700, marginTop: '2px' }}>QR प्रमाणीकरण</div>
+                  <div style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 700, marginTop: '2px' }}>QR प्रमाणीकरण</div>
                 </div>
               )}
             </div>

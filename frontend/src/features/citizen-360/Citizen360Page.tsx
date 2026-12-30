@@ -673,7 +673,7 @@ export const Citizen360Page: React.FC = () => {
                               style={{
                                 background: '#f1f5f9',
                                 color: '#475569',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 fontWeight: '700',
                                 padding: '2px 8px',
                                 borderRadius: '4px',
@@ -685,7 +685,7 @@ export const Citizen360Page: React.FC = () => {
                               style={{
                                 background: '#e0f2fe',
                                 color: '#0369a1',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 fontWeight: '600',
                                 padding: '2px 8px',
                                 borderRadius: '4px',
@@ -722,7 +722,7 @@ export const Citizen360Page: React.FC = () => {
                         {se?.disaster_risk_category && (
                           <span
                             style={{
-                              fontSize: '11px',
+                              fontSize: '12px',
                               fontWeight: '700',
                               padding: '3px 8px',
                               borderRadius: '12px',
@@ -831,7 +831,7 @@ export const Citizen360Page: React.FC = () => {
                         alignItems: 'center',
                       }}
                     >
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>
+                      <div style={{ fontSize: '12px', color: '#64748b' }}>
                         सङ्कटापन्न अङ्क:{' '}
                         <strong
                           style={{
@@ -1112,7 +1112,7 @@ export const Citizen360Page: React.FC = () => {
                               color: statusColor,
                               padding: '3px 10px',
                               borderRadius: '12px',
-                              fontSize: '11px',
+                              fontSize: '12px',
                               fontWeight: '700',
                               display: 'inline-flex',
                               alignItems: 'center',

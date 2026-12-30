@@ -17,7 +17,7 @@ import {
   Globe,
   Cpu,
   ArrowRight,
-  Sparkles,
+  BadgeCheck,
   Database,
   BookOpen,
   FileCheck,
@@ -270,7 +270,7 @@ export const SuperAdminPage: React.FC = () => {
             animation: 'fadeIn 0.2s ease-out',
           }}
         >
-          <Sparkles size={18} color="#38bdf8" />
+          <BadgeCheck size={18} color="#38bdf8" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -361,13 +361,13 @@ export const SuperAdminPage: React.FC = () => {
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
               {userEmail}
             </span>
-            <span style={{ fontSize: '0.65rem', color: '#34d399', fontWeight: 600 }}>Root Super Admin</span>
+            <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 600 }}>Root Super Admin</span>
           </div>
         </div>
 
         {/* Nav Links */}
         <div style={{ flex: 1, padding: '0.75rem 0.625rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#7ba3d4', padding: '0.25rem 0.625rem 0.5rem', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.25rem' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7ba3d4', padding: '0.25rem 0.625rem 0.5rem', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.25rem' }}>
             प्रशासनिक मेनु
           </div>
 
@@ -414,14 +414,14 @@ export const SuperAdminPage: React.FC = () => {
               <span style={{ opacity: 0.85, flexShrink: 0 }}>{item.icon}</span>
               <div>
                 <span style={{ display: 'block', lineHeight: 1.3 }}>{item.label}</span>
-                <small style={{ fontSize: '0.68rem', color: activeTab === item.id ? '#7ba3d4' : '#7ba3d4', opacity: 0.8 }}>
+                <small style={{ fontSize: '0.75rem', color: activeTab === item.id ? '#7ba3d4' : '#7ba3d4', opacity: 0.8 }}>
                   {item.sub}
                 </small>
               </div>
             </button>
           ))}
 
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#7ba3d4', padding: '0.75rem 0.625rem 0.4rem', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '0.25rem' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7ba3d4', padding: '0.75rem 0.625rem 0.4rem', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '0.25rem' }}>
             केन्द्रीय व्यवस्थापन तथा जुम्ल्याहा (Core Twins)
           </div>
 
@@ -467,14 +467,14 @@ export const SuperAdminPage: React.FC = () => {
               <span style={{ opacity: 0.85, flexShrink: 0 }}>{item.icon}</span>
               <div>
                 <span style={{ display: 'block', lineHeight: 1.3 }}>{item.label}</span>
-                <small style={{ fontSize: '0.68rem', color: activeTab === item.id ? '#7ba3d4' : '#7ba3d4', opacity: 0.8 }}>
+                <small style={{ fontSize: '0.75rem', color: activeTab === item.id ? '#7ba3d4' : '#7ba3d4', opacity: 0.8 }}>
                   {item.sub}
                 </small>
               </div>
             </button>
           ))}
 
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#7ba3d4', padding: '0.75rem 0.625rem 0.4rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7ba3d4', padding: '0.75rem 0.625rem 0.4rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
             द्रुत पहुँच
           </div>
 

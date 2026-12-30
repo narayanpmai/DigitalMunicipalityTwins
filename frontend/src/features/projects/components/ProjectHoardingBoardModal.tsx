@@ -621,7 +621,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                     <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0369a1', marginTop: '2px' }}>
                       रु. {toNepaliNum(pCost.toLocaleString('en-IN', { minimumFractionDigits: 2 }))}
                     </div>
-                    <small style={{ fontSize: '0.68rem', color: '#64748b' }}>स्रोत: {project.budgetSource || 'आन्तरिक/समानीकरण'}</small>
+                    <small style={{ fontSize: '0.75rem', color: '#64748b' }}>स्रोत: {project.budgetSource || 'आन्तरिक/समानीकरण'}</small>
                   </div>
 
                   <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0' }}>
@@ -629,7 +629,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                     <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f766e', marginTop: '2px' }}>
                       रु. {toNepaliNum(cCost.toLocaleString('en-IN', { minimumFractionDigits: 2 }))}
                     </div>
-                    <small style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                    <small style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       {project.laborContribution ? `श्रमदान: ${project.laborContribution}` : 'जनसहभागिता नगद/श्रमदान'}
                     </small>
                   </div>
@@ -639,7 +639,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                     <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#15803d', marginTop: '2px' }}>
                       रु. {toNepaliNum(totalCost.toLocaleString('en-IN', { minimumFractionDigits: 2 }))}
                     </div>
-                    <small style={{ fontSize: '0.68rem', color: '#166534' }}>कार्यालय + समुदाय साझेदारी</small>
+                    <small style={{ fontSize: '0.75rem', color: '#166534' }}>कार्यालय + समुदाय साझेदारी</small>
                   </div>
 
                   <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
@@ -772,10 +772,10 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                       <QrCode size={40} color="#94a3b8" />
                     </div>
                   )}
-                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: themeStyles.accentColor, marginTop: '2px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: themeStyles.accentColor, marginTop: '2px' }}>
                     📱 स्क्यान गरी विवरण हेर्नुहोस्
                   </span>
-                  <span style={{ fontSize: '0.6rem', color: '#64748b' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
                     डिजिटल ट्विन पारदर्शिता प्रणाली
                   </span>
                 </div>
@@ -787,7 +787,7 @@ export const ProjectHoardingBoardModal: React.FC<ProjectHoardingBoardModalProps>
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   color: '#64748b',
                   borderTop: '1px solid #cbd5e1',
                   paddingTop: '0.5rem',

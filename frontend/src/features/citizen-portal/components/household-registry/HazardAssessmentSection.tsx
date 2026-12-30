@@ -165,7 +165,7 @@ export const HazardAssessmentSection: React.FC<HazardAssessmentSectionProps> = (
                 onClick={() => onChange('riverName', r)}
                 style={{
                   padding: '0.15rem 0.45rem',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   backgroundColor: riverName === r ? '#0284c7' : '#2460B9',
                   color: riverName === r ? '#ffffff' : '#EFF6FF',
                   border: '1px solid #3B76CC',

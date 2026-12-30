@@ -269,11 +269,11 @@ export const GonSyncHubPage: React.FC = () => {
 
           <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
             <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '8px', padding: '0.4rem 0.75rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.66rem', color: '#DBEAFE' }}>प्रणाली</div>
+              <div style={{ fontSize: '0.75rem', color: '#DBEAFE' }}>प्रणाली</div>
               <div style={{ fontSize: '1rem', fontWeight: 800 }}>{systems.length} पोर्टल</div>
             </div>
             <div style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: '8px', padding: '0.4rem 0.75rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.66rem', color: '#DBEAFE' }}>अभिलेख</div>
+              <div style={{ fontSize: '0.75rem', color: '#DBEAFE' }}>अभिलेख</div>
               <div style={{ fontSize: '1rem', fontWeight: 800, color: '#FFFFFF' }}>{totalInternalRecords.toLocaleString()}</div>
             </div>
           </div>
@@ -372,7 +372,7 @@ export const GonSyncHubPage: React.FC = () => {
                   >
                     <div>
                       <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0F172A' }}>{p.nameNp}</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{p.category}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.category}</div>
                     </div>
                     <span style={{ fontSize: '0.74rem', fontWeight: 800, color: p.count > 0 ? '#059669' : '#64748B' }}>
                       {p.count}
@@ -393,7 +393,7 @@ export const GonSyncHubPage: React.FC = () => {
               <div key={sys.systemCode} style={{ ...cardStyle, padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <div>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: '#EFF6FF', color: '#0F4C81', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, backgroundColor: '#EFF6FF', color: '#0F4C81', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                       {sys.systemCode.toUpperCase()}
                     </span>
                     <h3 style={{ fontSize: '0.98rem', fontWeight: 800, margin: '0.35rem 0 0', color: '#0F172A' }}>{sys.systemNameNp}</h3>
@@ -401,7 +401,7 @@ export const GonSyncHubPage: React.FC = () => {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#059669' }}>{sys.internalRecordCount}</div>
-                    <div style={{ fontSize: '0.68rem', color: '#64748B' }}>आन्तरिक रेकर्ड</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748B' }}>आन्तरिक रेकर्ड</div>
                   </div>
                 </div>
 

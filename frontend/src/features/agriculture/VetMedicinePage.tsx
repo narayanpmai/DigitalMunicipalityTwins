@@ -74,7 +74,7 @@ import {
   Syringe,
   Stethoscope,
   BadgeCheck,
-  Sparkles,
+  BadgeCheck as CivicBadgeCheck,
   Eye,
   Receipt,
   ClipboardList,
@@ -770,7 +770,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
                   onClick={() => setActiveTab('ai')}
                   className={`gov-tab-btn${activeTab === 'ai' ? ' active' : ''}`}
                 >
-                  <span className="gov-tab-icon"><Sparkles size={18} /></span>
+                  <span className="gov-tab-icon"><CivicBadgeCheck size={18} /></span>
                   <span className="gov-tab-text">
                     <span className="gov-tab-title">कृत्रिम गर्भाधान (AI)</span>
                     <span className="gov-tab-sub">नश्ल सुधार र सिमेन स्ट्र ट्र्याकिङ</span>
@@ -1101,7 +1101,7 @@ export const VetMedicinePage: React.FC<VetMedicinePageProps> = ({ isPublic }) =>
           <div className="agri-gov-panel-head">
             <div>
               <h3 className="agri-gov-panel-title">
-                <Sparkles size={17} style={{ color: '#DC143C' }} />
+                <CivicBadgeCheck size={17} style={{ color: '#DC143C' }} />
                 पशु नश्ल सुधार तथा कृत्रिम गर्भाधान (AI) अभिलेख
               </h3>
               <p className="agri-gov-panel-desc">

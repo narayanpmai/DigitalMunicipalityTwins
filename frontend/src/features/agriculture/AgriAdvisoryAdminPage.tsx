@@ -739,7 +739,7 @@ export const AgriAdvisoryAdminPage: React.FC = () => {
               <div className="agri-smartphone-statusbar">
                 <span style={{ fontWeight: 800 }}>१०:४५ AM</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontSize: '0.65rem', fontWeight: 800 }}>5G</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800 }}>5G</span>
                   <Wifi size={13} />
                   <Battery size={13} />
                 </div>
@@ -749,7 +749,7 @@ export const AgriAdvisoryAdminPage: React.FC = () => {
               <div style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem', marginBottom: '0.85rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '6px', background: '#ea580c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 900 }}>
+                    <div style={{ width: '22px', height: '22px', borderRadius: '6px', background: '#ea580c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 900 }}>
                       P5
                     </div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 900, color: '#0f4c81' }}>नागरिक सेवा एप (PWA)</div>
@@ -769,7 +769,7 @@ export const AgriAdvisoryAdminPage: React.FC = () => {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                       <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#9a3412' }}>कृषि पूर्वचेतावनी अलर्ट</span>
-                      <span style={{ fontSize: '0.62rem', color: '#9a3412', opacity: 0.8 }}>भर्खरै</span>
+                      <span style={{ fontSize: '0.72rem', color: '#9a3412', opacity: 0.8 }}>भर्खरै</span>
                     </div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#431407', marginTop: '2px' }}>
                       {previewAdvisory.title}
@@ -800,7 +800,7 @@ export const AgriAdvisoryAdminPage: React.FC = () => {
                     {previewAdvisory.content}
                   </p>
 
-                  <div style={{ marginTop: '0.85rem', paddingTop: '0.6rem', borderTop: '1px dashed #e2e8f0', fontSize: '0.68rem', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
+                  <div style={{ marginTop: '0.85rem', paddingTop: '0.6rem', borderTop: '1px dashed #e2e8f0', fontSize: '0.75rem', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
                     <span>पाँचपोखरी कृषि शाखा</span>
                     <span>वैध: <strong>{previewAdvisory.validUntil || 'अनिश्चित'}</strong> सम्म</span>
                   </div>

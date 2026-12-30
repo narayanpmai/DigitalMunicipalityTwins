@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Camera, Sparkles, CheckCircle2, ChevronDown, ChevronUp, Star, SlidersHorizontal } from 'lucide-react';
+import { X, Camera, FileCheck2, CheckCircle2, ChevronDown, ChevronUp, Star, SlidersHorizontal } from 'lucide-react';
 import {
   THEMATIC_MODULE_SCHEMAS,
   TEN_YEAR_FISCAL_YEARS,
@@ -432,7 +432,7 @@ export const ThematicDynamicFormModal: React.FC<ThematicDynamicFormModalProps> =
           <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.1rem', backgroundColor: '#FFFFFF' }}>
             <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0F4C81', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.45rem', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={17} color="#0F4C81" />
+                <FileCheck2 size={17} color="#0F4C81" />
                 <span>आवश्यक मुख्य विवरण (Quick Entry)</span>
               </div>
               <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B' }}>

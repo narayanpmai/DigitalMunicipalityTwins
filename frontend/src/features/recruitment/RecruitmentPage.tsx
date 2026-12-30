@@ -27,7 +27,7 @@ import {
   UserCheck,
   FileSignature,
   Clock,
-  Sparkles,
+  BadgeCheck,
   Loader2,
   Pencil,
   Globe,
@@ -1176,7 +1176,7 @@ const appPagination = usePagination(filteredApplications, 20, selectedVacancyFil
           <div>
             <div className="rec-hero-badge-group">
               <span className="rec-hero-badge">
-                <Sparkles size={14} color="#fde047" />
+                <BadgeCheck size={14} color="#fde047" />
                 {isPublicView ? 'नागरिक सेवा तथा सार्वजनिक पदपूर्ति पोर्टल' : 'नेपाल सरकार • अनलाइन पदपूर्ति प्रणाली'}
               </span>
               <span className="rec-hero-badge rec-hero-badge-year">
@@ -1220,7 +1220,7 @@ const appPagination = usePagination(filteredApplications, 20, selectedVacancyFil
                 rel="noopener noreferrer"
                 className="rec-btn rec-btn-hero-guide"
               >
-                <Sparkles size={16} />
+                <BadgeCheck size={16} />
                 <span>दरखास्त कसरी दिने ? (सचित्र गाइड)</span>
               </a>
             </div>

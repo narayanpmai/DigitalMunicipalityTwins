@@ -4,7 +4,7 @@ import {
   Menu,
   ChevronRight,
   ChevronLeft,
-  Sparkles,
+  MessageSquare,
   Phone,
   FileText,
   FileCheck2,
@@ -183,9 +183,9 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               <div style={{ fontSize: '0.98rem', fontWeight: 900, letterSpacing: '0.3px', lineHeight: 1.2 }}>
                 {tenantPalikaName}
               </div>
-              <div style={{ fontSize: '0.7rem', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
                 <span style={{ fontWeight: 700 }}>{tenantPalikaNameEn}</span>
-                <span style={{ fontSize: '0.6rem', backgroundColor: 'rgba(255,255,255,0.22)', padding: '1px 6px', borderRadius: '10px' }}>
+                <span style={{ fontSize: '0.72rem', backgroundColor: 'rgba(255,255,255,0.22)', padding: '1px 6px', borderRadius: '10px' }}>
                   {tenantLocationBadge}
                 </span>
               </div>
@@ -263,7 +263,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             border: '1px solid rgba(255, 255, 255, 0.14)',
           }}
         >
-          <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#FDE047', paddingLeft: '4px' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#FDE047', paddingLeft: '4px' }}>
             {currentLang === 'hy'
               ? 'तासी देलेक (ह्योल्मो युल्सा)'
               : currentLang === 'ta'
@@ -290,7 +290,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                   border: 'none',
                   padding: '3px 7px',
                   borderRadius: '8px',
-                  fontSize: '0.62rem',
+                  fontSize: '0.72rem',
                   fontWeight: 900,
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
@@ -351,11 +351,11 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                   <span style={{ fontSize: '0.84rem', fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {currentUser.fullName}
                   </span>
-                  <span style={{ backgroundColor: '#10B981', color: '#fff', fontSize: '0.55rem', fontWeight: 800, padding: '1px 5px', borderRadius: '6px' }}>
+                  <span style={{ backgroundColor: '#10B981', color: '#fff', fontSize: '0.72rem', fontWeight: 800, padding: '1px 5px', borderRadius: '6px' }}>
                     प्रमाणित
                   </span>
                 </div>
-                <div style={{ fontSize: '0.66rem', opacity: 0.9, marginTop: '1px' }}>
+                <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '1px' }}>
                   वडा नं {currentUser.permanentAddress.wardNo} ({currentUser.permanentAddress.tole}) • मेरो पालिका प्रोफाइल
                 </div>
               </div>
@@ -386,7 +386,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 </div>
                 <div>
                   <div style={{ fontSize: '0.78rem', fontWeight: 800 }}>अतिथि नागरिक (Guest User)</div>
-                  <div style={{ fontSize: '0.62rem', opacity: 0.85 }}>व्यक्तिगत सेवा र प्रोफाइलका लागि लगइन आवश्यक</div>
+                  <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>व्यक्तिगत सेवा र प्रोफाइलका लागि लगइन आवश्यक</div>
                 </div>
               </div>
 
@@ -399,7 +399,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                   border: 'none',
                   borderRadius: '12px',
                   padding: '6px 12px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 900,
                   cursor: 'pointer',
                   display: 'flex',
@@ -427,10 +427,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#FDE047' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#FDE047' }}>
                 Latest News
               </span>
-              <span style={{ fontSize: '0.62rem', backgroundColor: 'rgba(255,255,255,0.2)', padding: '1px 6px', borderRadius: '8px' }}>
+              <span style={{ fontSize: '0.72rem', backgroundColor: 'rgba(255,255,255,0.2)', padding: '1px 6px', borderRadius: '8px' }}>
                 {activeNews.category}
               </span>
             </div>
@@ -475,7 +475,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                   border: 'none',
                   borderRadius: '20px',
                   padding: '4px 10px',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'flex',
@@ -511,11 +511,11 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Palika At a Glance</span>
-            <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>(एक झलक)</span>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>(एक झलक)</span>
           </h3>
           <span
             onClick={() => onNavigateTab('ward-analytics')}
-            style={{ fontSize: '0.72rem', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
+            style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
           >
             वडागत तथ्यांक <ChevronRight size={14} />
           </span>
@@ -541,7 +541,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 demoStats?.total_population?.toLocaleString() || 'N/A'
               )}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>कुल जनसंख्या</div>
+            <div style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 600 }}>कुल जनसंख्या</div>
           </div>
           <div style={{
             backgroundColor: '#ffffff',
@@ -562,7 +562,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 demoStats?.total_households?.toLocaleString() || 'N/A'
               )}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#475569', fontWeight: 600 }}>कुल घरधुरी</div>
+            <div style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 600 }}>कुल घरधुरी</div>
           </div>
         </div>
       </div>
@@ -599,16 +599,16 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               flexShrink: 0,
             }}
           >
-            <Sparkles size={22} color="#FDE047" />
+            <MessageSquare size={22} color="#FDE047" />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '0.86rem', fontWeight: 900 }}>Municipal Digital Twins</span>
-              <span style={{ fontSize: '0.58rem', backgroundColor: '#F59E0B', color: '#0F172A', fontWeight: 800, padding: '1px 6px', borderRadius: '10px' }}>
+              <span style={{ fontSize: '0.72rem', backgroundColor: '#F59E0B', color: '#0F172A', fontWeight: 800, padding: '1px 6px', borderRadius: '10px' }}>
                 ३D GIS
               </span>
             </div>
-            <div style={{ fontSize: '0.68rem', opacity: 0.85, marginTop: '2px' }}>
+            <div style={{ fontSize: '0.75rem', opacity: 0.85, marginTop: '2px' }}>
               ८ वटै वडाको ३D भू-धरातल, घरधुरी ODK सर्भे र प्रत्यक्ष आयोजना ट्र्याकिङ
             </div>
           </div>
@@ -623,7 +623,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Interactive Services</span>
-            <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>(अन्तरक्रियात्मक)</span>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>(अन्तरक्रियात्मक)</span>
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748B' }}>
             <ChevronLeft size={16} style={{ cursor: 'pointer' }} />
@@ -679,10 +679,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               अध्यक्ष सचिवालय
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#0F4C81', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 700, marginBottom: '2px' }}>
               Chairman's Secretariat
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               संवाद, भेटघाट तथा प्रत्यक्ष सम्पर्क
             </span>
           </div>
@@ -733,10 +733,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               नागरिक गुनासो
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#D97706', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 700, marginBottom: '2px' }}>
               Citizen Complaint
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               गुनासो दर्ता, सुनुवाइ तथा ट्र्याकिङ
             </span>
           </div>
@@ -785,10 +785,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               मौसम जानकारी
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#0284C7', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#0284C7', fontWeight: 700, marginBottom: '2px' }}>
               Weather Info
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               वर्षा मापन, तापक्रम र अलर्ट
             </span>
           </div>
@@ -819,7 +819,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 height: '52px',
                 borderRadius: '50%',
                 backgroundColor: '#EDE9FE',
-                border: '2px solid #8B5CF6',
+                border: '2px solid #264F8B',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -829,23 +829,23 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               }}
             >
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                <rect x="8" y="10" width="24" height="22" rx="4" fill="#C4B5FD" opacity="0.3" stroke="#8B5CF6" strokeWidth="2" />
-                <path d="M14 7V13" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" />
-                <path d="M26 7V13" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" />
-                <path d="M8 18H32" stroke="#8B5CF6" strokeWidth="2" />
-                <circle cx="14" cy="24" r="1.5" fill="#8B5CF6" />
-                <circle cx="20" cy="24" r="1.5" fill="#8B5CF6" />
-                <circle cx="26" cy="24" r="1.5" fill="#8B5CF6" />
+                <rect x="8" y="10" width="24" height="22" rx="4" fill="#C4B5FD" opacity="0.3" stroke="#264F8B" strokeWidth="2" />
+                <path d="M14 7V13" stroke="#264F8B" strokeWidth="2" strokeLinecap="round" />
+                <path d="M26 7V13" stroke="#264F8B" strokeWidth="2" strokeLinecap="round" />
+                <path d="M8 18H32" stroke="#264F8B" strokeWidth="2" />
+                <circle cx="14" cy="24" r="1.5" fill="#264F8B" />
+                <circle cx="20" cy="24" r="1.5" fill="#264F8B" />
+                <circle cx="26" cy="24" r="1.5" fill="#264F8B" />
               </svg>
             </div>
 
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               कार्यक्रम क्यालेन्डर
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#8B5CF6', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#264F8B', fontWeight: 700, marginBottom: '2px' }}>
               Event Calendar
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               सार्वजनिक कार्यक्रम र बैठकहरू
             </span>
           </div>
@@ -859,7 +859,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>eGovernance Services</span>
-            <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>(ई-सुशासन)</span>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>(ई-सुशासन)</span>
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748B' }}>
@@ -916,10 +916,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               ई-सिफारिस
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#0F4C81', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 700, marginBottom: '2px' }}>
               e-Sifarish
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               २३ वटा कागजबिहीन अनलाइन सिफारिस सेवा
             </span>
           </div>
@@ -970,10 +970,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               डिजिटल कर
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#D97706', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 700, marginBottom: '2px' }}>
               e-Tax
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               सम्पत्ति, भूमि तथा व्यवसाय कर भुक्तानी
             </span>
           </div>
@@ -987,7 +987,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Information</span>
-            <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>(विवरण तथा जानकारी)</span>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>(विवरण तथा जानकारी)</span>
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748B' }}>
             <ChevronLeft size={16} style={{ cursor: 'pointer' }} />
@@ -1034,10 +1034,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               जनप्रतिनिधि / कर्मचारी
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#E11D48', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#E11D48', fontWeight: 700, marginBottom: '2px' }}>
               Delegates & Staff
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               गाउँपालिका अध्यक्ष, उपाध्यक्ष तथा वडा सचिवहरू
             </span>
           </div>
@@ -1080,10 +1080,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.88rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               नागरिक वडापत्र
             </h4>
-            <div style={{ fontSize: '0.66rem', color: '#0F4C81', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 700, marginBottom: '2px' }}>
               Citizen Charter
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               वडा तथा पालिकाका सेवा, शुल्क र समयसीमा
             </span>
           </div>
@@ -1097,7 +1097,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Heritage & Cultural Museum</span>
-            <span style={{ fontSize: '0.72rem', color: '#991B1B', fontWeight: 700 }}>(पर्यटन तथा सङ्ग्रहालय)</span>
+            <span style={{ fontSize: '0.75rem', color: '#991B1B', fontWeight: 700 }}>(पर्यटन तथा सङ्ग्रहालय)</span>
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#64748B' }}>
             <ChevronLeft size={16} style={{ cursor: 'pointer' }} />
@@ -1133,7 +1133,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 right: '8px',
                 backgroundColor: '#EFF6FF',
                 color: '#0284C7',
-                fontSize: '0.55rem',
+                fontSize: '0.72rem',
                 fontWeight: 800,
                 padding: '2px 6px',
                 borderRadius: '6px',
@@ -1161,10 +1161,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.86rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               पर्यटन तथा सम्पदा
             </h4>
-            <div style={{ fontSize: '0.64rem', color: '#0284C7', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.72rem', color: '#0284C7', fontWeight: 700, marginBottom: '2px' }}>
               Heritage Digital Twin
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               ५ कुण्ड, आमायाङ्ग्री, ३D पदमार्ग र अडियो गाइड
             </span>
           </div>
@@ -1196,7 +1196,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
                 right: '8px',
                 backgroundColor: '#FFF1F2',
                 color: '#E11D48',
-                fontSize: '0.55rem',
+                fontSize: '0.72rem',
                 fontWeight: 800,
                 padding: '2px 6px',
                 borderRadius: '6px',
@@ -1224,10 +1224,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <h4 style={{ fontSize: '0.86rem', fontWeight: 900, color: '#1E293B', margin: '0 0 2px 0' }}>
               सांस्कृतिक सङ्ग्रहालय
             </h4>
-            <div style={{ fontSize: '0.64rem', color: '#E11D48', fontWeight: 700, marginBottom: '2px' }}>
+            <div style={{ fontSize: '0.72rem', color: '#E11D48', fontWeight: 700, marginBottom: '2px' }}>
               Cultural Museum
             </div>
-            <span style={{ fontSize: '0.66rem', color: '#64748B', lineHeight: 1.25 }}>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', lineHeight: 1.25 }}>
               ह्योल्मो प्राचीन कलाकृति, पाण्डुलिपि र ३D भ्यू
             </span>
           </div>
@@ -1241,11 +1241,11 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Smart Civic Services</span>
-            <span style={{ fontSize: '0.72rem', color: '#E65100', fontWeight: 700 }}>(५ स्मार्ट सेवा)</span>
+            <span style={{ fontSize: '0.75rem', color: '#E65100', fontWeight: 700 }}>(५ स्मार्ट सेवा)</span>
           </h3>
           <span
             onClick={() => onNavigateTab('more')}
-            style={{ fontSize: '0.72rem', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
+            style={{ fontSize: '0.75rem', color: '#0F4C81', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
           >
             सबै हेर्नुहोस् <ChevronRight size={14} />
           </span>
@@ -1283,8 +1283,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               <Waves size={22} color="#0284C7" />
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B' }}>बाढी पूर्वसूचना</div>
-            <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '2px' }}>IoT नदी सेन्सर</div>
-            <span style={{ fontSize: '0.6rem', color: isLoadingRisks ? '#475569' : (riskStats?.active_alerts ? '#EF4444' : '#16A34A'), fontWeight: 700, marginTop: '6px', backgroundColor: isLoadingRisks ? '#F1F5F9' : (riskStats?.active_alerts ? '#FEF2F2' : '#F0FDF4'), padding: '1px 6px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>IoT नदी सेन्सर</div>
+            <span style={{ fontSize: '0.72rem', color: isLoadingRisks ? '#475569' : (riskStats?.active_alerts ? '#EF4444' : '#16A34A'), fontWeight: 700, marginTop: '6px', backgroundColor: isLoadingRisks ? '#F1F5F9' : (riskStats?.active_alerts ? '#FEF2F2' : '#F0FDF4'), padding: '1px 6px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center' }}>
               {isLoadingRisks ? (
                 <span className="dt-mobile-skeleton" style={{ width: '54px', height: '12px' }} aria-label="सतर्कता लोड हुँदैछ" />
               ) : riskStats?.active_alerts ? (
@@ -1317,8 +1317,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               <UserCheck size={22} color="#16A34A" />
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B' }}>भत्ता e-KYC</div>
-            <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '2px' }}>फेस प्रमाणीकरण</div>
-            <span style={{ fontSize: '0.6rem', color: '#16A34A', fontWeight: 700, marginTop: '6px', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '8px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>फेस प्रमाणीकरण</div>
+            <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 700, marginTop: '6px', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '8px' }}>
               अनलाइन नवीकरण
             </span>
           </div>
@@ -1345,8 +1345,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               <Truck size={22} color="#D97706" />
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B' }}>फोहोर गाडी GPS</div>
-            <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '2px' }}>प्रत्यक्ष नक्सा ट्र्याक</div>
-            <span style={{ fontSize: '0.6rem', color: '#D97706', fontWeight: 700, marginTop: '6px', backgroundColor: '#FFFBEB', padding: '1px 6px', borderRadius: '8px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>प्रत्यक्ष नक्सा ट्र्याक</div>
+            <span style={{ fontSize: '0.72rem', color: '#D97706', fontWeight: 700, marginTop: '6px', backgroundColor: '#FFFBEB', padding: '1px 6px', borderRadius: '8px' }}>
               घण्टी अलर्ट
             </span>
           </div>
@@ -1373,8 +1373,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               <Scale size={22} color="#7E22CE" />
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B' }}>न्यायिक इजलास</div>
-            <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '2px' }}>उजुरी तथा मेलमिलाप</div>
-            <span style={{ fontSize: '0.6rem', color: '#7E22CE', fontWeight: 700, marginTop: '6px', backgroundColor: '#FAF5FF', padding: '1px 6px', borderRadius: '8px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>उजुरी तथा मेलमिलाप</div>
+            <span style={{ fontSize: '0.72rem', color: '#7E22CE', fontWeight: 700, marginTop: '6px', backgroundColor: '#FAF5FF', padding: '1px 6px', borderRadius: '8px' }}>
               तारेख ट्र्याकिङ
             </span>
           </div>
@@ -1401,8 +1401,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
               <Wrench size={22} color="#EA580C" />
             </div>
             <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B' }}>सीप तथा रोजगार</div>
-            <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: '2px' }}>स्थानीय प्राविधिक</div>
-            <span style={{ fontSize: '0.6rem', color: '#EA580C', fontWeight: 700, marginTop: '6px', backgroundColor: '#FFF7ED', padding: '1px 6px', borderRadius: '8px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>स्थानीय प्राविधिक</div>
+            <span style={{ fontSize: '0.72rem', color: '#EA580C', fontWeight: 700, marginTop: '6px', backgroundColor: '#FFF7ED', padding: '1px 6px', borderRadius: '8px' }}>
               १-ट्याप सम्पर्क
             </span>
           </div>
@@ -1416,7 +1416,7 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '0.94rem', fontWeight: 900, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>Digital Palika Tools</span>
-            <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>(डिजिटल औजार)</span>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>(डिजिटल औजार)</span>
           </h3>
         </div>
 
@@ -1440,8 +1440,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#FFF7ED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Camera size={20} color="#EA580C" />
             </div>
-            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#1E293B' }}>स्क्यानर</div>
-            <div style={{ fontSize: '0.6rem', color: '#64748B' }}>कागजात स्क्यान</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1E293B' }}>स्क्यानर</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>कागजात स्क्यान</div>
           </div>
 
           <div
@@ -1463,8 +1463,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ClipboardList size={20} color="#0F4C81" />
             </div>
-            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#1E293B' }}>घरधुरी सर्भे</div>
-            <div style={{ fontSize: '0.6rem', color: '#64748B' }}>अफलाइन ODK</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1E293B' }}>घरधुरी सर्भे</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>अफलाइन ODK</div>
           </div>
 
           <div
@@ -1486,8 +1486,8 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <BookOpen size={20} color="#16A34A" />
             </div>
-            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#1E293B' }}>ई-पुस्तकालय</div>
-            <div style={{ fontSize: '0.6rem', color: '#64748B' }}>किताब तथा अडियो</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1E293B' }}>ई-पुस्तकालय</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>किताब तथा अडियो</div>
           </div>
 
           <div
@@ -1507,10 +1507,10 @@ export const DigiHomeDashboard: React.FC<DigiHomeDashboardProps> = ({
             }}
           >
             <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#FDF2F8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Stethoscope size={20} color="#EC4899" />
+              <Stethoscope size={20} color="#B81424" />
             </div>
-            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#1E293B' }}>स्वास्थ्य संस्था</div>
-            <div style={{ fontSize: '0.6rem', color: '#64748B' }}>अस्पताल र क्लिनिक</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1E293B' }}>स्वास्थ्य संस्था</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>अस्पताल र क्लिनिक</div>
           </div>
         </div>
       </div>

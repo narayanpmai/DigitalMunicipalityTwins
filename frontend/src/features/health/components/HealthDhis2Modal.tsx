@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { FileCheck2, Sparkles, X } from 'lucide-react';
+import { FileCheck2, FileCheck2 as CivicFileCheck2, X } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
 import type { HealthFacility } from '../../../types/health';
 import { MONTHS_NEPALI } from '../healthDisplay';
@@ -199,7 +199,7 @@ export const HealthDhis2Modal: React.FC<HealthDhis2ModalProps> = ({
               >
                 <div>
                   <div style={{ fontWeight: 700, color: '#065f46', fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={16} color="#059669" />
+                    <CivicFileCheck2 size={16} color="#059669" />
                     <span>अस्पतालको EHR तथ्याङ्कबाट स्वचालित हिसाब (1-Click Auto Calculate)</span>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '2px' }}>
@@ -252,7 +252,7 @@ export const HealthDhis2Modal: React.FC<HealthDhis2ModalProps> = ({
                     opacity: isAutoCalculatingDhis2 ? 0.7 : 1,
                   }}
                 >
-                  <Sparkles size={14} />
+                  <CivicFileCheck2 size={14} />
                   <span>{isAutoCalculatingDhis2 ? 'हिसाब गर्दै...' : 'स्वचालित हिसाब भर्नुहोस्'}</span>
                 </button>
               </div>

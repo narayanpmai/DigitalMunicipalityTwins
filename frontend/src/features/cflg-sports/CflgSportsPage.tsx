@@ -261,7 +261,7 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
               alignItems: 'center',
               gap: '8px',
               backgroundColor: '#ffffff',
-              color: '#7c3aed',
+              color: '#1B3B6F',
               border: 'none',
               borderRadius: '12px',
               padding: '10px 18px',
@@ -298,10 +298,10 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
 
       {/* ── KPI METRICS ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '1.2rem', border: '1px solid #e2e8f0', borderLeft: '4px solid #7c3aed' }}>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '1.2rem', border: '1px solid #e2e8f0', borderLeft: '4px solid #1B3B6F' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}>CFLG ५१ राष्ट्रिय सूचक प्रगति</div>
-          <div style={{ fontSize: '1.7rem', fontWeight: 900, color: '#6d28d9', marginTop: '4px' }}>{cflgProgressPct}%</div>
-          <div style={{ fontSize: '0.75rem', color: '#7c3aed', marginTop: '2px', fontWeight: 600 }}>
+          <div style={{ fontSize: '1.7rem', fontWeight: 900, color: '#142D54', marginTop: '4px' }}>{cflgProgressPct}%</div>
+          <div style={{ fontSize: '0.75rem', color: '#1B3B6F', marginTop: '2px', fontWeight: 600 }}>
             {totalAchieved} / {totalIndicators} सूचक पूर्ण
           </div>
         </div>
@@ -404,7 +404,7 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
                   <td style={{ padding: '12px', fontWeight: 800 }}>वडा नं. {w.ward}</td>
                   <td style={{ padding: '12px' }}>{w.loc}</td>
                   <td style={{ padding: '12px' }}>{w.clubs} वटा सक्रिय</td>
-                  <td style={{ padding: '12px', fontWeight: 700, color: '#7c3aed' }}>{w.score}</td>
+                  <td style={{ padding: '12px', fontWeight: 700, color: '#1B3B6F' }}>{w.score}</td>
                   <td style={{ padding: '12px' }}>
                     <span
                       style={{
@@ -433,7 +433,7 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
             <div key={fac.id} style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                 <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>{fac.name}</h4>
-                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '6px', backgroundColor: '#f3e8ff', color: '#6d28d9', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: '6px', backgroundColor: '#f3e8ff', color: '#142D54', fontWeight: 700 }}>
                   वडा नं. {fac.ward}
                 </span>
               </div>
@@ -585,7 +585,7 @@ export const CflgSportsPage: React.FC<CflgSportsPageProps> = ({ isPublic: propIs
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#7c3aed', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
+                  style={{ padding: '9px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#1B3B6F', color: '#ffffff', fontWeight: 800, cursor: 'pointer' }}
                 >
                   सुरक्षित गर्नुहोस्
                 </button>

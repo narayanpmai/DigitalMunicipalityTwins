@@ -15,7 +15,7 @@ import {
   Printer,
   Eye,
   Check,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 import { SifarishTemplate } from './sifarishTemplates';
 import { OfficialSifarishLetterhead } from './OfficialSifarishLetterhead';
@@ -562,7 +562,7 @@ export const DynamicApplicationModal: React.FC<DynamicApplicationModalProps> = (
                         boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
                       }}
                     >
-                      <Sparkles size={13} />
+                      <BadgeCheck size={13} />
                       <span>⚡ नमुना भर्नुहोस् (Auto-fill)</span>
                     </button>
                   </div>

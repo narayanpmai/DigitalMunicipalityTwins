@@ -751,7 +751,7 @@ export const PublicBuildingPermitApplyTab: React.FC<PublicBuildingPermitApplyTab
                               <strong style={{ fontSize: '0.86rem', color: '#0f172a', lineHeight: 1.35 }}>{doc.title}</strong>
                               <span
                                 style={{
-                                  fontSize: '0.68rem',
+                                  fontSize: '0.75rem',
                                   fontWeight: 700,
                                   padding: '2px 8px',
                                   borderRadius: '6px',

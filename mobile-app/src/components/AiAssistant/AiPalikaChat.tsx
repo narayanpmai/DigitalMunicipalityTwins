@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { showMobileToast } from '../../utils/mobileFeedback';
 import {
   Bot,
   Send,
@@ -310,7 +311,7 @@ export const AiPalikaChat: React.FC<AiPalikaChatProps> = ({
   const handleVoiceInput = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('यस ब्राउजरमा भ्वाइस इनपुट उपलब्ध छैन। कृपया लेखेर सोध्नुहोस्।');
+      showMobileToast('यस ब्राउजरमा भ्वाइस इनपुट उपलब्ध छैन। कृपया लेखेर सोध्नुहोस्।', 'warning');
       return;
     }
 
@@ -387,11 +388,11 @@ export const AiPalikaChat: React.FC<AiPalikaChatProps> = ({
             <div>
               <div style={{ fontSize: '0.95rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <span>डिजिपालिका AI साथी</span>
-                <span style={{ fontSize: '0.6rem', backgroundColor: 'rgba(255,255,255,0.25)', padding: '1px 5px', borderRadius: '4px' }}>
+                <span style={{ fontSize: '0.72rem', backgroundColor: 'rgba(255,255,255,0.25)', padding: '1px 5px', borderRadius: '4px' }}>
                   Smart AI
                 </span>
               </div>
-              <div style={{ fontSize: '0.68rem', opacity: 0.9 }}>
+              <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>
                 २४/७ डिजिटल नागरिक सेवा सहायक • नेपाली आवाज समर्थित
               </div>
             </div>
@@ -469,7 +470,7 @@ export const AiPalikaChat: React.FC<AiPalikaChatProps> = ({
                       border: '1px solid #bae6fd',
                       borderRadius: '8px',
                       padding: '6px 10px',
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
                       display: 'flex',
                       alignItems: 'center',
@@ -494,7 +495,7 @@ export const AiPalikaChat: React.FC<AiPalikaChatProps> = ({
                     background: 'none',
                     border: 'none',
                     color: '#64748b',
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '3px',
@@ -543,7 +544,7 @@ export const AiPalikaChat: React.FC<AiPalikaChatProps> = ({
                 border: '1px solid #e2e8f0',
                 borderRadius: '14px',
                 padding: '4px 10px',
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 flexShrink: 0,

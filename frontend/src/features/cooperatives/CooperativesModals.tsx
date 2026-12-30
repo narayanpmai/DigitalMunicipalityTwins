@@ -688,7 +688,7 @@ export const CooperativesModals: React.FC<CooperativesModalsProps> = ({
               <div style={{ background: '#f0fdf4', padding: '12px', borderRadius: '8px', border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ fontWeight: 600, color: '#166534' }}>अध्यक्षको मोबाइलमा SMS पठाउने</div>
-                  <div style={{ fontSize: '11px', color: '#15803d' }}>
+                  <div style={{ fontSize: '12px', color: '#15803d' }}>
                     नम्बर: {noticeForm.recipient_phone || selectedCoop.chairperson_phone || 'फोन नम्बर उपलब्ध छैन'}
                   </div>
                 </div>
@@ -789,7 +789,7 @@ export const CooperativesModals: React.FC<CooperativesModalsProps> = ({
               <div>
                 <div style={{ borderBottom: '1px solid #334155', width: '180px', marginBottom: '6px' }}></div>
                 <div style={{ fontWeight: 700, fontSize: '13px' }}>सहकारी अधिकृत</div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>{palikaName}</div>
+                <div style={{ fontSize: '12px', color: '#64748b' }}>{palikaName}</div>
               </div>
             </div>
 

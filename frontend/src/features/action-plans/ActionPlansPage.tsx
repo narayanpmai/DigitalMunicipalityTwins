@@ -658,7 +658,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
               <Landmark size={22} />
             </div>
             <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#DC143C' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#DC143C' }}>
                 {MODE_TITLES[standaloneMode].badge} • {palikaName}
               </div>
               <h1 style={{ margin: '1px 0 2px', fontSize: '19px', fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
@@ -1114,7 +1114,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                                 const meta = IMPLEMENTATION_STAGE_META[stKey] || IMPLEMENTATION_STAGE_META.not_started;
                                 const pct = Number(p.physicalProgressPercent || 0);
                                 return (
-                                  <span style={{ fontSize: '0.66rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: meta.bg, color: meta.color, border: `1px solid ${meta.border}` }}>
+                                  <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: meta.bg, color: meta.color, border: `1px solid ${meta.border}` }}>
                                     {meta.label}{pct > 0 ? ` (${toNepaliNum(pct)}%)` : ''}
                                   </span>
                                 );
@@ -1122,7 +1122,7 @@ export const ActionPlansPage: React.FC<{ standaloneMode?: StandaloneMode }> = ({
                             </div>
                           )}
                           {selectedBranch === 'all' && !isHead && (
-                            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{p.branchName}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.branchName}</div>
                           )}
                         </td>
                         {showQuarterColsInPlan && (

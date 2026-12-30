@@ -607,7 +607,7 @@ export const SuperAdminUsersRolesSettingsTabs: React.FC<SuperAdminUsersRolesSett
                                 <span
                                   style={{
                                     backgroundColor: u.tenantId === 'all' || u.role === 'super_admin' ? '#f5f3ff' : '#f0fdf4',
-                                    color: u.tenantId === 'all' || u.role === 'super_admin' ? '#7c3aed' : '#15803d',
+                                    color: u.tenantId === 'all' || u.role === 'super_admin' ? '#1B3B6F' : '#15803d',
                                     border: `1px solid ${u.tenantId === 'all' || u.role === 'super_admin' ? '#ddd6fe' : '#bbf7d0'}`,
                                     padding: '3px 8px',
                                     borderRadius: '6px',
@@ -801,7 +801,7 @@ export const SuperAdminUsersRolesSettingsTabs: React.FC<SuperAdminUsersRolesSett
                 {[
                   { role: 'super_admin', label: 'Super Admin', count: usersList.filter((u) => u.role === 'super_admin').length, color: '#dc2626', bg: '#fef2f2' },
                   { role: 'admin', label: 'Palika Admin', count: usersList.filter((u) => u.role === 'admin').length, color: '#2563eb', bg: '#eff6ff' },
-                  { role: 'cao', label: 'CAO (प्रशासकीय अधिकृत)', count: usersList.filter((u) => u.role === 'cao').length, color: '#7c3aed', bg: '#f5f3ff' },
+                  { role: 'cao', label: 'CAO (प्रशासकीय अधिकृत)', count: usersList.filter((u) => u.role === 'cao').length, color: '#1B3B6F', bg: '#f5f3ff' },
                   { role: 'planning_officer', label: 'Planning Officer', count: usersList.filter((u) => u.role === 'planning_officer').length, color: '#059669', bg: '#ecfdf5' },
                   { role: 'ward_user', label: 'Ward Users (वडा)', count: usersList.filter((u) => u.role === 'ward_user').length, color: '#0891b2', bg: '#ecfeff' },
                 ].map((item) => (
@@ -879,8 +879,8 @@ export const SuperAdminUsersRolesSettingsTabs: React.FC<SuperAdminUsersRolesSett
                           <td style={{ padding: '14px', color: row.pa !== '-' ? '#059669' : '#94a3b8', fontWeight: 600 }}>
                             {row.pa !== '-' ? <span style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '2px 8px', borderRadius: '6px' }}>{row.pa}</span> : '-'}
                           </td>
-                          <td style={{ padding: '14px', color: row.cao !== '-' ? '#7c3aed' : '#94a3b8', fontWeight: 600 }}>
-                            {row.cao !== '-' ? <span style={{ backgroundColor: '#f5f3ff', color: '#7c3aed', padding: '2px 8px', borderRadius: '6px' }}>{row.cao}</span> : '-'}
+                          <td style={{ padding: '14px', color: row.cao !== '-' ? '#1B3B6F' : '#94a3b8', fontWeight: 600 }}>
+                            {row.cao !== '-' ? <span style={{ backgroundColor: '#f5f3ff', color: '#1B3B6F', padding: '2px 8px', borderRadius: '6px' }}>{row.cao}</span> : '-'}
                           </td>
                           <td style={{ padding: '14px', color: row.po !== '-' ? '#059669' : '#94a3b8', fontWeight: 600 }}>
                             {row.po !== '-' ? <span style={{ backgroundColor: '#ecfdf5', color: '#059669', padding: '2px 8px', borderRadius: '6px' }}>{row.po}</span> : '-'}

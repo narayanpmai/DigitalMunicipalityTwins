@@ -584,7 +584,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
                   color: '#38bdf8',
                   padding: '2px 8px',
                   borderRadius: '12px',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   fontWeight: 700,
                 }}
               >
@@ -598,7 +598,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
                     color: '#4ade80',
                     padding: '2px 9px',
                     borderRadius: '12px',
-                    fontSize: '0.68rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -615,7 +615,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
                     color: '#a5b4fc',
                     padding: '2px 9px',
                     borderRadius: '12px',
-                    fontSize: '0.68rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -759,7 +759,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
                 color: '#ffffff',
                 padding: '1px 6px',
                 borderRadius: '8px',
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
               }}
             >
@@ -832,7 +832,7 @@ export const LandClassificationPage: React.FC<LandClassificationPageProps> = ({ 
             {/* Opacity Slider */}
             {isLanduse87Active && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.25rem', borderLeft: '1px solid rgba(255,255,255,0.15)', paddingLeft: '0.5rem' }}>
-                <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>पारदर्शिता:</span>
+                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>पारदर्शिता:</span>
                 <input
                   type="range"
                   min="0.1"

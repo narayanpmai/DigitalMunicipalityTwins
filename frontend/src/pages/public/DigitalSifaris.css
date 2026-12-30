@@ -1,185 +1,237 @@
-/* DigitalSifaris.css */
+/* DigitalSifaris.css — Official Nepal Government Flat Standard */
 
 .sifaris-container {
     padding: 0.5rem 0;
     width: 100%;
     min-height: auto;
-    font-family: 'Outfit', 'Noto Sans Devanagari', 'Inter', sans-serif;
-    animation: fadeIn 0.8s ease-in-out;
+    font-family: var(--dt-font-nepali, 'Mukta', 'Noto Sans Devanagari', sans-serif);
+    color: var(--dt-text-main, #0f172a);
     box-sizing: border-box;
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
 .sifaris-header {
-    text-align: center;
-    margin-bottom: 2rem;
-    color: #2c3e50;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    text-align: left;
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.25rem;
+    background: var(--dt-surface, #ffffff);
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-top: 3px solid var(--dt-brand-primary, #264f8b);
+    border-radius: var(--dt-radius-md, 8px);
 }
 
 .sifaris-header h1 {
-    font-size: 2.2rem;
-    font-weight: 800;
+    font-size: 1.45rem;
+    font-weight: 700;
     margin: 0;
-    background: -webkit-linear-gradient(#27ae60, #2ecc71);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--dt-brand-primary-dark, #1c3b6a);
+    line-height: 1.3;
 }
 
 .sifaris-header p {
-    font-size: 1.05rem;
-    color: #7f8c8d;
-    margin-top: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--dt-text-muted, #475569);
+    margin: 0.35rem 0 0;
 }
 
 .sifaris-tabs {
     display: flex;
-    justify-content: center;
-    gap: 1rem;
-    margin-bottom: 2rem;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
     flex-wrap: wrap;
+    padding: 0.3rem;
+    background: #f1f5f9;
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-bottom: 2px solid var(--dt-brand-primary, #264f8b);
+    border-radius: var(--dt-radius-md, 8px);
 }
 
 .sifaris-tab-btn {
-    padding: 0.75rem 1.6rem;
-    font-size: 0.95rem;
+    padding: 0.58rem 1.05rem;
+    font-size: 0.88rem;
     font-weight: 600;
-    border: none;
-    border-radius: 30px;
-    background: #ffffff;
-    color: #34495e;
+    border: 1px solid transparent;
+    border-radius: var(--dt-radius-sm, 6px);
+    background: transparent;
+    color: var(--dt-text-secondary, #334155);
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    transition: all 0.25s ease;
-    border: 1px solid #e2e8f0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .sifaris-tab-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    background: #e2e8f0;
+    color: var(--dt-text-main, #0f172a);
 }
 
 .sifaris-tab-btn.active {
-    background: #27ae60;
-    color: white;
-    border-color: #27ae60;
-    box-shadow: 0 4px 15px rgba(39, 174, 96, 0.4);
+    background: var(--dt-brand-primary, #264f8b);
+    color: #ffffff;
+    border-color: var(--dt-brand-primary-dark, #1c3b6a);
+    border-left: 3px solid var(--dt-brand-accent, #cc1424);
 }
 
 .sifaris-content-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    background: var(--dt-surface, #ffffff);
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-radius: var(--dt-radius-md, 8px);
+    padding: 1.5rem;
+    box-shadow: var(--dt-shadow-sm);
     width: 100%;
     max-width: 100%;
     margin: 0;
     box-sizing: border-box;
-    animation: slideUp 0.5s ease-out;
-}
-
-@keyframes slideUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 1; transform: translateY(0); }
 }
 
 .sifaris-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.5rem;
 }
 
 .sifaris-input-group {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.4rem;
 }
 
 .sifaris-input-group label {
     font-weight: 600;
-    color: #2c3e50;
-    font-size: 0.9rem;
+    color: var(--dt-text-secondary, #334155);
+    font-size: 0.88rem;
 }
 
 .sifaris-input-group input,
 .sifaris-input-group select,
 .sifaris-input-group textarea {
-    padding: 0.8rem;
-    border: 1px solid #bdc3c7;
-    border-radius: 10px;
-    font-size: 1rem;
-    transition: all 0.3s ease;
-    background: #fdfdfd;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-radius: var(--dt-radius-sm, 6px);
+    font-size: 0.94rem;
+    color: var(--dt-text-main, #0f172a);
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sifaris-input-group input:focus,
 .sifaris-input-group select:focus,
 .sifaris-input-group textarea:focus {
     outline: none;
-    border-color: #27ae60;
-    box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.2);
-    background: white;
+    border-color: var(--dt-brand-primary, #264f8b);
+    box-shadow: var(--dt-focus-ring);
 }
 
 .sifaris-submit-btn {
     width: 100%;
-    padding: 1rem;
-    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-size: 1.1rem;
-    font-weight: bold;
+    padding: 0.78rem 1.25rem;
+    min-height: 44px;
+    background: var(--dt-brand-primary, #264f8b);
+    color: #ffffff;
+    border: 1px solid var(--dt-brand-primary-dark, #1c3b6a);
+    border-radius: var(--dt-radius-sm, 6px);
+    font-size: 0.95rem;
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+    transition: background-color 0.15s ease;
 }
 
 .sifaris-submit-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4);
+    background: var(--dt-brand-primary-dark, #1c3b6a);
 }
 
 .sifaris-table-container {
-    margin-top: 3rem;
+    margin-top: 1.75rem;
     overflow-x: auto;
+    border: 1px solid var(--dt-border, #e2e8f0);
+    border-radius: var(--dt-radius-md, 8px);
 }
 
 .sifaris-table {
     width: 100%;
     border-collapse: collapse;
-    background: white;
-    border-radius: 15px;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    background: #ffffff;
 }
 
 .sifaris-table th,
 .sifaris-table td {
-    padding: 1rem;
+    padding: 0.75rem 0.9rem;
     text-align: left;
-    border-bottom: 1px solid #ecf0f1;
+    border-bottom: 1px solid var(--dt-border, #e2e8f0);
+    font-size: 0.88rem;
 }
 
 .sifaris-table th {
-    background: #27ae60;
-    color: white;
+    background: var(--dt-brand-primary, #264f8b);
+    color: #ffffff;
     font-weight: 600;
-    text-transform: uppercase;
-    font-size: 0.85rem;
-    letter-spacing: 0.5px;
+    font-size: 0.82rem;
+    white-space: nowrap;
 }
 
-.sifaris-table tr:hover {
-    background: #fdf5e6;
+.sifaris-table tr:hover td {
+    background: #f4f8ff;
 }
 
 .sifaris-table tr:last-child td {
     border-bottom: none;
+}
+
+@media (max-width: 640px) {
+    .sifaris-header {
+        margin-bottom: 1rem;
+        padding: 0.85rem 1rem;
+    }
+
+    .sifaris-header h1 {
+        font-size: 1.2rem;
+    }
+
+    .sifaris-header p {
+        font-size: 0.85rem;
+    }
+
+    .sifaris-tabs {
+        gap: 0.35rem;
+        margin-bottom: 1rem;
+    }
+
+    .sifaris-tab-btn {
+        padding: 0.55rem 0.85rem;
+        font-size: 0.82rem;
+        min-height: 42px;
+    }
+
+    .sifaris-content-card {
+        padding: 1rem;
+    }
+
+    .sifaris-form-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .sifaris-input-group input,
+    .sifaris-input-group select,
+    .sifaris-input-group textarea {
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    .sifaris-submit-btn {
+        min-height: 46px;
+        font-size: 0.95rem;
+    }
+
+    .sifaris-table-container {
+        margin-top: 1.25rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sifaris-table th,
+    .sifaris-table td {
+        padding: 0.62rem 0.72rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
 }

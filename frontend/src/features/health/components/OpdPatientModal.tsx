@@ -11,7 +11,7 @@ import {
   Stethoscope,
   FileText,
   CheckCircle2,
-  Sparkles,
+  BadgeCheck as CivicBadgeCheck,
   ArrowRight,
   ArrowLeft,
   Phone,
@@ -539,7 +539,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
                     color: '#ffffff',
                     padding: '2px 8px',
                     borderRadius: '9999px',
-                    fontSize: '0.68rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     letterSpacing: '0.04em',
                   }}
@@ -574,7 +574,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
                   transition: 'all 0.2s ease',
                 }}
               >
-                <Sparkles size={14} color="#fde047" />
+                <CivicBadgeCheck size={14} color="#fde047" />
                 <span>नमुना डेटा भर्नुहोस्</span>
               </button>
             )}
@@ -631,7 +631,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
             <span>१. नयाँ बिरामी दर्ता (New Patient Registration)</span>
             <span
               style={{
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 backgroundColor: registrationMode === 'new' ? '#dbeafe' : '#e2e8f0',
                 color: registrationMode === 'new' ? '#1e40af' : '#64748b',
                 padding: '2px 8px',
@@ -665,7 +665,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
             <span>२. पुराना बिरामी दर्ता / ओपिडी पुर्जी (Existing Patient Re-visit Ticket)</span>
             <span
               style={{
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 backgroundColor: registrationMode === 'existing' ? '#dcfce7' : '#e2e8f0',
                 color: registrationMode === 'existing' ? '#166534' : '#64748b',
                 padding: '2px 8px',
@@ -764,7 +764,7 @@ export const OpdPatientModal: React.FC<OpdPatientModalProps> = ({
                     </div>
                     <div style={{ textAlign: 'left' }}>
                       <div style={{ lineHeight: 1.1 }}>{tab.label}</div>
-                      <small style={{ fontSize: '0.68rem', color: isActive ? '#3b82f6' : '#94a3b8', fontWeight: 500 }}>
+                      <small style={{ fontSize: '0.75rem', color: isActive ? '#3b82f6' : '#94a3b8', fontWeight: 500 }}>
                         {tab.sub}
                       </small>
                     </div>

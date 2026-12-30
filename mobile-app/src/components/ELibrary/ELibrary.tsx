@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { showMobileToast } from '../../utils/mobileFeedback';
 import {
   BookOpen,
   Search,
@@ -142,7 +143,7 @@ export const ELibrary: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
               <span
                 style={{
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   backgroundColor: 'rgba(255,255,255,0.2)',
                   backdropFilter: 'blur(4px)',
                   padding: '2px 8px',
@@ -158,7 +159,7 @@ export const ELibrary: React.FC = () => {
               </span>
             </div>
             <h1 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0 }}>पालिका ई-लाइब्रेरी</h1>
-            <p style={{ fontSize: '0.72rem', opacity: 0.9, marginTop: '2px' }}>
+            <p style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
               ऐन, राजपत्र, बजेट, स्थानीय पाठ्यक्रम तथा किसान हातेपुस्तिका
             </p>
           </div>
@@ -172,7 +173,7 @@ export const ELibrary: React.FC = () => {
             }}
           >
             <div style={{ fontSize: '1.1rem', fontWeight: 900 }}>{items.length}</div>
-            <div style={{ fontSize: '0.62rem', opacity: 0.9 }}>दस्तावेज</div>
+            <div style={{ fontSize: '0.72rem', opacity: 0.9 }}>दस्तावेज</div>
           </div>
         </div>
 
@@ -217,7 +218,7 @@ export const ELibrary: React.FC = () => {
                   border: isSelected ? '1px solid #2563eb' : '1px solid #e2e8f0',
                   borderRadius: '20px',
                   padding: '5px 12px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: isSelected ? 800 : 600,
                   display: 'flex',
                   alignItems: 'center',
@@ -270,7 +271,7 @@ export const ELibrary: React.FC = () => {
                 }}
               >
                 <div style={{ fontSize: '1.4rem' }}>{item.icon}</div>
-                <div style={{ fontSize: '0.55rem', fontWeight: 800, marginTop: '2px', opacity: 0.9 }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, marginTop: '2px', opacity: 0.9 }}>
                   {item.pagesCount} पृ.
                 </div>
               </div>
@@ -281,7 +282,7 @@ export const ELibrary: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
                     <span
                       style={{
-                        fontSize: '0.62rem',
+                        fontSize: '0.72rem',
                         fontWeight: 800,
                         backgroundColor: '#dbeafe',
                         color: '#1d4ed8',
@@ -291,7 +292,7 @@ export const ELibrary: React.FC = () => {
                     >
                       {item.categoryLabel}
                     </span>
-                    <span style={{ fontSize: '0.65rem', color: '#64748b' }}>वर्ष {item.publishedYear}</span>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>वर्ष {item.publishedYear}</span>
                   </div>
 
                   <h3
@@ -312,7 +313,7 @@ export const ELibrary: React.FC = () => {
 
                   <p
                     style={{
-                      fontSize: '0.7rem',
+                      fontSize: '0.75rem',
                       color: '#64748b',
                       margin: 0,
                       display: '-webkit-box',
@@ -325,7 +326,7 @@ export const ELibrary: React.FC = () => {
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.66rem', color: '#94a3b8', marginTop: '4px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: '#94a3b8', marginTop: '4px' }}>
                   <span>{item.department}</span>
                   <span>{item.fileSizeMb} MB</span>
                 </div>
@@ -353,7 +354,7 @@ export const ELibrary: React.FC = () => {
                     border: 'none',
                     borderRadius: '6px',
                     padding: '4px 10px',
-                    fontSize: '0.72rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
@@ -374,7 +375,7 @@ export const ELibrary: React.FC = () => {
                     border: '1px solid #cbd5e1',
                     borderRadius: '6px',
                     padding: '4px 8px',
-                    fontSize: '0.7rem',
+                    fontSize: '0.75rem',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '3px',
@@ -396,7 +397,7 @@ export const ELibrary: React.FC = () => {
                     border: `1px solid ${item.isCachedOffline ? '#86efac' : '#cbd5e1'}`,
                     borderRadius: '6px',
                     padding: '4px 8px',
-                    fontSize: '0.68rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
@@ -467,7 +468,7 @@ export const ELibrary: React.FC = () => {
               }}
             >
               <div style={{ overflow: 'hidden' }}>
-                <span style={{ fontSize: '0.68rem', backgroundColor: '#dbeafe', color: '#1d4ed8', padding: '2px 8px', borderRadius: '4px', fontWeight: 800 }}>
+                <span style={{ fontSize: '0.75rem', backgroundColor: '#dbeafe', color: '#1d4ed8', padding: '2px 8px', borderRadius: '4px', fontWeight: 800 }}>
                   {activeBook.categoryLabel}
                 </span>
                 <h3 style={{ fontSize: '0.95rem', fontWeight: 900, color: '#0f172a', margin: '4px 0 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -550,7 +551,7 @@ export const ELibrary: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  alert(`"${activeBook.title}.pdf" फाइल डाउनलोड भयो!`);
+                  showMobileToast(`"${activeBook.title}.pdf" फाइल डाउनलोड भयो!`, 'success');
                 }}
                 style={{
                   backgroundColor: '#2563eb',

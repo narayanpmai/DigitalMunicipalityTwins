@@ -580,7 +580,7 @@ export const BusinessRegistrationPage: React.FC<BusinessRegistrationPageProps> =
                       <td style={{ padding: '0.85rem 1rem' }}>
                         {getStatusBadge(b.status)}
                         {b.lastReceiptNo && (
-                          <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '0.2rem' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
                             {b.lastPaymentGateway} | {b.lastReceiptNo}
                           </div>
                         )}

@@ -612,7 +612,7 @@ export const PalikaOverviewTab: React.FC = () => {
                 </div>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: `${leader.color || '#0284c7'}15`, color: leader.color || '#0284c7', marginBottom: '2px' }}>
+                <div style={{ display: 'inline-block', fontSize: '0.75rem', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', background: `${leader.color || '#0284c7'}15`, color: leader.color || '#0284c7', marginBottom: '2px' }}>
                   {leader.badge || leader.role}
                 </div>
                 <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

@@ -312,13 +312,13 @@ export const SocialInclusionPage: React.FC = () => {
               {toNepaliNumber(stats?.disabilityCardHolders || 345)} जना
             </div>
             <div style={{ display: 'flex', gap: '4px', marginTop: '2px' }}>
-              <span style={{ fontSize: '0.68rem', backgroundColor: '#fee2e2', color: '#991b1b', padding: '1px 4px', borderRadius: '3px', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.75rem', backgroundColor: '#fee2e2', color: '#991b1b', padding: '1px 4px', borderRadius: '3px', fontWeight: 700 }}>
                 क: {toNepaliNumber(stats?.disabilityBreakdown?.ka_red || 42)}
               </span>
-              <span style={{ fontSize: '0.68rem', backgroundColor: '#eff6ff', color: '#1e40af', padding: '1px 4px', borderRadius: '3px', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.75rem', backgroundColor: '#eff6ff', color: '#1e40af', padding: '1px 4px', borderRadius: '3px', fontWeight: 700 }}>
                 ख: {toNepaliNumber(stats?.disabilityBreakdown?.kha_blue || 98)}
               </span>
-              <span style={{ fontSize: '0.68rem', backgroundColor: '#fef9c3', color: '#854d0e', padding: '1px 4px', borderRadius: '3px', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.75rem', backgroundColor: '#fef9c3', color: '#854d0e', padding: '1px 4px', borderRadius: '3px', fontWeight: 700 }}>
                 ग: {toNepaliNumber(stats?.disabilityBreakdown?.ga_yellow || 125)}
               </span>
             </div>
@@ -520,9 +520,9 @@ export const SocialInclusionPage: React.FC = () => {
                   </div>
                   <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{WARD_NAMES[w]}</div>
                   <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: '4px 0 2px 0' }}>
-                    {toNepaliNumber(data.beneficiaries)} <span style={{ fontSize: '0.65rem' }}>जना</span>
+                    {toNepaliNumber(data.beneficiaries)} <span style={{ fontSize: '0.75rem' }}>जना</span>
                   </div>
-                  <div style={{ fontSize: '0.68rem', color: '#059669', fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 700 }}>
                     {data.count} कार्यक्रम
                   </div>
                 </div>

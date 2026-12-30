@@ -12,7 +12,7 @@ import {
   Bot,
   User,
   Send,
-  Sparkles,
+  MessageSquare,
   Trash2,
   ExternalLink,
   BookOpen,
@@ -520,7 +520,7 @@ export const AiAssistantPage: React.FC = () => {
                       {item.title}
                     </div>
                     <div style={{ fontSize: '0.7rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                      <Sparkles size={10} color={item.color} /> प्रत्यक्ष सोध्नुहोस्
+                      <MessageSquare size={10} color={item.color} /> प्रत्यक्ष सोध्नुहोस्
                     </div>
                   </div>
                 </button>
@@ -612,7 +612,7 @@ export const AiAssistantPage: React.FC = () => {
                             style={{
                               padding: '2px 7px',
                               borderRadius: '999px',
-                              fontSize: '0.69rem',
+                              fontSize: '0.75rem',
                               fontWeight: 700,
                               backgroundColor: m.confidence === 'high' ? '#dcfce7' : '#fef9c3',
                               color: m.confidence === 'high' ? '#15803d' : '#854d0e',
@@ -729,7 +729,7 @@ export const AiAssistantPage: React.FC = () => {
                       </div>
                     )}
 
-                    <div style={{ fontSize: '0.68rem', opacity: 0.65, textAlign: 'right' }}>{m.timestamp}</div>
+                    <div style={{ fontSize: '0.75rem', opacity: 0.65, textAlign: 'right' }}>{m.timestamp}</div>
                   </div>
 
                   {m.sender === 'user' && (

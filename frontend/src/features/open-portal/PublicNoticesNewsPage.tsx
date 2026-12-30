@@ -63,7 +63,7 @@ const CATEGORY_BADGE_STYLES: Record<PublicNoticeCategory, { bg: string; color: s
   recruitment: { bg: '#FEF3C7', color: '#92400E', accent: '#D97706' },
   procurement: { bg: '#E0E7FF', color: '#3730A3', accent: '#4F46E5' },
   training: { bg: '#CCFBF1', color: '#115E59', accent: '#0D9488' },
-  news: { bg: '#F3E8FF', color: '#6B21A8', accent: '#7C3AED' },
+  news: { bg: '#EDF2FA', color: '#1B3B6F', accent: '#1B3B6F' },
   press_release: { bg: '#FCE7F3', color: '#9D174D', accent: '#DB2777' },
   activity: { bg: '#DCFCE7', color: '#166534', accent: '#16A34A' },
   event: { bg: '#ECFCCB', color: '#3F6212', accent: '#65A30D' },
@@ -96,7 +96,7 @@ const getCategoryIcon = (cat: PublicNoticeCategory, size = 22) => {
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: '#FFFFFF',
-  borderRadius: '14px',
+  borderRadius: '8px',
   border: '1px solid #E2E8F0',
   boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
 };
@@ -422,7 +422,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   borderRadius: '10px',
                   background: 'linear-gradient(135deg, #0F2942 0%, #1E3A8A 100%)',
                   color: '#FDE047',
-                  fontWeight: 800,
+                  fontWeight: 700,
                   fontSize: '0.8rem',
                   textDecoration: 'none',
                   boxShadow: '0 4px 12px rgba(15, 41, 66, 0.22)',
@@ -442,7 +442,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   backgroundColor: '#FFFFFF',
                   border: '1px solid #CBD5E1',
                   color: '#0F4C81',
-                  fontWeight: 800,
+                  fontWeight: 700,
                   fontSize: '0.8rem',
                   textDecoration: 'none',
                 }}
@@ -461,14 +461,14 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
               background: 'linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 60%, #EFF6FF 100%)',
               border: '1px solid #FDE68A',
               borderLeft: '5px solid #D97706',
-              borderRadius: '14px',
+              borderRadius: '8px',
               padding: '0.95rem 1.15rem',
               marginBottom: '1rem',
               boxShadow: '0 4px 14px rgba(217, 119, 6, 0.08)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 900, fontSize: '0.95rem', color: '#92400E' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '0.95rem', color: '#92400E' }}>
                 <Calendar size={17} color="#D97706" />
                 <span>कार्यक्रम समय तालिका (Program Schedule)</span>
               </div>
@@ -476,14 +476,14 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                 <button
                   type="button"
                   onClick={() => setCategoryFilter('event')}
-                  style={{ background: '#FEF3C7', border: '1px solid #FDE68A', color: '#92400E', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer' }}
+                  style={{ background: '#FEF3C7', border: '1px solid #FDE68A', color: '#92400E', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
                 >
                   सबै कार्यक्रम ({toNepaliNum(categoryCounts['event'] || scheduledEvents.length)})
                 </button>
                 <button
                   type="button"
                   onClick={() => setCategoryFilter('activity')}
-                  style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer' }}
+                  style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: '999px', padding: '0.2rem 0.7rem', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
                 >
                   दैनिक गतिविधि ({toNepaliNum(categoryCounts['activity'] || 0)})
                 </button>
@@ -507,7 +507,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                     gap: '4px',
                   }}
                 >
-                  <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#0F172A', lineHeight: 1.35 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0F172A', lineHeight: 1.35 }}>
                     {ev.title}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', fontSize: '0.74rem', color: '#475569', fontWeight: 600 }}>
@@ -670,7 +670,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       <span
                         style={{
                           fontSize: '0.72rem',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           backgroundColor: CATEGORY_BADGE_STYLES[featuredLeadItem.category]?.bg || '#E0F2FE',
                           color: CATEGORY_BADGE_STYLES[featuredLeadItem.category]?.color || '#0369A1',
                           padding: '0.2rem 0.6rem',
@@ -693,7 +693,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       <span
                         style={{
                           fontSize: '0.72rem',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           backgroundColor: CATEGORY_BADGE_STYLES[featuredLeadItem.category]?.bg || '#E0F2FE',
                           color: CATEGORY_BADGE_STYLES[featuredLeadItem.category]?.color || '#0369A1',
                           padding: '0.2rem 0.65rem',
@@ -746,7 +746,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                         border: 'none',
                         backgroundColor: '#19478C',
                         color: '#FFFFFF',
-                        fontWeight: 800,
+                        fontWeight: 700,
                         fontSize: '0.82rem',
                         cursor: 'pointer',
                       }}
@@ -765,7 +765,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                           border: '1px solid #86EFAC',
                           backgroundColor: '#ECFDF5',
                           color: '#065F46',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           fontSize: '0.8rem',
                           textDecoration: 'none',
                         }}
@@ -826,7 +826,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                 <h2>
                   <Clock size={16} color="#DC143C" /> ताजा अपडेट (भर्खरै प्रकाशित)
                 </h2>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#19478C' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#19478C' }}>
                   पछिल्ला {toNepaliNum(latestSidebarItems.length)}
                 </span>
               </div>
@@ -844,8 +844,8 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       <div className="np-latest-meta">
                         <span
                           style={{
-                            fontSize: '0.67rem',
-                            fontWeight: 800,
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
                             backgroundColor: CATEGORY_BADGE_STYLES[it.category]?.bg || '#E0F2FE',
                             color: CATEGORY_BADGE_STYLES[it.category]?.color || '#0369A1',
                             padding: '0.08rem 0.45rem',
@@ -918,11 +918,11 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                               >
                                 {getCategoryIcon(it.category, 24)}
                               </div>
-                              <span style={{ fontSize: '0.74rem', fontWeight: 800, color: catStyle.color }}>
+                              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: catStyle.color }}>
                                 {CATEGORY_LABELS[it.category] || it.category}
                               </span>
                               {it.referenceNo && (
-                                <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#475569', marginTop: '0.25rem' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginTop: '0.25rem' }}>
                                   {it.referenceNo}
                                 </span>
                               )}
@@ -937,7 +937,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                               <span
                                 style={{
                                   fontSize: '0.7rem',
-                                  fontWeight: 800,
+                                  fontWeight: 700,
                                   backgroundColor: catStyle.bg,
                                   color: catStyle.color,
                                   padding: '0.14rem 0.55rem',
@@ -947,12 +947,12 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                                 {CATEGORY_LABELS[it.category] || it.category}
                               </span>
                               {it.isBreakingTicker && (
-                                <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: '#FEE2E2', color: '#B91C1C', padding: '0.12rem 0.48rem', borderRadius: '999px' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#FEE2E2', color: '#B91C1C', padding: '0.12rem 0.48rem', borderRadius: '999px' }}>
                                   ताजा
                                 </span>
                               )}
                               {it.isPinned && (
-                                <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: '#FEF3C7', color: '#B45309', padding: '0.12rem 0.48rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#FEF3C7', color: '#B45309', padding: '0.12rem 0.48rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
                                   <Pin size={10} /> पिन
                                 </span>
                               )}
@@ -1211,7 +1211,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
               onClick={(e) => e.stopPropagation()}
               style={{
                 backgroundColor: '#FFFFFF',
-                borderRadius: '14px',
+                borderRadius: '8px',
                 borderTop: '4px solid #DC143C',
                 width: '100%',
                 maxWidth: '820px',
@@ -1230,7 +1230,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                     <span
                       style={{
                         fontSize: '0.74rem',
-                        fontWeight: 800,
+                        fontWeight: 700,
                         backgroundColor: CATEGORY_BADGE_STYLES[detailItem.category]?.bg || '#E0F2FE',
                         color: CATEGORY_BADGE_STYLES[detailItem.category]?.color || '#0369A1',
                         padding: '0.18rem 0.65rem',
@@ -1245,7 +1245,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       </span>
                     )}
                   </div>
-                  <h2 style={{ margin: 0, fontSize: '1.38rem', fontWeight: 900, lineHeight: 1.35, color: '#0F172A' }}>
+                  <h2 style={{ margin: 0, fontSize: '1.38rem', fontWeight: 700, lineHeight: 1.35, color: '#0F172A' }}>
                     {detailItem.title}
                   </h2>
                   <div style={{ display: 'flex', gap: '0.9rem', flexWrap: 'wrap', marginTop: '0.5rem', fontSize: '0.78rem', color: '#64748B', fontWeight: 600 }}>
@@ -1294,7 +1294,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
 
               {detailItem.galleryImages?.length > 0 && (
                 <div>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#334155', marginBottom: '0.45rem' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem' }}>
                     फोटो ग्यालरी ({toNepaliNum(detailItem.galleryImages.length)})
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem' }}>
@@ -1359,17 +1359,17 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
         style={{
           background: 'linear-gradient(135deg, #1E3A8A 0%, #0F4C81 55%, #0369A1 100%)',
           color: '#FFFFFF',
-          borderRadius: '16px',
+          borderRadius: '8px',
           padding: '1.35rem 1.5rem',
           boxShadow: '0 10px 26px rgba(15, 76, 129, 0.22)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.8rem', alignItems: 'center' }}>
           <div>
-            <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '0.16rem 0.65rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 800 }}>
+            <span style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '0.16rem 0.65rem', borderRadius: '999px', fontSize: '0.73rem', fontWeight: 700 }}>
               {isPublic ? 'एकीकृत सेवा प्रवाह, पदपूर्ति, खरिद, समाचार तथा गतिविधि केन्द्र' : 'Admin CMS — सम्पूर्ण पालिका सूचना संकलन तथा प्रकाशन केन्द्र'}
             </span>
-            <h1 style={{ margin: '0.45rem 0 0', fontSize: '1.48rem', fontWeight: 800 }}>
+            <h1 style={{ margin: '0.45rem 0 0', fontSize: '1.48rem', fontWeight: 700 }}>
               {headerPalika} — एकीकृत सूचना, सेवा प्रवाह, समाचार तथा गतिविधि पोर्टल
             </h1>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#DBEAFE' }}>
@@ -1380,7 +1380,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <Link
                 to="/tv-board"
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 0.95rem', borderRadius: '10px', border: '1px solid rgba(253,224,71,0.55)', backgroundColor: 'rgba(15,23,42,0.45)', color: '#FDE047', fontWeight: 800, fontSize: '0.8rem', textDecoration: 'none' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 0.95rem', borderRadius: '10px', border: '1px solid rgba(253,224,71,0.55)', backgroundColor: 'rgba(15,23,42,0.45)', color: '#FDE047', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'none' }}
               >
                 <Monitor size={15} /> TV Presentation बोर्ड
               </Link>
@@ -1388,7 +1388,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                 type="button"
                 onClick={() => syncSourcesMutation.mutate({ syncAll: true })}
                 disabled={syncSourcesMutation.isPending}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 0.95rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 0.95rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
               >
                 <RefreshCw size={15} /> पदपूर्ति/खरिद/तालिम सिङ्क गर्नुहोस्
               </button>
@@ -1401,7 +1401,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   }));
                   setShowCreateModal(true);
                 }}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1.05rem', borderRadius: '10px', border: 'none', backgroundColor: '#10B981', color: '#FFFFFF', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1.05rem', borderRadius: '10px', border: 'none', backgroundColor: '#10B981', color: '#FFFFFF', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}
               >
                 <Plus size={16} /> नयाँ सूचना / समाचार अपलोड
               </button>
@@ -1451,7 +1451,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
         <div style={{ ...cardStyle, padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800 }}>अन्य मोड्युलबाट प्राप्त सार्वजनिक सूचनाहरू संचित गर्नुहोस्</h2>
+              <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700 }}>अन्य मोड्युलबाट प्राप्त सार्वजनिक सूचनाहरू संचित गर्नुहोस्</h2>
               <p style={{ margin: '0.15rem 0 0', fontSize: '0.77rem', color: '#64748B' }}>
                 कर्मचारी पदपूर्ति (e-Recruit), ई-खरिद, नागरिक तालिम र आधिकारिक परिपत्रहरू यहाँबाट एक क्लिकमै स्थायी रूपमा संचित र Ticker पिन गर्न सकिन्छ (नयाँ बाँकी: {unarchivedCount}):
               </p>
@@ -1487,7 +1487,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                       <td style={{ padding: '0.5rem' }}>{c.referenceNo || '-'}</td>
                       <td style={{ padding: '0.5rem', textAlign: 'right' }}>
                         {c.alreadyArchived ? (
-                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#059669', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#059669', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
                             <CheckCircle2 size={13} /> संचित भएको
                           </span>
                         ) : (
@@ -1581,7 +1581,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   <span
                     style={{
                       fontSize: '0.7rem',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       backgroundColor: CATEGORY_BADGE_STYLES[it.category]?.bg || '#E0F2FE',
                       color: CATEGORY_BADGE_STYLES[it.category]?.color || '#0369A1',
                       padding: '0.16rem 0.55rem',
@@ -1592,19 +1592,19 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                   </span>
                   <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
                     {it.referenceNo && (
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#F1F5F9', color: '#334155', padding: '0.12rem 0.45rem', borderRadius: '999px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#F1F5F9', color: '#334155', padding: '0.12rem 0.45rem', borderRadius: '999px' }}>
                         {it.referenceNo}
                       </span>
                     )}
                     {it.isBreakingTicker && (
-                      <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: '#FEE2E2', color: '#B91C1C', padding: '0.12rem 0.45rem', borderRadius: '999px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#FEE2E2', color: '#B91C1C', padding: '0.12rem 0.45rem', borderRadius: '999px' }}>
                         Ticker
                       </span>
                     )}
                   </div>
                 </div>
 
-                <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#0F172A' }}>{it.title}</h3>
+                <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#0F172A' }}>{it.title}</h3>
                 <p style={{ margin: 0, fontSize: '0.78rem', color: '#475569', flex: 1 }}>
                   {it.summary || (it.bodyContent || '').slice(0, 140)}
                 </p>
@@ -1674,13 +1674,13 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
       {/* DETAIL MODAL */}
       {detailItem && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.68)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1350, padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '760px', padding: '1.4rem', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', width: '100%', maxWidth: '760px', padding: '1.4rem', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
               <div>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0369A1', backgroundColor: '#E0F2FE', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0369A1', backgroundColor: '#E0F2FE', padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                   {CATEGORY_LABELS[detailItem.category] || detailItem.category} • {detailItem.publishedDateBs}
                 </span>
-                <h2 style={{ margin: '0.35rem 0 0', fontSize: '1.2rem', fontWeight: 800 }}>{detailItem.title}</h2>
+                <h2 style={{ margin: '0.35rem 0 0', fontSize: '1.2rem', fontWeight: 700 }}>{detailItem.title}</h2>
               </div>
               <button type="button" onClick={() => setDetailItem(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
@@ -1716,9 +1716,9 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
       {/* ADMIN CREATE MODAL */}
       {showCreateModal && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '100%', maxWidth: '680px', padding: '1.35rem', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '8px', width: '100%', maxWidth: '680px', padding: '1.35rem', maxHeight: '92vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontWeight: 800 }}>नयाँ सूचना, सेवा प्रवाह वा गतिविधि संचित / प्रकाशन</h3>
+              <h3 style={{ margin: 0, fontWeight: 700 }}>नयाँ सूचना, सेवा प्रवाह वा गतिविधि संचित / प्रकाशन</h3>
               <button type="button" onClick={() => setShowCreateModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
@@ -1801,7 +1801,7 @@ export const PublicNoticesNewsPage: React.FC<{ isPublic?: boolean }> = ({ isPubl
                 <input type="file" accept=".jpg,.jpeg,.png" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0], 'gallery')} style={inputStyle} />
               </div>
               <div style={{ gridColumn: '1 / -1', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.55rem' }}>
-                <div style={{ gridColumn: '1 / -1', fontSize: '0.78rem', fontWeight: 800, color: '#92400E', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div style={{ gridColumn: '1 / -1', fontSize: '0.78rem', fontWeight: 700, color: '#92400E', display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <Calendar size={14} /> कार्यक्रम समय तालिका र TV प्रदर्शन विवरण (ऐच्छिक — कार्यक्रम / गतिविधि / सूचनाका लागि)
                 </div>
                 <div>

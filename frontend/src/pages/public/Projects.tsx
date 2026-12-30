@@ -1205,7 +1205,7 @@ export const Projects: React.FC = () => {
                   alt="QR Code"
                   style={{ width: '60px', height: '60px', border: '1px solid #cbd5e1', padding: '2px', borderRadius: '4px' }}
                 />
-                <div style={{ fontSize: '0.62rem', color: '#16a34a', fontWeight: 700, marginTop: '2px' }}>
+                <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700, marginTop: '2px' }}>
                   ✓ डिजिटल ट्विन प्रमाणित
                 </div>
               </div>

@@ -128,10 +128,10 @@ export const Organizations: React.FC = () => {
               >
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 600, background: '#e0f2fe', color: '#0369a1', padding: '3px 8px', borderRadius: '4px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 600, background: '#e0f2fe', color: '#0369a1', padding: '3px 8px', borderRadius: '4px' }}>
                       {coop.coop_type}
                     </span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>
                       <CheckCircle2 size={13} /> {coop.status}
                     </span>
                   </div>

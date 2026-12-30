@@ -10,7 +10,7 @@ import {
   LocateFixed,
   MapPin,
   ShieldCheck,
-  Sparkles,
+  BadgeCheck,
   Trash2,
   UserPlus,
   Users,
@@ -739,7 +739,7 @@ export const CreateHouseholdModal: React.FC<CreateHouseholdModalProps> = ({
                         gap: '0.25rem',
                       }}
                     >
-                      <Sparkles size={12} /> जोडी (Even)
+                      <BadgeCheck size={12} /> जोडी (Even)
                     </button>
                     <button
                       type="button"
@@ -1174,7 +1174,7 @@ export const CreateHouseholdModal: React.FC<CreateHouseholdModalProps> = ({
                       cursor: 'pointer',
                     }}
                   >
-                    <Sparkles size={13} />
+                    <BadgeCheck size={13} />
                     <span>परीक्षण: ≤ 5m GPS सिमुलेट</span>
                   </button>
                 )}
@@ -1239,7 +1239,7 @@ export const CreateHouseholdModal: React.FC<CreateHouseholdModalProps> = ({
                     GPS Latitude (अक्षांश) *
                   </label>
                   {gpsAccepted === true && (
-                    <span style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 600 }}>
                       ✓ GPS स्वीकृत (≤ ५ मिटर)
                     </span>
                   )}
@@ -1271,7 +1271,7 @@ export const CreateHouseholdModal: React.FC<CreateHouseholdModalProps> = ({
                     GPS Longitude (देशान्तर) *
                   </label>
                   {gpsAccepted === true && (
-                    <span style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 600 }}>
                       ✓ GPS स्वीकृत (≤ ५ मिटर)
                     </span>
                   )}

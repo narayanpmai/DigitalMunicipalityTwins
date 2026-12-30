@@ -230,7 +230,7 @@ export const CitizenPwa: React.FC = () => {
             >
               {tab.icon}
               <span style={{ fontSize: '0.74rem', fontWeight: 800, marginTop: '0.15rem' }}>{tab.label}</span>
-              <span style={{ fontSize: '0.62rem', opacity: isActive ? 0.9 : 0.65, whiteSpace: 'nowrap' }}>{tab.sub}</span>
+              <span style={{ fontSize: '0.72rem', opacity: isActive ? 0.9 : 0.65, whiteSpace: 'nowrap' }}>{tab.sub}</span>
             </button>
           );
         })}

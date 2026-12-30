@@ -598,9 +598,9 @@ export const PharmacyPosModal: React.FC<PharmacyPosModalProps> = ({ onClose, onS
                   >
                     <div>
                       <strong>{rx.patientName}</strong> ({rx.patientNo})
-                      <div style={{ fontSize: '0.68rem', color: '#64748b' }}>{rx.medicines?.length || 0} प्रकारका औषधि</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{rx.medicines?.length || 0} प्रकारका औषधि</div>
                     </div>
-                    <span style={{ fontSize: '0.68rem', color: '#0284c7', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.75rem', color: '#0284c7', fontWeight: 700 }}>
                       {rx.rxNumber} ➔
                     </span>
                   </div>

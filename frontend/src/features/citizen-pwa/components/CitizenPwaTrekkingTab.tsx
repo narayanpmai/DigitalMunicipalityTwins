@@ -169,19 +169,19 @@ export const CitizenPwaTrekkingTab: React.FC = () => {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#6ee7b7' }}>🚗 कुल दुरी</div>
+                  <div style={{ fontSize: '0.72rem', color: '#6ee7b7' }}>🚗 कुल दुरी</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>१०३.५ km</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#6ee7b7' }}>🥾 पदयात्रा खण्ड</div>
+                  <div style={{ fontSize: '0.72rem', color: '#6ee7b7' }}>🥾 पदयात्रा खण्ड</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>२८.४ km</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#6ee7b7' }}>⛰️ सर्वोच्च उचाइ</div>
+                  <div style={{ fontSize: '0.72rem', color: '#6ee7b7' }}>⛰️ सर्वोच्च उचाइ</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>४,१३५ m</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#6ee7b7' }}>🌊 पवित्र ताल</div>
+                  <div style={{ fontSize: '0.72rem', color: '#6ee7b7' }}>🌊 पवित्र ताल</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>५ कुण्ड</div>
                 </div>
               </div>
@@ -236,19 +236,19 @@ export const CitizenPwaTrekkingTab: React.FC = () => {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#c4b5fd' }}>🚗 कुल दुरी</div>
+                  <div style={{ fontSize: '0.72rem', color: '#c4b5fd' }}>🚗 कुल दुरी</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>९०.९ km</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#c4b5fd' }}>🥾 पदयात्रा खण्ड</div>
+                  <div style={{ fontSize: '0.72rem', color: '#c4b5fd' }}>🥾 पदयात्रा खण्ड</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>३.८६ km</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#c4b5fd' }}>⛰️ सर्वोच्च उचाइ</div>
+                  <div style={{ fontSize: '0.72rem', color: '#c4b5fd' }}>⛰️ सर्वोच्च उचाइ</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>३,७७१ m</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.62rem', color: '#c4b5fd' }}>🛕 ह्योल्मो सम्पदा</div>
+                  <div style={{ fontSize: '0.72rem', color: '#c4b5fd' }}>🛕 ह्योल्मो सम्पदा</div>
                   <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>गुम्बा/छोर्तेन</div>
                 </div>
               </div>
@@ -539,7 +539,7 @@ export const CitizenPwaTrekkingTab: React.FC = () => {
                     : 'आमायाङ्ग्री पिक भू-सूचना प्रणाली (GIS Map)'}
                 </span>
               </div>
-              <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>स्पर्श गरि जुम/सार्नुहोस्</span>
+              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>स्पर्श गरि जुम/सार्नुहोस्</span>
             </div>
 
             <PalikaMap
@@ -779,7 +779,7 @@ export const CitizenPwaTrekkingTab: React.FC = () => {
                         </a>
                       </div>
 
-                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.68rem', color: '#475569' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.75rem', color: '#475569' }}>
                         <span style={{ backgroundColor: '#ffffff', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
                           🛏️ {hotel.bedCapacity} बेड
                         </span>
@@ -1066,7 +1066,7 @@ export const CitizenPwaTrekkingTab: React.FC = () => {
                         </a>
                       </div>
 
-                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.68rem', color: '#475569' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.75rem', color: '#475569' }}>
                         <span style={{ backgroundColor: '#ffffff', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}>
                           🛏️ {hotel.bedCapacity} बेड
                         </span>

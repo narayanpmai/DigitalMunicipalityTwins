@@ -490,7 +490,7 @@ export const OpenTrainingPortalPage: React.FC<{ isPublic?: boolean }> = ({ isPub
                     <tr key={a.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
                       <td style={{ padding: '0.5rem' }}>
                         <div style={{ fontWeight: 700 }}>{a.applicantName}</div>
-                        <div style={{ fontSize: '0.69rem', color: '#64748B' }}>{a.registrationCode} • {a.phone}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{a.registrationCode} • {a.phone}</div>
                       </td>
                       <td style={{ padding: '0.5rem' }}>ना.नं. {a.citizenshipNo} • वडा {a.wardNo} ({a.targetCategory})</td>
                       <td style={{ padding: '0.5rem' }}>

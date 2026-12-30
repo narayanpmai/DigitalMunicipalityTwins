@@ -1,189 +1,177 @@
-/* AssetGisTwin.css */
+/* AssetGisTwin.css — Official Nepal Government Flat Standard */
 
 .twin-container {
     padding: 0.5rem 0;
     width: 100%;
     min-height: auto;
-    background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
-    font-family: 'Outfit', 'Noto Sans Devanagari', 'Inter', sans-serif;
-    animation: fadeIn 0.8s ease-in-out;
-    color: #e5e7eb;
-    border-radius: 16px;
+    background: transparent;
+    font-family: var(--dt-font-nepali, 'Mukta', 'Noto Sans Devanagari', sans-serif);
+    color: var(--dt-text-main, #0f172a);
     box-sizing: border-box;
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
 .twin-header {
-    text-align: center;
-    margin-bottom: 2rem;
-    padding-top: 1rem;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    text-align: left;
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.25rem;
+    background: var(--dt-surface, #ffffff);
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-top: 3px solid var(--dt-brand-primary, #264f8b);
+    border-radius: var(--dt-radius-md, 8px);
 }
 
 .twin-header h1 {
-    font-size: 2.2rem;
-    font-weight: 800;
+    font-size: 1.45rem;
+    font-weight: 700;
     margin: 0;
-    background: -webkit-linear-gradient(#38bdf8, #818cf8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--dt-brand-primary-dark, #1c3b6a);
+    line-height: 1.3;
 }
 
 .twin-header p {
-    font-size: 1.05rem;
-    color: #9ca3af;
-    margin-top: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--dt-text-muted, #475569);
+    margin: 0.35rem 0 0;
 }
 
 .twin-tabs {
     display: flex;
-    justify-content: center;
-    gap: 1rem;
-    margin-bottom: 2rem;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
     flex-wrap: wrap;
+    padding: 0.3rem;
+    background: #f1f5f9;
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-bottom: 2px solid var(--dt-brand-primary, #264f8b);
+    border-radius: var(--dt-radius-md, 8px);
 }
 
 .twin-tab-btn {
-    padding: 0.75rem 1.6rem;
-    font-size: 0.95rem;
+    padding: 0.58rem 1.05rem;
+    font-size: 0.88rem;
     font-weight: 600;
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 30px;
-    background: rgba(31, 41, 55, 0.7);
-    color: #d1d5db;
+    border: 1px solid transparent;
+    border-radius: var(--dt-radius-sm, 6px);
+    background: transparent;
+    color: var(--dt-text-secondary, #334155);
     cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
-    backdrop-filter: blur(5px);
-    transition: all 0.3s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .twin-tab-btn:hover {
-    transform: translateY(-2px);
-    background: rgba(55, 65, 81, 0.8);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    background: #e2e8f0;
+    color: var(--dt-text-main, #0f172a);
 }
 
 .twin-tab-btn.active {
-    background: #19478C;
-    color: white;
-    border-color: #2460B9;
-    box-shadow: 0 4px 15px rgba(25, 71, 140, 0.4);
+    background: var(--dt-brand-primary, #264f8b);
+    color: #ffffff;
+    border-color: var(--dt-brand-primary-dark, #1c3b6a);
+    border-left: 3px solid var(--dt-brand-accent, #cc1424);
 }
 
 .twin-content-card {
-    background: rgba(31, 41, 55, 0.8);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.05);
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    background: var(--dt-surface, #ffffff);
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-radius: var(--dt-radius-md, 8px);
+    padding: 1.5rem;
+    box-shadow: var(--dt-shadow-sm);
     width: 100%;
     max-width: 100%;
     margin: 0;
     box-sizing: border-box;
-    animation: slideUp 0.5s ease-out;
-}
-
-@keyframes slideUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 1; transform: translateY(0); }
 }
 
 .twin-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.5rem;
 }
 
 .twin-input-group {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.4rem;
 }
 
 .twin-input-group label {
     font-weight: 600;
-    color: #d1d5db;
-    font-size: 0.9rem;
+    color: var(--dt-text-secondary, #334155);
+    font-size: 0.88rem;
 }
 
 .twin-input-group input,
 .twin-input-group select,
 .twin-input-group textarea {
-    padding: 0.8rem;
-    border: 1px solid #4b5563;
-    border-radius: 10px;
-    font-size: 1rem;
-    color: white;
-    background: #374151;
-    transition: all 0.3s ease;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--dt-border-strong, #cbd5e1);
+    border-radius: var(--dt-radius-sm, 6px);
+    font-size: 0.94rem;
+    color: var(--dt-text-main, #0f172a);
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .twin-input-group input:focus,
 .twin-input-group select:focus,
 .twin-input-group textarea:focus {
     outline: none;
-    border-color: #2460B9;
-    box-shadow: 0 0 0 3px rgba(36, 96, 185, 0.25);
+    border-color: var(--dt-brand-primary, #264f8b);
+    box-shadow: var(--dt-focus-ring);
 }
 
 .twin-submit-btn {
     width: 100%;
-    padding: 1rem;
-    background: linear-gradient(135deg, #19478C 0%, #2460B9 100%);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-size: 1.1rem;
-    font-weight: bold;
+    padding: 0.78rem 1.25rem;
+    min-height: 44px;
+    background: var(--dt-brand-primary, #264f8b);
+    color: #ffffff;
+    border: 1px solid var(--dt-brand-primary-dark, #1c3b6a);
+    border-radius: var(--dt-radius-sm, 6px);
+    font-size: 0.95rem;
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(25, 71, 140, 0.3);
+    transition: background-color 0.15s ease;
 }
 
 .twin-submit-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(25, 71, 140, 0.48);
+    background: var(--dt-brand-primary-dark, #1c3b6a);
 }
 
 .twin-table-container {
-    margin-top: 3rem;
+    margin-top: 1.75rem;
     overflow-x: auto;
+    border: 1px solid var(--dt-border, #e2e8f0);
+    border-radius: var(--dt-radius-md, 8px);
 }
 
 .twin-table {
     width: 100%;
     border-collapse: collapse;
-    background: rgba(17, 24, 39, 0.7);
-    border-radius: 15px;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    background: #ffffff;
 }
 
 .twin-table th,
 .twin-table td {
-    padding: 1rem;
+    padding: 0.75rem 0.9rem;
     text-align: left;
-    border-bottom: 1px solid #374151;
-    color: #e5e7eb;
+    border-bottom: 1px solid var(--dt-border, #e2e8f0);
+    color: var(--dt-text-main, #0f172a);
+    font-size: 0.88rem;
 }
 
 .twin-table th {
-    background: #1f2937;
-    color: #9ca3af;
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 0.85rem;
-    letter-spacing: 0.5px;
+    background: #f1f5f9;
+    color: var(--dt-text-secondary, #334155);
+    font-weight: 700;
+    font-size: 0.82rem;
+    white-space: nowrap;
 }
 
-.twin-table tr:hover {
-    background: rgba(55, 65, 81, 0.5);
+.twin-table tr:hover td {
+    background: #f8fafc;
 }
 
 .twin-table tr:last-child td {
@@ -191,15 +179,68 @@
 }
 
 .gis-map-placeholder {
-    height: 400px;
-    background: #0f172a;
-    border-radius: 15px;
-    border: 2px dashed #334155;
+    height: 360px;
+    background: #f1f5f9;
+    border-radius: var(--dt-radius-md, 8px);
+    border: 1px dashed #94a3b8;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
-    color: #64748b;
-    margin-bottom: 2rem;
-    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+    font-size: 1.05rem;
+    color: var(--dt-text-muted, #475569);
+    margin-bottom: 1.25rem;
+}
+
+@media (max-width: 640px) {
+    .twin-header {
+        margin-bottom: 1rem;
+        padding: 0.85rem 1rem;
+    }
+
+    .twin-header h1 {
+        font-size: 1.2rem;
+    }
+
+    .twin-header p {
+        font-size: 0.85rem;
+    }
+
+    .twin-tabs {
+        gap: 0.35rem;
+        margin-bottom: 1rem;
+    }
+
+    .twin-tab-btn {
+        padding: 0.55rem 0.85rem;
+        font-size: 0.82rem;
+        min-height: 42px;
+    }
+
+    .twin-content-card {
+        padding: 1rem;
+    }
+
+    .twin-form-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .twin-table-container {
+        margin-top: 1.25rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .twin-table th,
+    .twin-table td {
+        padding: 0.62rem 0.72rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+
+    .gis-map-placeholder {
+        height: 240px;
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+    }
 }

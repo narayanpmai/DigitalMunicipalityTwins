@@ -371,3 +371,58 @@
   .ss-submit-btn:active {
     transform: translateY(0);
   }
+
+  @media (max-width: 640px) {
+    .ss-form-container {
+      padding: 0.85rem;
+      gap: 1rem;
+      border-radius: var(--ss-radius-md);
+    }
+
+    .ss-header-card {
+      padding: 1.1rem;
+    }
+
+    .ss-header-title {
+      font-size: 1.12rem;
+    }
+
+    .ss-group-header {
+      padding: 0.9rem 1rem;
+      min-height: 48px;
+    }
+
+    .ss-group-content,
+    .ss-group-content.open {
+      padding-left: 0.9rem;
+      padding-right: 0.9rem;
+      gap: 1rem;
+    }
+
+    .ss-repeat-instance {
+      padding: 0.9rem;
+      padding-top: 2.6rem;
+    }
+
+    .ss-repeat-remove-btn {
+      min-width: 38px;
+      min-height: 38px;
+    }
+
+    .ss-geopoint-wrapper {
+      flex-direction: column;
+    }
+
+    .ss-geopoint-btn,
+    .ss-add-btn,
+    .ss-submit-btn {
+      width: 100%;
+      min-height: 46px;
+      justify-content: center;
+    }
+
+    .ss-choice-label {
+      min-height: 44px;
+      padding: 0.65rem 0.8rem;
+    }
+  }

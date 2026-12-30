@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Printer, Save, Sparkles, CheckCircle2, AlertTriangle, FileEdit } from 'lucide-react';
+import { Printer, Save, FileCheck2, CheckCircle2, AlertTriangle, FileEdit } from 'lucide-react';
 import { citizenServicesApi } from '../../api/citizenServices';
 import { useFiscalYear } from '../../context/FiscalYearContext';
 import { useTenant } from '../../context/TenantContext';
@@ -283,7 +283,7 @@ export const OpenFormatComposer: React.FC<Props> = ({ onSaved, onFullScreenPrevi
               }
               style={{ fontSize: '0.7rem', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#f8fafc', padding: '2px 7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
             >
-              <Sparkles size={11} /> अनुच्छेद थप्नुहोस्
+              <FileCheck2 size={11} /> अनुच्छेद थप्नुहोस्
             </button>
           </div>
           <textarea

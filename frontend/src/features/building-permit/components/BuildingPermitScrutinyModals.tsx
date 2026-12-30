@@ -10,7 +10,7 @@ import {
   Layers,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  BadgeCheck,
   X,
 } from 'lucide-react';
 import { api } from '../../../api/client';
@@ -65,7 +65,7 @@ export const BuildingPermitScrutinyModals: React.FC<BuildingPermitScrutinyModals
           <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', width: '100%', maxWidth: '600px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#fdf4ff', borderTopLeftRadius: '16px', borderTopRightRadius: '16px' }}>
               <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={20} color="#c026d3" /> AutoCAD AI Analysis
+                <BadgeCheck size={20} color="#c026d3" /> AutoCAD AI Analysis
               </h2>
               <button onClick={() => { setCadPermit(null); setCadReport(null); }} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
             </div>

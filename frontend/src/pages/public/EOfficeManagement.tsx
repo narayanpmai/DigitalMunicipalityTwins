@@ -17,6 +17,7 @@ import './EOfficeManagement.css';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { api, isPanchpokhariTenant } from '../../api/client';
+import { toNepaliDigits } from '../../utils/nepaliCalendar';
 import { usePagination } from '../../hooks/usePagination';
 import {
   type Tippani,
@@ -486,122 +487,48 @@ export default function EOfficeManagement() {
 
   return (
     <div className="eoffice-container">
-      {/* Official Nepal Gov Top Title Banner */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          borderRadius: '14px',
-          border: '1px solid #E2E8F0',
-          borderTop: '4px solid #2460B9',
-          padding: '16px 20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '16px',
-          flexWrap: 'wrap',
-          gap: '14px',
-          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div
-            style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
-              borderBottom: '3px solid #DC143C',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#FFFFFF',
-              boxShadow: '0 4px 12px rgba(36, 96, 185, 0.25)',
-              flexShrink: 0,
-            }}
-          >
-            <Layers size={23} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#DC143C', letterSpacing: '0.2px' }}>
-              नेपाल सरकार • स्थानीय तह ई-कार्यालय प्रणाली
-            </div>
-            <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: '1px 0 2px', lineHeight: 1.3 }}>
-              एकीकृत ई-अफिस, डिजिटल हस्ताक्षर तथा फाइल चालचलन
-            </h1>
-            <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontWeight: 500 }}>
-              {palikaName} — कागजरहित प्रशासन, टिप्पणी निर्णय तथा शाखागत फाइल ट्र्याकिङ
-            </p>
-          </div>
+      {/* Golden Staff Workspace Header — Design System v2 (No Card Soup) */}
+      <header className="eoffice-page-head">
+        <div className="eoffice-page-title-wrap">
+          <h1 className="eoffice-page-title">
+            एकीकृत ई-अफिस तथा फाइल चालचलन
+          </h1>
+          <p className="eoffice-page-sub">
+            {palikaName} — कागजरहित प्रशासन, टिप्पणी निर्णय र शाखागत फाइल ट्र्याकिङ
+          </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
+        <div className="eoffice-hero-actions">
           <button
             type="button"
+            className="eoffice-btn eoffice-btn--secondary"
             onClick={() => {
               fetchDirectoryAndFiles();
               fetchStats();
               fetchData();
             }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 13px',
-              borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#1E293B',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
           >
-            <RefreshCw size={14} color="#2460B9" /> ताजा गर्नुहोस्
+            <RefreshCw size={14} /> ताजा गर्नुहोस्
           </button>
 
           {(activeTab === 'movements' || activeTab === 'branches') && (
             <>
               <button
                 type="button"
+                className="eoffice-btn eoffice-btn--secondary"
                 onClick={() => setShowNewFileModal(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: '1.5px solid #2460B9',
-                  background: '#EFF6FF',
-                  color: '#19478C',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
               >
-                <Plus size={15} /> नयाँ डिजिटल फाइल
+                <Plus size={15} /> नयाँ फाइल
               </button>
               <button
                 type="button"
+                className="eoffice-btn eoffice-btn--primary eoffice-btn-primary-full"
                 onClick={() => {
                   setCreateFileInline(files.length === 0);
                   setShowDispatchModal(true);
                 }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
-                  color: '#FFFFFF',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(36, 96, 185, 0.25)',
-                }}
               >
-                <Send size={15} /> नयाँ फाइल चालचलन (Dispatch)
+                <Send size={15} /> फाइल चालचलन
               </button>
             </>
           )}
@@ -609,212 +536,76 @@ export default function EOfficeManagement() {
           {activeTab === 'tippani' && (
             <button
               type="button"
+              className="eoffice-btn eoffice-btn--primary eoffice-btn-primary-full"
               onClick={() => setShowTippaniModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #2460B9 0%, #19478C 100%)',
-                color: '#FFFFFF',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
             >
-              <Plus size={15} /> नयाँ टिप्पणी उठाउनुहोस्
+              <Plus size={15} /> नयाँ टिप्पणी
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* 4 Official Gov KPI Metric Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '14px',
-          marginBottom: '16px',
-        }}
-      >
-        <div
+      {/* Unified Hairline 4-Cell KPI Strip (Zero Rainbow Borders) */}
+      <div className="eoffice-kpi-strip" role="group" aria-label="ई-अफिस सारांश">
+        <button
+          type="button"
           onClick={() => setActiveTab('branches')}
-          style={{
-            background: '#FFFFFF',
-            borderRadius: '12px',
-            padding: '15px 18px',
-            border: '1px solid #E2E8F0',
-            borderLeft: '4px solid #2460B9',
-            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'pointer',
-          }}
+          className={`eoffice-kpi-cell${activeTab === 'branches' ? ' is-active' : ''}`}
         >
-          <div>
-            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>कुल डिजिटल फाइलहरू</div>
-            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalFiles ?? 0}{' '}
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>फाइल</span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>
-              सक्रिय / खुला: {stats?.openFiles ?? 0}
-            </div>
+          <div className="eoffice-kpi-label">कुल डिजिटल फाइल</div>
+          <div className="eoffice-kpi-val">
+            {toNepaliDigits(stats?.totalFiles ?? 0)}{' '}
+            <span className="eoffice-kpi-unit">फाइल</span>
           </div>
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '10px',
-              background: '#EFF6FF',
-              color: '#2460B9',
-              border: '1px solid #BFDBFE',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <FolderTree size={21} />
+          <div className="eoffice-kpi-meta">
+            सक्रिय: {toNepaliDigits(stats?.openFiles ?? 0)}
           </div>
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setActiveTab('movements')}
-          style={{
-            background: '#FFFFFF',
-            borderRadius: '12px',
-            padding: '15px 18px',
-            border: '1px solid #E2E8F0',
-            borderLeft: '4px solid #0284C7',
-            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'pointer',
-          }}
+          className={`eoffice-kpi-cell${activeTab === 'movements' ? ' is-active' : ''}`}
         >
-          <div>
-            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>फाइल चालचलन इतिहास</div>
-            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalMovements ?? 0}{' '}
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>पटक</span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#19478C', fontWeight: 600 }}>शाखा तथा अधिकृत हस्तान्तरण</div>
+          <div className="eoffice-kpi-label">फाइल चालचलन</div>
+          <div className="eoffice-kpi-val">
+            {toNepaliDigits(stats?.totalMovements ?? 0)}{' '}
+            <span className="eoffice-kpi-unit">पटक</span>
           </div>
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '10px',
-              background: '#F0F9FF',
-              color: '#0284C7',
-              border: '1px solid #BAE6FD',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Send size={21} />
-          </div>
-        </div>
+          <div className="eoffice-kpi-meta">शाखागत हस्तान्तरण</div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setActiveTab('tippani')}
-          style={{
-            background: '#FFFFFF',
-            borderRadius: '12px',
-            padding: '15px 18px',
-            border: '1px solid #E2E8F0',
-            borderLeft: '4px solid #047857',
-            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'pointer',
-          }}
+          className={`eoffice-kpi-cell${activeTab === 'tippani' ? ' is-active' : ''}`}
         >
-          <div>
-            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>टिप्पणी तथा निर्णय आदेश</div>
-            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalTippani ?? 0}{' '}
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>वटा</span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>
-              स्वीकृत: {stats?.approvedTippani ?? 0} | विचाराधीन: {stats?.pendingTippani ?? 0}
-            </div>
+          <div className="eoffice-kpi-label">टिप्पणी तथा निर्णय</div>
+          <div className="eoffice-kpi-val">
+            {toNepaliDigits(stats?.totalTippani ?? 0)}{' '}
+            <span className="eoffice-kpi-unit">वटा</span>
           </div>
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '10px',
-              background: '#ECFDF5',
-              color: '#047857',
-              border: '1px solid #A7F3D0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <FileText size={21} />
+          <div className="eoffice-kpi-meta">
+            स्वीकृत: {toNepaliDigits(stats?.approvedTippani ?? 0)} • विचाराधीन: {toNepaliDigits(stats?.pendingTippani ?? 0)}
           </div>
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setActiveTab('signatures')}
-          style={{
-            background: '#FFFFFF',
-            borderRadius: '12px',
-            padding: '15px 18px',
-            border: '1px solid #E2E8F0',
-            borderLeft: '4px solid #DC143C',
-            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'pointer',
-          }}
+          className={`eoffice-kpi-cell${activeTab === 'signatures' ? ' is-active' : ''}`}
         >
-          <div>
-            <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>डिजिटल हस्ताक्षर प्रमाणित</div>
-            <div style={{ fontSize: '25px', fontWeight: 800, color: '#0F172A', margin: '4px 0' }}>
-              {stats?.totalDigitalSignatures ?? 0}{' '}
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सहि</span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#991B1B', fontWeight: 600 }}>SHA-256 सुरक्षित प्रमाणीकरण</div>
+          <div className="eoffice-kpi-label">डिजिटल हस्ताक्षर</div>
+          <div className="eoffice-kpi-val">
+            {toNepaliDigits(stats?.totalDigitalSignatures ?? 0)}{' '}
+            <span className="eoffice-kpi-unit">सहि</span>
           </div>
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '10px',
-              background: '#FEF2F2',
-              color: '#DC143C',
-              border: '1px solid #FECACA',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <KeyRound size={21} />
-          </div>
-        </div>
+          <div className="eoffice-kpi-meta">SHA-256 प्रमाणीकरण</div>
+        </button>
       </div>
 
-      {/* Official Gov 4-Tab Strip + Dynamic Branch Filter Toolbar */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          borderRadius: '12px',
-          border: '1px solid #E2E8F0',
-          marginBottom: '16px',
-          overflow: 'hidden',
-          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.03)',
-        }}
-      >
+      {/* Flat Official 4-Tab Strip + Dynamic Branch Filter Toolbar */}
+      <div className="eoffice-tabs-shell">
         <div className="eoffice-tabs-grid">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -848,7 +639,7 @@ export default function EOfficeManagement() {
                     border: isActive ? '1px solid rgba(255,255,255,0.35)' : '1px solid #BFDBFE',
                     padding: '1px 9px',
                     borderRadius: '999px',
-                    fontSize: '11.5px',
+                    fontSize: '12px',
                     fontWeight: 800,
                     flexShrink: 0,
                   }}

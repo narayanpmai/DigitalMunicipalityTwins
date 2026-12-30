@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Loader2,
   Sprout,
-  Sparkles,
+  FileCheck2,
 } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
 
@@ -304,7 +304,7 @@ export const AgricultureExcelImportModal: React.FC<AgricultureExcelImportModalPr
           >
             <div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={16} color="#16a34a" />
+                <FileCheck2 size={16} color="#16a34a" />
                 <span>चरण १: कृषि तथा बाली उत्पादनको Excel नमुना (.xlsx) डाउनलोड गर्नुहोस्</span>
               </div>
               <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>

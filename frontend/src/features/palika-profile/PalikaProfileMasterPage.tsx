@@ -573,7 +573,7 @@ export const PalikaProfileMasterPage: React.FC = () => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span>आ.व. {row.fiscalYear}</span>
                                 {row.isActive && (
-                                  <span style={{ fontSize: '0.68rem', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#dcfce7', color: '#166534', fontWeight: 700 }}>
+                                  <span style={{ fontSize: '0.75rem', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#dcfce7', color: '#166534', fontWeight: 700 }}>
                                     चालु
                                   </span>
                                 )}

@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import {
   Landmark,
   Search,
-  Sparkles,
   MapPin,
   Calendar,
   Layers,
@@ -555,11 +554,11 @@ export const MuseumPage: React.FC = () => {
             backgroundColor: '#ffffff',
             borderRadius: '14px',
             padding: '1rem 1.25rem',
-            borderTop: '4px solid #6366f1',
+            borderTop: '4px solid #1B3B6F',
             boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
             cursor: 'pointer',
             transition: 'transform 0.15s ease',
-            border: activeTab === 'vault' ? '2px solid #6366f1' : '1px solid #e2e8f0',
+            border: activeTab === 'vault' ? '2px solid #1B3B6F' : '1px solid #e2e8f0',
           }}
         >
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b' }}>सङ्ग्रह कक्ष (Vault)</div>
@@ -1031,7 +1030,7 @@ export const MuseumPage: React.FC = () => {
                     <td style={{ padding: '10px 14px' }}>
                       <div style={{ fontWeight: 800, color: '#0f172a' }}>{m.nameNp}</div>
                       {m.nameEn && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{m.nameEn}</div>}
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '1px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '1px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>
                         {m.assetId}
                       </span>
                     </td>
@@ -1355,7 +1354,7 @@ export const MuseumPage: React.FC = () => {
               <div style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#92400e', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Sparkles size={18} />
+                    <Landmark size={18} />
                     <span>खण्ड ५: मल्टिमिडिया तथा डिजिटल ट्वीन (फाइल अपलोड वा लिङ्क)</span>
                   </div>
                   <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
@@ -1437,7 +1436,7 @@ export const MuseumPage: React.FC = () => {
                           <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#166534', display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <CheckCircle2 size={13} /> तस्बिर अपलोड भयो
                           </div>
-                          <div style={{ fontSize: '0.68rem', color: '#4b5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#4b5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {formData.photoUrl}
                           </div>
                         </div>
@@ -1501,8 +1500,8 @@ export const MuseumPage: React.FC = () => {
                         </div>
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                          <Headphones size={22} color="#7c3aed" />
-                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#6d28d9' }}>
+                          <Headphones size={22} color="#1B3B6F" />
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#142D54' }}>
                             अडियो फाइल छान्नुहोस् (Upload Audio)
                           </span>
                           <span style={{ fontSize: '0.7rem', color: '#64748b' }}>MP3, WAV, M4A, OGG (अधिकतम 50MB)</span>
@@ -1861,7 +1860,7 @@ export const MuseumPage: React.FC = () => {
               {selectedItem.usage && (
                 <div style={{ backgroundColor: '#fffbeb', padding: '12px 16px', borderRadius: '10px', border: '1px solid #fde68a' }}>
                   <h5 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#92400e', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={15} color="#b45309" />
+                    <Landmark size={15} color="#b45309" />
                     <span>सांस्कृतिक महत्त्व तथा प्रयोग:</span>
                   </h5>
                   <p style={{ fontSize: '0.82rem', color: '#78350f', margin: 0, lineHeight: 1.45 }}>
@@ -2030,13 +2029,13 @@ export const MuseumPage: React.FC = () => {
                   >
                     <QrCode size={78} color="#0f172a" />
                   </div>
-                  <small style={{ fontSize: '0.62rem', color: '#64748b', display: 'block', marginTop: '4px' }}>
+                  <small style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', marginTop: '4px' }}>
                     स्क्यान गरी सुन्नुहोस्
                   </small>
                 </div>
               </div>
 
-              <div style={{ borderTop: '1px dashed #cbd5e1', marginTop: '0.85rem', paddingTop: '0.5rem', textAlign: 'center', fontSize: '0.68rem', color: '#94a3b8' }}>
+              <div style={{ borderTop: '1px dashed #cbd5e1', marginTop: '0.85rem', paddingTop: '0.5rem', textAlign: 'center', fontSize: '0.75rem', color: '#94a3b8' }}>
                 Municipal Digital Twin Platform • संवत् २०८१
               </div>
             </div>

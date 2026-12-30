@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../api/client';
-import { Plus, CheckCircle, Clock, Search, X, Edit, Trash2 } from 'lucide-react';
+import { Plus, Search, Edit, Trash2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { DataTable, Modal, StatusBadge, type DataTableColumn } from '../../../components/common';
 
 interface EngineerProfile {
   id: string;
@@ -111,132 +112,163 @@ export const EngineersManagementTab: React.FC = () => {
           />
         </div>
 
-        {/* Table */}
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
-            <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                <th style={{ padding: '1rem', fontWeight: 600, color: '#475569' }}>नाम</th>
-                <th style={{ padding: '1rem', fontWeight: 600, color: '#475569' }}>लाइसेन्स नं.</th>
-                <th style={{ padding: '1rem', fontWeight: 600, color: '#475569' }}>कन्सल्टेन्सी / संस्था</th>
-                <th style={{ padding: '1rem', fontWeight: 600, color: '#475569' }}>सम्पर्क</th>
-                <th style={{ padding: '1rem', fontWeight: 600, color: '#475569' }}>स्थिति</th>
-                <th style={{ padding: '1rem', fontWeight: 600, color: '#475569' }}>कार्य</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr><td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>लोड हुँदैछ...</td></tr>
-              ) : filteredEngineers.length === 0 ? (
-                <tr><td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>कुनै रेकर्ड फेला परेन।</td></tr>
-              ) : (
-                filteredEngineers.map((eng, idx) => (
-                  <tr key={eng.id || idx} style={{ borderBottom: '1px solid #e2e8f0', transition: 'background 0.2s' }}>
-                    <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b' }}>{eng.fullName}</td>
-                    <td style={{ padding: '1rem', color: '#475569' }}>
-                      <span style={{ background: '#f1f5f9', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.85rem' }}>{eng.licenseNo}</span>
-                    </td>
-                    <td style={{ padding: '1rem', color: '#475569' }}>
-                      <div>{eng.consultancyName || '-'}</div>
-                      <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{eng.specialization}</div>
-                    </td>
-                    <td style={{ padding: '1rem', color: '#475569' }}>
-                      <div>{eng.contactPhone}</div>
-                      {eng.email && <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{eng.email}</div>}
-                    </td>
-                    <td style={{ padding: '1rem' }}>
-                      <span style={{ 
-                        display: 'inline-flex', alignItems: 'center', gap: '0.25rem', 
-                        padding: '0.25rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600,
-                        background: eng.status === 'active' ? '#dcfce7' : '#fef3c7',
-                        color: eng.status === 'active' ? '#16a34a' : '#d97706'
-                      }}>
-                        {eng.status === 'active' ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td style={{ padding: '1rem' }}>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <button style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#3b82f6' }} title="Edit"><Edit size={16} /></button>
-                        <button style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444' }} title="Delete"><Trash2 size={16} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        {/* Responsive DataTable (converts to cards on mobile) */}
+        <DataTable<EngineerProfile>
+          loading={isLoading}
+          data={filteredEngineers}
+          mobileCards
+          emptyTitle="कुनै इन्जिनियर रेकर्ड फेला परेन।"
+          emptyDescription="नयाँ इन्जिनियर दर्ता गर्न माथिको बटन प्रयोग गर्नुहोस्।"
+          rowKey={(eng, idx) => eng.id || idx}
+          columns={[
+            {
+              key: 'fullName',
+              header: 'नाम',
+              render: (eng) => <span style={{ fontWeight: 700, color: '#1e293b' }}>{eng.fullName}</span>,
+            },
+            {
+              key: 'licenseNo',
+              header: 'लाइसेन्स नं.',
+              render: (eng) => (
+                <span style={{ background: '#f1f5f9', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.84rem', fontWeight: 600 }}>
+                  {eng.licenseNo}
+                </span>
+              ),
+            },
+            {
+              key: 'consultancyName',
+              header: 'कन्सल्टेन्सी / संस्था',
+              render: (eng) => (
+                <div>
+                  <div>{eng.consultancyName || '-'}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{eng.specialization}</div>
+                </div>
+              ),
+            },
+            {
+              key: 'contactPhone',
+              header: 'सम्पर्क',
+              render: (eng) => (
+                <div>
+                  <div>{eng.contactPhone}</div>
+                  {eng.email && <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{eng.email}</div>}
+                </div>
+              ),
+            },
+            {
+              key: 'status',
+              header: 'स्थिति',
+              render: (eng) => (
+                <StatusBadge
+                  dot
+                  size="sm"
+                  tone={eng.status === 'active' ? 'success' : 'warning'}
+                  label={eng.status === 'active' ? 'सक्रिय' : 'निष्क्रिय'}
+                />
+              ),
+            },
+            {
+              key: 'actions',
+              header: 'कार्य',
+              align: 'right',
+              render: (eng) => (
+                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                  <button
+                    type="button"
+                    aria-label={`${eng.fullName} सम्पादन गर्नुहोस्`}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', cursor: 'pointer', color: '#2563eb', padding: '0.4rem', minWidth: '34px', minHeight: '34px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                    title="Edit"
+                  >
+                    <Edit size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${eng.fullName} मेटाउनुहोस्`}
+                    style={{ border: '1px solid #fecaca', borderRadius: '6px', background: '#fef2f2', cursor: 'pointer', color: '#dc2626', padding: '0.4rem', minWidth: '34px', minHeight: '34px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                    title="Delete"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ),
+            },
+          ] as DataTableColumn<EngineerProfile>[]}
+        />
       </div>
 
-      {/* Add Modal */}
-      {showAddModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <div style={{ background: '#fff', borderRadius: '16px', width: '90%', maxWidth: '600px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden' }}>
-            <div style={{ padding: '1.5rem 2rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc' }}>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>नयाँ इन्जिनियर थप्नुहोस्</h3>
-              <button onClick={() => setShowAddModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
-                <X size={24} />
-              </button>
+      {/* Add Modal (shared accessible Modal with mobile-stacking grid) */}
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="नयाँ इन्जिनियर थप्नुहोस्"
+        size="md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              style={{ padding: '0.65rem 1.25rem', minHeight: '42px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer', color: '#475569' }}
+            >
+              रद्द गर्नुहोस्
+            </button>
+            <button
+              type="submit"
+              form="add-engineer-form"
+              disabled={addMutation.isPending}
+              style={{ padding: '0.65rem 1.25rem', minHeight: '42px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: addMutation.isPending ? 'not-allowed' : 'pointer' }}
+            >
+              {addMutation.isPending ? 'थपिँदैछ...' : 'सुरक्षित गर्नुहोस्'}
+            </button>
+          </>
+        }
+      >
+        <form id="add-engineer-form" onSubmit={handleSubmit}>
+          <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>पूरा नाम *</label>
+              <input required type="text" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
             </div>
-            
-            <form onSubmit={handleSubmit} style={{ padding: '2rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                <div style={{ gridColumn: 'span 2' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>पूरा नाम *</label>
-                  <input required type="text" value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                </div>
-                
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>लाइसेन्स नं. *</label>
-                  <input required type="text" value={formData.licenseNo} onChange={e => setFormData({...formData, licenseNo: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                </div>
-                
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>विषय (Specialization) *</label>
-                  <select required value={formData.specialization} onChange={e => setFormData({...formData, specialization: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                    <option value="Civil">Civil</option>
-                    <option value="Architecture">Architecture</option>
-                    <option value="Electrical">Electrical</option>
-                    <option value="Structural">Structural</option>
-                  </select>
-                </div>
 
-                <div style={{ gridColumn: 'span 2' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>कन्सल्टेन्सीको नाम</label>
-                  <input type="text" value={formData.consultancyName} onChange={e => setFormData({...formData, consultancyName: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                </div>
-                
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>सम्पर्क नम्बर *</label>
-                  <input required type="text" value={formData.contactPhone} onChange={e => setFormData({...formData, contactPhone: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                </div>
-                
-                <div>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>इमेल ठेगाना</label>
-                  <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                </div>
-                
-                <div style={{ gridColumn: 'span 2' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>स्थिति</label>
-                  <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                    <option value="active">Active (सक्रिय)</option>
-                    <option value="inactive">Inactive (निष्क्रिय)</option>
-                  </select>
-                </div>
-              </div>
+            <div>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>लाइसेन्स नं. *</label>
+              <input required type="text" value={formData.licenseNo} onChange={e => setFormData({...formData, licenseNo: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            </div>
 
-              <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
-                <button type="button" onClick={() => setShowAddModal(false)} style={{ padding: '0.75rem 1.5rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer', color: '#475569' }}>
-                  रद्द गर्नुहोस्
-                </button>
-                <button type="submit" disabled={addMutation.isPending} style={{ padding: '0.75rem 1.5rem', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: addMutation.isPending ? 'not-allowed' : 'pointer' }}>
-                  {addMutation.isPending ? 'थपिँदैछ...' : 'सुरक्षित गर्नुहोस्'}
-                </button>
-              </div>
-            </form>
+            <div>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>विषय (Specialization) *</label>
+              <select required value={formData.specialization} onChange={e => setFormData({...formData, specialization: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                <option value="Civil">Civil</option>
+                <option value="Architecture">Architecture</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Structural">Structural</option>
+              </select>
+            </div>
+
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>कन्सल्टेन्सीको नाम</label>
+              <input type="text" value={formData.consultancyName} onChange={e => setFormData({...formData, consultancyName: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>सम्पर्क नम्बर *</label>
+              <input required type="text" value={formData.contactPhone} onChange={e => setFormData({...formData, contactPhone: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>इमेल ठेगाना</label>
+              <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+            </div>
+
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>स्थिति</label>
+              <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} style={{ width: '100%', minHeight: '42px', padding: '0.65rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                <option value="active">Active (सक्रिय)</option>
+                <option value="inactive">Inactive (निष्क्रिय)</option>
+              </select>
+            </div>
           </div>
-        </div>
-      )}
+        </form>
+      </Modal>
     </div>
   );
 };

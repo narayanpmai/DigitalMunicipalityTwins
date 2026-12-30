@@ -661,7 +661,7 @@ export const SocialSecurityModals: React.FC<SocialSecurityModalsProps> = ({
                   }}
                 >
                   <QrCode size={70} color="#1e3a8a" />
-                  <span style={{ fontSize: '0.625rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center', fontWeight: 600 }}>
                     DoNIDCR QR
                   </span>
                 </div>

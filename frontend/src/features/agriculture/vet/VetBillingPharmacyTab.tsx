@@ -239,14 +239,14 @@ export const VetBillingPharmacyTab: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setSubTab('bills')}
-            style={{ padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', background: subTab === 'bills' ? '#7c3aed' : '#f1f5f9', color: subTab === 'bills' ? '#fff' : '#334155', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', background: subTab === 'bills' ? '#1B3B6F' : '#f1f5f9', color: subTab === 'bills' ? '#fff' : '#334155', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
             <Receipt size={15} /> बिलिङ र रसिद काउन्टर ({bills.length})
           </button>
           <button
             type="button"
             onClick={() => setSubTab('pharmacy')}
-            style={{ padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', background: subTab === 'pharmacy' ? '#7c3aed' : '#f1f5f9', color: subTab === 'pharmacy' ? '#fff' : '#334155', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ padding: '0.48rem 0.95rem', borderRadius: '8px', border: 'none', background: subTab === 'pharmacy' ? '#1B3B6F' : '#f1f5f9', color: subTab === 'pharmacy' ? '#fff' : '#334155', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
             <Pill size={15} /> औषधि पसल दररेट तथा स्टक ({catalog.length})
           </button>
@@ -278,7 +278,7 @@ export const VetBillingPharmacyTab: React.FC<Props> = ({
             setLineItems([]);
             setShowBillModal(true);
           }}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '0.55rem 1.05rem', borderRadius: '9px', border: 'none', background: '#7c3aed', color: '#fff', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '0.55rem 1.05rem', borderRadius: '9px', border: 'none', background: '#1B3B6F', color: '#fff', fontWeight: 800, fontSize: '0.84rem', cursor: 'pointer' }}
         >
           <Plus size={16} /> नयाँ उपचार / औषधि बिल काट्नुहोस्
         </button>
@@ -495,7 +495,7 @@ export const VetBillingPharmacyTab: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setLineItems((prev) => [...prev, { itemType: 'lab', description: '', quantity: 1, unitPrice: 0 }])}
-                      style={{ padding: '4px 9px', borderRadius: '7px', border: '1px solid #7c3aed', background: '#fff', color: '#6b21a8', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer' }}
+                      style={{ padding: '4px 9px', borderRadius: '7px', border: '1px solid #1B3B6F', background: '#fff', color: '#6b21a8', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer' }}
                     >
                       + अन्य परीक्षण/सेवा
                     </button>
@@ -545,7 +545,7 @@ export const VetBillingPharmacyTab: React.FC<Props> = ({
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
                 <button type="button" onClick={() => setShowBillModal(false)} style={{ padding: '0.55rem 1.1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>रद्द</button>
-                <button type="submit" disabled={createBillMutation.isPending} style={{ padding: '0.55rem 1.35rem', borderRadius: '8px', border: 'none', background: '#7c3aed', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
+                <button type="submit" disabled={createBillMutation.isPending} style={{ padding: '0.55rem 1.35rem', borderRadius: '8px', border: 'none', background: '#1B3B6F', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>
                   {createBillMutation.isPending ? 'जारी हुँदै...' : 'बिल जारी र प्रिन्ट गर्नुहोस्'}
                 </button>
               </div>
@@ -587,7 +587,7 @@ export const VetBillingPharmacyTab: React.FC<Props> = ({
               </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem' }}>
                 <button type="button" onClick={() => setEditingCatalogItem(null)} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 700 }}>रद्द</button>
-                <button type="submit" disabled={pricingMutation.isPending} style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: '#7c3aed', color: '#fff', fontWeight: 800 }}>सुरक्षित गर्नुहोस्</button>
+                <button type="submit" disabled={pricingMutation.isPending} style={{ padding: '0.5rem 1.2rem', borderRadius: '8px', border: 'none', background: '#1B3B6F', color: '#fff', fontWeight: 800 }}>सुरक्षित गर्नुहोस्</button>
               </div>
             </form>
           </div>

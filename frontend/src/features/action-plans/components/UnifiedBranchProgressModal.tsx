@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Clock, Sparkles, X } from 'lucide-react';
+import { Calendar, Clock, FileCheck2, X } from 'lucide-react';
 import {
   actionPlansApi,
   type ActionPlanItem,
@@ -598,7 +598,7 @@ export const UnifiedBranchProgressModal: React.FC<UnifiedBranchProgressModalProp
                   gap: '0.35rem',
                 }}
               >
-                <Sparkles size={14} />
+                <FileCheck2 size={14} />
                 <span>{isPrefilling ? 'भर्दैछ...' : 'कार्ययोजनाबाट स्वतः भर्नुहोस्'}</span>
               </button>
             </div>

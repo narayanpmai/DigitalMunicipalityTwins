@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import { showMobileToast, showMobileConfirm } from '../../utils/mobileFeedback';
 import {
   FileText,
   Download,
   Share2,
   Printer,
-  Sparkles,
+  ScanText,
   Trash2,
   X,
   ChevronLeft,
@@ -58,7 +59,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
       pdf.save(`${doc.title.replace(/[\/\s:]+/g, '_')}.pdf`);
     } catch (err) {
       console.error('PDF generation error:', err);
-      alert('PDF तयार गर्दा त्रुटि भयो।');
+      showMobileToast('PDF तयार गर्दा त्रुटि भयो।', 'error');
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -90,16 +91,28 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
   };
 
   // Delete Current Page
-  const handleDeletePage = (index: number) => {
+  const handleDeletePage = async (index: number) => {
     if (doc.pages.length <= 1) {
-      if (confirm('यो कागजातको एक मात्र पृष्ठ हो। यसलाई मेटाउँदा पूरा कागजात मेटिनेछ। अघि बढ्ने?')) {
+      const ok = await showMobileConfirm({
+        title: 'कागजात मेटाउने पुष्टि',
+        message: 'यो कागजातको एक मात्र पृष्ठ हो। यसलाई मेटाउँदा पूरा कागजात मेटिनेछ। अघि बढ्ने?',
+        confirmLabel: 'मेटाउनुहोस्',
+        danger: true,
+      });
+      if (ok) {
         onDeleteDoc(doc.id);
         onClose();
       }
       return;
     }
 
-    if (confirm(`के तपाईं पृष्ठ ${index + 1} मेटाउन निश्चित हुनुहुन्छ?`)) {
+    const ok = await showMobileConfirm({
+      title: 'पृष्ठ मेटाउने पुष्टि',
+      message: `के तपाईं पृष्ठ ${index + 1} मेटाउन निश्चित हुनुहुन्छ?`,
+      confirmLabel: 'मेटाउनुहोस्',
+      danger: true,
+    });
+    if (ok) {
       const newPages = doc.pages.filter((_, i) => i !== index);
       newPages.forEach((p, idx) => (p.pageNumber = idx + 1));
       onUpdateDoc({ ...doc, pages: newPages });
@@ -198,7 +211,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
             <div style={{ fontSize: '0.95rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {doc.title}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span>{doc.categoryLabel}</span>
               <span>•</span>
               <span>{doc.createdAt}</span>
@@ -258,7 +271,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
                 cursor: 'pointer',
               }}
             >
-              <Sparkles size={14} />
+              <ScanText size={14} />
               <span>OCR अक्षर निकाल्नुहोस्</span>
             </button>
 
@@ -308,8 +321,14 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <button
               type="button"
-              onClick={() => {
-                if (confirm('के तपाईं यो कागजात मेटाउन निश्चित हुनुहुन्छ?')) {
+              onClick={async () => {
+                const ok = await showMobileConfirm({
+                  title: 'कागजात मेटाउने पुष्टि',
+                  message: 'के तपाईं यो कागजात मेटाउन निश्चित हुनुहुन्छ?',
+                  confirmLabel: 'मेटाउनुहोस्',
+                  danger: true,
+                });
+                if (ok) {
                   onDeleteDoc(doc.id);
                   onClose();
                 }
@@ -320,7 +339,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
                 border: '1px solid #fecdd3',
                 borderRadius: '8px',
                 padding: '6px 8px',
-                fontSize: '0.72rem',
+                fontSize: '0.75rem',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -533,7 +552,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
                     right: 0,
                     backgroundColor: 'rgba(0,0,0,0.7)',
                     color: '#fff',
-                    fontSize: '0.62rem',
+                    fontSize: '0.72rem',
                     textAlign: 'center',
                     padding: '1px 0',
                   }}
@@ -562,7 +581,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
               title="नयाँ पृष्ठ थप्नुहोस्"
             >
               <Plus size={18} color="#38bdf8" />
-              <span style={{ fontSize: '0.58rem', marginTop: '2px' }}>थप्नुहोस्</span>
+              <span style={{ fontSize: '0.72rem', marginTop: '2px' }}>थप्नुहोस्</span>
             </div>
           </div>
         </div>
@@ -577,7 +596,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
         >
           {/* Notes and tags if available */}
           {doc.notes && (
-            <div style={{ fontSize: '0.72rem', color: '#475569', marginBottom: '8px', backgroundColor: '#f8fafc', padding: '6px 10px', borderRadius: '6px' }}>
+            <div style={{ fontSize: '0.75rem', color: '#475569', marginBottom: '8px', backgroundColor: '#f8fafc', padding: '6px 10px', borderRadius: '6px' }}>
               📝 <strong>टिप्पणी:</strong> {doc.notes}
             </div>
           )}
@@ -585,7 +604,7 @@ export const DocDetailModal: React.FC<DocDetailModalProps> = ({
           {/* Compression & PDF Export Button */}
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>PDF गुणस्तर:</span>
+              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>PDF गुणस्तर:</span>
               <select
                 value={pdfCompression}
                 onChange={(e) => setPdfCompression(e.target.value as any)}

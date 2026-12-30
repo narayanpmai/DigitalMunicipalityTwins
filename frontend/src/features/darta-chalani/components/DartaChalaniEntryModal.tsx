@@ -329,7 +329,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
             style={{
               maxWidth: '1060px',
               width: '96vw',
-              borderRadius: '16px',
+              borderRadius: '8px',
               backgroundColor: '#ffffff',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
               border: '1.5px solid #cbd5e1',
@@ -349,7 +349,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 background: editingRecord
-                  ? 'linear-gradient(135deg, #4338ca 0%, #6366f1 100%)'
+                  ? '#1B3B6F'
                   : activeTab === 'darta'
                   ? 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)'
                   : 'linear-gradient(135deg, #065f46 0%, #059669 100%)',
@@ -365,12 +365,12 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                 </div>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h2 style={{ fontSize: '1.02rem', fontWeight: 800, margin: 0, letterSpacing: '-0.01em' }}>
+                    <h2 style={{ fontSize: '1.02rem', fontWeight: 700, margin: 0, letterSpacing: '-0.01em' }}>
                       {editingRecord
                         ? (activeTab === 'darta' ? `दर्ता विवरण सम्पादन (दर्ता नं. ${formData.registrationNo || '१'})` : `चलानी विवरण सम्पादन (चलानी नं. ${formData.dispatchNo || '१'})`)
                         : (activeTab === 'darta' ? 'नयाँ दर्ता प्रविष्टि' : 'नयाँ चलानी प्रविष्टि')}
                     </h2>
-                    <span style={{ backgroundColor: 'rgba(255,255,255,0.22)', padding: '1px 8px', borderRadius: '10px', fontSize: '0.68rem', fontWeight: 700 }}>
+                    <span style={{ backgroundColor: 'rgba(255,255,255,0.22)', padding: '1px 8px', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700 }}>
                       🇳🇵 नेपाल सरकार मानक
                     </span>
                   </div>
@@ -428,12 +428,12 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
               )}
 
               {/* 2-COLUMN MAIN BODY */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'stretch' }}>
+              <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'stretch' }}>
                 {/* ── LEFT COLUMN ── */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                   {/* SECTION 1: Number & Date (2 rows, 2 cols each so NO CLIPPING) */}
                   <div style={{ padding: '0.55rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: activeTab === 'darta' ? '#1d4ed8' : '#15803d', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: activeTab === 'darta' ? '#1d4ed8' : '#15803d', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Hash size={14} />
                       <span>खण्ड १: {activeTab === 'darta' ? 'दर्ता' : 'चलानी'} नम्बर तथा मिति विवरण</span>
                     </div>
@@ -443,10 +443,10 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                       <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '0.5rem' }}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 800, color: activeTab === 'darta' ? '#1e3a8a' : '#14532d' }}>
+                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: activeTab === 'darta' ? '#1e3a8a' : '#14532d' }}>
                               {activeTab === 'darta' ? 'दर्ता नं. *' : 'चलानी नं. *'}
                             </label>
-                            <span style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: activeTab === 'darta' ? '#dbeafe' : '#dcfce7', color: activeTab === 'darta' ? '#1d4ed8' : '#15803d', padding: '0 4px', borderRadius: '3px' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: activeTab === 'darta' ? '#dbeafe' : '#dcfce7', color: activeTab === 'darta' ? '#1d4ed8' : '#15803d', padding: '0 4px', borderRadius: '3px' }}>
                               स्वत: सिफारिस
                             </span>
                           </div>
@@ -454,7 +454,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                             className="dt-input"
                             style={{
                               height: '32px',
-                              fontWeight: 800,
+                              fontWeight: 700,
                               fontSize: '0.95rem',
                               color: activeTab === 'darta' ? '#1e3a8a' : '#14532d',
                               backgroundColor: '#ffffff',
@@ -475,7 +475,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
                             <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>आर्थिक वर्ष</label>
-                            <span style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#dcfce7', color: '#15803d', padding: '0 4px', borderRadius: '3px' }}>सक्रिय</span>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#dcfce7', color: '#15803d', padding: '0 4px', borderRadius: '3px' }}>सक्रिय</span>
                           </div>
                           <div
                             className="dt-input"
@@ -511,7 +511,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                             <button
                               type="button"
                               onClick={() => openEntryCalendar('entry')}
-                              style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0 4px', borderRadius: '3px', border: '1px solid #bfdbfe', cursor: 'pointer' }}
+                              style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0 4px', borderRadius: '3px', border: '1px solid #bfdbfe', cursor: 'pointer' }}
                               title="नेपाली पात्रो खोल्नुहोस्"
                             >
                               पात्रो
@@ -562,7 +562,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                                   entryTime: getCurrentTimeStr()
                                 }));
                               }}
-                              style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#475569', padding: '0 4px', borderRadius: '3px', border: '1.5px solid #e2e8f0', cursor: 'pointer' }}
+                              style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#475569', padding: '0 4px', borderRadius: '3px', border: '1.5px solid #e2e8f0', cursor: 'pointer' }}
                               title="हालको नेपाली समय सेट गर्नुहोस्"
                             >
                               अहिले
@@ -612,7 +612,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
 
                   {/* SECTION 2: Sender / Recipient Details (3 clean rows) */}
                   <div style={{ padding: '0.55rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Building size={14} />
                       <span>खण्ड २: {activeTab === 'darta' ? 'पठाउने कार्यालय वा व्यक्तिको विवरण' : 'पाउने कार्यालय वा व्यक्तिको विवरण'}</span>
                     </div>
@@ -652,7 +652,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
 
                     {/* Darta Specific: Sender Chalani No & Letter Date */}
                     {activeTab === 'darta' ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                         <div>
                           <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 600, color: '#334155', marginBottom: '2px' }}>प्राप्त पत्रको चलानी नं.</label>
                           <input
@@ -669,7 +669,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                             <button
                               type="button"
                               onClick={() => openEntryCalendar('letter')}
-                              style={{ fontSize: '0.6rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0 4px', borderRadius: '3px', border: '1px solid #bfdbfe', cursor: 'pointer' }}
+                              style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '0 4px', borderRadius: '3px', border: '1px solid #bfdbfe', cursor: 'pointer' }}
                               title="नेपाली पात्रो खोल्नुहोस्"
                             >
                               पात्रो
@@ -725,7 +725,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
 
                 {/* ── RIGHT COLUMN: Section 3 Letter & Branch Details ── */}
                 <div style={{ padding: '0.55rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1.5px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.15rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <FileText size={14} />
                     <span>खण्ड ३: पत्र तथा शाखा सम्बन्धी विवरण</span>
                   </div>
@@ -883,7 +883,7 @@ export const DartaChalaniEntryModal: React.FC<DartaChalaniEntryModalProps> = ({
                       ? '#2563eb'
                       : '#16a34a',
                     color: '#ffffff',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: '0.86rem',
                     border: 'none',
                     cursor: 'pointer',

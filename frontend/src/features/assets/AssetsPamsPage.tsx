@@ -861,7 +861,7 @@ export const AssetsPamsPage: React.FC = () => {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', border: '1px solid #bae6fd', borderRadius: '8px', padding: '0.5rem' }}>
                   <QrCode size={64} color="#0284c7" />
-                  <span style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center' }}>डिजिटल सम्पत्ति</span>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center' }}>डिजिटल सम्पत्ति</span>
                 </div>
               </div>
             </div>

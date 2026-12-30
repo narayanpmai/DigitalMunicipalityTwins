@@ -201,7 +201,7 @@ export const IpdAdmissionModal: React.FC<IpdAdmissionModalProps> = ({
                     }}
                   >
                     <div>{bId}</div>
-                    <div style={{ fontSize: '0.65rem', fontWeight: 500 }}>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 500 }}>
                       {isOccupied ? 'भरिएको' : 'खाली'}
                     </div>
                   </button>

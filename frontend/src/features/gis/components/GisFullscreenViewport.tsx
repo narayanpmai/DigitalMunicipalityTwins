@@ -102,7 +102,7 @@ export const GisFullscreenViewport: React.FC<GisFullscreenViewportProps> = ({
               <div>
                 <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span>{settings?.palika_name || 'डिजिटल ट्विन नगरपालिका'}</span>
-                  <span style={{ fontSize: '10px', background: '#0284c7', padding: '1px 7px', borderRadius: '12px', textTransform: 'uppercase', fontWeight: 700 }}>Full Page GIS</span>
+                  <span style={{ fontSize: '12px', background: '#0284c7', padding: '1px 7px', borderRadius: '12px', textTransform: 'uppercase', fontWeight: 700 }}>Full Page GIS</span>
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
                   डिजिटल ट्विन कमान्ड सेन्टर • २D/३D टोपोग्राफी नक्सा
@@ -345,7 +345,7 @@ export const GisFullscreenViewport: React.FC<GisFullscreenViewportProps> = ({
                 border: '1px solid rgba(255, 255, 255, 0.15)',
                 borderRadius: '20px',
                 padding: '6px 18px',
-                fontSize: '11.5px',
+                fontSize: '12px',
                 color: '#e2e8f0',
                 display: 'flex',
                 gap: '12px',

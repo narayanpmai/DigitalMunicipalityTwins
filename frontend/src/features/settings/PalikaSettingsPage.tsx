@@ -198,11 +198,11 @@ export const PalikaSettingsPage: React.FC = () => {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         if (res?.url) {
-          const cleanTitle = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+          // Leave caption blank on upload so raw filenames (e.g. IMG_1234 / Get-1-6h8zbox) never leak onto the public homepage.
           uploaded.push({
             id: `slide-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
             imageUrl: res.url,
-            caption: cleanTitle,
+            caption: '',
             ctaLabel: '',
             ctaLink: '',
             order: heroSlides.length + uploaded.length + 1,

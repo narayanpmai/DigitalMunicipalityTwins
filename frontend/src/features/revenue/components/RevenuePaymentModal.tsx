@@ -328,7 +328,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                 FP
               </div>
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Fonepay QR</div>
-              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>सबै मोबाइल बैंकिङ्ग</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>सबै मोबाइल बैंकिङ्ग</div>
             </div>
 
             {/* eSewa */}
@@ -362,7 +362,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                 eS
               </div>
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>eSewa</div>
-              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>डिजिटल वालेट</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>डिजिटल वालेट</div>
             </div>
 
             {/* Khalti */}
@@ -396,7 +396,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                 Kh
               </div>
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Khalti</div>
-              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>डिजिटल वालेट</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>डिजिटल वालेट</div>
             </div>
 
             {/* ConnectIPS */}
@@ -430,7 +430,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                 IPS
               </div>
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>ConnectIPS</div>
-              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>नेपाल राष्ट्रिय स्वीच</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>नेपाल राष्ट्रिय स्वीच</div>
             </div>
 
             {/* Clean for Cash Wallet */}
@@ -464,7 +464,7 @@ export const RevenuePaymentModal: React.FC<RevenuePaymentModalProps> = ({
                 C4C
               </div>
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Clean for Cash</div>
-              <div style={{ fontSize: '0.65rem', color: '#64748b' }}>फोहोरबाट मोहर वालेट</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>फोहोरबाट मोहर वालेट</div>
             </div>
           </div>
 

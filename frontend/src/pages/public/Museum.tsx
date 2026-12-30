@@ -10,7 +10,6 @@ import {
   Copy,
   Check,
   X,
-  Sparkles,
   MapPin,
   Calendar,
   Layers,
@@ -250,7 +249,7 @@ export const Museum: React.FC = () => {
       <section className="pub-museum-hero">
         <div className="pub-museum-hero-content">
           <div className="pub-museum-badge-top">
-            <Sparkles size={15} />
+            <Landmark size={15} />
             <span>{palikaName} • डिजिटल सङ्ग्रहालय पोर्टल</span>
           </div>
 
@@ -576,7 +575,7 @@ export const Museum: React.FC = () => {
                 <div style={{ fontSize: '0.95rem', fontWeight: 900, color: '#92400e', marginTop: '2px' }}>
                   सांस्कृतिक तथा ऐतिहासिक सङ्ग्रहालय
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b', letterSpacing: '0.2px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#64748b', letterSpacing: '0.2px' }}>
                   {isPanchpokhari ? 'Panchpokhari Thangpal Heritage Museum • Digital Catalog' : `${settings?.palika_name_en || 'Municipal'} Heritage Museum • Digital Catalog`}
                 </div>
               </div>
@@ -612,13 +611,13 @@ export const Museum: React.FC = () => {
                       <QrCode size={78} color="#0f172a" />
                     )}
                   </div>
-                  <span style={{ fontSize: '0.64rem', color: '#78350f', fontWeight: 700, display: 'block', marginTop: '4px' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#78350f', fontWeight: 700, display: 'block', marginTop: '4px' }}>
                     स्क्यान गरी सुन्नुहोस् / हेर्नुहोस्
                   </span>
                 </div>
               </div>
 
-              <div style={{ borderTop: '1.5px dashed #d97706', marginTop: '1rem', paddingTop: '0.5rem', textAlign: 'center', fontSize: '0.68rem', color: '#94a3b8' }}>
+              <div style={{ borderTop: '1.5px dashed #d97706', marginTop: '1rem', paddingTop: '0.5rem', textAlign: 'center', fontSize: '0.75rem', color: '#94a3b8' }}>
                 Municipal Digital Twin Platform • संवत् २०८१ • आधिकारिक डिजिटल क्याटलग
               </div>
             </div>
@@ -904,7 +903,7 @@ export const Museum: React.FC = () => {
               {detailItem.usage && (
                 <div style={{ marginBottom: '1.5rem' }}>
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 0.5rem 0' }}>
-                    <Sparkles size={17} color="#d97706" />
+                    <Landmark size={17} color="#d97706" />
                     <span>धार्मिक, सांस्कृतिक तथा परम्परागत उपयोग</span>
                   </h4>
                   <div style={{ fontSize: '0.88rem', color: '#334155', lineHeight: 1.7, whiteSpace: 'pre-line' }}>

@@ -243,7 +243,7 @@ export const BadapatraTvPage: React.FC = () => {
           />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, background: '#DC143C', color: '#FFFFFF', padding: '2px 10px', borderRadius: '999px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, background: '#DC143C', color: '#FFFFFF', padding: '2px 10px', borderRadius: '999px' }}>
                 डिजिटल नागरिक वडापत्र • प्रस्तुति मोड
               </span>
               <span style={{ fontSize: '12px', color: '#93C5FD', fontWeight: 700 }}>
@@ -267,7 +267,7 @@ export const BadapatraTvPage: React.FC = () => {
               textAlign: 'right',
             }}
           >
-            <div style={{ fontSize: '11px', color: '#BFDBFE', fontWeight: 600 }}>वि.सं. {todayBs}</div>
+            <div style={{ fontSize: '12px', color: '#BFDBFE', fontWeight: 600 }}>वि.सं. {todayBs}</div>
             <div style={{ fontSize: '17px', fontWeight: 900, color: '#FDE047', fontVariantNumeric: 'tabular-nums' }}>
               {timeStr}
             </div>
@@ -599,7 +599,7 @@ export const BadapatraTvPage: React.FC = () => {
                     {/* Fee & Time High-Visibility Boxes */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
                       <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '10px 12px' }}>
-                        <div style={{ fontSize: '11.5px', color: '#92400E', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div style={{ fontSize: '12px', color: '#92400E', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <Clock size={13} /> लाग्ने समय
                         </div>
                         <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>
@@ -607,7 +607,7 @@ export const BadapatraTvPage: React.FC = () => {
                         </div>
                       </div>
                       <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', padding: '10px 12px' }}>
-                        <div style={{ fontSize: '11.5px', color: '#065F46', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div style={{ fontSize: '12px', color: '#065F46', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <Coins size={13} /> सेवा दस्तुर
                         </div>
                         <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>

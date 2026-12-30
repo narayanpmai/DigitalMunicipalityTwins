@@ -10,7 +10,7 @@ import {
   MessageSquarePlus,
   Phone,
   ShieldCheck,
-  Sparkles,
+  BadgeCheck,
   UserCheck,
   UserPlus,
   Building2,
@@ -621,7 +621,7 @@ export const CitizenActivationCard: React.FC<CitizenActivationCardProps> = ({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#ecfdf5', color: '#047857', padding: '3px 10px', borderRadius: '999px', fontSize: '0.76rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                <Sparkles size={13} />
+                <BadgeCheck size={13} />
                 {isStaff ? 'कर्मचारी लगइन सक्रिय (स्वयं नागरिक कार्ड सिर्जना विकल्प)' : 'Google / प्रयोगकर्ता खाता प्रमाणित ✓ — अन्तिम १-स्टेप बाँकी'}
               </div>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>

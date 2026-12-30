@@ -207,12 +207,12 @@ export const ClinicalEhrTab = (props: any) => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                 <span>{p.fullName}</span>
                                 {p.bloodGroup && (
-                                  <span style={{ backgroundColor: '#fee2e2', color: '#b91c1c', fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', fontWeight: 800 }}>
+                                  <span style={{ backgroundColor: '#fee2e2', color: '#b91c1c', fontSize: '0.75rem', padding: '1px 5px', borderRadius: '4px', fontWeight: 800 }}>
                                     {p.bloodGroup}
                                   </span>
                                 )}
                                 {p.triagePriority === 'emergency' && (
-                                  <span style={{ backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.65rem', padding: '1px 5px', borderRadius: '4px', fontWeight: 800, border: '1px solid #fca5a5' }}>
+                                  <span style={{ backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.75rem', padding: '1px 5px', borderRadius: '4px', fontWeight: 800, border: '1px solid #fca5a5' }}>
                                     EMERGENCY
                                   </span>
                                 )}

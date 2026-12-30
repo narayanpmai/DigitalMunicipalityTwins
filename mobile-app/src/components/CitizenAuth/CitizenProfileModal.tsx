@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showMobileToast, showMobileConfirm } from '../../utils/mobileFeedback';
 import {
   X,
   User,
@@ -155,7 +156,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                   style={{
                     backgroundColor: '#10B981',
                     color: '#ffffff',
-                    fontSize: '0.6rem',
+                    fontSize: '0.72rem',
                     fontWeight: 800,
                     padding: '2px 6px',
                     borderRadius: '8px',
@@ -168,10 +169,10 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                   <span>प्रमाणित</span>
                 </span>
               </div>
-              <div style={{ fontSize: '0.74rem', opacity: 0.9, marginTop: '2px' }}>
+              <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '2px' }}>
                 {user.fullNameEn} • वडा नं. {user.permanentAddress.wardNo} ({user.permanentAddress.tole})
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#FCD34D', marginTop: '2px', fontWeight: 700 }}>
+              <div style={{ fontSize: '0.75rem', color: '#FCD34D', marginTop: '2px', fontWeight: 700 }}>
                 घरधुरी कोड: {user.householdNo} • ५पोखरी थाङपाल
               </div>
             </div>
@@ -196,7 +197,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
               padding: '8px 2px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: activeTab === 'id_card' ? '#ffffff' : 'transparent',
@@ -219,7 +220,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
               padding: '8px 2px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: activeTab === 'applications' ? '#ffffff' : 'transparent',
@@ -242,7 +243,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
               padding: '8px 2px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: activeTab === 'taxes' ? '#ffffff' : 'transparent',
@@ -265,7 +266,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
               padding: '8px 2px',
               border: 'none',
               borderRadius: '10px',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               backgroundColor: activeTab === 'locker' ? '#ffffff' : 'transparent',
@@ -316,7 +317,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
                   <div>
-                    <div style={{ fontSize: '0.62rem', letterSpacing: '1px', textTransform: 'uppercase', color: '#FCD34D', fontWeight: 800 }}>
+                    <div style={{ fontSize: '0.72rem', letterSpacing: '1px', textTransform: 'uppercase', color: '#FCD34D', fontWeight: 800 }}>
                       पाँचपोखरी थाङपाल गाउँपालिका
                     </div>
                     <div style={{ fontSize: '0.88rem', fontWeight: 900 }}>
@@ -335,21 +336,21 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.74rem', marginBottom: '0.85rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.75rem', marginBottom: '0.85rem' }}>
                   <div>
-                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.64rem' }}>नागरिकता नं.:</span>
+                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.72rem' }}>नागरिकता नं.:</span>
                     <strong style={{ letterSpacing: '0.5px' }}>{user.citizenshipNo}</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.64rem' }}>राष्ट्रिय परिचयपत्र (NIN):</span>
+                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.72rem' }}>राष्ट्रिय परिचयपत्र (NIN):</span>
                     <strong style={{ letterSpacing: '0.5px' }}>{user.nationalIdNo}</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.64rem' }}>मोबाइल नं.:</span>
+                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.72rem' }}>मोबाइल नं.:</span>
                     <strong>{user.phone}</strong>
                   </div>
                   <div>
-                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.64rem' }}>स्थायी ठेगाना:</span>
+                    <span style={{ color: '#93C5FD', display: 'block', fontSize: '0.72rem' }}>स्थायी ठेगाना:</span>
                     <strong>वडा नं {user.permanentAddress.wardNo}, {user.permanentAddress.tole}</strong>
                   </div>
                 </div>
@@ -361,7 +362,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    fontSize: '0.68rem',
+                    fontSize: '0.75rem',
                   }}
                 >
                   <span style={{ color: '#FCD34D' }}>रक्त समूह: <strong>{user.bloodGroup}</strong></span>
@@ -440,7 +441,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                     <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A' }}>
                       बायोमेट्रिक अनलक (Touch ID / Face ID)
                     </div>
-                    <div style={{ fontSize: '0.66rem', color: isBiometricEnabled ? '#059669' : '#64748B', fontWeight: 600 }}>
+                    <div style={{ fontSize: '0.75rem', color: isBiometricEnabled ? '#059669' : '#64748B', fontWeight: 600 }}>
                       {isBiometricEnabled ? '✅ सक्रिय छ (औंठाछापबाट १-ट्याप लगइन)' : 'निष्क्रिय छ (सक्रिय गर्न थिच्नुहोस्)'}
                     </div>
                   </div>
@@ -500,7 +501,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                     border: 'none',
                     padding: '5px 10px',
                     borderRadius: '8px',
-                    fontSize: '0.7rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     cursor: 'pointer',
                   }}
@@ -532,7 +533,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                           border: `1px solid ${app.status === 'सिफारिस तयार' ? '#A7F3D0' : '#FDE68A'}`,
                           padding: '3px 8px',
                           borderRadius: '10px',
-                          fontSize: '0.64rem',
+                          fontSize: '0.72rem',
                           fontWeight: 800,
                           flexShrink: 0,
                         }}
@@ -542,7 +543,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px', fontSize: '0.7rem', color: '#64748B' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px', fontSize: '0.75rem', color: '#64748B' }}>
                       <span>संकेत नं: <strong>{app.applicationNo}</strong></span>
                       <span>मिति: {app.appliedDate}</span>
                     </div>
@@ -557,20 +558,20 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                         alignItems: 'center',
                       }}
                     >
-                      <span style={{ fontSize: '0.72rem', color: '#475569' }}>
+                      <span style={{ fontSize: '0.75rem', color: '#475569' }}>
                         दस्तुर: <strong>रु. {app.fee}</strong>
                       </span>
                       {app.status === 'सिफारिस तयार' ? (
                         <button
                           type="button"
-                          onClick={() => alert(`सिफारिस प्रमाणपत्र डाउनलोड भयो! (संकेत: ${app.applicationNo})`)}
+                          onClick={() => showMobileToast(`सिफारिस प्रमाणपत्र डाउनलोड भयो! (संकेत: ${app.applicationNo})`, 'success')}
                           style={{
                             backgroundColor: '#ECFDF5',
                             color: '#059669',
                             border: '1px solid #10B981',
                             padding: '4px 10px',
                             borderRadius: '8px',
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             fontWeight: 800,
                             cursor: 'pointer',
                             display: 'flex',
@@ -582,7 +583,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                           <span>प्रमाणपत्र डाउनलोड</span>
                         </button>
                       ) : (
-                        <span style={{ fontSize: '0.68rem', color: '#D97706', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 700 }}>
                           वडा अध्यक्ष/सचिव प्रमाणीकरण प्रक्रियामा
                         </span>
                       )}
@@ -635,7 +636,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                     border: 'none',
                     padding: '6px 11px',
                     borderRadius: '8px',
-                    fontSize: '0.7rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     cursor: 'pointer',
                     display: 'flex',
@@ -666,7 +667,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                         <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A' }}>
                           {tax.taxType}
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: '2px' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
                           आ.व. {tax.fiscalYear} • {tax.receiptNo}
                         </div>
                       </div>
@@ -676,7 +677,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                           color: '#15803D',
                           padding: '2px 8px',
                           borderRadius: '8px',
-                          fontSize: '0.65rem',
+                          fontSize: '0.75rem',
                           fontWeight: 800,
                         }}
                       >
@@ -692,7 +693,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        fontSize: '0.72rem',
+                        fontSize: '0.75rem',
                       }}
                     >
                       <span>
@@ -700,14 +701,14 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                       </span>
                       <button
                         type="button"
-                        onClick={() => alert(`मलेप १०२ डिजिटल रसिद (${tax.receiptNo}) डाउनलोड भयो!`)}
+                        onClick={() => showMobileToast(`मलेप १०२ डिजिटल रसिद (${tax.receiptNo}) डाउनलोड भयो!`, 'success')}
                         style={{
                           backgroundColor: '#F1F5F9',
                           color: '#0F4C81',
                           border: '1px solid #CBD5E1',
                           padding: '4px 8px',
                           borderRadius: '6px',
-                          fontSize: '0.66rem',
+                          fontSize: '0.75rem',
                           fontWeight: 800,
                           cursor: 'pointer',
                           display: 'flex',
@@ -735,7 +736,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                   padding: '10px',
                   border: '1px solid #BFDBFE',
                   color: '#1E40AF',
-                  fontSize: '0.74rem',
+                  fontSize: '0.75rem',
                   marginBottom: '0.85rem',
                   display: 'flex',
                   alignItems: 'center',
@@ -766,7 +767,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                       <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#0F172A' }}>
                         {doc.name}
                       </div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B', marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '2px' }}>
                         प्रकार: {doc.type} • जारी: {doc.issuedDate}
                       </div>
                     </div>
@@ -774,7 +775,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
                       style={{
                         backgroundColor: '#ECFDF5',
                         color: '#059669',
-                        fontSize: '0.64rem',
+                        fontSize: '0.72rem',
                         fontWeight: 800,
                         padding: '3px 8px',
                         borderRadius: '6px',
@@ -823,14 +824,20 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
             alignItems: 'center',
           }}
         >
-          <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
+          <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
             सत्र: <strong>सुरक्षित नागरिक खाता</strong>
           </div>
 
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm('के तपाईं सुरक्षित रूपमा लगआउट गर्न चाहनुहुन्छ?')) {
+            onClick={async () => {
+              const ok = await showMobileConfirm({
+                title: 'लगआउट पुष्टि',
+                message: 'के तपाईं सुरक्षित रूपमा लगआउट गर्न चाहनुहुन्छ?',
+                confirmLabel: 'लगआउट',
+                danger: true,
+              });
+              if (ok) {
                 onLogout();
                 onClose();
               }
@@ -841,7 +848,7 @@ export const CitizenProfileModal: React.FC<CitizenProfileModalProps> = ({
               border: '1px solid #FECACA',
               padding: '7px 14px',
               borderRadius: '10px',
-              fontSize: '0.74rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',

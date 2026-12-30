@@ -356,7 +356,7 @@ export const DartaChalaniPage: React.FC = () => {
         }}
       >
         <div style={{ flex: '1 1 360px' }}>
-          <h1 style={{ fontSize: '1.28rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.55rem', lineHeight: 1.25, color: '#ffffff' }}>
+          <h1 style={{ fontSize: '1.28rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.55rem', lineHeight: 1.25, color: '#ffffff' }}>
             <FileText size={20} color="#ffffff" />
             <span style={{ color: '#ffffff' }}>डिजिटल दर्ता तथा चलानी व्यवस्थापन प्रणाली</span>
           </h1>
@@ -455,7 +455,7 @@ export const DartaChalaniPage: React.FC = () => {
         <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #264F8B', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>कुल दर्ता पत्र (Inward)</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#1e3a8a', lineHeight: 1.2 }}>{toNepaliDigits(stats.totalDarta)}</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#1e3a8a', lineHeight: 1.2 }}>{toNepaliDigits(stats.totalDarta)}</div>
           </div>
           <Inbox size={20} color="#264F8B" />
         </div>
@@ -463,7 +463,7 @@ export const DartaChalaniPage: React.FC = () => {
         <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #16a34a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>कुल चलानी पत्र (Outward)</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#14532d', lineHeight: 1.2 }}>{toNepaliDigits(stats.totalChalani)}</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#14532d', lineHeight: 1.2 }}>{toNepaliDigits(stats.totalChalani)}</div>
           </div>
           <Send size={19} color="#16a34a" />
         </div>
@@ -471,7 +471,7 @@ export const DartaChalaniPage: React.FC = () => {
         <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #19478C', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>स्वीकृत / फर्स्यौट</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#19478C', lineHeight: 1.2 }}>{toNepaliDigits(stats.approvedCount)}</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#19478C', lineHeight: 1.2 }}>{toNepaliDigits(stats.approvedCount)}</div>
           </div>
           <CheckCircle size={20} color="#19478C" />
         </div>
@@ -479,7 +479,7 @@ export const DartaChalaniPage: React.FC = () => {
         <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderLeft: '3.5px solid #d97706', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>विचाराधीन / बाँकी</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#b45309', lineHeight: 1.2 }}>{toNepaliDigits(stats.pendingCount)}</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#b45309', lineHeight: 1.2 }}>{toNepaliDigits(stats.pendingCount)}</div>
           </div>
           <Clock size={20} color="#d97706" />
         </div>
@@ -650,18 +650,18 @@ export const DartaChalaniPage: React.FC = () => {
 
       {/* ─── DATA TABLE ─── */}
       {activeTab === 'darta' ? (
-        <div className="dt-table-wrapper" style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)', overflow: 'hidden' }}>
+        <div className="dt-table-wrapper" style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)', overflow: 'hidden' }}>
           <div className="dt-responsive-table-wrapper">
 <table className="dt-table">
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>दर्ता नं. र मिति</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पठाउने कार्यालय / संस्था</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पत्र संख्या</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पत्रको विषय</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>तोकिएको शाखा</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>तोक आदेश / स्थिति</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155', textAlign: 'center' }}>सरकारी कार्यहरू (Official Actions)</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>दर्ता नं. र मिति</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पठाउने कार्यालय / संस्था</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पत्र संख्या</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पत्रको विषय</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>तोकिएको शाखा</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>तोक आदेश / स्थिति</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155', textAlign: 'center' }}>सरकारी कार्यहरू (Official Actions)</th>
               </tr>
             </thead>
             <tbody>
@@ -678,7 +678,7 @@ export const DartaChalaniPage: React.FC = () => {
                     <div style={{ display: 'inline-flex', width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#eff6ff', color: '#2563eb', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem' }}>
                       <Inbox size={32} />
                     </div>
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e293b', margin: '0 0 0.5rem 0' }}>कुनै दर्ता अभिलेख भेटिएन</h3>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', margin: '0 0 0.5rem 0' }}>कुनै दर्ता अभिलेख भेटिएन</h3>
                     <p style={{ color: '#475569', fontSize: '0.88rem', maxWidth: '420px', margin: '0 auto 1.25rem auto' }}>
                       खोजिएको फिल्टर अनुसार कुनै दर्ता पत्र प्राप्त भएन वा यस आ.व. मा नयाँ दर्ता सुरु गरिएको छैन।
                     </p>
@@ -710,7 +710,7 @@ export const DartaChalaniPage: React.FC = () => {
                   return (
                     <tr key={d.id}>
                       <td>
-                        <div style={{ fontWeight: 800, color: '#2563eb', fontSize: '0.95rem' }}>दर्ता नं. {toNepaliDigits(d.registrationNo) || '-'}</div>
+                        <div style={{ fontWeight: 700, color: '#2563eb', fontSize: '0.95rem' }}>दर्ता नं. {toNepaliDigits(d.registrationNo) || '-'}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                           {toNepaliDigits(d.registeredDate) || '-'} {d.registeredTime ? `(${formatNepaliTime(d.registeredTime)})` : ''}
                         </div>
@@ -842,18 +842,18 @@ export const DartaChalaniPage: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="dt-table-wrapper" style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)', overflow: 'hidden' }}>
+        <div className="dt-table-wrapper" style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1.5px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)', overflow: 'hidden' }}>
           <div className="dt-responsive-table-wrapper">
 <table className="dt-table">
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>चलानी नं. र मिति</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पाउने कार्यालय / व्यक्ति</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पत्र संख्या</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पत्रको विषय</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>पठाउने शाखा</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>स्थिति तथा स्वीकृति</th>
-                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 800, color: '#334155', textAlign: 'center' }}>सरकारी कार्यहरू (Official Actions)</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>चलानी नं. र मिति</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पाउने कार्यालय / व्यक्ति</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पत्र संख्या</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पत्रको विषय</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>पठाउने शाखा</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>स्थिति तथा स्वीकृति</th>
+                <th style={{ padding: '0.9rem 1rem', fontSize: '0.82rem', fontWeight: 700, color: '#334155', textAlign: 'center' }}>सरकारी कार्यहरू (Official Actions)</th>
               </tr>
             </thead>
             <tbody>
@@ -870,7 +870,7 @@ export const DartaChalaniPage: React.FC = () => {
                     <div style={{ display: 'inline-flex', width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#ecfdf5', color: '#059669', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem' }}>
                       <Send size={32} />
                     </div>
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e293b', margin: '0 0 0.5rem 0' }}>कुनै चलानी अभिलेख भेटिएन</h3>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', margin: '0 0 0.5rem 0' }}>कुनै चलानी अभिलेख भेटिएन</h3>
                     <p style={{ color: '#475569', fontSize: '0.88rem', maxWidth: '420px', margin: '0 auto 1.25rem auto' }}>
                       खोजिएको फिल्टर अनुसार कुनै चलानी पत्र प्राप्त भएन वा यस आ.व. मा नयाँ चलानी दर्ता गरिएको छैन।
                     </p>
@@ -902,7 +902,7 @@ export const DartaChalaniPage: React.FC = () => {
                   return (
                     <tr key={c.id}>
                       <td>
-                        <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.95rem' }}>चलानी नं. {toNepaliDigits(c.dispatchNo) || '-'}</div>
+                        <div style={{ fontWeight: 700, color: '#16a34a', fontSize: '0.95rem' }}>चलानी नं. {toNepaliDigits(c.dispatchNo) || '-'}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                           {toNepaliDigits(c.dispatchDate) || '-'} {c.dispatchTime ? `(${formatNepaliTime(c.dispatchTime)})` : ''}
                         </div>

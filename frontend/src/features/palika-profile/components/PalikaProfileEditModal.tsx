@@ -14,7 +14,7 @@ import {
   Phone,
   Mail,
   MapPin,
-  Sparkles,
+  BadgeCheck,
   Link2
 } from 'lucide-react';
 import { api } from '../../../api/client';
@@ -907,8 +907,8 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
                   </div>
 
                   {/* Leader 4: Spokesperson */}
-                  <div style={{ backgroundColor: '#1e293b', border: '1px solid #6d28d9', borderRadius: '10px', padding: '1rem' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: '#6d28d9', color: '#ffffff' }}>
+                  <div style={{ backgroundColor: '#1e293b', border: '1px solid #142D54', borderRadius: '10px', padding: '1rem' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: '#142D54', color: '#ffffff' }}>
                       सञ्चार तथा समन्वय • पालिका प्रवक्ता
                     </span>
                     <div style={{ marginTop: '0.65rem' }}>
@@ -931,7 +931,7 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
                             });
                           }
                         }}
-                        style={{ width: '100%', padding: '0.45rem', backgroundColor: '#1e1633', border: '1px solid #8b5cf6', borderRadius: '6px', color: '#ede9fe', fontSize: '0.8rem', fontWeight: 600 }}
+                        style={{ width: '100%', padding: '0.45rem', backgroundColor: '#1e1633', border: '1px solid #264F8B', borderRadius: '6px', color: '#ede9fe', fontSize: '0.8rem', fontWeight: 600 }}
                       >
                         <option value="">-- जनप्रतिनिधि सूचीबाट छान्नुहोस् --</option>
                         {allRepresentatives.map((r: any) => (
@@ -1109,7 +1109,7 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
 
                 {/* 3. साक्षरता तथा मानव विकास */}
                 <div style={{ backgroundColor: '#1e293b', padding: '1.15rem', borderRadius: '12px', border: '1px solid #334155' }}>
-                  <div style={{ fontSize: '0.85rem', color: '#c084fc', fontWeight: 800, marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <div style={{ fontSize: '0.85rem', color: '#94A3B8', fontWeight: 800, marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                     <TrendingUp size={17} /> ३. साक्षरता तथा मानव विकास (Literacy & Human Capital)
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
@@ -1256,7 +1256,7 @@ export const PalikaProfileEditModal: React.FC<PalikaProfileEditModalProps> = ({
             }}
           >
             <div style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Sparkles size={14} color="#38bdf8" />
+              <BadgeCheck size={14} color="#38bdf8" />
               <span>सेभ गर्दा सबै परिवर्तनहरू केन्द्रीय प्रणाली तथा जनप्रतिनिधि तालिकामा स्वतः लिङ्क हुनेछन्।</span>
             </div>
 

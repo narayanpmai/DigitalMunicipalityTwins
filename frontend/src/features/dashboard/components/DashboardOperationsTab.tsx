@@ -326,14 +326,14 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
       link: '/education',
     },
     {
-      icon: <BookOpen size={22} color="#7c3aed" />,
+      icon: <BookOpen size={22} color="#1B3B6F" />,
       label: 'शिक्षक संख्या',
       value: stats.totalTeachers ?? 0,
       subLabel: 'विद्यालय संख्या',
       subValue: stats.totalSchools ?? 0,
-      color: '#7c3aed',
+      color: '#1B3B6F',
       bgColor: '#f5f3ff',
-      borderColor: '#8b5cf6',
+      borderColor: '#264F8B',
       loading,
       link: '/education',
     },
@@ -391,12 +391,12 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
       ],
     },
     {
-      icon: <Briefcase size={22} color="#6366f1" />,
+      icon: <Briefcase size={22} color="#1B3B6F" />,
       label: 'व्यवसाय दर्ता',
       value: stats.totalBusinesses ?? 0,
       subLabel: 'सक्रिय व्यवसाय',
       subValue: stats.activeBusinesses ?? 0,
-      color: '#6366f1',
+      color: '#1B3B6F',
       bgColor: '#eef2ff',
       borderColor: '#818cf8',
       loading,
@@ -555,12 +555,12 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
       ],
     },
     {
-      icon: <FolderGit2 size={22} color="#8b5cf6" />,
+      icon: <FolderGit2 size={22} color="#264F8B" />,
       label: 'विकास योजना',
       value: stats.totalProjects ?? 0,
       subLabel: 'डिजिटल सम्झौता प्रणाली',
       subValue: `${stats.totalProjects ?? 0} योजना सक्रिय`,
-      color: '#8b5cf6',
+      color: '#264F8B',
       bgColor: '#f5f3ff',
       borderColor: '#a78bfa',
       loading,
@@ -630,7 +630,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
 
   // Thematic sectors navigation
   const thematicSectors = [
-    { label: 'व्यवसाय दर्ता (Businesses)', path: '/businesses', badge: 'Gov SaaS', icon: <Briefcase size={22} color="#6366f1" />, color: '#eef2ff', desc: 'व्यवसाय दर्ता, नवीकरण र डिजिटल प्रमाणपत्र' },
+    { label: 'व्यवसाय दर्ता (Businesses)', path: '/businesses', badge: 'Gov SaaS', icon: <Briefcase size={22} color="#1B3B6F" />, color: '#eef2ff', desc: 'व्यवसाय दर्ता, नवीकरण र डिजिटल प्रमाणपत्र' },
     { label: 'दर्ता तथा चलानी (Darta)', path: '/darta-chalani', badge: 'Gov SaaS', icon: <Inbox size={22} color="#f97316" />, color: '#fff7ed', desc: 'कागजविहीन डिजिटल दर्ता-चलानी' },
     { label: 'सामाजिक सुरक्षा तथा व्यक्तिगत घटना दर्ता (SSIS)', path: '/vital-events', badge: 'Gov SaaS', icon: <HeartHandshake size={22} color="#059669" />, color: '#ecfdf5', desc: 'सामाजिक सुरक्षा भत्ता तथा जन्म, मृत्यु, विवाह, बसाइँसराइ लगत' },
     { label: 'श्रम बैंक तथा PMEP (ESC)', path: '/employment', badge: 'Gov SaaS', icon: <Briefcase size={22} color="#0284c7" />, color: '#f0f9ff', desc: '१०० दिने रोजगारी ग्यारेन्टी' },
@@ -642,11 +642,11 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
     { label: 'न्यायिक समिति इजलास', path: '/judicial', badge: 'Gov SaaS', icon: <Scale size={22} color="#dc2626" />, color: '#fef2f2', desc: 'संविधान धारा २१७ विवाद निरुपण' },
     { label: 'विपद् राहत केन्द्र (DMIS)', path: '/disaster', icon: <AlertTriangle size={22} color="#f59e0b" />, color: '#fffbeb', desc: '२४x७ EOC र तत्काल राहत वितरण' },
     { label: 'नागरिक ई-सेवा (e-Sifarish)', path: '/citizen-services', icon: <FileCheck2 size={22} color="#14b8a6" />, color: '#f0fdfa', desc: 'सिफारिस र अनलाइन फारम' },
-    { label: 'नागरिक बडापत्र', path: '/badapatra', icon: <FileText size={22} color="#6366f1" />, color: '#eef2ff', desc: 'सेवा, दस्तुर र शाखा' },
+    { label: 'नागरिक बडापत्र', path: '/badapatra', icon: <FileText size={22} color="#1B3B6F" />, color: '#eef2ff', desc: 'सेवा, दस्तुर र शाखा' },
     { label: 'स्वास्थ्य सेवा', path: '/health', icon: <HeartPulse size={22} color="#ef4444" />, color: '#fef2f2', desc: 'स्वास्थ्य संस्था र जनशक्ति' },
     { label: 'शिक्षा प्रणाली (MunSMS)', path: '/education', icon: <GraduationCap size={22} color="#3b82f6" />, color: '#eff6ff', desc: 'विद्यालय, शिक्षक र विद्यार्थी' },
     { label: 'पर्यटन तथा सम्पदा', path: '/tourism', icon: <Compass size={22} color="#06b6d4" />, color: '#ecfeff', desc: isPanchpokhari ? 'पाँचपोखरी र धार्मिक पदमार्ग' : 'स्थानीय पर्यटकीय स्थल र पदमार्ग' },
-    { label: 'विकास योजनाहरू', path: '/projects', icon: <FolderGit2 size={22} color="#8b5cf6" />, color: '#f5f3ff', desc: 'योजना सम्झौता र प्रगति' },
+    { label: 'विकास योजनाहरू', path: '/projects', icon: <FolderGit2 size={22} color="#264F8B" />, color: '#f5f3ff', desc: 'योजना सम्झौता र प्रगति' },
     { label: 'डिजिटल नक्सा (GIS)', path: '/gis-map', icon: <Layers size={22} color="#10b981" />, color: '#ecfdf5', desc: '2D/3D टोपोग्राफी ट्विन' },
     { label: 'गुनासो व्यवस्थापन', path: '/complaints', icon: <Users size={22} color="#dc2626" />, color: '#fef2f2', desc: 'नागरिक उजुरी तथा सम्बोधन' },
     { label: 'खुला तथ्याङ्क', path: '/open-data', icon: <Database size={22} color="#0284c7" />, color: '#f0f9ff', desc: 'बजेट, प्रतिवेदन र सूचक' },
@@ -795,7 +795,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
             <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               पुरुष: {toNepaliDigits(stats.malePopulation ?? 0)} · महिला: {toNepaliDigits(stats.femalePopulation ?? 0)}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#19478C', background: '#EBF3FE', border: '1px solid #BFDBFE', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.75rem', color: '#19478C', background: '#EBF3FE', border: '1px solid #BFDBFE', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               लैंगिक अनुपात: {toNepaliDigits(profile?.demographics?.sexRatio || '—')} • जनघनत्व: {toNepaliDigits(profile?.demographics?.density || '—')}/किमि²
             </div>
           </div>
@@ -828,7 +828,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
             <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               GPS लगत: {toNepaliDigits(stats.totalGpsHouses ?? 0)} घर · जोखिम: {toNepaliDigits(stats.highRiskHouses ?? 0)} घर
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#15803D', background: '#DCFCE7', border: '1px solid #BBF7D0', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.75rem', color: '#15803D', background: '#DCFCE7', border: '1px solid #BBF7D0', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               औसत परिवार आकार: {toNepaliDigits(profile?.demographics?.averageFamilySize || '—')} जना
             </div>
           </div>
@@ -861,7 +861,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
             <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               पुरुष: {toNepaliDigits(stats.maleLiteracyRate ?? 0)}% · महिला: {toNepaliDigits(stats.femaleLiteracyRate ?? 0)}%
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#0369A1', background: '#F0F9FF', border: '1px solid #BAE6FD', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.75rem', color: '#0369A1', background: '#F0F9FF', border: '1px solid #BAE6FD', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               शैक्षिक सूचकाङ्क (Live SSoT)
             </div>
           </div>
@@ -894,7 +894,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
             <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               श्रम सहभागिता दर: {toNepaliDigits(stats.participationRate ?? 0)}% (कृषि: {toNepaliDigits(stats.agricultureEmployed ?? 0)} जना)
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#92400E', background: '#FEF3C7', border: '1px solid #FDE68A', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.75rem', color: '#92400E', background: '#FEF3C7', border: '1px solid #FDE68A', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               वैदेशिक रोजगारी: {toNepaliDigits(stats.abroadPopulation ?? 0)} जना
             </div>
           </div>
@@ -927,7 +927,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
             <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               पहिरो तथा नदी कटान क्षेत्र • {toNepaliDigits(stats.totalShelters ?? 0)} सुरक्षित आश्रयस्थल
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#991B1B', background: '#FEF2F2', border: '1px solid #FECACA', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.75rem', color: '#991B1B', background: '#FEF2F2', border: '1px solid #FECACA', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               आश्रयस्थल क्षमता: {toNepaliDigits(stats.totalShelterCapacity ?? 0)} जना
             </div>
           </div>
@@ -960,7 +960,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
             <div style={{ fontSize: '0.73rem', color: '#334155', fontWeight: 600, marginBottom: '0.35rem' }}>
               क्षेत्रफल: {toNepaliDigits((profile as any)?.totalAreaSqKm || (profile as any)?.areaSqKm || '—')} वर्ग कि.मि. · केन्द्र: {profile?.headquarters || settings?.headquarters || 'पालिका केन्द्र'}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#0F766E', background: '#F0FDFA', border: '1px solid #CCFBF1', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.75rem', color: '#0F766E', background: '#F0FDFA', border: '1px solid #CCFBF1', padding: '2px 8px', borderRadius: '6px', display: 'inline-block', fontWeight: 700 }}>
               {profile?.elevationMeters || 'स्थानीय भूगोल तथा प्रशासनिक विवरण'}
             </div>
           </div>
@@ -1169,7 +1169,7 @@ export const DashboardOperationsTab: React.FC<DashboardOperationsTabProps> = ({
                     {(sector as any).badge && (
                       <span
                         style={{
-                          fontSize: '0.68rem',
+                          fontSize: '0.75rem',
                           backgroundColor: '#eff6ff',
                           color: '#2563eb',
                           padding: '2px 6px',

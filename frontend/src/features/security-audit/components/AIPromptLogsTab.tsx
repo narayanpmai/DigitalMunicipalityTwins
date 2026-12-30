@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Bot,
-  Sparkles,
+  MessageSquare as CivicMessageSquare,
   MessageSquare,
   ThumbsUp,
   Clock,
@@ -294,7 +294,7 @@ export const AIPromptLogsTab: React.FC<AIPromptLogsTabProps> = ({ logs, stats, i
               }}
             >
               <div style={{ fontSize: '0.7rem', color: '#f472b6', textTransform: 'uppercase', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <Sparkles size={12} /> पालिका एआई सहायकको प्रत्युत्तर (Municipal AI Response):
+                <CivicMessageSquare size={12} /> पालिका एआई सहायकको प्रत्युत्तर (Municipal AI Response):
               </div>
               {item.aiResponse}
             </div>

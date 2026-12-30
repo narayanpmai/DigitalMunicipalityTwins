@@ -239,13 +239,13 @@ export const ITBranchSecondaryTabs: React.FC<ITBranchSecondaryTabsProps> = ({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                   {a.purchase_price && (
                     <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '0.5rem' }}>
-                      <div style={{ fontSize: '0.65rem', color: '#166534', fontWeight: 600 }}>खरिद मूल्य</div>
+                      <div style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 600 }}>खरिद मूल्य</div>
                       <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#065f46' }}>{formatNPR(a.purchase_price)}</div>
                     </div>
                   )}
                   {a.warranty_expiry_bs && (
                     <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.5rem' }}>
-                      <div style={{ fontSize: '0.65rem', color: '#1d4ed8', fontWeight: 600 }}>वारेन्टी</div>
+                      <div style={{ fontSize: '0.75rem', color: '#1d4ed8', fontWeight: 600 }}>वारेन्टी</div>
                       <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e40af' }}>{a.warranty_expiry_bs}</div>
                     </div>
                   )}
@@ -316,7 +316,7 @@ export const ITBranchSecondaryTabs: React.FC<ITBranchSecondaryTabsProps> = ({
                   <tr key={l.id}>
                     <td>
                       <div style={{ fontWeight: 700, color: 'var(--it-text)' }}>{l.software_name}</div>
-                      {l.license_key && <div style={{ fontFamily: 'monospace', fontSize: '0.68rem', color: 'var(--it-text-muted)' }}>{l.license_key.slice(0, 20)}...</div>}
+                      {l.license_key && <div style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: 'var(--it-text-muted)' }}>{l.license_key.slice(0, 20)}...</div>}
                     </td>
                     <td style={{ color: 'var(--it-text-muted)' }}>{l.vendor || '—'}</td>
                     <td>
@@ -535,7 +535,7 @@ export const ITBranchSecondaryTabs: React.FC<ITBranchSecondaryTabsProps> = ({
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <div style={{ fontSize: '1.5rem', fontWeight: 800, color: up >= 99 ? '#10b981' : up >= 97 ? '#f59e0b' : '#f43f5e', lineHeight: 1 }}>{up}%</div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--it-text-muted)', fontWeight: 600 }}>UPTIME</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--it-text-muted)', fontWeight: 600 }}>UPTIME</div>
                   </div>
                 </div>
                 <div className="it-uptime-bar-wrap">
@@ -748,11 +748,11 @@ export const ITBranchSecondaryTabs: React.FC<ITBranchSecondaryTabsProps> = ({
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
               <div style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 8, padding: '0.6rem', border: '1px solid rgba(255,255,255,0.1)' }}>
-                <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem' }}>📞 सम्पर्क</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem' }}>📞 सम्पर्क</div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#fff' }}>{s.phone}</div>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 8, padding: '0.6rem', border: '1px solid rgba(255,255,255,0.1)' }}>
-                <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem' }}>📧 इमेल</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600, marginBottom: '0.2rem' }}>📧 इमेल</div>
                 <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#67e8f9', wordBreak: 'break-all' }}>{s.email}</div>
               </div>
             </div>

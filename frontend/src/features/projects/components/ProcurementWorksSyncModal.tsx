@@ -7,7 +7,7 @@ import {
   Loader2,
   RefreshCw,
   Search,
-  Sparkles,
+  FileCheck2,
   X,
 } from 'lucide-react';
 import {
@@ -483,7 +483,7 @@ export const ProcurementWorksSyncModal: React.FC<ProcurementWorksSyncModalProps>
                               <CheckCircle2 size={11} /> पहिले नै दर्ता ✓
                             </span>
                             {item.linkedProjectCode && (
-                              <span style={{ fontSize: '0.67rem', color: '#475569', fontFamily: 'monospace' }}>
+                              <span style={{ fontSize: '0.75rem', color: '#475569', fontFamily: 'monospace' }}>
                                 {item.linkedProjectCode}
                               </span>
                             )}
@@ -566,7 +566,7 @@ export const ProcurementWorksSyncModal: React.FC<ProcurementWorksSyncModalProps>
                   cursor: 'pointer',
                 }}
               >
-                <Sparkles size={14} />
+                <FileCheck2 size={14} />
                 {syncMutation.isPending ? 'सिङ्क हुँदैछ...' : `सबै बाँकी (${toNepaliNum(data?.pendingSyncCount ?? 0)}) तान्नुहोस्`}
               </button>
             )}

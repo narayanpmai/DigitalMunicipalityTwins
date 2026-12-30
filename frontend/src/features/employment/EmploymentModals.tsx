@@ -1136,7 +1136,7 @@ export const EmploymentModals: React.FC<EmploymentModalsProps> = ({
                   color: '#64748b'
                 }}>
                   <Users size={36} />
-                  <span style={{ fontSize: '0.65rem', marginTop: '0.2rem' }}>फोटो</span>
+                  <span style={{ fontSize: '0.75rem', marginTop: '0.2rem' }}>फोटो</span>
                 </div>
 
                 <div style={{ flex: 1, fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>

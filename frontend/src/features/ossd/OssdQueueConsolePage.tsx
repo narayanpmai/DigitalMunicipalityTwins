@@ -697,7 +697,7 @@ export const OssdQueueConsolePage: React.FC<{
                     <td style={{ padding: '0.8rem', fontWeight: 900, fontSize: '1.05rem', color: tok.isPriority ? '#be185d' : '#0f4c81' }}>
                       {tok.tokenNo}
                       {tok.isOfflineBackentry && (
-                        <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>कागजी ब्याक-इन्ट्री</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>कागजी ब्याक-इन्ट्री</div>
                       )}
                     </td>
                     <td style={{ padding: '0.8rem' }}>

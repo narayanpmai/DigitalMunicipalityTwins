@@ -327,7 +327,7 @@ export const ComplaintsPage: React.FC = () => {
       </div>
 
       {/* Grievance Officer Statutory Banner */}
-      <div className="dt-card" style={{ background: 'linear-gradient(135deg, #065f46 0%, #047857 100%)', color: '#ffffff', padding: '1.25rem 1.5rem', borderRadius: '16px' }}>
+      <div className="dt-card" style={{ background: 'linear-gradient(135deg, #065f46 0%, #047857 100%)', color: '#ffffff', padding: '1.25rem 1.5rem', borderRadius: '8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
@@ -633,7 +633,7 @@ export const ComplaintsPage: React.FC = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
                     सम्बन्धित वडा नं. *
@@ -894,7 +894,7 @@ export const ComplaintsPage: React.FC = () => {
               maxHeight: '92vh',
               overflowY: 'auto',
               padding: '1.75rem',
-              borderRadius: '16px',
+              borderRadius: '8px',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem' }}>
@@ -962,7 +962,7 @@ export const ComplaintsPage: React.FC = () => {
                     style={{
                       fontSize: '0.72rem',
                       padding: '4px 10px',
-                      borderRadius: '16px',
+                      borderRadius: '8px',
                       border: '1px solid #cbd5e1',
                       background: '#ffffff',
                       color: '#0f766e',
@@ -975,7 +975,7 @@ export const ComplaintsPage: React.FC = () => {
               </div>
 
               <form onSubmit={handleRunSimulation} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="dt-responsive-grid-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <div>
                     <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: '3px' }}>
                       नागरिकको फोन नम्बर (WhatsApp Phone)

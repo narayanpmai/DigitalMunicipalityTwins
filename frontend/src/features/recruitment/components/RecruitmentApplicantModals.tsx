@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Briefcase, Building, Calendar, CheckCircle, CheckCircle2, Download, ExternalLink, Eye, FileText, Hash, Layers, Loader2, Paperclip, ShieldCheck, Sparkles, UserCheck, UserPlus, Users, X,
+  Briefcase, Building, Calendar, CheckCircle, CheckCircle2, Download, ExternalLink, Eye, FileText, Hash, Layers, Loader2, Paperclip, ShieldCheck, BadgeCheck, UserCheck, UserPlus, Users, X,
 } from 'lucide-react';
 import type { RecruitmentAdminModalsProps } from './recruitmentAdminModalTypes';
 
@@ -400,7 +400,7 @@ export const RecruitmentApplicantModals: React.FC<RecruitmentAdminModalsProps> =
                       </div>
                       <div>
                         <div className="rec-onboard-header-badge">
-                          <Sparkles size={12} /> कर्मचारी पदस्थापन तथा अभिलेख
+                          <BadgeCheck size={12} /> कर्मचारी पदस्थापन तथा अभिलेख
                         </div>
                         <h3 className="rec-onboard-title">
                           कर्मचारी व्यक्तिगत विवरण (HRMS) दर्ता

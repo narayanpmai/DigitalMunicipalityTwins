@@ -138,7 +138,7 @@ export const SifarishFormModal: React.FC<SifarishFormModalProps> = ({
                 <button
                   type="button"
                   onClick={onClearAttachment}
-                  style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '0.7rem' }}
+                  style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '0.75rem' }}
                 >
                   हटाउनुहोस्
                 </button>

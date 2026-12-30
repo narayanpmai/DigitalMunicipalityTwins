@@ -18,7 +18,7 @@ import {
   Save,
   Send,
   ShieldCheck,
-  Sparkles,
+  FileCheck2 as CivicFileCheck2,
   Trash2,
   Undo2,
   X,
@@ -898,7 +898,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                   gap: '0.45rem',
                 }}
               >
-                <Sparkles size={16} />
+                <CivicFileCheck2 size={16} />
                 {compileMutation.isPending ? 'संकलन हुँदैछ...' : `${NEPAL_QUARTERS.find((q) => q.code === activeQuarter)?.titleNp} स्वतः प्रकाशन संकलन गर्नुहोस्`}
               </button>
             )}
@@ -1086,7 +1086,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                           <td style={{ padding: '0.5rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
                             <span
                               style={{
-                                fontSize: '0.68rem',
+                                fontSize: '0.75rem',
                                 fontWeight: 700,
                                 padding: '2px 7px',
                                 borderRadius: '999px',
@@ -1117,7 +1117,7 @@ export const QuarterlyProactiveDisclosureWorkspace: React.FC<Props> = ({
                       <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F172A' }}>
                         {toNepaliDigits(it.no)}. {it.title}
                       </span>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                         <CheckCircle2 size={12} /> {it.status || 'प्रकाशित'}
                       </span>
                     </div>

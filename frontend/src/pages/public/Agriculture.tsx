@@ -29,7 +29,7 @@ import {
   Syringe,
   AlertTriangle,
   ChevronRight,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -338,7 +338,7 @@ export const Agriculture: React.FC = () => {
               marginBottom: '0.5rem',
             }}
           >
-            <Sparkles size={14} color="#059669" />
+            <BadgeCheck size={14} color="#059669" />
             <span>{palikaName} डिजिटल ट्विन कृषि तथा पशुपन्छी हब</span>
           </div>
           <h1

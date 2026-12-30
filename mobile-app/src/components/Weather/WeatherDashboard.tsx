@@ -193,7 +193,7 @@ export const WeatherDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) =
                       <h3 style={{ margin: '0 0 2px 0', fontSize: '0.95rem', fontWeight: 800, color: '#1E293B' }}>
                         {station.name}
                       </h3>
-                      <span style={{ fontSize: '0.65rem', color: '#94A3B8', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 600 }}>
                         पछिल्लो अपडेट: {station.lastUpdated}
                       </span>
                     </div>
@@ -206,7 +206,7 @@ export const WeatherDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) =
                     border: `1px solid ${statusColor.border}`,
                     padding: '0.2rem 0.6rem',
                     borderRadius: '20px',
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     display: 'flex',
                     alignItems: 'center',
@@ -223,18 +223,18 @@ export const WeatherDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) =
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Thermometer size={16} color="#EF4444" />
                       <span style={{ fontSize: '1.25rem', fontWeight: 900, color: '#1E293B' }}>{station.temp}°C</span>
-                      <span style={{ fontSize: '0.7rem', color: '#64748B' }}>तापक्रम</span>
+                      <span style={{ fontSize: '0.75rem', color: '#64748B' }}>तापक्रम</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Droplets size={16} color="#38BDF8" />
                       <span style={{ fontSize: '1rem', fontWeight: 800, color: '#1E293B' }}>{station.rainfall24h} mm</span>
-                      <span style={{ fontSize: '0.7rem', color: '#64748B' }}>(२४ घन्टा)</span>
+                      <span style={{ fontSize: '0.75rem', color: '#64748B' }}>(२४ घन्टा)</span>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem' }}>
                     {getWeatherIcon(station.forecast)}
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', textAlign: 'center', maxWidth: '100px' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textAlign: 'center', maxWidth: '100px' }}>
                       {station.forecast}
                     </span>
                   </div>
@@ -252,14 +252,14 @@ export const WeatherDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) =
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <CloudRain size={14} color="#6366F1" />
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.6rem', color: '#94A3B8', fontWeight: 600 }}>१ घण्टाको वर्षा</span>
+                      <span style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>१ घण्टाको वर्षा</span>
                       <span style={{ fontSize: '0.75rem', color: '#1E293B', fontWeight: 800 }}>{station.rainfall1h} mm</span>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <Wind size={14} color="#14B8A6" />
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.6rem', color: '#94A3B8', fontWeight: 600 }}>आर्द्रता (Humidity)</span>
+                      <span style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>आर्द्रता (Humidity)</span>
                       <span style={{ fontSize: '0.75rem', color: '#1E293B', fontWeight: 800 }}>{station.humidity}%</span>
                     </div>
                   </div>

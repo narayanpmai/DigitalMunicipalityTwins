@@ -45,7 +45,7 @@ export const SocialInclusionSecondaryPanels: React.FC<SocialInclusionSecondaryPa
 
             <div style={{ padding: '1.1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>८० वर्ष माथिका सम्मान</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#7c3aed', margin: '0.3rem 0' }}>२४५ जना</div>
+              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1B3B6F', margin: '0.3rem 0' }}>२४५ जना</div>
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>न्यानो कम्बल, थर्मस र पौष्टिक आहार सहित घरदैलो सम्मान</div>
             </div>
           </div>
@@ -189,7 +189,7 @@ export const SocialInclusionSecondaryPanels: React.FC<SocialInclusionSecondaryPa
       {activeTab === 'marginalized' && (
         <div className="dt-card" style={{ padding: '1.3rem' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Users size={20} color="#7c3aed" />
+            <Users size={20} color="#1B3B6F" />
             <span>दलित, आदिवासी जनजाति (ह्योल्मो/तामाङ) तथा सीमान्तकृत समुदाय उत्थान</span>
           </h3>
           <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 1rem 0' }}>
@@ -197,9 +197,9 @@ export const SocialInclusionSecondaryPanels: React.FC<SocialInclusionSecondaryPa
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
             <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#f5f3ff', border: '1px solid #ddd6fe' }}>
-              <div style={{ fontWeight: 700, color: '#6d28d9', fontSize: '0.85rem' }}>ह्योल्मो/तामाङ कला तथा भाषा लिपि</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#7c3aed', margin: '0.3rem 0' }}>२४०+ सहभागी</div>
-              <div style={{ fontSize: '0.75rem', color: '#6d28d9' }}>मानेखर्क र बरुवामा सम्भोटा भाषा लिपि कक्षा, म्हाने नाच र परम्परागत वाद्यवादन संरक्षण</div>
+              <div style={{ fontWeight: 700, color: '#142D54', fontSize: '0.85rem' }}>ह्योल्मो/तामाङ कला तथा भाषा लिपि</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1B3B6F', margin: '0.3rem 0' }}>२४०+ सहभागी</div>
+              <div style={{ fontSize: '0.75rem', color: '#142D54' }}>मानेखर्क र बरुवामा सम्भोटा भाषा लिपि कक्षा, म्हाने नाच र परम्परागत वाद्यवादन संरक्षण</div>
             </div>
 
             <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#fef2f2', border: '1px solid #fecaca' }}>

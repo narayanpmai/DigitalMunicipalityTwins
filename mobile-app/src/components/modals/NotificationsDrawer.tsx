@@ -69,7 +69,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({
               <div style={{ fontSize: '0.82rem', fontWeight: 800, color: n.level === 'urgent' ? '#e11d48' : '#0f172a' }}>
                 {n.title}
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#475569', margin: '2px 0 4px 0' }}>{n.date}</div>
+              <div style={{ fontSize: '0.75rem', color: '#475569', margin: '2px 0 4px 0' }}>{n.date}</div>
               <div style={{ fontSize: '0.75rem', color: '#334155', lineHeight: 1.4 }}>{n.summary}</div>
             </div>
           ))}

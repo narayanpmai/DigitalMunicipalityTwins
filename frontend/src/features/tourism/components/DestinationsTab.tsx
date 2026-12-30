@@ -8,7 +8,7 @@ import {
   Mountain,
   Calendar,
   Clock,
-  Sparkles,
+  Compass,
   Search,
   Edit,
   Trash2,
@@ -247,7 +247,7 @@ export const DestinationsTab: React.FC = () => {
                     <div className="gov-dest-highlights">
                       {hl.slice(0, 4).map((h, i) => (
                         <span key={i} className="gov-dest-chip">
-                          <Sparkles size={10} /> {h}
+                          <Compass size={10} /> {h}
                         </span>
                       ))}
                     </div>
@@ -394,7 +394,7 @@ export const DestinationsTab: React.FC = () => {
               <div className="gov-dest-highlights" style={{ marginBottom: '1.25rem' }}>
                 {parseHighlights(detailItem.highlights).map((h, i) => (
                   <span key={i} className="gov-dest-chip">
-                    <Sparkles size={11} /> {h}
+                    <Compass size={11} /> {h}
                   </span>
                 ))}
               </div>

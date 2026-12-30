@@ -632,7 +632,7 @@ export const LibraryPage: React.FC = () => {
           className="dt-card"
           style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem' }}
         >
-          <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: '#f5f3ff', color: '#7c3aed' }}>
+          <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: '#f5f3ff', color: '#1B3B6F' }}>
             <Headphones size={24} />
           </div>
           <div>
@@ -867,7 +867,7 @@ export const LibraryPage: React.FC = () => {
                       gap: '0.85rem',
                       padding: '1.15rem',
                       borderTop: `4px solid ${
-                        isAudio ? '#10b981' : isVideo ? '#8b5cf6' : isEbook ? '#0284c7' : '#2563eb'
+                        isAudio ? '#10b981' : isVideo ? '#264F8B' : isEbook ? '#0284c7' : '#2563eb'
                       }`,
                     }}
                   >
@@ -1012,7 +1012,7 @@ export const LibraryPage: React.FC = () => {
                               gap: '4px',
                               padding: '5px 10px',
                               borderRadius: '6px',
-                              backgroundColor: isAudio ? '#10b981' : isVideo ? '#8b5cf6' : '#0284c7',
+                              backgroundColor: isAudio ? '#10b981' : isVideo ? '#264F8B' : '#0284c7',
                               color: '#ffffff',
                               border: 'none',
                               fontSize: '0.76rem',
@@ -1695,7 +1695,7 @@ export const LibraryPage: React.FC = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
                           <UploadCloud size={20} color="#0284c7" />
                           <span style={{ fontSize: '0.76rem', fontWeight: 600, color: '#0369a1' }}>कभर फोटो छान्नुहोस्</span>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b' }}>JPG, PNG (अधिकतम 50MB)</span>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>JPG, PNG (अधिकतम 50MB)</span>
                         </div>
                       )}
                     </label>
@@ -1752,7 +1752,7 @@ export const LibraryPage: React.FC = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
                           <FileText size={20} color="#1d4ed8" />
                           <span style={{ fontSize: '0.76rem', fontWeight: 600, color: '#1e40af' }}>PDF फाइल छान्नुहोस्</span>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b' }}>PDF ई-बुक (अधिकतम 50MB)</span>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>PDF ई-बुक (अधिकतम 50MB)</span>
                         </div>
                       )}
                     </label>
@@ -1806,9 +1806,9 @@ export const LibraryPage: React.FC = () => {
                         </div>
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
-                          <Headphones size={20} color="#7c3aed" />
-                          <span style={{ fontSize: '0.76rem', fontWeight: 600, color: '#6d28d9' }}>MP3 अडियो छान्नुहोस्</span>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b' }}>MP3, M4A, WAV (अधिकतम 50MB)</span>
+                          <Headphones size={20} color="#1B3B6F" />
+                          <span style={{ fontSize: '0.76rem', fontWeight: 600, color: '#142D54' }}>MP3 अडियो छान्नुहोस्</span>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>MP3, M4A, WAV (अधिकतम 50MB)</span>
                         </div>
                       )}
                     </label>

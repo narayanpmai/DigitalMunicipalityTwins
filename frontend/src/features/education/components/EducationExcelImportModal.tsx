@@ -10,7 +10,7 @@ import {
   School as SchoolIcon,
   Users,
   GraduationCap,
-  Sparkles,
+  FileCheck2,
 } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
 
@@ -603,7 +603,7 @@ export const EducationExcelImportModal: React.FC<EducationExcelImportModalProps>
           >
             <div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={16} color="#0F4C81" />
+                <FileCheck2 size={16} color="#0F4C81" />
                 <span>चरण १: आधिकारिक Excel नमुना (.xlsx) डाउनलोड गर्नुहोस्</span>
               </div>
               <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>

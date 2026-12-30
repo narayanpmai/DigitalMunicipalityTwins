@@ -166,12 +166,12 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                     <tr key={c.id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }}>
                       <td style={{ padding: '14px 16px' }}>
                         <div style={{ fontWeight: 600, color: '#0f172a' }}>{c.name}</div>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
                           दर्ता: {c.registration_no} | {c.copomis_code || 'No COPOMIS Code'}
                         </div>
                       </td>
                       <td style={{ padding: '14px 16px' }}>
-                        <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#e0f2fe', color: '#0369a1', fontSize: '11px', fontWeight: 600 }}>
+                        <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#e0f2fe', color: '#0369a1', fontSize: '12px', fontWeight: 600 }}>
                           {c.coop_type}
                         </span>
                         <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
@@ -180,7 +180,7 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                       </td>
                       <td style={{ padding: '14px 16px' }}>
                         <div style={{ fontWeight: 600 }}>{c.total_members}</div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
                           (पु: {c.total_members_male} | म: {c.total_members_female})
                         </div>
                       </td>
@@ -194,7 +194,7 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                         <div style={{ fontSize: '12px' }}>
                           तरलता: <b style={{ color: c.liquidity_ratio < 10 ? '#ef4444' : '#10b981' }}>{c.liquidity_ratio}%</b>
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
                           NPL: <b style={{ color: c.npl_ratio > 5 ? '#ef4444' : '#10b981' }}>{c.npl_ratio}%</b>
                         </div>
                       </td>
@@ -206,7 +206,7 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                             gap: '4px',
                             padding: '4px 8px',
                             borderRadius: '6px',
-                            fontSize: '11px',
+                            fontSize: '12px',
                             fontWeight: 600,
                             background: isHighRisk ? '#fee2e2' : isModRisk ? '#fef3c7' : '#dcfce7',
                             color: isHighRisk ? '#991b1b' : isModRisk ? '#92400e' : '#166534',
@@ -222,7 +222,7 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                             type="button"
                             onClick={() => onOpenNotice(c)}
                             title="नियामकीय ताकेता पत्र / SMS जारी गर्नुहोस्"
-                            style={{ padding: '6px 10px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
+                            style={{ padding: '6px 10px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
                           >
                             ताकेता (SMS)
                           </button>
@@ -230,7 +230,7 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                             type="button"
                             onClick={() => onOpenFinancial(c)}
                             title="वित्तीय विवरण / फाँटवारी प्रविष्टि"
-                            style={{ padding: '6px 10px', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe', borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
+                            style={{ padding: '6px 10px', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
                           >
                             फाँटवारी
                           </button>
@@ -238,7 +238,7 @@ export const CooperativesDirectoryTab: React.FC<CooperativesDirectoryTabProps> =
                             type="button"
                             onClick={() => onOpenInspection(c)}
                             title="नियमन तथा स्थलगत निरीक्षण"
-                            style={{ padding: '6px 10px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
+                            style={{ padding: '6px 10px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
                           >
                             निरीक्षण
                           </button>
@@ -329,7 +329,7 @@ export const CooperativesCrossCheckTab: React.FC<CooperativesCrossCheckTabProps>
                 </span>
                 <span style={{ color: '#be123c' }}>रू {(fm.total_loans_taken / 100000).toFixed(1)} लाख</span>
               </div>
-              <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px' }}>
+              <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
                 नागरिकता: {isPublic ? (fm.citizenship_no ? fm.citizenship_no.slice(0, 6) + '-*****' : 'गोप्य') : fm.citizenship_no || '-'} | फोन:{' '}
                 {isPublic ? (fm.phone ? fm.phone.slice(0, 4) + '******' : 'गोप्य') : fm.phone || '-'}
               </div>
@@ -425,19 +425,19 @@ export const CooperativesNoticesTab: React.FC<CooperativesNoticesTabProps> = ({
                 </td>
                 <td style={{ padding: '12px 16px' }}>
                   <div style={{ fontWeight: 600 }}>{n.title}</div>
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>{n.notice_type}</div>
+                  <div style={{ fontSize: '12px', color: '#64748b' }}>{n.notice_type}</div>
                 </td>
                 <td style={{ padding: '12px 16px' }}>
                   <div>जारी: {n.issue_date_bs}</div>
-                  {n.deadline_date_bs && <div style={{ fontSize: '11px', color: '#ef4444' }}>म्याद: {n.deadline_date_bs}</div>}
+                  {n.deadline_date_bs && <div style={{ fontSize: '12px', color: '#ef4444' }}>म्याद: {n.deadline_date_bs}</div>}
                 </td>
                 <td style={{ padding: '12px 16px' }}>
-                  <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#dcfce7', color: '#166534', fontSize: '11px', fontWeight: 600 }}>
+                  <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#dcfce7', color: '#166534', fontSize: '12px', fontWeight: 600 }}>
                     🟢 SMS प्रेषित ({n.recipient_phone})
                   </span>
                 </td>
                 <td style={{ padding: '12px 16px' }}>
-                  <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#fee2e2', color: '#991b1b', fontSize: '11px', fontWeight: 600 }}>
+                  <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#fee2e2', color: '#991b1b', fontSize: '12px', fontWeight: 600 }}>
                     {n.status}
                   </span>
                 </td>
@@ -445,7 +445,7 @@ export const CooperativesNoticesTab: React.FC<CooperativesNoticesTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onPrintNotice(n)}
-                    style={{ padding: '6px 12px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 600 }}
+                    style={{ padding: '6px 12px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600 }}
                   >
                     <Printer size={13} /> पत्र हेर्नुहोस्
                   </button>
@@ -730,7 +730,7 @@ export const CooperativesInspectionsTab: React.FC<CooperativesInspectionsTabProp
                     + नयाँ निरीक्षण दर्ता
                   </button>
                 ) : (
-                  <span style={{ fontSize: '11px', color: '#059669', background: '#ecfdf5', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
+                  <span style={{ fontSize: '12px', color: '#059669', background: '#ecfdf5', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
                     नियमन अभिलेख प्रमाणित
                   </span>
                 )}

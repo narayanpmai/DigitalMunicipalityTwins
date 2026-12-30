@@ -45,6 +45,8 @@ import { NotificationsDrawer } from './components/modals/NotificationsDrawer';
 import { CharterDetailModal } from './components/modals/CharterDetailModal';
 import { SifarishFormModal } from './components/modals/SifarishFormModal';
 import { SosSirenPanel } from './components/modals/SosSirenPanel';
+import { MobileFeedbackHost } from './components/shell/MobileFeedbackHost';
+import { showMobileToast } from './utils/mobileFeedback';
 
 function lazyNamed<T, K extends keyof T>(
   importer: () => Promise<T>,
@@ -496,13 +498,13 @@ export const App: React.FC = () => {
                   <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F4C81' }}>
                     डिजिटल कर
                   </div>
-                  <div style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '1px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '1px' }}>
                     सम्पत्ति/व्यवसाय
                   </div>
                 </div>
                 <span
                   style={{
-                    fontSize: '0.58rem',
+                    fontSize: '0.72rem',
                     fontWeight: 700,
                     backgroundColor: '#FFF3E0',
                     color: '#E65100',
@@ -558,13 +560,13 @@ export const App: React.FC = () => {
                   <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F4C81' }}>
                     नागरिक गुनासो
                   </div>
-                  <div style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '1px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '1px' }}>
                     समस्या/उजुरी
                   </div>
                 </div>
                 <span
                   style={{
-                    fontSize: '0.58rem',
+                    fontSize: '0.72rem',
                     fontWeight: 700,
                     backgroundColor: '#EBF3FA',
                     color: '#0F4C81',
@@ -620,13 +622,13 @@ export const App: React.FC = () => {
                   <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#e11d48' }}>
                     आपतकालीन SOS
                   </div>
-                  <div style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '1px' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '1px' }}>
                     प्रहरी/एम्बुलेन्स
                   </div>
                 </div>
                 <span
                   style={{
-                    fontSize: '0.58rem',
+                    fontSize: '0.72rem',
                     fontWeight: 700,
                     backgroundColor: '#ffe4e6',
                     color: '#e11d48',
@@ -803,7 +805,7 @@ export const App: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => alert('डिजिटल कर चुक्ता प्रमाणपत्र (PDF) डाउनलोड हुँदैछ...')}
+                    onClick={() => showMobileToast('डिजिटल कर चुक्ता प्रमाणपत्र (PDF) डाउनलोड हुँदैछ...', 'info')}
                     style={{
                       marginTop: '0.65rem',
                       backgroundColor: '#0284c7',
@@ -1161,6 +1163,7 @@ export const App: React.FC = () => {
           />
         )}
       </Suspense>
+      <MobileFeedbackHost />
     </div>
   );
 };

@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Loader2,
   FolderGit2,
-  Sparkles,
+  FileCheck2,
 } from 'lucide-react';
 import { sectoralApi } from '../../../api/sectoral';
 import { api } from '../../../api/client';
@@ -336,7 +336,7 @@ export const ProjectExcelImportModal: React.FC<ProjectExcelImportModalProps> = (
           >
             <div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sparkles size={16} color="#0F4C81" />
+                <FileCheck2 size={16} color="#0F4C81" />
                 <span>चरण १: विकास आयोजनाको Excel नमुना (.xlsx) डाउनलोड गर्नुहोस्</span>
               </div>
               <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>

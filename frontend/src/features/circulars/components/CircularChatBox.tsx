@@ -297,7 +297,7 @@ export const CircularChatBox: React.FC<CircularChatBoxProps> = ({ onPromotedToCi
                           # {g.nameNp}
                         </span>
                         {(g.unreadCount || 0) > 0 && (
-                          <span style={{ background: '#dc2626', color: '#fff', fontSize: '0.66rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px' }}>
+                          <span style={{ background: '#dc2626', color: '#fff', fontSize: '0.75rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px' }}>
                             {g.unreadCount}
                           </span>
                         )}
@@ -343,7 +343,7 @@ export const CircularChatBox: React.FC<CircularChatBoxProps> = ({ onPromotedToCi
                           {u.nameNp}
                         </span>
                         {(u.unreadCount || 0) > 0 && (
-                          <span style={{ background: '#dc2626', color: '#fff', fontSize: '0.66rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px' }}>
+                          <span style={{ background: '#dc2626', color: '#fff', fontSize: '0.75rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px' }}>
                             {u.unreadCount}
                           </span>
                         )}
@@ -435,12 +435,12 @@ export const CircularChatBox: React.FC<CircularChatBoxProps> = ({ onPromotedToCi
                     <strong>{m.senderName}</strong>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                       {m.isUrgent && (
-                        <span style={{ background: '#dc2626', color: '#fff', padding: '1px 6px', borderRadius: '999px', fontSize: '0.65rem', fontWeight: 800 }}>
+                        <span style={{ background: '#dc2626', color: '#fff', padding: '1px 6px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 800 }}>
                           अति जरुरी
                         </span>
                       )}
                       {m.alsoSentSms && (
-                        <span style={{ background: isMine ? 'rgba(255,255,255,0.2)' : '#dcfce7', color: isMine ? '#fff' : '#166534', padding: '1px 6px', borderRadius: '999px', fontSize: '0.65rem', fontWeight: 700 }}>
+                        <span style={{ background: isMine ? 'rgba(255,255,255,0.2)' : '#dcfce7', color: isMine ? '#fff' : '#166534', padding: '1px 6px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
                           SMS ({m.smsSentCount})
                         </span>
                       )}
@@ -466,7 +466,7 @@ export const CircularChatBox: React.FC<CircularChatBoxProps> = ({ onPromotedToCi
                       <Paperclip size={12} /> {m.attachmentName || 'संलग्न फाइल हेर्नुहोस्'}
                     </a>
                   )}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '6px', paddingTop: '5px', borderTop: isMine && !m.isUrgent ? '1px solid rgba(255,255,255,0.16)' : '1px solid #f1f5f9', fontSize: '0.68rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '6px', paddingTop: '5px', borderTop: isMine && !m.isUrgent ? '1px solid rgba(255,255,255,0.16)' : '1px solid #f1f5f9', fontSize: '0.75rem' }}>
                     <span style={{ opacity: 0.78, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                       <CheckCheck size={12} /> {m.readCount} ले पढे • {m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                     </span>
@@ -489,7 +489,7 @@ export const CircularChatBox: React.FC<CircularChatBoxProps> = ({ onPromotedToCi
                           border: isMine && !m.isUrgent ? '1px solid rgba(255,255,255,0.35)' : '1px solid #cbd5e1',
                           background: isMine && !m.isUrgent ? 'rgba(255,255,255,0.14)' : '#f8fafc',
                           color: isMine && !m.isUrgent ? '#ffffff' : '#0f4c81',
-                          fontSize: '0.68rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                           cursor: 'pointer',
                         }}

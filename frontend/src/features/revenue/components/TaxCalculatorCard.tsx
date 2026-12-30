@@ -3,7 +3,7 @@ import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { 
   Calculator, 
   ShieldCheck, 
-  Sparkles, 
+  BadgeCheck, 
   ArrowRight, 
   CheckCircle2, 
   Info, 
@@ -775,7 +775,7 @@ export const TaxCalculatorCard: React.FC<TaxCalculatorCardProps> = ({ onProceedT
                   boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)',
                 }}
               >
-                <Sparkles size={17} />
+                <BadgeCheck size={17} />
                 <span>तुरुन्त अनलाइन भुक्तानी</span>
                 <ArrowRight size={17} />
               </button>

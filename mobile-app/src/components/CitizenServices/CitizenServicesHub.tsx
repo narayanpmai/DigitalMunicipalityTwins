@@ -179,7 +179,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
           <span>⚡ अति आवश्यक ५ स्मार्ट सेवा</span>
           <span
             style={{
-              fontSize: '0.6rem',
+              fontSize: '0.72rem',
               backgroundColor: hubCategory === 'critical' ? '#E65100' : '#e2e8f0',
               color: '#ffffff',
               padding: '1px 6px',
@@ -255,7 +255,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 border: isActive ? '1.5px solid #0F4C81' : '1px solid #cbd5e1',
                 borderRadius: '20px',
                 padding: '6px 12px',
-                fontSize: '0.74rem',
+                fontSize: '0.75rem',
                 fontWeight: isActive ? 800 : 600,
                 display: 'flex',
                 alignItems: 'center',
@@ -270,7 +270,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
               <span>{tab.label}</span>
               <span
                 style={{
-                  fontSize: '0.62rem',
+                  fontSize: '0.72rem',
                   backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
                   padding: '1px 5px',
                   borderRadius: '10px',
@@ -324,7 +324,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
             <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155' }}>
               वडागत विकास योजनाहरू ({filteredProjects.length})
             </span>
-            <span style={{ fontSize: '0.68rem', color: '#0284c7', fontWeight: 700 }}>
+            <span style={{ fontSize: '0.75rem', color: '#0284c7', fontWeight: 700 }}>
               शतप्रतिशत सार्वजनिक पारदर्शिता
             </span>
           </div>
@@ -341,12 +341,12 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                <span style={{ fontSize: '0.65rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.75rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
                   वडा नं. {prj.wardNo} • {prj.category}
                 </span>
                 <span
                   style={{
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     backgroundColor: prj.status === 'सम्पन्न भएको' ? '#f0fdf4' : '#fffbeb',
                     color: prj.status === 'सम्पन्न भएको' ? '#16a34a' : '#d97706',
@@ -363,13 +363,13 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 {prj.title}
               </h3>
 
-              <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '8px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '8px' }}>
                 निर्माण समिति/ठेकेदार: <strong>{prj.contractorOrSamiti}</strong> • म्याद: {prj.targetCompletionDate}
               </div>
 
               {/* Progress Bar */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 700, marginBottom: '3px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, marginBottom: '3px' }}>
                   <span>भौतिक प्रगति:</span>
                   <span style={{ color: '#0284c7' }}>{prj.progressPercent}%</span>
                 </div>
@@ -379,7 +379,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
               </div>
 
               {/* Budget Details */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '0.72rem', backgroundColor: '#f8fafc', padding: '6px 8px', borderRadius: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '0.75rem', backgroundColor: '#f8fafc', padding: '6px 8px', borderRadius: '6px' }}>
                 <div>कुल बजेट: <strong>रु. {prj.budgetAllocatedRs.toLocaleString('ne-NP')}</strong></div>
                 <div>भुक्तानी: <strong>रु. {prj.budgetSpentRs.toLocaleString('ne-NP')}</strong></div>
               </div>
@@ -397,7 +397,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
             <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155' }}>
               सम्पर्क डाइरेक्टरी ({filteredOfficials.length})
             </span>
-            <span style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700 }}>
+            <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 700 }}>
               📞 १-ट्याप प्रत्यक्ष फोन कल
             </span>
           </div>
@@ -417,13 +417,13 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
               }}
             >
               <div>
-                <div style={{ fontSize: '0.65rem', color: off.isElected ? '#0369a1' : '#059669', fontWeight: 800 }}>
+                <div style={{ fontSize: '0.75rem', color: off.isElected ? '#0369a1' : '#059669', fontWeight: 800 }}>
                   {off.role}
                 </div>
                 <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', margin: '2px 0' }}>
                   {off.name}
                 </h4>
-                <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                   {off.department} {off.roomNo && `• कार्यकक्ष: ${off.roomNo}`}
                 </div>
               </div>
@@ -509,7 +509,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                       border: '1px solid #cbd5e1',
                       borderRadius: '14px',
                       padding: '3px 9px',
-                      fontSize: '0.7rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                     }}
@@ -555,7 +555,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                       <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                         {donor.name}
                       </h4>
-                      <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
                         वडा नं. {donor.wardNo} ({donor.tole}) • {donor.isAvailable ? '✓ तत्काल उपलब्ध' : 'हाल व्यस्त'}
                       </div>
                     </div>
@@ -598,13 +598,13 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <span style={{ fontSize: '0.65rem', backgroundColor: '#e0f2fe', color: '#0284c7', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                      <span style={{ fontSize: '0.75rem', backgroundColor: '#e0f2fe', color: '#0284c7', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
                         वडा नं. {hp.wardNo} • {hp.location}
                       </span>
                       <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a', margin: '4px 0 2px 0' }}>
                         {hp.name}
                       </h4>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         इन्चार्ज: <strong>{hp.incharge}</strong>
                       </div>
                     </div>
@@ -616,7 +616,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                         color: '#fff',
                         padding: '6px 10px',
                         borderRadius: '6px',
-                        fontSize: '0.72rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         textDecoration: 'none',
                         display: 'flex',
@@ -629,7 +629,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                     </a>
                   </div>
 
-                  <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '6px', backgroundColor: '#f8fafc', padding: '6px', borderRadius: '6px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '6px', backgroundColor: '#f8fafc', padding: '6px', borderRadius: '6px' }}>
                     🕒 समय: <strong>{hp.opdHours}</strong>
                     {hp.ambulancePhone && (
                       <div style={{ marginTop: '2px', color: '#dc2626', fontWeight: 700 }}>
@@ -640,7 +640,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
                     {hp.services.map((srv, idx) => (
-                      <span key={idx} style={{ fontSize: '0.62rem', backgroundColor: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px' }}>
+                      <span key={idx} style={{ fontSize: '0.72rem', backgroundColor: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px' }}>
                         • {srv}
                       </span>
                     ))}
@@ -696,7 +696,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
           {/* Daily Prices List */}
           {agriSubTab === 'prices' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', display: 'flex', justifyContent: 'space-between', padding: '0 4px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', justifyContent: 'space-between', padding: '0 4px' }}>
                 <span>स्थानीय उपज तथा संकलन केन्द्र</span>
                 <span>प्रतिकूल/बजार दर</span>
               </div>
@@ -715,22 +715,22 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.62rem', backgroundColor: '#f1f5f9', color: '#64748b', padding: '1px 5px', borderRadius: '4px' }}>
+                    <span style={{ fontSize: '0.72rem', backgroundColor: '#f1f5f9', color: '#64748b', padding: '1px 5px', borderRadius: '4px' }}>
                       {item.category}
                     </span>
                     <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a', margin: '2px 0 1px 0' }}>
                       {item.name}
                     </h4>
-                    <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       केन्द्र: {item.marketCenter}
                     </div>
                   </div>
 
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '0.95rem', fontWeight: 900, color: '#16a34a' }}>
-                      रु. {item.todayPriceRs} <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 500 }}>/{item.unit}</span>
+                      रु. {item.todayPriceRs} <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>/{item.unit}</span>
                     </div>
-                    <div style={{ fontSize: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '2px', color: item.priceTrend === 'up' ? '#16a34a' : item.priceTrend === 'down' ? '#dc2626' : '#64748b' }}>
+                    <div style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '2px', color: item.priceTrend === 'up' ? '#16a34a' : item.priceTrend === 'down' ? '#dc2626' : '#64748b' }}>
                       {item.priceTrend === 'up' && <TrendingUp size={12} />}
                       {item.priceTrend === 'down' && <TrendingDown size={12} />}
                       {item.priceTrend === 'stable' && <Minus size={12} />}
@@ -757,20 +757,20 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <span style={{ fontSize: '0.65rem', backgroundColor: '#dcfce7', color: '#166534', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                      <span style={{ fontSize: '0.75rem', backgroundColor: '#dcfce7', color: '#166534', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
                         वडा नं. {ft.wardNo} सहकारी केन्द्र
                       </span>
                       <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', margin: '3px 0 1px 0' }}>
                         {ft.fertilizerType}
                       </h4>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                         {ft.centerName}
                       </div>
                     </div>
 
                     <span
                       style={{
-                        fontSize: '0.65rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         backgroundColor: ft.status === 'मौज्दात उपलब्ध' ? '#f0fdf4' : '#fffbeb',
                         color: ft.status === 'मौज्दात उपलब्ध' ? '#16a34a' : '#d97706',
@@ -809,7 +809,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 border: tourismSubTab === 'spots' ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
                 padding: '6px 4px',
                 borderRadius: '8px',
-                fontSize: '0.72rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 cursor: 'pointer',
               }}
@@ -825,7 +825,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 border: tourismSubTab === 'trails' ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
                 padding: '6px 4px',
                 borderRadius: '8px',
-                fontSize: '0.72rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 cursor: 'pointer',
               }}
@@ -841,7 +841,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 border: tourismSubTab === 'homestays' ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
                 padding: '6px 4px',
                 borderRadius: '8px',
-                fontSize: '0.72rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 cursor: 'pointer',
               }}
@@ -866,7 +866,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <span style={{ fontSize: '0.62rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                      <span style={{ fontSize: '0.72rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
                         {ts.category} • वडा नं. {ts.wardNo}
                       </span>
                       <h4 style={{ fontSize: '0.92rem', fontWeight: 900, color: '#0f172a', margin: '4px 0 2px 0' }}>
@@ -874,24 +874,24 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                       </h4>
                     </div>
 
-                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#0284c7', backgroundColor: '#f0f9ff', padding: '3px 8px', borderRadius: '6px' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0284c7', backgroundColor: '#f0f9ff', padding: '3px 8px', borderRadius: '6px' }}>
                       {ts.altitudeMeters}m उचाइ
                     </span>
                   </div>
 
-                  <p style={{ fontSize: '0.72rem', color: '#475569', lineHeight: 1.5, margin: '6px 0' }}>
+                  <p style={{ fontSize: '0.75rem', color: '#475569', lineHeight: 1.5, margin: '6px 0' }}>
                     {ts.description}
                   </p>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
                     {ts.highlights.map((h, i) => (
-                      <span key={i} style={{ fontSize: '0.62rem', backgroundColor: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                      <span key={i} style={{ fontSize: '0.72rem', backgroundColor: '#f1f5f9', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
                         ✨ {h}
                       </span>
                     ))}
                   </div>
 
-                  <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '4px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '4px' }}>
                     उत्तम मौसम: <strong>{ts.bestSeason}</strong>
                   </div>
                 </div>
@@ -916,18 +916,18 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                     <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                       {tr.trailName}
                     </h4>
-                    <span style={{ fontSize: '0.65rem', backgroundColor: '#f0fdf4', color: '#16a34a', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.75rem', backgroundColor: '#f0fdf4', color: '#16a34a', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
                       {tr.difficulty}
                     </span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px', backgroundColor: '#f8fafc', padding: '6px', borderRadius: '6px', fontSize: '0.72rem', margin: '8px 0' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px', backgroundColor: '#f8fafc', padding: '6px', borderRadius: '6px', fontSize: '0.75rem', margin: '8px 0' }}>
                     <div>दूरी: <strong>{tr.totalDistanceKm} km</strong></div>
                     <div>समय: <strong>{tr.durationDays} दिन</strong></div>
                     <div>उचाइ: <strong>{tr.maxAltitudeMeters}m</strong></div>
                   </div>
 
-                  <div style={{ fontSize: '0.7rem', color: '#475569' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#475569' }}>
                     पदमार्ग बिन्दुहरू: <strong>{tr.routePoints.join(' → ')}</strong>
                   </div>
                 </div>
@@ -952,16 +952,16 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.62rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.72rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                       वडा नं. {hs.wardNo} • {hs.village}
                     </span>
                     <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', margin: '3px 0 2px 0' }}>
                       {hs.name}
                     </h4>
-                    <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       सञ्चालक: <strong>{hs.ownerName}</strong> • क्षमता: {hs.totalRooms} कोठा ({hs.totalBeds} बेड)
                     </div>
-                    <div style={{ fontSize: '0.68rem', color: '#16a34a', marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#16a34a', marginTop: '2px' }}>
                       विशेष परिकार: {hs.specialFood}
                     </div>
                   </div>
@@ -970,7 +970,7 @@ export const CitizenServicesHub: React.FC<CitizenServicesHubProps> = ({
                     <div style={{ fontSize: '0.85rem', fontWeight: 900, color: '#0369a1' }}>
                       रु. {hs.pricePerNightRs}
                     </div>
-                    <div style={{ fontSize: '0.62rem', color: '#64748b', marginBottom: '4px' }}>/रात प्रतिव्यक्ति</div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '4px' }}>/रात प्रतिव्यक्ति</div>
                     <a
                       href={`tel:${hs.phone}`}
                       style={{

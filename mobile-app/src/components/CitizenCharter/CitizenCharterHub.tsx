@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Building2,
   FileText,
-  Sparkles,
+  FileCheck2,
   CheckCircle2,
   X,
   MapPin,
@@ -471,7 +471,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                 {/* Subtitle description */}
                 <span
                   style={{
-                    fontSize: '0.68rem',
+                    fontSize: '0.75rem',
                     color: '#64748b',
                     marginBottom: '8px',
                     lineHeight: 1.2,
@@ -483,7 +483,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                 {/* Badge count */}
                 <span
                   style={{
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     backgroundColor: '#F8FAFC',
                     color: '#E65100',
@@ -556,11 +556,11 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                 flexShrink: 0,
               }}
             >
-              <Sparkles size={18} color="#0F4C81" />
+              <FileCheck2 size={18} color="#0F4C81" />
             </div>
             <div>
               <div style={{ fontWeight: 800, color: '#0F4C81' }}>अफलाइन डिजिटल नागरिक बडापत्र</div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                 इन्टरनेट नहुँदा पनि सम्पूर्ण दस्तुर, कागजात र प्रक्रिया हेर्न सकिन्छ।
               </div>
             </div>
@@ -605,7 +605,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                     border: isActive ? '1.5px solid #0F4C81' : '1px solid #cbd5e1',
                     borderRadius: '24px',
                     padding: '6px 12px',
-                    fontSize: '0.74rem',
+                    fontSize: '0.75rem',
                     fontWeight: isActive ? 800 : 600,
                     whiteSpace: 'nowrap',
                     cursor: 'pointer',
@@ -645,7 +645,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                 border: 'none',
                 color: '#0F4C81',
                 fontWeight: 700,
-                fontSize: '0.74rem',
+                fontSize: '0.75rem',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -693,7 +693,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                 >
                   <span
                     style={{
-                      fontSize: '0.68rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                       backgroundColor: srv.type === 'ward' ? '#ecfdf5' : '#EBF3FA',
                       color: srv.type === 'ward' ? '#059669' : '#0F4C81',
@@ -725,7 +725,7 @@ export const CitizenCharterHub: React.FC<CitizenCharterHubProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    fontSize: '0.72rem',
+                    fontSize: '0.75rem',
                     color: '#64748b',
                     borderTop: '1px solid #f1f5f9',
                     paddingTop: '0.45rem',

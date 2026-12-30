@@ -144,7 +144,7 @@ export const HealthFacilities: React.FC<{ onBack: () => void }> = ({ onBack }) =
                     </div>
                   </div>
                   {fac.is_active && (
-                    <span style={{ fontSize: '0.6rem', backgroundColor: '#DCFCE7', color: '#16A34A', padding: '2px 6px', borderRadius: '8px', fontWeight: 800 }}>
+                    <span style={{ fontSize: '0.72rem', backgroundColor: '#DCFCE7', color: '#16A34A', padding: '2px 6px', borderRadius: '8px', fontWeight: 800 }}>
                       Active
                     </span>
                   )}
@@ -167,10 +167,10 @@ export const HealthFacilities: React.FC<{ onBack: () => void }> = ({ onBack }) =
 
                 {fac.services && fac.services.length > 0 && (
                   <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px dashed #E2E8F0' }}>
-                    <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#1E293B', marginBottom: '6px' }}>उपलब्ध सेवाहरू:</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1E293B', marginBottom: '6px' }}>उपलब्ध सेवाहरू:</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                       {fac.services.map((srv, idx) => (
-                        <span key={idx} style={{ fontSize: '0.65rem', backgroundColor: '#F1F5F9', color: '#475569', padding: '3px 8px', borderRadius: '12px' }}>
+                        <span key={idx} style={{ fontSize: '0.75rem', backgroundColor: '#F1F5F9', color: '#475569', padding: '3px 8px', borderRadius: '12px' }}>
                           {srv}
                         </span>
                       ))}

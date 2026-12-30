@@ -32,6 +32,21 @@ test.describe('Responsive Public Shell & Navigation', () => {
       return document.documentElement.scrollWidth > window.innerWidth + 1;
     });
     expect(hasOverflow).toBe(false);
+
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 640) {
+      await expect(page.locator('.dt-pub-bottom-nav')).toBeVisible();
+      const chatFab = page.locator('.dt-chat-fab');
+      if (await chatFab.isVisible()) {
+        const box = await chatFab.boundingBox();
+        if (box) {
+          expect(box.width).toBeLessThanOrEqual(52);
+          expect(box.height).toBeLessThanOrEqual(52);
+        }
+      }
+    } else {
+      await expect(page.locator('.dt-pub-bottom-nav')).toBeHidden();
+    }
   });
 
   test('public home maintains zero overflow at 768px tablet width', async ({ page }) => {
@@ -43,6 +58,21 @@ test.describe('Responsive Public Shell & Navigation', () => {
       return document.documentElement.scrollWidth > window.innerWidth + 1;
     });
     expect(hasOverflow).toBe(false);
+
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 640) {
+      await expect(page.locator('.dt-pub-bottom-nav')).toBeVisible();
+      const chatFab = page.locator('.dt-chat-fab');
+      if (await chatFab.isVisible()) {
+        const box = await chatFab.boundingBox();
+        if (box) {
+          expect(box.width).toBeLessThanOrEqual(52);
+          expect(box.height).toBeLessThanOrEqual(52);
+        }
+      }
+    } else {
+      await expect(page.locator('.dt-pub-bottom-nav')).toBeHidden();
+    }
   });
 
   test('citizen portal badapatra and e-sifarish routes render without horizontal overflow', async ({ page }) => {
@@ -135,6 +165,17 @@ test.describe('Authenticated Staff Workspace Shell (/app)', () => {
     } else {
       await expect(page.locator('.dt-sidebar-desktop')).toBeVisible();
     }
+  });
+
+  test('e-office page renders Design System v2 flat shell with zero horizontal overflow', async ({ page }) => {
+    await page.goto('/app/e-office', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.eoffice-page-head')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.eoffice-kpi-strip')).toBeVisible({ timeout: 15000 });
+
+    const hasOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 1;
+    });
+    expect(hasOverflow).toBe(false);
   });
 
   test('expires staff session after 30 minutes of inactivity and redirects to login', async ({ page }) => {

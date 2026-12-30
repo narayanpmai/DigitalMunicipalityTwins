@@ -10,7 +10,7 @@ import {
   HardDrive,
   ShieldCheck,
   FileCode,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
 
@@ -143,7 +143,7 @@ export const BackupManagement: React.FC = () => {
                 style={{
                   backgroundColor: '#059669',
                   color: '#ffffff',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   fontWeight: 700,
                   padding: '2px 8px',
                   borderRadius: '999px',
@@ -368,7 +368,7 @@ export const BackupManagement: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} />
+                  <BadgeCheck size={16} />
                   <span>ब्याकअप लिनुहोस् (Backup Now)</span>
                 </>
               )}

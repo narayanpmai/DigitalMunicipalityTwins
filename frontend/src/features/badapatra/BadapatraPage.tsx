@@ -43,7 +43,7 @@ import {
   FileSpreadsheet,
   Landmark,
   ShieldAlert,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 
 const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
@@ -715,7 +715,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
       <div
         style={{
           background: 'linear-gradient(135deg, #091E42 0%, #163E7A 52%, #1D4ED8 100%)',
-          borderRadius: '18px',
+          borderRadius: '8px',
           borderBottom: '4px solid #DC143C',
           padding: '22px 24px',
           display: 'flex',
@@ -734,7 +734,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             style={{
               width: '58px',
               height: '58px',
-              borderRadius: '14px',
+              borderRadius: '8px',
               background: 'rgba(255, 255, 255, 0.14)',
               border: '1px solid rgba(255, 255, 255, 0.28)',
               display: 'flex',
@@ -758,7 +758,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
               <span
                 style={{
-                  fontSize: '11.5px',
+                  fontSize: '12px',
                   fontWeight: 700,
                   backgroundColor: 'rgba(220, 20, 60, 0.9)',
                   color: '#FFFFFF',
@@ -771,7 +771,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               </span>
               <span
                 style={{
-                  fontSize: '11.5px',
+                  fontSize: '12px',
                   fontWeight: 700,
                   backgroundColor: 'rgba(255, 255, 255, 0.15)',
                   border: '1px solid rgba(255, 255, 255, 0.28)',
@@ -789,7 +789,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 )}
               </span>
             </div>
-            <h1 style={{ fontSize: '23px', fontWeight: 900, color: '#FFFFFF', margin: '2px 0 4px', lineHeight: 1.3 }}>
+            <h1 style={{ fontSize: '23px', fontWeight: 700, color: '#FFFFFF', margin: '2px 0 4px', lineHeight: 1.3 }}>
               डिजिटल नागरिक वडापत्र (Citizen Charter)
             </h1>
             <p style={{ margin: 0, fontSize: '13px', color: '#DBEAFE', fontWeight: 500, lineHeight: 1.5 }}>
@@ -808,7 +808,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               border: '1px solid rgba(253, 224, 71, 0.55)',
               borderRadius: '9px',
               padding: '9px 13px',
-              fontWeight: 800,
+              fontWeight: 700,
               fontSize: '12.5px',
               cursor: 'pointer',
               display: 'inline-flex',
@@ -832,7 +832,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               border: '1px solid rgba(255,255,255,0.35)',
               borderRadius: '9px',
               padding: '9px 14px',
-              fontWeight: 800,
+              fontWeight: 700,
               fontSize: '13px',
               cursor: 'pointer',
               display: 'inline-flex',
@@ -904,7 +904,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 border: 'none',
                 borderRadius: '9px',
                 padding: '9px 15px',
-                fontWeight: 800,
+                fontWeight: 700,
                 fontSize: '13px',
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -926,7 +926,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 border: 'none',
                 borderRadius: '9px',
                 padding: '9px 15px',
-                fontWeight: 800,
+                fontWeight: 700,
                 fontSize: '13px',
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -950,7 +950,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           style={{
             background: 'linear-gradient(135deg, #7F1D1D 0%, #B91C1C 45%, #1E3A8A 100%)',
             color: '#FFFFFF',
-            borderRadius: '14px',
+            borderRadius: '8px',
             padding: '16px 20px',
             boxShadow: '0 10px 25px rgba(185, 28, 28, 0.25)',
             border: '1px solid rgba(254, 202, 202, 0.35)',
@@ -968,12 +968,12 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 <span className="anthem-bar" style={{ animationDelay: '0.1s' }} />
               </div>
               <div>
-                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#FDE047', letterSpacing: '0.3px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#FDE047', letterSpacing: '0.3px' }}>
                   {anthemAutoplayBlocked
                     ? '⏰ बिहान ०९:०५ बज्यो — ब्राउजर अडियो नीतिका कारण एकपटक क्लिक गरी बजाउनुहोस्'
                     : '🇳🇵 नेपाली राष्ट्रिय गान बज्दैछ (०९:०५ बजे दैनिक प्रसारण)'}
                 </div>
-                <div style={{ fontSize: '16px', fontWeight: 900, marginTop: '1px' }}>
+                <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '1px' }}>
                   “सयौं थुँगा फूलका हामी, एउटै माला नेपाली...”
                 </div>
               </div>
@@ -988,7 +988,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 border: 'none',
                 borderRadius: '8px',
                 padding: '8px 14px',
-                fontWeight: 800,
+                fontWeight: 700,
                 fontSize: '13px',
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -1057,7 +1057,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             {audioEnabled && !audioUnlocked && (
               <span
                 style={{
-                  fontSize: '11.5px',
+                  fontSize: '12px',
                   backgroundColor: '#FEF3C7',
                   color: '#92400E',
                   border: '1px solid #FDE68A',
@@ -1072,7 +1072,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
             {audioEnabled && audioUnlocked && (
               <span
                 style={{
-                  fontSize: '11.5px',
+                  fontSize: '12px',
                   backgroundColor: '#ECFDF5',
                   color: '#065F46',
                   border: '1px solid #A7F3D0',
@@ -1152,7 +1152,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           className="badapatra-kpi-card"
           style={{
             background: 'linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%)',
-            borderRadius: '14px',
+            borderRadius: '8px',
             padding: '16px 18px',
             border: '1px solid #BFDBFE',
             borderLeft: '5px solid #2460B9',
@@ -1164,7 +1164,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>कुल नागरिक सेवाहरू</div>
-            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+            <div style={{ fontSize: '26px', fontWeight: 700, color: '#0F172A', margin: '3px 0' }}>
               {toNepaliDigits(totalCount)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवा</span>
             </div>
             <div style={{ fontSize: '12px', color: '#19478C', fontWeight: 700 }}>पालिका तथा वडा एकीकृत सूची</div>
@@ -1178,7 +1178,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           className="badapatra-kpi-card"
           style={{
             background: 'linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%)',
-            borderRadius: '14px',
+            borderRadius: '8px',
             padding: '16px 18px',
             border: '1px solid #A7F3D0',
             borderLeft: '5px solid #047857',
@@ -1190,7 +1190,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>{toNepaliDigits(totalWards)} वटा वडा कार्यालय</div>
-            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+            <div style={{ fontSize: '26px', fontWeight: 700, color: '#0F172A', margin: '3px 0' }}>
               {toNepaliDigits(wardCount)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवाहरू</span>
             </div>
             <div style={{ fontSize: '12px', color: '#047857', fontWeight: 700 }}>वडा तहमा प्रत्यक्ष सिफारिस</div>
@@ -1204,7 +1204,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           className="badapatra-kpi-card"
           style={{
             background: 'linear-gradient(135deg, #FFFFFF 0%, #FFFBEB 100%)',
-            borderRadius: '14px',
+            borderRadius: '8px',
             padding: '16px 18px',
             border: '1px solid #FDE68A',
             borderLeft: '5px solid #D97706',
@@ -1216,7 +1216,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>निःशुल्क नागरिक सेवा</div>
-            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+            <div style={{ fontSize: '26px', fontWeight: 700, color: '#0F172A', margin: '3px 0' }}>
               {toNepaliDigits(freeCount || summary?.freeServicesCount || 0)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवा</span>
             </div>
             <div style={{ fontSize: '12px', color: '#B45309', fontWeight: 700 }}>कुनै शुल्क नलाग्ने सेवा</div>
@@ -1230,7 +1230,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           className="badapatra-kpi-card"
           style={{
             background: 'linear-gradient(135deg, #FFFFFF 0%, #FEF2F2 100%)',
-            borderRadius: '14px',
+            borderRadius: '8px',
             padding: '16px 18px',
             border: '1px solid #FECACA',
             borderLeft: '5px solid #DC143C',
@@ -1242,7 +1242,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
         >
           <div>
             <div style={{ fontSize: '13px', color: '#334155', fontWeight: 700 }}>सोही दिन सेवा प्रवाह</div>
-            <div style={{ fontSize: '26px', fontWeight: 900, color: '#0F172A', margin: '3px 0' }}>
+            <div style={{ fontSize: '26px', fontWeight: 700, color: '#0F172A', margin: '3px 0' }}>
               {toNepaliDigits(sameDayCount || totalCount)} <span style={{ fontSize: '14px', fontWeight: 700, color: '#475569' }}>सेवा</span>
             </div>
             <div style={{ fontSize: '12px', color: '#B91C1C', fontWeight: 700 }}>द्रुत नागरिक सेवा ग्यारेन्टी</div>
@@ -1293,7 +1293,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               title: 'निःशुल्क सेवा सूची',
               subtitle: 'दस्तुर नलाग्ने सार्वजनिक सेवा',
               count: freeCount,
-              icon: <Sparkles size={16} />,
+              icon: <BadgeCheck size={16} />,
             },
           ].map((tab) => {
             const isActive = selectedScope === tab.key;
@@ -1322,10 +1322,10 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                     {tab.icon}
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: isActive ? '#FFFFFF' : '#0F172A', lineHeight: 1.3 }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: isActive ? '#FFFFFF' : '#0F172A', lineHeight: 1.3 }}>
                       {tab.title}
                     </div>
-                    <div style={{ fontSize: '11.5px', fontWeight: 500, color: isActive ? 'rgba(255,255,255,0.86)' : '#475569', lineHeight: 1.35, marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 500, color: isActive ? 'rgba(255,255,255,0.86)' : '#475569', lineHeight: 1.35, marginTop: '2px' }}>
                       {tab.subtitle}
                     </div>
                   </div>
@@ -1338,7 +1338,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                     padding: '2px 9px',
                     borderRadius: '999px',
                     fontSize: '12px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     flexShrink: 0,
                   }}
                 >
@@ -1508,7 +1508,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                 className="badapatra-service-card"
                 style={{
                   padding: '1.15rem 1.25rem',
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   border: isExpanded ? '1.5px solid #2460B9' : '1px solid #E2E8F0',
                   borderLeft: `5px solid ${service.isWardLevel ? '#047857' : '#2460B9'}`,
                   boxShadow: isExpanded ? '0 10px 24px rgba(36, 96, 185, 0.1)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
@@ -1552,8 +1552,8 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                             background: '#F1F5F9',
                             color: '#19478C',
                             border: '1px solid #CBD5E1',
-                            fontSize: '11.5px',
-                            fontWeight: 800,
+                            fontSize: '12px',
+                            fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: '6px',
                           }}
@@ -1570,7 +1570,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                             border: `1px solid ${service.isWardLevel ? '#A7F3D0' : '#BFDBFE'}`,
                             padding: '2px 10px',
                             borderRadius: '999px',
-                            fontSize: '11.5px',
+                            fontSize: '12px',
                             fontWeight: 700,
                           }}
                         >
@@ -1584,7 +1584,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                               border: '1px solid #BFDBFE',
                               padding: '2px 10px',
                               borderRadius: '999px',
-                              fontSize: '11.5px',
+                              fontSize: '12px',
                               fontWeight: 700,
                             }}
                           >
@@ -1599,7 +1599,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                               border: '1px solid #FDE68A',
                               padding: '2px 10px',
                               borderRadius: '999px',
-                              fontSize: '11.5px',
+                              fontSize: '12px',
                               fontWeight: 700,
                             }}
                           >
@@ -1748,7 +1748,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                       <h4
                         style={{
                           fontSize: '14px',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           color: '#19478C',
                           margin: '0 0 0.6rem 0',
                           display: 'flex',
@@ -1773,7 +1773,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                               lineHeight: 1.5,
                             }}
                           >
-                            <span style={{ color: '#2460B9', fontWeight: 900 }}>•</span>
+                            <span style={{ color: '#2460B9', fontWeight: 700 }}>•</span>
                             <span>{doc}</span>
                           </li>
                         ))}
@@ -1845,7 +1845,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
                             alignItems: 'center',
                             gap: '5px',
                             fontSize: '13px',
-                            fontWeight: 800,
+                            fontWeight: 700,
                             color: '#19478C',
                             textDecoration: 'none',
                           }}
@@ -1891,7 +1891,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
           <div
             style={{
               backgroundColor: '#ffffff',
-              borderRadius: '16px',
+              borderRadius: '8px',
               maxWidth: '680px',
               width: '100%',
               maxHeight: '90vh',
@@ -1914,7 +1914,7 @@ export const BadapatraPage: React.FC<BadapatraPageProps> = ({ readOnly = false }
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
                   {modalMode === 'create' ? 'नयाँ नागरिक बडापत्र सेवा थप्नुहोस्' : 'बडापत्र सेवा सम्पादन / अद्यावधिक'}
                 </h3>
                 <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#64748b' }}>

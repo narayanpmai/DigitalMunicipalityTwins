@@ -773,7 +773,7 @@ export const FarmerProfileAdminPage: React.FC = () => {
                         <div style={{ fontWeight: 800, fontSize: '0.94rem', color: isSelected ? '#064e3b' : '#0f172a' }}>
                           {h.householdName}
                         </div>
-                        <span className={`agri-badge ${hasProfile ? 'agri-badge-success' : 'agri-badge-info'}`} style={{ fontSize: '0.68rem' }}>
+                        <span className={`agri-badge ${hasProfile ? 'agri-badge-success' : 'agri-badge-info'}`} style={{ fontSize: '0.75rem' }}>
                           {hasProfile ? '✓ जडित' : 'नयाँ'}
                         </span>
                       </div>
@@ -1827,7 +1827,7 @@ export const FarmerProfileAdminPage: React.FC = () => {
             <div id="printable-farmer-card" className="agri-hologram-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1.5px dashed #86efac', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#065f46' }}>नेपाल सरकार | बागमती प्रदेश</div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#065f46' }}>नेपाल सरकार | बागमती प्रदेश</div>
                   <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#064e3b' }}>पाँचपोखरी थाङपाल गाउँ कार्यपालिका</div>
                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#047857' }}>कृषि, पशुपन्छी तथा खाद्य सुरक्षा शाखा</div>
                 </div>
@@ -1837,7 +1837,7 @@ export const FarmerProfileAdminPage: React.FC = () => {
               <div className="agri-grid-2" style={{ alignItems: 'center' }}>
                 <div style={{ width: '95px', height: '110px', borderRadius: '10px', backgroundColor: '#dcfce7', border: '2px solid #86efac', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#065f46', position: 'relative' }}>
                   <UserCircle size={52} />
-                  <span style={{ fontSize: '0.65rem', fontWeight: 800, marginTop: '2px' }}>प्रमाणित कृषक</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, marginTop: '2px' }}>प्रमाणित कृषक</span>
                 </div>
 
                 <div style={{ fontSize: '0.85rem', color: '#064e3b', lineHeight: 1.65 }}>

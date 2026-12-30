@@ -110,7 +110,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
               <div style={{ fontSize: '0.96rem', fontWeight: 900 }}>
                 गोपनीयता नीति तथा सर्तहरू
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#FCD34D' }}>
+              <div style={{ fontSize: '0.75rem', color: '#FCD34D' }}>
                 Privacy Policy & Citizen Data Safety (Play Store / App Store Compliance)
               </div>
             </div>
@@ -154,7 +154,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
                 <Camera size={14} color="#EA580C" />
                 <span>क्यामेरा अनुमति (Camera Permission):</span>
               </div>
-              <p style={{ fontSize: '0.72rem', color: '#64748B', margin: '2px 0 0 0' }}>
+              <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '2px 0 0 0' }}>
                 नागरिकले सिफारिसका लागि पेश गर्ने कागजात (नागरिकता, जग्गाधनी प्रमाण पुर्जा, फोटो) स्मार्ट स्क्यानरबाट खिच्न मात्र प्रयोग गरिन्छ।
               </p>
             </div>
@@ -164,7 +164,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
                 <MapPin size={14} color="#0284C7" />
                 <span>स्थान अनुमति (GPS Location):</span>
               </div>
-              <p style={{ fontSize: '0.72rem', color: '#64748B', margin: '2px 0 0 0' }}>
+              <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '2px 0 0 0' }}>
                 नागरिक गुनासो दर्ता गर्दा घटनास्थलको जीपीएस लोकेसन पठाउन, घरधुरी सर्भे (ODK) गर्न, र इन्द्रावती नदीको बाढी सेन्सरबाट नागरिकको दूरी पत्ता लगाई सतर्कता साइरन बजाउन प्रयोग हुन्छ।
               </p>
             </div>
@@ -174,7 +174,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
                 <FileText size={14} color="#16A34A" />
                 <span>स्टोरेज अनुमति (Storage / Files):</span>
               </div>
-              <p style={{ fontSize: '0.72rem', color: '#64748B', margin: '2px 0 0 0' }}>
+              <p style={{ fontSize: '0.75rem', color: '#64748B', margin: '2px 0 0 0' }}>
                 नागरिकले आफ्नो मलेप १०२ कर रसिद, ई-सिफारिस प्रमाणपत्र वा ई-पुस्तकालयका ऐन-कानुन डाउनलोड गरी सुरक्षित राख्न प्रयोग हुन्छ।
               </p>
             </div>
@@ -190,7 +190,7 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ isOpen, 
           <h4 style={{ fontSize: '0.86rem', fontWeight: 900, color: '#0F172A', marginBottom: '4px' }}>
             ४. सम्पर्क तथा गुनासो अधिकारी
           </h4>
-          <div style={{ backgroundColor: '#F1F5F9', padding: '8px 10px', borderRadius: '10px', fontSize: '0.72rem' }}>
+          <div style={{ backgroundColor: '#F1F5F9', padding: '8px 10px', borderRadius: '10px', fontSize: '0.75rem' }}>
             <div>कार्यालय: <strong>{palikaName} — {officeTitle}</strong></div>
             <div>ठेगाना: <strong>{address}</strong></div>
             <div>फोन / हटलाइन: <strong>{phone}</strong></div>

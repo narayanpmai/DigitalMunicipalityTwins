@@ -24,7 +24,7 @@ import {
   Navigation,
   Phone,
   MapPin,
-  Sparkles,
+  Info,
   Mountain,
   AlertTriangle,
   Bed,
@@ -467,7 +467,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                 color: '#FDE047',
                 padding: '2px 8px',
                 borderRadius: '12px',
-                fontSize: '0.66rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
               }}
             >
@@ -477,7 +477,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
           <h3 style={{ margin: '0 0 4px 0', fontSize: '1.15rem', fontWeight: 900 }}>
             काठमाडौँ - पाँचपोखरी पदमार्ग र ५ पवित्र कुण्डहरू
           </h3>
-          <p style={{ margin: '0 0 10px 0', fontSize: '0.74rem', color: '#A7F3D0', lineHeight: 1.4 }}>
+          <p style={{ margin: '0 0 10px 0', fontSize: '0.75rem', color: '#A7F3D0', lineHeight: 1.4 }}>
             काठमाडौँदेखि ४,१३५ मि उचाइमा रहेका ५ पवित्र कुण्ड (भैरव, सरस्वती, सूर्य, गणेश र नाग) सम्मको आधिकारिक डिजिटल नक्सा।
           </p>
 
@@ -493,19 +493,19 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
             }}
           >
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#6EE7B7' }}>🚗 कुल दुरी</div>
+              <div style={{ fontSize: '0.72rem', color: '#6EE7B7' }}>🚗 कुल दुरी</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>१०३.५ km</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#6EE7B7' }}>🥾 पदयात्रा खण्ड</div>
+              <div style={{ fontSize: '0.72rem', color: '#6EE7B7' }}>🥾 पदयात्रा खण्ड</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>२८.४ km</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#6EE7B7' }}>⛰️ सर्वोच्च उचाइ</div>
+              <div style={{ fontSize: '0.72rem', color: '#6EE7B7' }}>⛰️ सर्वोच्च उचाइ</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>४,१३५ m</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#6EE7B7' }}>🌊 पवित्र ताल</div>
+              <div style={{ fontSize: '0.72rem', color: '#6EE7B7' }}>🌊 पवित्र ताल</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>५ कुण्ड</div>
             </div>
           </div>
@@ -528,7 +528,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                 color: '#FDE047',
                 padding: '2px 8px',
                 borderRadius: '12px',
-                fontSize: '0.66rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
               }}
             >
@@ -538,7 +538,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
           <h3 style={{ margin: '0 0 4px 0', fontSize: '1.15rem', fontWeight: 900 }}>
             काठमाडौँ - तार्केघ्याङ - आमायाङ्ग्री पिक पदमार्ग
           </h3>
-          <p style={{ margin: '0 0 10px 0', fontSize: '0.74rem', color: '#DDD6FE', lineHeight: 1.4 }}>
+          <p style={{ margin: '0 0 10px 0', fontSize: '0.75rem', color: '#DDD6FE', lineHeight: 1.4 }}>
             ऐतिहासिक ह्योल्मो बस्ती तार्केघ्याङ हुँदै ३,७७१ मिटर उचाइको आमायाङ्ग्री चुचुरो र कुलदेवी छोर्तेनसम्मको नक्सा।
           </p>
 
@@ -554,19 +554,19 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
             }}
           >
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#C4B5FD' }}>🚗 कुल दुरी</div>
+              <div style={{ fontSize: '0.72rem', color: '#C4B5FD' }}>🚗 कुल दुरी</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>९०.९ km</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#C4B5FD' }}>🥾 पदयात्रा खण्ड</div>
+              <div style={{ fontSize: '0.72rem', color: '#C4B5FD' }}>🥾 पदयात्रा खण्ड</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>३.८६ km</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#C4B5FD' }}>⛰️ सर्वोच्च उचाइ</div>
+              <div style={{ fontSize: '0.72rem', color: '#C4B5FD' }}>⛰️ सर्वोच्च उचाइ</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>३,७७१ m</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6rem', color: '#C4B5FD' }}>🛕 ह्योल्मो सम्पदा</div>
+              <div style={{ fontSize: '0.72rem', color: '#C4B5FD' }}>🛕 ह्योल्मो सम्पदा</div>
               <div style={{ fontSize: '0.84rem', fontWeight: 900 }}>गुम्बा/छोर्तेन</div>
             </div>
           </div>
@@ -599,7 +599,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   border: '1.5px solid #3B82F6',
                   borderRadius: '20px',
                   color: '#1D4ED8',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -608,7 +608,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   gap: '4px',
                 }}
               >
-                <Sparkles size={12} color="#3B82F6" />
+                <Info size={12} color="#3B82F6" />
                 <span>✨ ५ पवित्र कुण्डहरू (Lakes)</span>
               </button>
 
@@ -623,7 +623,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   border: '1.5px solid #10B981',
                   borderRadius: '20px',
                   color: '#047857',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -647,7 +647,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   border: '1.5px solid #94A3B8',
                   borderRadius: '20px',
                   color: '#334155',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -669,7 +669,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   border: '1.5px solid #7C3AED',
                   borderRadius: '20px',
                   color: '#6D28D9',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -689,7 +689,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   border: '1.5px solid #3B82F6',
                   borderRadius: '20px',
                   color: '#1D4ED8',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -709,7 +709,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
               border: '1.5px solid #EF4444',
               borderRadius: '20px',
               color: '#DC2626',
-              fontSize: '0.72rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -731,7 +731,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
               border: '1px solid #CBD5E1',
               borderRadius: '20px',
               color: '#475569',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 700,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -748,7 +748,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
         {gpsStatus && (
           <div
             style={{
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               padding: '4px 8px',
               backgroundColor: gpsStatus.includes('प्राप्त') ? '#F0FDF4' : '#FFFBEB',
               color: gpsStatus.includes('प्राप्त') ? '#15803D' : '#B45309',
@@ -790,7 +790,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                 : 'आमायाङ्ग्री पिक भू-सूचना प्रणाली (Leaflet / Google Satellite)'}
             </span>
           </div>
-          <span style={{ fontSize: '0.65rem', color: '#94A3B8' }}>स्पर्श गरी जुम/सार्नुहोस्</span>
+          <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>स्पर्श गरी जुम/सार्नुहोस्</span>
         </div>
 
         {/* The Map Div */}
@@ -828,7 +828,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
               <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 900, color: '#0F172A' }}>
                 ५ पवित्र कुण्डहरू (The 5 Sacred Lakes)
               </h4>
-              <div style={{ fontSize: '0.68rem', color: '#64748B' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
                 प्रत्येक कुण्डको विशिष्ट रङको घेरा र धार्मिक महिमा
               </div>
             </div>
@@ -860,7 +860,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '0.72rem',
+                        fontSize: '0.75rem',
                         fontWeight: 900,
                         boxShadow: `0 0 8px ${lake.glowColor}`,
                       }}
@@ -871,7 +871,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                       <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#0F172A' }}>
                         {lake.name}
                       </span>
-                      <span style={{ fontSize: '0.68rem', color: '#64748B', marginLeft: '4px' }}>
+                      <span style={{ fontSize: '0.75rem', color: '#64748B', marginLeft: '4px' }}>
                         ({lake.nameEn})
                       </span>
                     </div>
@@ -893,7 +893,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
-                      fontSize: '0.68rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
                       cursor: 'pointer',
                       display: 'flex',
@@ -910,7 +910,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   <span
                     style={{
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       fontWeight: 700,
                       backgroundColor: '#FFFFFF',
                       border: '1px solid #CBD5E1',
@@ -923,7 +923,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   </span>
                   <span
                     style={{
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       fontWeight: 700,
                       backgroundColor: '#FFFFFF',
                       border: `1px solid ${lake.color}50`,
@@ -936,7 +936,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                   </span>
                 </div>
 
-                <p style={{ margin: 0, fontSize: '0.74rem', color: '#475569', lineHeight: 1.45 }}>
+                <p style={{ margin: 0, fontSize: '0.75rem', color: '#475569', lineHeight: 1.45 }}>
                   {lake.significance}
                 </p>
               </div>
@@ -984,7 +984,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: '8px',
-                      fontSize: '0.66rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                     }}
@@ -992,10 +992,10 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                     नक्सामा हेर्नुहोस्
                   </button>
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#6D28D9', fontWeight: 700, marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#6D28D9', fontWeight: 700, marginBottom: '4px' }}>
                   उचाइ: {wp.altitudeMeters} मिटर • {wp.type}
                 </div>
-                <p style={{ margin: 0, fontSize: '0.73rem', color: '#475569', lineHeight: 1.4 }}>
+                <p style={{ margin: 0, fontSize: '0.75rem', color: '#475569', lineHeight: 1.4 }}>
                   {wp.description}
                 </p>
               </div>
@@ -1032,7 +1032,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
             <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 900, color: '#0F172A' }}>
               पदमार्गका होटल, लज तथा टी-हाउस
             </h4>
-            <div style={{ fontSize: '0.68rem', color: '#64748B' }}>
+            <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
               १-ट्याप फोन कल तथा अग्रिम कोठा बुकिङ सम्पर्क
             </div>
           </div>
@@ -1055,10 +1055,10 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
             >
               <div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#1E293B' }}>{hotel.name}</div>
-                <div style={{ fontSize: '0.68rem', color: '#64748B', margin: '2px 0' }}>
+                <div style={{ fontSize: '0.75rem', color: '#64748B', margin: '2px 0' }}>
                   {hotel.locationName} • {hotel.altitudeMeters}m ({hotel.typeNepali})
                 </div>
-                <div style={{ fontSize: '0.66rem', color: '#047857', fontWeight: 700 }}>
+                <div style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 700 }}>
                   सम्पर्क: {hotel.ownerName}
                 </div>
               </div>
@@ -1072,7 +1072,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                     padding: '6px 10px',
                     borderRadius: '8px',
                     textDecoration: 'none',
-                    fontSize: '0.7rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     display: 'flex',
                     alignItems: 'center',
@@ -1094,7 +1094,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
                     background: 'none',
                     border: 'none',
                     color: '#7C3AED',
-                    fontSize: '0.66rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     cursor: 'pointer',
                     padding: 0,
@@ -1128,7 +1128,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
               : 'आमायाङ्ग्री चुचुरो (३,७७१m) तीव्र हावाहुरी तथा पूर्वतयारी'}
           </span>
         </div>
-        <p style={{ margin: 0, fontSize: '0.74rem', color: '#78350F', lineHeight: 1.45 }}>
+        <p style={{ margin: 0, fontSize: '0.75rem', color: '#78350F', lineHeight: 1.45 }}>
           {activeRoute === 'panchpokhari'
             ? 'पाँचपोखरी ४,१३५ मिटर उचाइमा पर्ने भएकाले टाउको दुख्ने वा सास फेर्न गाह्रो भएमा तत्काल होचो स्थानतर्फ ओर्लनुहोस्। प्रशस्त तातो पानी पिउनुहोस्।'
             : 'आमायाङ्ग्री चुचुरोमा तीव्र चिसो हावा चल्ने र पिउने पानीको स्रोत नभएकाले तार्केघ्याङबाटै पर्याप्त पानी र न्यानो ज्याकेट/टोपी बोक्नु अनिवार्य छ।'}
@@ -1142,7 +1142,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
               color: '#ffffff',
               borderRadius: '8px',
               textDecoration: 'none',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               display: 'flex',
               alignItems: 'center',
@@ -1160,7 +1160,7 @@ export const MobileTrekExplorer: React.FC<MobileTrekExplorerProps> = ({
               color: '#ffffff',
               borderRadius: '8px',
               textDecoration: 'none',
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               display: 'flex',
               alignItems: 'center',

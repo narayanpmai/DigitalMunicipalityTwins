@@ -518,7 +518,7 @@ export const VitalRegistrationModals: React.FC<VitalRegistrationModalsProps> = (
 
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '0.5rem' }}>
                   <QrCode size={70} color="#1e40af" />
-                  <span style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center' }}>SSIS QR प्रमाणीकरण</span>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.25rem', textAlign: 'center' }}>SSIS QR प्रमाणीकरण</span>
                 </div>
               </div>
 
@@ -939,7 +939,7 @@ export const VitalRegistrationModals: React.FC<VitalRegistrationModalsProps> = (
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', border: '1px solid #bae6fd', borderRadius: '8px', padding: '0.5rem' }}>
                   <QrCode size={64} color="#0284c7" />
-                  <span style={{ fontSize: '0.65rem', color: '#475569', marginTop: '0.25rem', textAlign: 'center' }}>DoNIDCR प्रमाणीकरण</span>
+                  <span style={{ fontSize: '0.75rem', color: '#475569', marginTop: '0.25rem', textAlign: 'center' }}>DoNIDCR प्रमाणीकरण</span>
                 </div>
               </div>
 

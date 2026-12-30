@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 import { Pagination } from '../../../components/common/Pagination';
 import {
@@ -361,7 +361,7 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                               <span
                                 style={{
                                   display: 'inline-block',
-                                  fontSize: '0.68rem',
+                                  fontSize: '0.75rem',
                                   padding: '2px 6px',
                                   borderRadius: '4px',
                                   fontWeight: 700,
@@ -400,7 +400,7 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                             <span
                               style={{
                                 display: 'inline-block',
-                                fontSize: '0.68rem',
+                                fontSize: '0.75rem',
                                 padding: '1px 6px',
                                 borderRadius: '4px',
                                 fontWeight: 700,
@@ -411,12 +411,12 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                               {p.buildingClass?.slice(0, 7) || 'ख वर्ग'}
                             </span>
                             {p.cadVersion && (
-                              <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', background: '#f1f5f9', color: '#334155', fontWeight: 600, border: '1px solid #cbd5e1' }}>
+                              <span style={{ fontSize: '0.75rem', padding: '1px 5px', borderRadius: '4px', background: '#f1f5f9', color: '#334155', fontWeight: 600, border: '1px solid #cbd5e1' }}>
                                 📐 {p.cadVersion.split(' ')[0]} {p.cadVersion.split(' ')[1] || ''}
                               </span>
                             )}
                             {p.structuralModelType && (
-                              <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', background: '#eff6ff', color: '#1d4ed8', fontWeight: 700, border: '1px solid #bfdbfe' }}>
+                              <span style={{ fontSize: '0.75rem', padding: '1px 5px', borderRadius: '4px', background: '#eff6ff', color: '#1d4ed8', fontWeight: 700, border: '1px solid #bfdbfe' }}>
                                 🏢 {p.structuralModelType}
                               </span>
                             )}
@@ -435,11 +435,11 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                           </div>
                           <div style={{ marginTop: '4px' }}>
                             {p.scrutinyResults?.overallStatus === 'COMPLIANT' ? (
-                              <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.75rem', padding: '1px 5px', borderRadius: '4px', background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>
                                 ✓ NBC 105:2020 Passed
                               </span>
                             ) : (
-                              <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', background: '#fef3c7', color: '#b45309', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.75rem', padding: '1px 5px', borderRadius: '4px', background: '#fef3c7', color: '#b45309', fontWeight: 700 }}>
                                 ⚡ NBC स्क्रूटिनी उपलब्ध
                               </span>
                             )}
@@ -456,7 +456,7 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                           <span
                             style={{
                               display: 'inline-block',
-                              fontSize: '0.68rem',
+                              fontSize: '0.75rem',
                               padding: '1px 5px',
                               borderRadius: '4px',
                               backgroundColor: '#dcfce7',
@@ -500,7 +500,7 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                               />
                             ))}
                           </div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '4px' }}>
+                          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
                             चरण {curIdx + 1} / {WORKFLOW_STAGES.length}: {WORKFLOW_STAGES[curIdx]}
                           </div>
                         </td>
@@ -628,7 +628,7 @@ export const BuildingPermitRegistryTab: React.FC<BuildingPermitRegistryTabProps>
                                 gap: '3px',
                               }}
                             >
-                              <Sparkles size={14} />
+                              <BadgeCheck size={14} />
                             </button>
 
                             <button

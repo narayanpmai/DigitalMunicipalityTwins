@@ -56,6 +56,7 @@ export const TvBoardPage: React.FC = () => {
   const [progressSec, setProgressSec] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
 
   const {
     audioEnabled,
@@ -167,60 +168,160 @@ export const TvBoardPage: React.FC = () => {
           display: grid;
           grid-template-columns: 1.75fr 1fr;
           gap: 18px;
+          flex: 1;
+          padding: 18px 22px;
+        }
+        .tv-board-header {
+          background: rgba(5, 16, 38, 0.92);
+          border-bottom: 3px solid #DC143C;
+          padding: 11px 22px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .tv-board-brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+        }
+        .tv-board-logo {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          object-fit: contain;
+          background: #FFFFFF;
+          padding: 3px;
+          flex-shrink: 0;
+        }
+        .tv-board-title {
+          margin: 2px 0 0;
+          font-size: clamp(16px, 2.2vw, 20px);
+          font-weight: 800;
+          color: #FFFFFF;
+          line-height: 1.25;
+        }
+        .tv-board-controls {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .tv-board-stage {
+          background: #FFFFFF;
+          color: #0F172A;
+          border-radius: 14px;
+          padding: 22px 24px;
+          box-shadow: 0 12px 30px rgba(0,0,0,0.24);
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+          min-width: 0;
+        }
+        .tv-board-slide-title {
+          margin: 0 0 10px;
+          font-size: clamp(18px, 3vw, 25px);
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.35;
+        }
+        .tv-board-slide-body {
+          margin: 0 0 12px;
+          font-size: clamp(14.5px, 2vw, 16px);
+          color: #334155;
+          line-height: 1.65;
+          word-break: break-word;
+        }
+        .tv-board-charter-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 14px;
         }
         @media (max-width: 1024px) {
           .tv-board-grid {
             grid-template-columns: 1fr;
           }
         }
+        @media (max-width: 640px) {
+          .tv-board-header {
+            padding: 10px 12px;
+            gap: 8px;
+          }
+          .tv-board-logo {
+            width: 38px;
+            height: 38px;
+          }
+          .tv-board-eyebrow-badge {
+            display: none !important;
+          }
+          .tv-board-controls {
+            width: 100%;
+            gap: 6px;
+          }
+          .tv-board-controls button {
+            min-height: 38px;
+          }
+          .tv-board-hide-mobile {
+            display: none !important;
+          }
+          .tv-board-clock {
+            padding: 4px 8px !important;
+            text-align: left !important;
+            margin-right: auto;
+          }
+          .tv-board-grid {
+            padding: 10px;
+            gap: 12px;
+          }
+          .tv-board-stage {
+            padding: 14px;
+            border-radius: 12px;
+          }
+          .tv-board-charter-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+          }
+        }
       `}</style>
 
       {/* Top Broadcast Header */}
-      <header
-        style={{
-          background: 'rgba(5, 16, 38, 0.9)',
-          borderBottom: '3px solid #DC143C',
-          padding: '11px 22px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <header className="tv-board-header">
+        <div className="tv-board-brand">
           <img
             src={logoUrl}
             alt={palikaName}
-            style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'contain', background: '#FFFFFF', padding: '3px' }}
+            className="tv-board-logo"
             onError={(e: any) => {
               e.currentTarget.src = emblemUrl;
             }}
           />
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, background: '#DC143C', color: '#FFFFFF', padding: '2px 10px', borderRadius: '999px' }}>
+              <span className="tv-board-eyebrow-badge" style={{ fontSize: '12px', fontWeight: 800, background: '#DC143C', color: '#FFFFFF', padding: '2px 10px', borderRadius: '999px' }}>
                 पालिका डिजिटल सूचना, गतिविधि तथा कार्यक्रम पाटी
               </span>
               <span style={{ fontSize: '12px', color: '#93C5FD', fontWeight: 700 }}>
                 {officeTitle} • आ.व. {activeFiscalYear || '२०८३/०८४'}
               </span>
             </div>
-            <h1 style={{ margin: '2px 0 0', fontSize: '20px', fontWeight: 900, color: '#FFFFFF' }}>
+            <h1 className="tv-board-title">
               {bundle?.municipalityName || palikaName} — प्रत्यक्ष प्रसारण बोर्ड
             </h1>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '9px', padding: '5px 12px', textAlign: 'right' }}>
-            <div style={{ fontSize: '11px', color: '#BFDBFE' }}>वि.सं. {todayBs}</div>
-            <div style={{ fontSize: '16px', fontWeight: 900, color: '#FDE047', fontVariantNumeric: 'tabular-nums' }}>{timeStr}</div>
+        <div className="tv-board-controls">
+          <div className="tv-board-clock" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '9px', padding: '5px 12px', textAlign: 'right' }}>
+            <div style={{ fontSize: '12px', color: '#BFDBFE' }}>वि.सं. {todayBs}</div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: '#FDE047', fontVariantNumeric: 'tabular-nums' }}>{timeStr}</div>
           </div>
 
           <button
             type="button"
             onClick={() => playNationalAnthem(false)}
+            aria-label={isAnthemPlaying ? 'राष्ट्रिय गान रोक्नुहोस्' : 'राष्ट्रिय गान बजाउनुहोस्'}
             style={{
               background: isAnthemPlaying ? '#DC2626' : '#D97706',
               color: '#FFFFFF',
@@ -236,19 +337,21 @@ export const TvBoardPage: React.FC = () => {
             }}
           >
             {isAnthemPlaying ? <Square size={12} fill="#FFFFFF" /> : <Music size={14} />}
-            <span>{isAnthemPlaying ? 'रोक्नुहोस्' : 'राष्ट्रिय गान'}</span>
+            <span className="tv-board-hide-mobile">{isAnthemPlaying ? 'रोक्नुहोस्' : 'राष्ट्रिय गान'}</span>
           </button>
 
           <button
             type="button"
+            className="tv-board-hide-mobile"
             onClick={toggleAnthemSchedule}
+            aria-label={nextAnthemLabel}
             style={{
               background: audioEnabled ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.12)',
               color: '#FFFFFF',
               border: '1px solid rgba(255,255,255,0.25)',
               borderRadius: '8px',
               padding: '8px 10px',
-              fontSize: '11.5px',
+              fontSize: '12px',
               fontWeight: 700,
               cursor: 'pointer',
               display: 'inline-flex',
@@ -263,6 +366,7 @@ export const TvBoardPage: React.FC = () => {
 
           <button
             type="button"
+            className="tv-board-hide-mobile"
             onClick={() => navigate('/badapatra-tv')}
             style={{
               background: 'rgba(29, 78, 216, 0.85)',
@@ -285,6 +389,7 @@ export const TvBoardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => refetch()}
+            aria-label="तुरुन्त ताजा गर्नुहोस्"
             style={{
               background: 'rgba(255,255,255,0.12)',
               color: '#FFFFFF',
@@ -301,6 +406,7 @@ export const TvBoardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsPaused((p) => !p)}
+            aria-label={isPaused ? 'प्रसारण चालु गर्नुहोस्' : 'प्रसारण रोक्नुहोस्'}
             style={{
               background: isPaused ? '#2563EB' : 'rgba(255,255,255,0.12)',
               color: '#FFFFFF',
@@ -315,7 +421,9 @@ export const TvBoardPage: React.FC = () => {
 
           <button
             type="button"
+            className="tv-board-hide-mobile"
             onClick={toggleFullscreen}
+            aria-label={isFullscreen ? 'पूर्ण स्क्रिन बन्द गर्नुहोस्' : 'पूर्ण स्क्रिन'}
             style={{
               background: 'rgba(255,255,255,0.12)',
               color: '#FFFFFF',
@@ -398,22 +506,11 @@ export const TvBoardPage: React.FC = () => {
       )}
 
       {/* Main Split Digital Signage Grid */}
-      <main className="tv-board-grid" style={{ flex: 1, padding: '18px 22px' }}>
+      <main className="tv-board-grid">
         {/* LEFT MAIN STAGE (65%): Activities / Notices / Citizen Charter Slideshow */}
-        <section
-          style={{
-            background: '#FFFFFF',
-            color: '#0F172A',
-            borderRadius: '18px',
-            padding: '22px 24px',
-            boxShadow: '0 18px 40px rgba(0,0,0,0.3)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
+        <section className="tv-board-stage">
           {isLoading ? (
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.15rem', color: '#475569' }}>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', color: '#475569' }}>
               प्रसारण सामग्री लोड हुँदैछ...
             </div>
           ) : !activeSlide ? (
@@ -422,7 +519,7 @@ export const TvBoardPage: React.FC = () => {
             </div>
           ) : activeSlide.kind === 'charter' ? (
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
                 <span style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', padding: '4px 12px', borderRadius: '999px', fontSize: '13px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                   <FileText size={15} /> डिजिटल नागरिक वडापत्र हाइलाइट
                 </span>
@@ -430,7 +527,7 @@ export const TvBoardPage: React.FC = () => {
                   स्लाइड {toNp(safeIdx + 1)} / {toNp(totalSlides)}
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: '16px' }}>
+              <div className="tv-board-charter-grid">
                 {activeSlide.services.map((srv: any, idx: number) => {
                   const docs = Array.isArray(srv.requiredDocuments) ? srv.requiredDocuments : [];
                   return (
@@ -480,33 +577,41 @@ export const TvBoardPage: React.FC = () => {
                   {activeSlide.kind === 'activity' ? 'दैनिक गतिविधि तथा समाचार' : 'आधिकारिक सूचना / विज्ञप्ति'}
                 </span>
                 <span style={{ fontSize: '13px', color: '#475569', fontWeight: 700 }}>
-                  {activeSlide.item.publishedDateBs ? `मिति: ${activeSlide.item.publishedDateBs}` : ''}{' '}
+                  {activeSlide.item.publishedDateBs ? `मिति: ${toNp(activeSlide.item.publishedDateBs)}` : ''}{' '}
                   {activeSlide.item.branchName ? `• ${activeSlide.item.branchName}` : ''}
                 </span>
               </div>
 
-              {activeSlide.item.coverImageUrl && (
-                <div style={{ marginBottom: '14px', borderRadius: '14px', overflow: 'hidden', maxHeight: '280px', border: '1px solid #E2E8F0' }}>
+              {activeSlide.item.coverImageUrl && !brokenCovers[activeSlide.item.coverImageUrl] && (
+                <div style={{ marginBottom: '14px', borderRadius: '10px', overflow: 'hidden', maxHeight: '270px', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
                   <img
                     src={activeSlide.item.coverImageUrl}
-                    alt={activeSlide.item.title}
-                    style={{ width: '100%', height: '270px', objectFit: 'cover', display: 'block' }}
+                    alt={activeSlide.item.title || 'सूचना चित्र'}
+                    style={{ width: '100%', maxHeight: '270px', height: 'auto', objectFit: 'cover', display: 'block' }}
+                    onError={() =>
+                      setBrokenCovers((prev) => ({
+                        ...prev,
+                        [activeSlide.item.coverImageUrl!]: true,
+                      }))
+                    }
                   />
                 </div>
               )}
 
-              <h2 style={{ margin: '0 0 10px', fontSize: '25px', fontWeight: 900, color: '#0F172A', lineHeight: 1.35 }}>
-                {activeSlide.item.title}
-              </h2>
+              {activeSlide.item.title && (
+                <h2 className="tv-board-slide-title">
+                  {activeSlide.item.title}
+                </h2>
+              )}
 
-              <p style={{ margin: '0 0 12px', fontSize: '16px', color: '#334155', lineHeight: 1.65 }}>
+              <p className="tv-board-slide-body">
                 {activeSlide.item.bodyContent || activeSlide.item.summary}
               </p>
             </div>
           )}
 
           {/* Slide Navigation Controls */}
-          <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '12px', marginTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '12px', marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {slides.slice(0, 12).map((_, idx) => (
                 <button
@@ -531,21 +636,23 @@ export const TvBoardPage: React.FC = () => {
             <div style={{ display: 'flex', gap: '6px' }}>
               <button
                 type="button"
+                aria-label="अघिल्लो स्लाइड"
                 onClick={() => {
                   setProgressSec(0);
                   setSlideIdx((s) => (s - 1 + totalSlides) % totalSlides);
                 }}
-                style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '7px', padding: '5px 8px', cursor: 'pointer', color: '#0F172A' }}
+                style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '7px', padding: '8px 10px', minWidth: '38px', minHeight: '38px', cursor: 'pointer', color: '#0F172A', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
+                aria-label="अर्को स्लाइड"
                 onClick={() => {
                   setProgressSec(0);
                   setSlideIdx((s) => (s + 1) % totalSlides);
                 }}
-                style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '7px', padding: '5px 8px', cursor: 'pointer', color: '#0F172A' }}
+                style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '7px', padding: '8px 10px', minWidth: '38px', minHeight: '38px', cursor: 'pointer', color: '#0F172A', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <ChevronRight size={16} />
               </button>

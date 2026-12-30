@@ -14,7 +14,7 @@ import {
   Search,
   ShieldCheck,
   Shirt,
-  Sparkles,
+  FileCheck2,
   Trash2,
   UserCheck,
   X,
@@ -546,9 +546,9 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
             {summary?.averageScore ?? 0} <span style={{ fontSize: '0.88rem', color: '#64748B' }}>/ १००</span>
           </div>
         </div>
-        <div style={{ ...cardStyle, padding: '1rem 1.2rem', borderLeft: '4px solid #7C3AED' }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#7C3AED' }}>हाजिरी + पोशाक + आचरण</div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#7C3AED', marginTop: '0.2rem' }}>
+        <div style={{ ...cardStyle, padding: '1rem 1.2rem', borderLeft: '4px solid #1B3B6F' }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1B3B6F' }}>हाजिरी + पोशाक + आचरण</div>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#1B3B6F', marginTop: '0.2rem' }}>
             {summary?.averageConductScore ?? 0} <span style={{ fontSize: '0.88rem', color: '#64748B' }}>/ ३० (संधै पोशाक: {summary?.alwaysUniformCount ?? 0})</span>
           </div>
         </div>
@@ -649,7 +649,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
                         <div style={{ fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                           {item.employeeName}
                           {item.isDepartmentHead && (
-                            <span style={{ fontSize: '0.68rem', background: '#EDE9FE', color: '#6D28D9', padding: '1px 6px', borderRadius: '999px', fontWeight: 700 }}>
+                            <span style={{ fontSize: '0.75rem', background: '#EDE9FE', color: '#142D54', padding: '1px 6px', borderRadius: '999px', fontWeight: 700 }}>
                               शाखा प्रमुख
                             </span>
                           )}
@@ -678,7 +678,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
                       </td>
 
                       <td style={{ padding: '0.8rem 0.75rem', textAlign: 'center' }}>
-                        <div style={{ fontWeight: 800, color: '#7C3AED' }}>{item.conductTotalScore} / 30</div>
+                        <div style={{ fontWeight: 800, color: '#1B3B6F' }}>{item.conductTotalScore} / 30</div>
                         <div style={{ fontSize: '0.72rem', color: '#475569' }}>
                           हा:{item.attendanceScore} • पो:{item.dressCodeScore} • आ:{item.conductScore}
                         </div>
@@ -686,7 +686,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
                           style={{
                             display: 'inline-block',
                             marginTop: '2px',
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             padding: '1px 6px',
                             borderRadius: '999px',
@@ -940,7 +940,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
               {/* SECTION 2: REGULAR ATTENDANCE, UNIFORM & PERSONAL CONDUCT (30) */}
               <div style={{ ...cardStyle, padding: '1.1rem 1.2rem', border: '1px solid #DDD6FE', background: '#FAF5FF' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: '#6D28D9', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: '#142D54', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                     <UserCheck size={18} /> २. नियमित हाजिरी, संधै पोशाक (Uniform) र व्यक्तिगत आचरण / चालचलन ({liveModalConductTotal.toFixed(2)} / ३०)
                   </h4>
                   <button
@@ -952,13 +952,13 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
                       borderRadius: '8px',
                       border: '1px solid #C4B5FD',
                       background: '#FFFFFF',
-                      color: '#6D28D9',
+                      color: '#142D54',
                       fontWeight: 700,
                       fontSize: '0.76rem',
                       cursor: canConductScore ? 'pointer' : 'not-allowed',
                     }}
                   >
-                    <Sparkles size={13} style={{ display: 'inline', marginRight: '4px' }} />
+                    <FileCheck2 size={13} style={{ display: 'inline', marginRight: '4px' }} />
                     हाजिरी दिनबाट अंक निकाल्नुहोस्
                   </button>
                 </div>
@@ -1151,7 +1151,7 @@ export const StaffPerformanceEvaluationPanel: React.FC<StaffPerformanceEvaluatio
                         padding: '0.55rem 1.2rem',
                         borderRadius: '8px',
                         border: 'none',
-                        background: '#7C3AED',
+                        background: '#1B3B6F',
                         color: '#FFFFFF',
                         fontWeight: 700,
                         fontSize: '0.84rem',

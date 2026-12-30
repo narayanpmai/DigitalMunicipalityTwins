@@ -27,7 +27,6 @@ import {
   Briefcase,
   MessageSquare,
   Vote,
-  Sparkles,
   Bot,
 } from 'lucide-react';
 
@@ -177,14 +176,14 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
         />
 
         <div style={{ width: '100%', maxWidth: '100%', margin: '0', position: 'relative', zIndex: 1 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(255,255,255,0.12)', padding: '0.35rem 0.85rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '1rem', backdropFilter: 'blur(4px)' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(255,255,255,0.12)', padding: '0.35rem 0.85rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '1rem', backdropFilter: 'blur(4px)' }}>
             <ShieldCheck size={16} color="#38bdf8" />
             <span>स्थानीय सरकार डिजिटल सुशासन तथा खुला तथ्यांक प्रणाली</span>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem' }}>
             <div style={{ maxWidth: '750px' }}>
-              <h1 style={{ fontSize: '2.25rem', fontWeight: 800, margin: '0 0 0.65rem 0', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontSize: '2.25rem', fontWeight: 700, margin: '0 0 0.65rem 0', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
                 {isSocialMode
                   ? 'नागरिक चौतारी, विकास तथा बजेट सुझाव मञ्च'
                   : activeTab === 'directory'
@@ -216,7 +215,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                       border: 'none',
                       padding: '0.72rem 1.25rem',
                       borderRadius: '10px',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       fontSize: '0.92rem',
                       cursor: 'pointer',
                       boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
@@ -379,7 +378,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
               </div>
               <div>
                 <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>जम्मा संवाद तथा सुझाव</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a' }}>
                   {toNepaliDigits(civicStats?.totalPosts ?? 0)}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#0284c7', fontWeight: 600 }}>
@@ -390,11 +389,11 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
 
             <div style={{ backgroundColor: '#ffffff', padding: '1.15rem 1.35rem', borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderTop: '4px solid #10b981', display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <div style={{ backgroundColor: '#d1fae5', padding: '0.8rem', borderRadius: '12px', color: '#059669' }}>
-                <Sparkles size={26} />
+                <ShieldCheck size={26} />
               </div>
               <div>
                 <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>बजेट तथा विकास सुझाव</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a' }}>
                   {toNepaliDigits((civicStats?.budgetSuggestions ?? 0) + (civicStats?.developmentSuggestions ?? 0))}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 600 }}>
@@ -409,7 +408,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
               </div>
               <div>
                 <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>जनमत मतदान र समर्थन</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a' }}>
                   {toNepaliDigits((civicStats?.totalPollVotes ?? 0) + (civicStats?.totalLikes ?? 0))}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#2460B9', fontWeight: 600 }}>
@@ -424,7 +423,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
               </div>
               <div>
                 <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>आधिकारिक पालिका जवाफ</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a' }}>
                   {toNepaliDigits(civicStats?.officialResponses ?? 0)}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 600 }}>
@@ -453,7 +452,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             </div>
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>कुल प्रमाणीकृत नागरिक लगत</div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>
+              <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a' }}>
                 {toNepaliDigits(Number(stats?.total || citizens.length || dashFallback?.totalPopulation || 0).toLocaleString('en-IN'))}
               </div>
               <div style={{ fontSize: '0.725rem', color: '#0284c7', fontWeight: 500 }}>पालिका रेकर्डमा अद्यावधिक</div>
@@ -478,7 +477,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             </div>
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>दर्ता भएका घरधुरी</div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>
+              <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a' }}>
                 {toNepaliDigits((summaryMetrics?.householdRegistry?.registeredCount || dashFallback?.totalHouseholds || 0).toLocaleString('en-IN'))}
               </div>
               <div style={{ fontSize: '0.725rem', color: '#10b981', fontWeight: 500 }}>डिजिटल म्याट्रिक्समा आधिकारिक दर्ता</div>
@@ -503,7 +502,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             </div>
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>सार्वजनिक प्रमाणीकरण दर</div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>१००%</div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a' }}>१००%</div>
               <div style={{ fontSize: '0.725rem', color: '#2460B9', fontWeight: 500 }}>वडा कार्यालयबाट पूर्ण प्रमाणित</div>
             </div>
           </div>
@@ -526,7 +525,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
             </div>
             <div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>अनलाइन दर्ता सुविधा</div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a' }}>२४/७</div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a' }}>२४/७</div>
               <div style={{ fontSize: '0.725rem', color: '#f59e0b', fontWeight: 500 }}>डिजिटल आवेदन र ट्र्याकिङ</div>
             </div>
           </div>
@@ -559,7 +558,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                 style={{
                   backgroundColor: '#ffffff',
                   border: '1px solid #ddd6fe',
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   padding: '1.25rem',
                   textDecoration: 'none',
                   display: 'flex',
@@ -572,7 +571,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                   <MessageSquare size={24} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '1rem' }}>नागरिक चौतारी तथा सामाजिक संवाद</div>
+                  <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '1rem' }}>नागरिक चौतारी तथा सामाजिक संवाद</div>
                   <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>पालिका सूचना, टोल संवाद र जनमत सर्वेक्षण हेर्नुहोस् →</div>
                 </div>
               </Link>
@@ -582,7 +581,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                 style={{
                   backgroundColor: '#ffffff',
                   border: '1px solid #bae6fd',
-                  borderRadius: '14px',
+                  borderRadius: '8px',
                   padding: '1.25rem',
                   textDecoration: 'none',
                   display: 'flex',
@@ -595,7 +594,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                   <Users size={24} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '1rem' }}>सार्वजनिक नागरिक लगत ({citizens.length})</div>
+                  <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '1rem' }}>सार्वजनिक नागरिक लगत ({citizens.length})</div>
                   <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>वडागत प्रमाणित नागरिक लगत खोज्नुहोस् →</div>
                 </div>
               </Link>
@@ -812,7 +811,7 @@ export const CitizenPortal: React.FC<{ initialView?: CitizenPortalViewMode }> = 
                                 backgroundColor: '#dcfce7',
                                 color: '#15803d',
                                 padding: '0.25rem 0.6rem',
-                                borderRadius: '20px',
+                                borderRadius: '8px',
                                 fontSize: '0.75rem',
                                 fontWeight: 700,
                               }}

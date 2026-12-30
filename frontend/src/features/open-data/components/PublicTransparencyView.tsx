@@ -276,7 +276,7 @@ export const PublicTransparencyView: React.FC = () => {
                   <span style={{ fontWeight: 800, fontSize: '0.88rem', color: '#0f172a' }}>{q.titleNp}</span>
                   <span
                     style={{
-                      fontSize: '0.68rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
                       padding: '2px 8px',
                       borderRadius: '999px',
@@ -384,7 +384,7 @@ export const PublicTransparencyView: React.FC = () => {
               </div>
               <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.7rem 0.85rem' }}>
                 <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700 }}>प्रत्यक्ष लाभग्राही</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#7c3aed' }}>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#1B3B6F' }}>
                   {toNepaliDigits(activeDisclosure.financialSummary?.totalBeneficiaries || 0)} जना
                 </div>
               </div>
@@ -497,8 +497,8 @@ export const PublicTransparencyView: React.FC = () => {
           </div>
         </div>
 
-        <div className="dt-card" style={{ padding: '1.15rem', borderRadius: '12px', borderLeft: '4px solid #8b5cf6' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#8b5cf6', fontWeight: 800, fontSize: '0.9rem', marginBottom: '0.4rem' }}>
+        <div className="dt-card" style={{ padding: '1.15rem', borderRadius: '12px', borderLeft: '4px solid #264F8B' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#264F8B', fontWeight: 800, fontSize: '0.9rem', marginBottom: '0.4rem' }}>
             <Clock size={17} />
             <span>नागरिक बडापत्र सेवा मानक</span>
           </div>
@@ -508,7 +508,7 @@ export const PublicTransparencyView: React.FC = () => {
           <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5, margin: '0 0 0.65rem 0' }}>
             {overview?.pillars?.citizen_charter?.average_delivery_time || 'डिजिटल नागरिक बडापत्र अनुसार तोकिएको समयसीमाभित्र सेवा प्रवाह।'}
           </p>
-          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#8b5cf6', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#264F8B', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <CheckCircle2 size={14} />
             <span>डिजिटल सेवा तथा सिफारिस</span>
           </div>

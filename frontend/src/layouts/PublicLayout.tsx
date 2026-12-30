@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { GovPublicHeader } from '../components/layout/GovPublicHeader';
 import { GovPublicFooter } from '../components/layout/GovPublicFooter';
+import { PublicMobileBottomNav } from '../components/layout/PublicMobileBottomNav';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { CitizenLiveChatWidget } from '../components/chat/CitizenLiveChatWidget';
 
@@ -42,6 +43,7 @@ export const PublicLayout: React.FC = () => {
       <GovPublicFooter />
       {/* 24/7 Citizen AI, Grievance Live Chat & WhatsApp Integration */}
       <CitizenLiveChatWidget />
+      <PublicMobileBottomNav />
     </div>
   );
 };

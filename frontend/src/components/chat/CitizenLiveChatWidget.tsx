@@ -8,7 +8,7 @@ import {
   User,
   ShieldCheck,
   CheckCircle2,
-  Sparkles,
+  MessageSquare,
   Phone,
   FileText,
   Search,
@@ -242,62 +242,28 @@ export const CitizenLiveChatWidget: React.FC = () => {
   if (isOnDedicatedAiPage) return null;
 
   return (
-    <div style={{ position: 'fixed', bottom: '18px', right: '18px', zIndex: 99999, fontFamily: 'inherit' }}>
-      {/* Floating Launcher Button */}
+    <div className="dt-chat-widget-root">
+      {/* Floating Launcher Button (collapses to clean 48×48 circle on mobile) */}
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'linear-gradient(135deg, #003893 0%, #059669 100%)',
-            color: '#ffffff',
-            padding: '9px 14px',
-            borderRadius: '9999px',
-            boxShadow: '0 8px 20px rgba(0, 56, 147, 0.35)',
-            border: '2px solid rgba(255, 255, 255, 0.35)',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-          }}
+          className="dt-chat-fab"
           aria-label="नागरिक सहायता तथा Live Chat खोल्नुहोस्"
+          title="२४/७ नागरिक सहायता (Live Chat / AI)"
         >
-          <span
-            style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              backgroundColor: '#34d399',
-              boxShadow: '0 0 8px #34d399',
-            }}
-          />
-          <MessageCircle size={18} color="#ffffff" />
-          <div style={{ textAlign: 'left', lineHeight: '1.15' }}>
-            <div style={{ fontSize: '0.64rem', fontWeight: 600, color: '#d1fae5' }}>
-              २४/७ नागरिक सहायता
-            </div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700 }}>Live Chat / AI</div>
+          <span className="dt-chat-fab__dot" aria-hidden="true" />
+          <MessageCircle size={20} color="#ffffff" />
+          <div className="dt-chat-fab__label">
+            <div className="dt-chat-fab__sub">२४/७ नागरिक सहायता</div>
+            <div className="dt-chat-fab__main">Live Chat / AI</div>
           </div>
         </button>
       )}
 
       {/* Floating Chat Modal */}
       {isOpen && (
-        <div
-          style={{
-            width: '390px',
-            maxWidth: 'calc(100vw - 32px)',
-            height: '560px',
-            maxHeight: 'calc(100vh - 48px)',
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.22)',
-            border: '1px solid #cbd5e1',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
+        <div className="dt-chat-modal" role="dialog" aria-modal="true" aria-label={`${palikaName} नागरिक सहायता`}>
           {/* Header */}
           <div
             style={{
@@ -477,7 +443,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                       </div>
                     )}
 
-                    <span style={{ fontSize: '0.65rem', color: '#94a3b8', marginTop: '3px', padding: '0 4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '3px', padding: '0 4px' }}>
                       {m.timestamp}
                     </span>
                   </div>
@@ -497,7 +463,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                       width: 'fit-content',
                     }}
                   >
-                    <Sparkles size={14} color="#059669" />
+                    <MessageSquare size={14} color="#059669" />
                     <span>एआई सहायक उत्तर खोज्दैछ...</span>
                   </div>
                 )}
@@ -1024,7 +990,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                     <span
                       style={{
                         display: 'inline-block',
-                        fontSize: '0.65rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         backgroundColor: '#dbeafe',
                         color: '#1e40af',
@@ -1097,7 +1063,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                     <span
                       style={{
                         display: 'inline-block',
-                        fontSize: '0.65rem',
+                        fontSize: '0.75rem',
                         fontWeight: 700,
                         backgroundColor: '#ffedd5',
                         color: '#c2410c',
@@ -1159,7 +1125,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
                   border: '1px dashed #cbd5e1',
                   borderRadius: '10px',
                   padding: '10px',
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   color: '#475569',
                   lineHeight: 1.4,
                 }}
@@ -1175,7 +1141,7 @@ export const CitizenLiveChatWidget: React.FC = () => {
               padding: '8px 14px',
               backgroundColor: '#f1f5f9',
               borderTop: '1px solid #e2e8f0',
-              fontSize: '0.68rem',
+              fontSize: '0.75rem',
               color: '#64748b',
               display: 'flex',
               justifyContent: 'space-between',

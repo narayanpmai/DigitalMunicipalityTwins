@@ -136,7 +136,7 @@ export const CitizenPwaRevenueTab: React.FC<CitizenPwaRevenueTabProps> = ({
                         <div style={{ fontWeight: 800, color: '#15803d', fontSize: '0.9rem' }}>
                           रु. {amt.toLocaleString('ne-NP')}
                         </div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                           {rec.paymentGateway || rec.paymentMethod || 'e-Payment'}
                         </div>
                       </div>

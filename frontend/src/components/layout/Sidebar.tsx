@@ -421,9 +421,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div style={{ color: '#0F172A', fontWeight: 800, fontSize: '0.77rem', lineHeight: 1.25 }}>
                 {isPublic ? 'नागरिक सेवा मेनु' : 'स्थानीय सरकार एकीकृत प्रणाली'}
               </div>
-              <div style={{ color: S.textMuted, fontSize: '0.67rem', fontWeight: 700, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div style={{ color: S.textMuted, fontSize: '0.75rem', fontWeight: 700, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <span>{isPublic ? 'स्थानीय सरकार एकीकृत प्रणाली' : 'कार्यालय कार्यकक्ष'}</span>
-                <span style={{ background: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', borderRadius: '999px', padding: '0 6px', fontSize: '0.62rem', fontWeight: 800 }}>
+                <span style={{ background: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', borderRadius: '999px', padding: '0 6px', fontSize: '0.72rem', fontWeight: 800 }}>
                   v3.0
                 </span>
               </div>
@@ -545,7 +545,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Pinned Quick Favorites (Up to 10 per user) */}
         {!isCollapsed && !sidebarQuery.trim() && allPinnedItems.length > 0 && (
           <div style={{ marginBottom: '0.7rem', paddingBottom: '0.6rem', borderBottom: `1px solid ${S.border}` }}>
-            <div style={{ fontSize: '0.69rem', fontWeight: 800, color: '#92400E', padding: '0.2rem 0.45rem', marginBottom: '0.28rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#92400E', padding: '0.2rem 0.45rem', marginBottom: '0.28rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                 <Star size={11} fill="#F59E0B" color="#D97706" /> प्रमुख छिटो मेनु (Pinned)
               </span>
@@ -556,7 +556,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   border: '1px solid #FDE68A',
                   borderRadius: '999px',
                   padding: '0 6px',
-                  fontSize: '0.65rem',
+                  fontSize: '0.75rem',
                   fontWeight: 800,
                 }}
                 title={`अधिकतम ${toNepaliNum(MAX_PINNED_ITEMS)} वटा मेनु पिन गर्न सकिन्छ`}
@@ -639,7 +639,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                   <span
                     style={{
-                      fontSize: '0.64rem',
+                      fontSize: '0.72rem',
                       padding: '1px 6px',
                       borderRadius: '10px',
                       backgroundColor: hasActiveItem ? '#DBEAFE' : '#F1F5F9',
@@ -690,7 +690,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <span style={{ opacity: 0.65, flexShrink: 0 }}>{item.icon}</span>
                           <span style={{ flex: 1, lineHeight: 1.3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             {item.label}
-                            <span style={{ fontSize: '0.6rem', background: '#F1F5F9', color: '#64748B', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '4px', letterSpacing: '0.03em' }}>
+                            <span style={{ fontSize: '0.72rem', background: '#F1F5F9', color: '#64748B', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '4px', letterSpacing: '0.03em' }}>
                               Coming Soon
                             </span>
                           </span>
@@ -775,7 +775,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </span>
         {!isCollapsed && (
-          <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', fontWeight: 700, flexShrink: 0 }}>
+          <span style={{ fontSize: '0.75rem', padding: '1px 6px', borderRadius: '999px', backgroundColor: '#EBF3FE', color: '#19478C', border: '1px solid #BFDBFE', fontWeight: 700, flexShrink: 0 }}>
             Gov UI
           </span>
         )}

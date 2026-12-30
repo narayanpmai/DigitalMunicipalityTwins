@@ -1317,7 +1317,7 @@ export const Complaints: React.FC = () => {
                       <span style={{ fontWeight: 800, fontSize: '0.85rem', color: '#0f172a' }}>
                         नागरिक SMS गेटवे सूचना स्थिति (SMS Tracking Trail)
                       </span>
-                      <span style={{ fontSize: '0.68rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                      <span style={{ fontSize: '0.75rem', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
                         Aakash SMS Gateway
                       </span>
                     </div>
@@ -1354,14 +1354,14 @@ export const Complaints: React.FC = () => {
                     <div style={{ backgroundColor: '#f8fafc', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
                         <strong style={{ color: '#0369a1' }}>१. गुनासो दर्ता पुष्टि SMS</strong>
-                        <span style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700, backgroundColor: '#dcfce7', padding: '1px 5px', borderRadius: '3px' }}>
+                        <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 700, backgroundColor: '#dcfce7', padding: '1px 5px', borderRadius: '3px' }}>
                           ✓ DELIVERED
                         </span>
                       </div>
                       <div style={{ color: '#334155', fontStyle: 'italic' }}>
                         "{palikaName}: तपाईंको गुनासो दर्ता भएको छ। दर्ता नं: {trackedComplaint.complaintNo}। ट्र्याक गर्न: {window.location.origin}/complaints"
                       </div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
                         प्रापक: {trackedComplaint.complainantPhone || 'गोप्य'} • प्रेषक: {isPanchpokhari ? 'PANCHPOKHARI' : (tenantId || 'PALIKA').toUpperCase().slice(0, 11)}
                       </div>
                     </div>
@@ -1372,7 +1372,7 @@ export const Complaints: React.FC = () => {
                         <strong style={{ color: '#334155' }}>२. जिम्मेवार शाखा तथा अधिकृत तोकिएको SMS</strong>
                         <span
                           style={{
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             backgroundColor: trackedComplaint.status !== 'pending' ? '#dcfce7' : '#fef3c7',
                             color: trackedComplaint.status !== 'pending' ? '#166534' : '#b45309',
@@ -1394,7 +1394,7 @@ export const Complaints: React.FC = () => {
                         <strong style={{ color: '#334155' }}>३. समस्या सम्बोधन तथा समाधान SMS</strong>
                         <span
                           style={{
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             backgroundColor: trackedComplaint.status === 'resolved' ? '#dcfce7' : '#f1f5f9',
                             color: trackedComplaint.status === 'resolved' ? '#166534' : '#94a3b8',

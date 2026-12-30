@@ -565,9 +565,9 @@ export const ActionPlanModals: React.FC<ActionPlanModalsProps> = ({
                         <td style={{ padding: '0.4rem', fontWeight: 700 }}>{r.programTitle}</td>
                         <td style={{ padding: '0.4rem' }}>
                           <div>{r.sector} • {r.branchName}</div>
-                          {r.sourceOfFund && <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{r.sourceOfFund}</div>}
+                          {r.sourceOfFund && <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{r.sourceOfFund}</div>}
                         </td>
-                        <td style={{ padding: '0.4rem', fontSize: '0.69rem' }}>
+                        <td style={{ padding: '0.4rem', fontSize: '0.75rem' }}>
                           {r.q1FinancialTarget != null ? (
                             <div>Q1: {formatNpr(r.q1FinancialTarget || 0)} • Q4: {formatNpr(r.q4FinancialTarget || 0)}</div>
                           ) : (

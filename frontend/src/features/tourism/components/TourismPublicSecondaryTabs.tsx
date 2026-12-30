@@ -17,7 +17,7 @@ import {
   Navigation,
   Phone,
   ShieldAlert,
-  Sparkles,
+  Compass,
   Thermometer,
   Users,
   Utensils,
@@ -678,7 +678,7 @@ export const TourismPublicSecondaryTabs: React.FC<TourismPublicSecondaryTabsProp
           }}>
             <div style={{ maxWidth: '800px' }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.15)', padding: '0.3rem 0.8rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.75rem' }}>
-                <Sparkles size={14} color="#fecdd3" /> {isPanchpokhari ? 'पवित्र ह्योल्मो बेयुल (Beyul Hyolmo Heritage)' : `${palikaName} — सांस्कृतिक सम्पदा अभिलेख`}
+                <Compass size={14} color="#fecdd3" /> {isPanchpokhari ? 'पवित्र ह्योल्मो बेयुल (Beyul Hyolmo Heritage)' : `${palikaName} — सांस्कृतिक सम्पदा अभिलेख`}
               </div>
               <h2 style={{ fontSize: '1.85rem', fontWeight: 800, margin: '0 0 0.65rem 0' }}>
                 {isPanchpokhari ? 'ह्योल्मो संस्कृति, ऐतिहासिक गुम्बा तथा आध्यात्मिक तीर्थस्थलहरू' : `${palikaName}को स्थानीय संस्कृति, मठ-मन्दिर तथा ऐतिहासिक सम्पदा`}

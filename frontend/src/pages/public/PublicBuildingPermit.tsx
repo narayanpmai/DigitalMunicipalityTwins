@@ -22,7 +22,6 @@ import {
   HelpCircle,
   ExternalLink,
   Layers,
-  Sparkles,
   Info,
   HardHat,
   ArrowRight,
@@ -147,7 +146,7 @@ export const PublicBuildingPermit: React.FC = () => {
           {/* Top Bar: Guidance 2082 Compliance Tag & Subtle Staff Login */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.75rem' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '0.35rem 0.85rem', borderRadius: '20px', color: '#6ee7b7', fontSize: '0.78rem', fontWeight: 800 }}>
-              <Sparkles size={14} color="#6ee7b7" />
+              <ShieldCheck size={14} color="#6ee7b7" />
               <span>भवन निर्माण मार्गदर्शन, २०८२ स्वीकृत (NBC 105:2020 Certified)</span>
             </div>
 
@@ -805,7 +804,7 @@ export const PublicBuildingPermit: React.FC = () => {
                 step: '४',
                 title: 'प्राविधिक तथा NBC स्क्रूटिनी',
                 desc: 'इन्जिनियरिङ शाखाले राष्ट्रिय भवन संहिता (NBC 105:2020), सडक चौडाइ, सेटब्याक र कभरेजको स्वचालित जाँच गर्दछ।',
-                icon: <Sparkles size={22} color="#06b6d4" />,
+                icon: <CheckCircle size={22} color="#0284c7" />,
                 bg: '#ecfeff',
                 border: '#a5f3fc',
               },

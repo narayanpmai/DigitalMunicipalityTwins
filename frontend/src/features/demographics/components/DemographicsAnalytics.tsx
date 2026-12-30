@@ -32,7 +32,7 @@ import {
   Filter,
   MapPin,
   Table as TableIcon,
-  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 export interface SectorChartItem {
@@ -474,7 +474,7 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: '#2460B9', backgroundColor: '#EFF6FF', padding: '0.2rem 0.65rem', borderRadius: '999px', marginBottom: '0.3rem' }}>
-              <Sparkles size={13} />
+              <SlidersHorizontal size={13} />
               डिजिटल घरधुरी सर्भे • क्षेत्रगत डाटा भिजुअलाइजेसन
             </div>
             <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 800, color: '#0f172a' }}>
@@ -635,7 +635,7 @@ export const DemographicsAnalytics: React.FC<DemographicsAnalyticsProps> = ({ on
             </label>
             <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#f1f5f9', padding: '0.25rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
               {[
-                { key: 'auto', label: 'स्मार्ट', icon: <Sparkles size={13} /> },
+                { key: 'auto', label: 'स्वतः', icon: <SlidersHorizontal size={13} /> },
                 { key: 'bar', label: 'Bar', icon: <BarChart3 size={13} /> },
                 { key: 'pie', label: 'Pie', icon: <PieIcon size={13} /> },
                 { key: 'table', label: 'तालिका', icon: <TableIcon size={13} /> },

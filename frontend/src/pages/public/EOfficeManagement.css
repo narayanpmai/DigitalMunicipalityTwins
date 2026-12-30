@@ -1,75 +1,272 @@
-/* EOfficeManagement.css — Nepal Government DoIT Official Standard */
+/* EOfficeManagement.css — Design System v2 Golden Staff Template (docs/DESIGN_SYSTEM_V2.md) */
 
 .eoffice-container {
   padding: 0;
   width: 100%;
-  font-family: 'Noto Sans Devanagari', 'Mukta', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #0f172a;
-  animation: eofficeFadeIn 0.25s ease-out;
+  font-family: var(--dt-font-nepali, 'Mukta', 'Noto Sans Devanagari', sans-serif);
+  color: var(--dt-text-main, #141c2b);
   box-sizing: border-box;
+}
+
+/* ── Flat Task-First Page Header (No Card Soup) ───────────────────────────── */
+.eoffice-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 4px 0 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--dt-border, #d9dee7);
+}
+
+.eoffice-page-title-wrap {
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.eoffice-page-title {
+  font-size: clamp(1.22rem, 2vw, 1.5rem);
+  font-weight: var(--dt-fw-bold, 700);
+  color: var(--dt-text-main, #141c2b);
+  margin: 0;
+  line-height: var(--dt-lh-heading, 1.3);
+}
+
+.eoffice-page-sub {
+  margin: 3px 0 0;
+  font-size: 0.875rem;
+  font-weight: var(--dt-fw-regular, 400);
+  color: var(--dt-text-muted, #4b5565);
+  line-height: 1.5;
+}
+
+.eoffice-hero-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.eoffice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--dt-radius-md, 6px);
+  font-size: 0.875rem;
+  font-weight: var(--dt-fw-semibold, 600);
+  cursor: pointer;
+  transition: background-color var(--dt-transition-fast, 150ms ease), border-color var(--dt-transition-fast, 150ms ease);
+  white-space: nowrap;
+}
+
+.eoffice-btn--secondary {
+  background: var(--dt-surface, #ffffff);
+  color: var(--dt-text-main, #141c2b);
+  border: 1px solid var(--dt-border-strong, #bac3d2);
+}
+
+.eoffice-btn--secondary:hover {
+  background: var(--dt-surface-subtle, #eef1f5);
+}
+
+.eoffice-btn--primary {
+  background: var(--dt-brand-primary, #1b3b6f);
+  color: #ffffff;
+  border: 1px solid var(--dt-brand-primary-dark, #142d54);
+}
+
+.eoffice-btn--primary:hover {
+  background: var(--dt-brand-primary-dark, #142d54);
+}
+
+/* ── Unified Hairline KPI Strip (One Bar, Zero Rainbow Borders) ───────────── */
+.eoffice-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--dt-surface, #ffffff);
+  border: 1px solid var(--dt-border, #d9dee7);
+  border-radius: var(--dt-radius-lg, 8px);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.eoffice-kpi-cell {
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--dt-border, #d9dee7);
+  border-bottom: 3px solid transparent;
+  padding: 14px 16px;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color var(--dt-transition-fast, 150ms ease), border-color var(--dt-transition-fast, 150ms ease);
+  font-family: inherit;
+}
+
+.eoffice-kpi-cell:last-child {
+  border-right: none;
+}
+
+.eoffice-kpi-cell:hover {
+  background: var(--dt-bg, #f6f7f9);
+}
+
+.eoffice-kpi-cell.is-active {
+  background: var(--dt-brand-primary-light, #edf2fa);
+  border-bottom-color: var(--dt-brand-primary, #1b3b6f);
+}
+
+.eoffice-kpi-label {
+  font-size: 0.8125rem;
+  font-weight: var(--dt-fw-medium, 500);
+  color: var(--dt-text-muted, #4b5565);
+  line-height: 1.35;
+}
+
+.eoffice-kpi-val {
+  font-size: 1.5rem;
+  font-weight: var(--dt-fw-bold, 700);
+  color: var(--dt-text-main, #141c2b);
+  margin: 4px 0 2px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.eoffice-kpi-unit {
+  font-size: 0.8125rem;
+  font-weight: var(--dt-fw-regular, 400);
+  color: var(--dt-text-muted, #4b5565);
+}
+
+.eoffice-kpi-meta {
+  font-size: 0.75rem;
+  font-weight: var(--dt-fw-medium, 500);
+  color: var(--dt-text-secondary, #334155);
+}
+
+/* ── Flat Official Tabs Panel ─────────────────────────────────────────────── */
+.eoffice-tabs-shell {
+  background: var(--dt-surface, #ffffff);
+  border-radius: var(--dt-radius-lg, 8px);
+  border: 1px solid var(--dt-border, #d9dee7);
+  margin-bottom: 16px;
+  overflow: hidden;
 }
 
 .eoffice-tabs-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  padding: 12px 16px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-@media (max-width: 1024px) {
-  .eoffice-tabs-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .eoffice-tabs-grid {
-    grid-template-columns: 1fr;
-  }
+  gap: 0;
+  padding: 0;
+  background: var(--dt-bg, #f6f7f9);
+  border-bottom: 1px solid var(--dt-border, #d9dee7);
 }
 
 .eoffice-tab-btn {
-  padding: 0.68rem 0.95rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid transparent;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #1e293b;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: var(--dt-fw-medium, 500);
+  border: none;
+  border-right: 1px solid var(--dt-border, #d9dee7);
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dt-text-secondary, #334155);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background-color var(--dt-transition-fast, 150ms ease), color var(--dt-transition-fast, 150ms ease);
+  font-family: inherit;
+}
+
+.eoffice-tab-btn:last-child {
+  border-right: none;
 }
 
 .eoffice-tab-btn:hover {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #19478c;
+  background: var(--dt-surface-subtle, #eef1f5);
+  color: var(--dt-text-main, #141c2b);
 }
 
 .eoffice-tab-btn.active {
-  background: linear-gradient(135deg, #2460b9 0%, #19478c 100%);
-  color: #ffffff;
-  font-weight: 800;
-  border-color: #19478c;
-  border-left: 4px solid #dc143c;
-  box-shadow: 0 4px 12px rgba(36, 96, 185, 0.24);
+  background: var(--dt-surface, #ffffff);
+  color: var(--dt-brand-primary, #1b3b6f);
+  font-weight: var(--dt-fw-semibold, 600);
+  border-bottom-color: var(--dt-brand-accent, #b81424);
 }
 
-@keyframes eofficeFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+/* ── Tablet & Mobile Breakpoints ──────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .eoffice-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .eoffice-kpi-cell:nth-child(2) {
+    border-right: none;
+  }
+
+  .eoffice-kpi-cell:nth-child(1),
+  .eoffice-kpi-cell:nth-child(2) {
+    border-bottom: 1px solid var(--dt-border, #d9dee7);
+  }
+
+  .eoffice-tabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .eoffice-tab-btn:nth-child(2) {
+    border-right: none;
+  }
+
+  .eoffice-tab-btn:nth-child(1),
+  .eoffice-tab-btn:nth-child(2) {
+    border-bottom: 1px solid var(--dt-border, #d9dee7);
+  }
+}
+
+@media (max-width: 640px) {
+  .eoffice-page-head {
+    align-items: stretch;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+
+  .eoffice-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .eoffice-btn {
+    width: 100%;
+    min-height: var(--dt-touch-target, 44px);
+    font-size: 0.82rem;
+    padding: 0 10px;
+  }
+
+  .eoffice-btn-primary-full {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .eoffice-kpi-cell {
+    padding: 12px;
+  }
+
+  .eoffice-kpi-val {
+    font-size: 1.25rem;
+  }
+
+  .eoffice-tab-btn {
+    padding: 0.62rem 0.7rem;
+    font-size: 0.8rem;
+    min-height: var(--dt-touch-target, 44px);
   }
 }

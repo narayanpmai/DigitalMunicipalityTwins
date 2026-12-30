@@ -392,7 +392,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                 {/* Sender Header */}
                 <div style={{ textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>
                   <div style={{ color: '#ffffff', fontSize: '0.8rem', fontWeight: 700 }}>PALIKA-ALERT</div>
-                  <div style={{ color: '#94a3b8', fontSize: '0.65rem' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
+                  <div style={{ color: '#94a3b8', fontSize: '0.75rem' }}>पाँचपोखरी थाङपाल गाउँपालिका</div>
                 </div>
 
                 {/* SMS Bubble */}
@@ -412,7 +412,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                     {alertTitle}
                   </div>
                   <div>{alertMessage}</div>
-                  <div style={{ fontSize: '0.65rem', color: '#94a3b8', textAlign: 'right', marginTop: '0.4rem' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', textAlign: 'right', marginTop: '0.4rem' }}>
                     अहिले • NTC/Ncell SMS
                   </div>
                 </div>
@@ -1114,7 +1114,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                           <Video size={28} color="#a78bfa" />
                         </div>
                         <div style={{ fontSize: '0.8rem', color: '#cbd5e1', fontWeight: 600 }}>{cam.location || 'Panchpokhari'}</div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748b' }}>क्लिक गरी पूर्ण स्क्रिन हेर्नुहोस्</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>क्लिक गरी पूर्ण स्क्रिन हेर्नुहोस्</div>
                       </div>
 
                       {/* Bottom Technical Telemetry */}
@@ -1126,7 +1126,7 @@ export const DisasterCommandTabs: React.FC<DisasterCommandTabsProps> = ({
                           right: '32px',
                           display: 'flex',
                           justifyContent: 'space-between',
-                          fontSize: '0.68rem',
+                          fontSize: '0.75rem',
                           fontFamily: 'monospace',
                           color: '#64748b',
                           zIndex: 2,

@@ -248,7 +248,7 @@ export const ApplicationsReviewTab: React.FC<ApplicationsReviewTabProps> = ({
                           >
                             ⚠️ दाखिला भएको (रोक्का)
                           </span>
-                          <span style={{ fontSize: '0.65rem', color: '#b45309', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.75rem', color: '#b45309', fontWeight: 600 }}>
                             कागजात रुजु भएपछि सदर हुने
                           </span>
                         </div>
@@ -269,7 +269,7 @@ export const ApplicationsReviewTab: React.FC<ApplicationsReviewTabProps> = ({
                           >
                             ⏳ दाखिला भएको (पुनः रुजु)
                           </span>
-                          <span style={{ fontSize: '0.65rem', color: '#0284c7', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.75rem', color: '#0284c7', fontWeight: 600 }}>
                             छानबिन प्रक्रियामा
                           </span>
                         </div>
@@ -295,7 +295,7 @@ export const ApplicationsReviewTab: React.FC<ApplicationsReviewTabProps> = ({
                               type="button"
                               onClick={() => handleConfirmPayment(app.applicationNo || app.application_no || '')}
                               style={{
-                                fontSize: '0.68rem',
+                                fontSize: '0.75rem',
                                 fontWeight: 700,
                                 padding: '0.15rem 0.45rem',
                                 borderRadius: '4px',
@@ -349,7 +349,7 @@ export const ApplicationsReviewTab: React.FC<ApplicationsReviewTabProps> = ({
                             type="button"
                             onClick={() => handleConfirmPayment(app.applicationNo || app.application_no || '')}
                             style={{
-                              fontSize: '0.68rem',
+                              fontSize: '0.75rem',
                               fontWeight: 600,
                               padding: '0.12rem 0.4rem',
                               borderRadius: '4px',
@@ -399,7 +399,7 @@ export const ApplicationsReviewTab: React.FC<ApplicationsReviewTabProps> = ({
                             border: '1px solid #fcd34d',
                             padding: '0.15rem 0.45rem',
                             borderRadius: '4px',
-                            fontSize: '0.68rem',
+                            fontSize: '0.75rem',
                             fontWeight: 700,
                             display: 'inline-flex',
                             alignItems: 'center',

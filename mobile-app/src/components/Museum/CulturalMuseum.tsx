@@ -93,7 +93,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
             <span
               style={{
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 backgroundColor: 'rgba(255, 255, 255, 0.2)',
                 color: '#FDE047',
@@ -117,7 +117,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                 border: 'none',
                 padding: '4px 10px',
                 borderRadius: '20px',
-                fontSize: '0.68rem',
+                fontSize: '0.75rem',
                 fontWeight: 800,
                 cursor: 'pointer',
                 display: 'flex',
@@ -153,15 +153,15 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
           >
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#FDE047' }}>१,२००+ वर्ष</div>
-              <div style={{ fontSize: '0.6rem', opacity: 0.85 }}>प्राचीन इतिहास</div>
+              <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>प्राचीन इतिहास</div>
             </div>
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#67E8F9' }}>८ विधा</div>
-              <div style={{ fontSize: '0.6rem', opacity: 0.85 }}>कलाकृति वर्गीकरण</div>
+              <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>कलाकृति वर्गीकरण</div>
             </div>
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 900, color: '#A7F3D0' }}>३D & अडियो</div>
-              <div style={{ fontSize: '0.6rem', opacity: 0.85 }}>भर्चुअल अवलोकन</div>
+              <div style={{ fontSize: '0.72rem', opacity: 0.85 }}>भर्चुअल अवलोकन</div>
             </div>
           </div>
         </div>
@@ -224,7 +224,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
             style={{
               padding: '6px 12px',
               borderRadius: '20px',
-              fontSize: '0.72rem',
+              fontSize: '0.75rem',
               fontWeight: 800,
               whiteSpace: 'nowrap',
               border: selectedCategory === c.id ? 'none' : '1px solid #E2E8F0',
@@ -284,7 +284,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                     left: '8px',
                     backgroundColor: '#0F4C81',
                     color: '#ffffff',
-                    fontSize: '0.58rem',
+                    fontSize: '0.72rem',
                     fontWeight: 800,
                     padding: '2px 6px',
                     borderRadius: '6px',
@@ -305,7 +305,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                   bottom: '6px',
                   left: '8px',
                   color: '#FDE047',
-                  fontSize: '0.62rem',
+                  fontSize: '0.72rem',
                   fontWeight: 700,
                   textShadow: '0 1px 2px rgba(0,0,0,0.8)',
                 }}
@@ -319,7 +319,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
               <div>
                 <span
                   style={{
-                    fontSize: '0.58rem',
+                    fontSize: '0.72rem',
                     fontWeight: 700,
                     backgroundColor: '#FEF2F2',
                     color: '#991B1B',
@@ -336,7 +336,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                   {art.nameNp}
                 </h4>
 
-                <p style={{ fontSize: '0.66rem', color: '#64748B', margin: 0, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                <p style={{ fontSize: '0.75rem', color: '#64748B', margin: 0, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {art.description}
                 </p>
               </div>
@@ -365,7 +365,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                       alignItems: 'center',
                       gap: '4px',
                       color: playingAudioId === art.id ? '#DC2626' : '#64748B',
-                      fontSize: '0.65rem',
+                      fontSize: '0.75rem',
                       fontWeight: 700,
                     }}
                   >
@@ -373,10 +373,10 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                     <span>{playingAudioId === art.id ? 'बज्दैछ' : art.audioDuration}</span>
                   </button>
                 ) : (
-                  <span style={{ fontSize: '0.62rem', color: '#94A3B8' }}>{art.location.split(',')[0]}</span>
+                  <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>{art.location.split(',')[0]}</span>
                 )}
 
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0F4C81' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F4C81' }}>
                   हेर्नुहोस् →
                 </span>
               </div>
@@ -443,13 +443,13 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
               </button>
 
               <div style={{ position: 'absolute', bottom: '12px', left: '16px', right: '16px', color: '#ffffff' }}>
-                <span style={{ fontSize: '0.62rem', backgroundColor: '#991B1B', color: '#ffffff', fontWeight: 800, padding: '2px 8px', borderRadius: '6px' }}>
+                <span style={{ fontSize: '0.72rem', backgroundColor: '#991B1B', color: '#ffffff', fontWeight: 800, padding: '2px 8px', borderRadius: '6px' }}>
                   {selectedArtifact.assetId}
                 </span>
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 900, margin: '4px 0 0 0', lineHeight: 1.25 }}>
                   {selectedArtifact.nameNp}
                 </h3>
-                <div style={{ fontSize: '0.7rem', opacity: 0.9 }}>{selectedArtifact.nameEn}</div>
+                <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>{selectedArtifact.nameEn}</div>
               </div>
             </div>
 
@@ -465,7 +465,7 @@ export const CulturalMuseum: React.FC<CulturalMuseumProps> = ({
                   padding: '10px',
                   marginBottom: '1rem',
                   border: '1px solid #E2E8F0',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                 }}
               >
                 <div>

@@ -233,4 +233,69 @@
   background: #059669;
 }
 
+@media (max-width: 960px) {
+  .waste-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .waste-dashboard-wrapper {
+    padding: 0.75rem;
+    gap: 1rem;
+  }
+
+  .waste-hero {
+    padding: 1.2rem 1rem;
+    border-radius: 12px;
+  }
+
+  .waste-hero h1 {
+    font-size: 1.4rem;
+  }
+
+  .waste-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .waste-kpi-card {
+    padding: 0.9rem;
+  }
+
+  .waste-kpi-val {
+    font-size: 1.35rem;
+  }
+
+  .waste-kpi-icon {
+    position: static;
+    display: inline-flex;
+    padding: 7px;
+    margin-bottom: 6px;
+  }
+
+  .waste-panel {
+    padding: 0.95rem;
+  }
+
+  .waste-panel-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .waste-rate-item {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .waste-map-container {
+    height: 280px;
+  }
+
+  .waste-btn {
+    min-height: 42px;
+    justify-content: center;
+  }
+}
+
 

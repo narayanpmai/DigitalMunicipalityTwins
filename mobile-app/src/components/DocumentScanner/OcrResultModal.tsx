@@ -7,7 +7,7 @@ import {
   Check,
   X,
   Search,
-  Sparkles,
+  ScanText,
   FileDown,
   Layers,
   ExternalLink,
@@ -121,13 +121,13 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 justifyContent: 'center',
               }}
             >
-              <Sparkles size={18} color="#0284c7" />
+              <ScanText size={18} color="#0284c7" />
             </div>
             <div>
               <div style={{ fontSize: '0.95rem', fontWeight: 900, color: '#0f172a' }}>
                 AI नेपाली तथा अंग्रेजी OCR
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
                 परिशुद्धता दर: <strong>{confidence}%</strong> • सम्पादन तथा कपी गर्न मिल्ने
               </div>
             </div>
@@ -181,7 +181,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.citizenshipNo && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -196,7 +196,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.kittaNo && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -211,7 +211,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.wardNo && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -226,7 +226,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.dartaNo && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -241,7 +241,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.chalaniNo && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -256,7 +256,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.amount && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -271,7 +271,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                 {entities.date && (
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.75rem',
                       backgroundColor: '#ffffff',
                       border: '1px solid #86efac',
                       borderRadius: '6px',
@@ -323,7 +323,7 @@ export const OcrResultModal: React.FC<OcrResultModalProps> = ({
                   background: 'none',
                   border: 'none',
                   color: isSpeaking ? '#dc2626' : '#0284c7',
-                  fontSize: '0.72rem',
+                  fontSize: '0.75rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',

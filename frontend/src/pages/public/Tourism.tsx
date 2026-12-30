@@ -18,7 +18,7 @@ import {
   Search,
   ShieldAlert,
   ShoppingBag,
-  Sparkles,
+  Landmark,
   Users,
   Waves,
   Wifi,
@@ -322,7 +322,7 @@ export const Tourism: React.FC = () => {
             { id: 'lakes', label: '२. ५ पवित्र कुण्डहरू', icon: <Waves size={15} /> },
             { id: 'weather', label: '३. मौसम तथा क्यालेन्डर', icon: <CloudSun size={15} /> },
             { id: 'hotels', label: '४. सामुदायिक होमस्टे लगत', icon: <Home size={15} /> },
-            { id: 'heritage', label: '५. ह्योल्मो संस्कृति र गुम्बा', icon: <Sparkles size={15} /> },
+            { id: 'heritage', label: '५. ह्योल्मो संस्कृति र गुम्बा', icon: <Landmark size={15} /> },
             { id: 'visitors', label: '६. पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
             { id: 'destinations', label: '७. गन्तव्यहरू', icon: <Mountain size={15} /> },
             { id: 'packages', label: '८. ट्रेकिङ प्याकेज', icon: <Compass size={15} /> },
@@ -332,7 +332,7 @@ export const Tourism: React.FC = () => {
             { id: 'destinations', label: '१. पर्यटकीय गन्तव्यहरू', icon: <Mountain size={15} /> },
             { id: 'packages', label: '२. टुर तथा भ्रमण प्याकेज', icon: <Compass size={15} /> },
             { id: 'hotels', label: '३. होटल तथा होमस्टे लगत', icon: <Home size={15} /> },
-            { id: 'heritage', label: '४. सांस्कृतिक सम्पदा', icon: <Sparkles size={15} /> },
+            { id: 'heritage', label: '४. सांस्कृतिक सम्पदा', icon: <Landmark size={15} /> },
             { id: 'visitors', label: '५. पर्यटक/आगन्तुक तथ्याङ्क', icon: <Users size={15} /> },
             { id: 'products', label: '६. स्थानीय उत्पादन', icon: <ShoppingBag size={15} /> },
           ]).map(tab => (
@@ -807,7 +807,7 @@ export const Tourism: React.FC = () => {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
                 {activeStage.highlights.map((hl, idx) => (
                   <span key={idx} style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '0.25rem 0.65rem', borderRadius: '6px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <Sparkles size={12} color="#0284c7" /> {hl}
+                    <Compass size={12} color="#0284c7" /> {hl}
                   </span>
                 ))}
               </div>

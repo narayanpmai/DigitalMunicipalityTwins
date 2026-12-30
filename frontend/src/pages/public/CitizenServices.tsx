@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BadapatraPage } from '../../features/badapatra/BadapatraPage';
 import { CitizenServicesPage } from '../../features/citizen-services/CitizenServicesPage';
-import { FileText, Award, Layers, Sparkles, CheckCircle2 } from 'lucide-react';
+import { FileText, Award, Layers, FileCheck2, CheckCircle2 } from 'lucide-react';
 import { DynamicServiceForm } from '../../components/common/DynamicServiceForm';
 import './CitizenServices.css';
 
@@ -89,7 +89,7 @@ export const CitizenServices: React.FC = () => {
       {activeSection === 'dynamic' && (
         <div className="citizen-section-banner dynamic-theme">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Sparkles size={18} />
+            <FileCheck2 size={18} />
             <span><strong>हाल खुला:</strong> एकीकृत सेवा प्रणाली — कृषि, स्वास्थ्य, ई-सिफारिस र व्यवसाय दर्ताको एकीकृत अनलाइन आवेदन।</span>
           </div>
           <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>५-चरणको द्रुत विगार्ड फारम</span>

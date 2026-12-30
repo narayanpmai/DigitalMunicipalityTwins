@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getTenantWardNumbers } from '@/hooks/useTenantWards';
 import { useNavigate } from 'react-router-dom';
+import { DataTable } from '../../components/common';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -1215,52 +1216,56 @@ export const AdminSecondaryTabs: React.FC<AdminSecondaryTabsProps> = ({
             <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
               पालिकाका शाखाहरूलाई उनीहरूको कार्यक्षेत्र अनुसार प्रणालीका मोड्युलहरू असाइन गर्नुहोस् (चिप्समा क्लिक गरी सक्रिय/निष्क्रिय गर्नुहोस्)।
             </p>
-            <div className="dt-responsive-table-wrapper">
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
-                <thead>
-                  <tr>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700, width: '240px' }}>शाखा / महाशाखा</th>
-                    <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700 }}>तोकिएका सुविधाहरू (Assigned Features)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {branchMatrixPagination.paginatedItems.map((branch, idx) => {
+            <DataTable<any>
+              data={branchMatrixPagination.paginatedItems}
+              mobileCards
+              rowKey={(branch) => branch.id}
+              emptyTitle="कुनै शाखा फेला परेन।"
+              columns={[
+                {
+                  key: 'name',
+                  header: 'शाखा / महाशाखा',
+                  width: '240px',
+                  render: (branch) => (
+                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>{branch.name}</span>
+                  ),
+                },
+                {
+                  key: 'features',
+                  header: 'तोकिएका सुविधाहरू (Assigned Features)',
+                  render: (branch) => {
                     const assigned = branchFeatureMatrix[String(branch.id)] || [];
                     return (
-                      <tr key={branch.id} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                        <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600, color: '#334155', verticalAlign: 'top' }}>{branch.name}</td>
-                        <td style={{ padding: '0.75rem' }}>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                            {FEATURES.map(f => {
-                              const active = assigned.includes(f.id);
-                              return (
-                                <button
-                                  key={f.id}
-                                  type="button"
-                                  onClick={() => handleToggleBranchFeature(String(branch.id), f.id)}
-                                  style={{
-                                    padding: '4px 10px',
-                                    borderRadius: '999px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                    border: active ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                                    backgroundColor: active ? '#eff6ff' : '#ffffff',
-                                    color: active ? '#1d4ed8' : '#64748b',
-                                  }}
-                                >
-                                  {active ? '✓ ' : '+ '}{f.name}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </td>
-                      </tr>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-start' }}>
+                        {FEATURES.map((f) => {
+                          const active = assigned.includes(f.id);
+                          return (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => handleToggleBranchFeature(String(branch.id), f.id)}
+                              style={{
+                                padding: '5px 11px',
+                                minHeight: '34px',
+                                borderRadius: '999px',
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                border: active ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                                backgroundColor: active ? '#eff6ff' : '#ffffff',
+                                color: active ? '#1d4ed8' : '#475569',
+                              }}
+                            >
+                              {active ? '✓ ' : '+ '}{f.name}
+                            </button>
+                          );
+                        })}
+                      </div>
                     );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  },
+                },
+              ]}
+            />
             <Pagination
               currentPage={branchMatrixPagination.currentPage}
               totalPages={branchMatrixPagination.totalPages}

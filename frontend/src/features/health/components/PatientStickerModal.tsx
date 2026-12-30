@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Printer, ShieldCheck, Tag, Sparkles, Check, QrCode, Barcode, Layers, TestTube, CheckCircle2 } from 'lucide-react';
+import { X, Printer, ShieldCheck, Tag, FileCheck2, Check, QrCode, Barcode, Layers, TestTube, CheckCircle2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import type { PatientRecord, LabTestRecord } from '../../../types/health';
 import { useHealthTenant } from '../healthTenant';
@@ -487,12 +487,12 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
             >
               {/* Header: Facility Mini + Tube Color Tag */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #000', paddingBottom: '2px' }}>
-                <span style={{ fontSize: '0.62rem', fontWeight: 800, textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase' }}>
                   {facilityName.length > 20 ? facilityName.slice(0, 20) + '..' : facilityName}
                 </span>
                 <span
                   style={{
-                    fontSize: '0.6rem',
+                    fontSize: '0.72rem',
                     fontWeight: 800,
                     padding: '1px 4px',
                     borderRadius: '3px',
@@ -519,7 +519,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
 
                 {/* Test Name if lab test */}
                 {labTestName && (
-                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     जाँच: <strong>{labTestName}</strong>
                   </div>
                 )}
@@ -585,11 +585,11 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                 {/* If Only QR Code, show Sample ID prominently */}
                 {codeType === 'qrcode' && (
                   <div style={{ flex: 1, textAlign: 'left', paddingLeft: '4px' }}>
-                    <div style={{ fontSize: '0.62rem', color: '#64748b', fontWeight: 600 }}>नमूना / अर्डर नं:</div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>नमूना / अर्डर नं:</div>
                     <div style={{ fontSize: '0.85rem', fontWeight: 900, fontFamily: 'monospace' }}>
                       {sampleOrPatientNo}
                     </div>
-                    <div style={{ fontSize: '0.6rem', color: '#334155' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#334155' }}>
                       {tubeIndicator.tube}
                     </div>
                   </div>
@@ -597,7 +597,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
               </div>
 
               {/* Footer: Date / Time */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', borderTop: '0.5px solid #94a3b8', paddingTop: '1px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', borderTop: '0.5px solid #94a3b8', paddingTop: '1px' }}>
                 <span>संकलन: {currentDateBS}</span>
                 <span>{currentTime}</span>
               </div>
@@ -632,7 +632,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                   <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase' }}>
                     {facilityName}
                   </div>
-                  <div style={{ fontSize: '0.64rem', fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700 }}>
                     वडा नं. {wardNumber}
                   </div>
                 </div>
@@ -650,12 +650,12 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                 </div>
 
                 {patientNameEn && (
-                  <div style={{ fontSize: '0.68rem', color: '#334155', fontWeight: 600, marginTop: '-2px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#334155', fontWeight: 600, marginTop: '-2px' }}>
                     {patientNameEn}
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', marginTop: '3px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '3px' }}>
                   <span>विभाग: <strong>{department}</strong></span>
                   <span>सम्पर्क: <strong>{phone}</strong></span>
                 </div>
@@ -669,7 +669,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                     borderRadius: '3px',
                     padding: '1px 4px',
                     marginTop: '2px',
-                    fontSize: '0.65rem',
+                    fontSize: '0.75rem',
                     fontWeight: 800,
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -732,11 +732,11 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
 
                 {codeType === 'qrcode' && (
                   <div style={{ textAlign: 'left', flex: 1, paddingLeft: '6px' }}>
-                    <div style={{ fontSize: '0.62rem', color: '#64748b' }}>दर्ता नम्बर (MRN):</div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>दर्ता नम्बर (MRN):</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 900, fontFamily: 'monospace' }}>
                       {sampleOrPatientNo}
                     </div>
-                    <div style={{ fontSize: '0.62rem', color: '#059669', fontWeight: 700 }}>
+                    <div style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 700 }}>
                       ✓ २D स्क्यानर योग्य
                     </div>
                   </div>
@@ -748,7 +748,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  fontSize: '0.58rem',
+                  fontSize: '0.72rem',
                   color: '#334155',
                   borderTop: '0.5px solid #cbd5e1',
                   paddingTop: '2px',
@@ -789,13 +789,13 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                     <div style={{ fontSize: '0.85rem', fontWeight: 900, textTransform: 'uppercase' }}>
                       {facilityName}
                     </div>
-                    <div style={{ fontSize: '0.68rem', color: '#334155' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#334155' }}>
                       {[tenant.palikaName, tenant.district].filter(Boolean).join(', ')} — वडा नं. {wardNumber}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '0.72rem', fontWeight: 800 }}>ओपिडी टिकट / लेबल</div>
-                    <div style={{ fontSize: '0.62rem', color: '#64748b' }}>{currentDateBS}</div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{currentDateBS}</div>
                   </div>
                 </div>
               </div>
@@ -851,7 +851,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                       alt="QR"
                       style={{ width: '56px', height: '56px', objectFit: 'contain' }}
                     />
-                    <div style={{ fontSize: '0.62rem', color: '#475569' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#475569' }}>
                       <strong>२D QR Code</strong><br />स्मार्टफोन स्क्यान
                     </div>
                   </div>
@@ -896,7 +896,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6rem', color: '#64748b', borderTop: '0.5px solid #cbd5e1', paddingTop: '3px', marginTop: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#64748b', borderTop: '0.5px solid #cbd5e1', paddingTop: '3px', marginTop: '4px' }}>
                 <span>मुद्रण: {currentDateBS} {currentTime}</span>
                 <span>{tenant.palikaName} डिजिटल ट्विन HMIS</span>
               </div>
@@ -919,7 +919,7 @@ export const PatientStickerModal: React.FC<PatientStickerModalProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Sparkles size={14} color="#0284c7" />
+            <FileCheck2 size={14} color="#0284c7" />
             <span>
               {stickerSize === '30x20'
                 ? '💡 ३०x२० मिमी स्टिकर रक्त/पिसाब नमुना ट्युब (Phlebotomy Tube) का लागि उत्तम हुन्छ।'
