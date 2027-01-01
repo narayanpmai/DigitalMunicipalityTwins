@@ -166,6 +166,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (userTenant && userTenant !== 'all') {
       localStorage.setItem('tenant_id', userTenant.toLowerCase());
       window.dispatchEvent(new CustomEvent('tenantChanged', { detail: { tenantId: userTenant.toLowerCase() } }));
+    } else if (userTenant === 'all') {
+      localStorage.removeItem('tenant_id');
+      window.dispatchEvent(new CustomEvent('tenantChanged', { detail: { tenantId: 'all' } }));
     }
 
     setUser(userData);

@@ -17,7 +17,7 @@ from models.recruitment import (
     RecruitmentPayment,
     VacancyAnnouncement,
 )
-from api.routers.auth import require_roles_or_feature
+from core.permissions import require_tenant_roles_or_feature
 from models.user import UserRole
 
 FASTAPI_BACKEND_DIR = os.path.dirname(
@@ -35,7 +35,7 @@ RECRUITMENT_ADMIN_ROLES = (
     UserRole.EDUCATION_OFFICER,
 )
 
-require_recruitment_access = require_roles_or_feature("f_recruitment", *RECRUITMENT_ADMIN_ROLES)
+require_recruitment_access = require_tenant_roles_or_feature("f_recruitment", *RECRUITMENT_ADMIN_ROLES)
 
 _BS_MONTH_DAYS: Dict[int, List[int]] = {
     2075: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],

@@ -9,8 +9,8 @@ from core.tenant import TenantContext, get_tenant_context
 from models.demographics import Household, DemographicCategory, DemographicIndicator, DemographicValue
 from schemas.demographics import HouseholdResponse, DashboardStats
 from models.user import User, UserRole
-from api.routers.auth import require_roles, get_current_user
-from core.permissions import require_staff_access
+from api.routers.auth import get_current_user
+from core.permissions import require_staff_access, require_tenant_roles
 from utils.household_sync import (
     serialize_household,
     standardize_household_codes,
@@ -376,7 +376,7 @@ def get_households_matrix_summary(
 @router.post("/households/standardize-codes")
 def run_standardize_codes(
     payload: Dict[str, Any] = Body(default={}),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -392,7 +392,7 @@ def get_next_household_code(
     ward: int = Query(1, ge=1, le=35),
     mode: str = Query("even"),
     after: Optional[str] = Query(None),
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -404,7 +404,7 @@ def get_next_household_code(
 @router.post("/households/import-excel")
 async def import_households_excel(
     file: UploadFile = File(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -471,7 +471,7 @@ def get_map_points(
 
 @router.post("/households/sync-gps")
 def sync_gps(
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -484,7 +484,7 @@ def sync_gps(
 @router.post("/households-bulk-import", include_in_schema=False)
 def bulk_import(
     payload: Dict[str, Any] = Body(...),
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -572,7 +572,7 @@ def bulk_import(
 
 @router.post("/households-clear-all")
 def clear_all(
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -1172,18 +1172,45 @@ def get_all_ward_profile_summaries(
         ward_nums = list(range(1, 9))
     return [get_ward_profile_summary(ward_number=wn, db=db, ctx=ctx) for wn in ward_nums]
 
-# ─── Baseline Indicators (indicators table) ────────────────────────────────────
+# ─── Baseline Indicators (indicators table, tenant-isolated & fail-closed) ───
+
+def _indicators_tenant_column(db: Session) -> Optional[str]:
+    try:
+        from sqlalchemy import inspect as sa_inspect
+        bind = db.get_bind()
+        if bind is None:
+            return None
+        insp = sa_inspect(bind)
+        if not insp.has_table("indicators"):
+            return None
+        cols = {c["name"] for c in insp.get_columns("indicators")}
+        if "tenant_id" in cols:
+            return "tenant_id"
+        if "tenantId" in cols:
+            return '"tenantId"'
+    except Exception:
+        return None
+    return None
+
 
 @router.get("/baseline-indicators")
 def get_baseline_indicators(
     category: Optional[str] = None,
     fiscal_year: Optional[str] = None,
     limit: int = Query(100, ge=1, le=500),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    """Document-extracted baseline indicators across all sectors."""
+    """Document-extracted baseline indicators scoped strictly to the requesting tenant."""
     clauses = []
     params: Dict[str, Any] = {}
+    tcol = _indicators_tenant_column(db)
+    if not ctx.is_all:
+        if tcol:
+            clauses.append(f"{tcol} = ANY(:t_ids)")
+            params["t_ids"] = list(ctx.allowed_tenant_ids)
+        elif not ctx.is_panchpokhari:
+            return []
     if category:
         clauses.append('category = :cat')
         params["cat"] = category
@@ -1211,16 +1238,29 @@ def get_baseline_indicators(
     ]
 
 @router.get("/baseline-indicators/stats")
-def get_baseline_indicator_stats(db: Session = Depends(get_db)):
-    """Summary stats for the indicators table by category."""
-    total = db.execute(text("SELECT COUNT(*) FROM indicators")).scalar()
-    by_cat = db.execute(text("""
+def get_baseline_indicator_stats(
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Summary stats for the indicators table scoped strictly to the requesting tenant."""
+    clauses = []
+    params: Dict[str, Any] = {}
+    tcol = _indicators_tenant_column(db)
+    if not ctx.is_all:
+        if tcol:
+            clauses.append(f"{tcol} = ANY(:t_ids)")
+            params["t_ids"] = list(ctx.allowed_tenant_ids)
+        elif not ctx.is_panchpokhari:
+            return {"total": 0, "byCategory": [], "byStatus": {}}
+    where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    total = db.execute(text(f"SELECT COUNT(*) FROM indicators {where}"), params).scalar() or 0
+    by_cat = db.execute(text(f"""
         SELECT category, COUNT(*), AVG(percentage), AVG(value)
-        FROM indicators GROUP BY category ORDER BY category
-    """)).fetchall()
-    by_status = db.execute(text("""
-        SELECT "verificationStatus", COUNT(*) FROM indicators GROUP BY "verificationStatus"
-    """)).fetchall()
+        FROM indicators {where} GROUP BY category ORDER BY category
+    """), params).fetchall()
+    by_status = db.execute(text(f"""
+        SELECT "verificationStatus", COUNT(*) FROM indicators {where} GROUP BY "verificationStatus"
+    """), params).fetchall()
     return {
         "total": total,
         "byCategory": [
@@ -1329,7 +1369,7 @@ def get_household(
 def add_household_member(
     id: str,
     payload: Dict[str, Any] = Body(...),
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -1354,7 +1394,7 @@ def update_household_member(
     id: str,
     member_id: str,
     payload: Dict[str, Any] = Body(...),
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -1387,7 +1427,7 @@ def update_household_member(
 def delete_household_member(
     id: str,
     member_id: str,
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -1411,7 +1451,7 @@ def delete_household_member(
 def update_household(
     id: str,
     payload: Any = Body(...),
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -1447,7 +1487,7 @@ def update_household(
 def verify_household(
     id: str,
     payload: Any = Body(...),
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -1466,7 +1506,7 @@ def verify_household(
 @router.delete("/households/{id}")
 def delete_household(
     id: str,
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -1482,7 +1522,7 @@ def delete_household(
 @router.post("/households")
 def create_household(
     payload: Any = Body(...),
-    current_user: User = Depends(require_roles(*WARD_AND_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_AND_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

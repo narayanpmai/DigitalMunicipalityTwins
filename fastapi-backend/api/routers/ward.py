@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import require_roles
+from core.permissions import require_tenant_roles
 from models.user import User, UserRole
 from models.ward import Ward
 from models.representative import Representative
@@ -685,7 +685,7 @@ def get_ward(
 def update_ward(
     ward_identifier: str,
     payload: Dict[str, Any],
-    current_user: User = Depends(require_roles(*WARD_EDIT_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_EDIT_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -808,7 +808,7 @@ def update_ward(
 @router.post("/")
 def create_ward(
     payload: Dict[str, Any],
-    current_user: User = Depends(require_roles(*WARD_CREATE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*WARD_CREATE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

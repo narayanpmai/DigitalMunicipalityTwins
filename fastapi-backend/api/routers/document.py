@@ -9,7 +9,7 @@ import os
 from core.database import get_db
 from models.document import DocumentArchive, DocumentExtraction
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import require_roles
+from core.permissions import require_tenant_roles
 from models.user import User, UserRole
 
 DOC_WRITE_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN, UserRole.PLANNING_OFFICER)
@@ -99,14 +99,26 @@ def get_extractions(
 
 # ─── 3. VERIFY EXTRACTION ──────────────────────────────────────────────────
 @router.put("/extractions/{id}/verify")
-def verify_extraction(id: str, current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)), db: Session = Depends(get_db)):
-    """Mark an OCR extraction as verified by municipal officer."""
+def verify_extraction(
+    id: str,
+    current_user: User = Depends(require_tenant_roles(*DOC_WRITE_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Mark an OCR extraction as verified by authorized officer in the owning tenant."""
     try:
         eid = uuid.UUID(id)
-        ext = db.query(DocumentExtraction).filter(DocumentExtraction.id == eid).first()
+        ext = (
+            ctx.filter_query(
+                db.query(DocumentExtraction).join(DocumentArchive),
+                DocumentArchive,
+            )
+            .filter(DocumentExtraction.id == eid)
+            .first()
+        )
         if not ext:
             raise HTTPException(status_code=404, detail="Extraction record not found")
-        
+
         ext.status = "Verified"
         db.commit()
         db.refresh(ext)
@@ -117,11 +129,24 @@ def verify_extraction(id: str, current_user: User = Depends(require_roles(*DOC_W
 
 # ─── 4. PUBLISH EXTRACTION TO BASELINE ─────────────────────────────────────
 @router.post("/extractions/{id}/publish")
-def publish_extraction(id: str, payload: Optional[Dict[str, Any]] = None, current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)), db: Session = Depends(get_db)):
-    """Publish verified extraction to municipal baseline indicators."""
+def publish_extraction(
+    id: str,
+    payload: Optional[Dict[str, Any]] = None,
+    current_user: User = Depends(require_tenant_roles(*DOC_WRITE_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
+    """Publish verified extraction to municipal baseline indicators (tenant-isolated)."""
     try:
         eid = uuid.UUID(id)
-        ext = db.query(DocumentExtraction).filter(DocumentExtraction.id == eid).first()
+        ext = (
+            ctx.filter_query(
+                db.query(DocumentExtraction).join(DocumentArchive),
+                DocumentArchive,
+            )
+            .filter(DocumentExtraction.id == eid)
+            .first()
+        )
         if not ext:
             raise HTTPException(status_code=404, detail="Extraction record not found")
 
@@ -139,20 +164,42 @@ def publish_extraction(id: str, payload: Optional[Dict[str, Any]] = None, curren
 
 # ─── 5. UPLOAD DOCUMENT WITH OCR EXTRACTION ───────────────────────────────
 @router.post("/upload")
-def upload_document(
+async def upload_document(
     title: str = Form(...),
     fiscalYear: str = Form("२०८१/०८२"),
     category: str = Form("Gazette"),
     file: Optional[UploadFile] = File(None),
-    current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*DOC_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
-    """Upload document file and trigger automatic OCR parsing."""
+    """Upload document file (validated & persisted to private tenant storage) and trigger OCR metadata record."""
+    from api.routers.media import MAX_UPLOAD_BYTES, PRIVATE_UPLOAD_DIR, sanitize_tenant_slug, verify_magic_bytes
+
     did = uuid.uuid4()
-    fname = file.filename if file else f"{category.lower()}_{fiscalYear.replace('/', '_')}.pdf"
-    furl = f"/uploads/documents/{fname}"
+    raw_name = os.path.basename(file.filename) if (file and file.filename) else f"{category.lower()}_{fiscalYear.replace('/', '_')}.pdf"
+    safe_base = "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in raw_name).strip("._") or "document.pdf"
+    ext_part = os.path.splitext(safe_base)[1].lower()
+    allowed_exts = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xls", ".xlsx"}
+    if ext_part not in allowed_exts:
+        raise HTTPException(status_code=400, detail="अमान्य फाइल प्रकार (Unsupported document extension).")
+
     eff_tenant = ctx.effective_tenant_id
+    safe_tenant = sanitize_tenant_slug(eff_tenant)
+    fname = f"{uuid.uuid4().hex[:12]}_{safe_base}"
+    furl = ""
+
+    if file is not None and file.filename:
+        contents = await file.read()
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=400, detail="फाइल आकार १५ MB भन्दा बढी हुन सक्दैन।")
+        if not verify_magic_bytes(ext_part, contents):
+            raise HTTPException(status_code=400, detail="फाइल सामग्री यसको एक्सटेन्सनसँग मेल खाँदैन (Invalid file signature)।")
+        target_dir = os.path.join(PRIVATE_UPLOAD_DIR, safe_tenant)
+        os.makedirs(target_dir, exist_ok=True)
+        with open(os.path.join(target_dir, fname), "wb") as out_f:
+            out_f.write(contents)
+        furl = f"/api/v1/media/private/{safe_tenant}/{fname}"
 
     new_doc = DocumentArchive(
         id=did,
@@ -256,7 +303,7 @@ def get_documents(
 @router.post("/")
 def create_document(
     payload: Dict[str, Any], 
-    current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*DOC_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -267,6 +314,9 @@ def create_document(
         if is_central_admin(current_user)
         else ctx.effective_tenant_id
     )
+    raw_file_url = str(payload.get("fileUrl") or "/uploads/documents/doc.pdf").strip()
+    if raw_file_url.lower().startswith(("javascript:", "data:", "vbscript:")):
+        raise HTTPException(status_code=400, detail="अमान्य फाइल URL।")
 
     new_doc = DocumentArchive(
         id=did,
@@ -274,7 +324,7 @@ def create_document(
         title=payload.get("title", "नयाँ दस्ताबेज"),
         fiscal_year=payload.get("fiscalYear", "२०८१/०८२"),
         file_name=payload.get("fileName", "document.pdf"),
-        file_url=payload.get("fileUrl", "/uploads/documents/doc.pdf"),
+        file_url=raw_file_url,
         status=payload.get("status", "Verified"),
         uploaded_at=datetime.utcnow()
     )
@@ -301,7 +351,7 @@ def get_document(
 @router.delete("/{id}")
 def delete_document(
     id: str, 
-    current_user: User = Depends(require_roles(*DOC_WRITE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*DOC_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

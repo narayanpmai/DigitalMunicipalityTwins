@@ -9,7 +9,7 @@ import secrets
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import bcrypt
@@ -35,10 +35,28 @@ _INSECURE_PLACEHOLDERS = {
 }
 
 
+_INSECURE_SUBSTRINGS = (
+    "change-in-production",
+    "change-me",
+    "changeme",
+    "placeholder",
+    "your-super-secret",
+    "local-dev",
+    "example-secret",
+    "default-secret",
+)
+
+
 def _resolve_jwt_secret(env_var: str) -> str:
     val = (os.getenv(env_var) or "").strip()
+    val_lower = val.lower()
     is_prod = os.getenv("ENVIRONMENT", "").strip().lower() == "production"
-    if val in _INSECURE_PLACEHOLDERS or len(val) < 32:
+    is_weak = (
+        val in _INSECURE_PLACEHOLDERS
+        or len(val) < 32
+        or any(tok in val_lower for tok in _INSECURE_SUBSTRINGS)
+    )
+    if is_weak:
         if is_prod:
             raise RuntimeError(
                 f"{env_var} must be configured in .env with a strong secret (>= 32 chars) when ENVIRONMENT=production."
@@ -112,15 +130,17 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
-    to_encode.update({"exp": expire, "iat": datetime.utcnow()})
+    now_utc = datetime.now(timezone.utc)
+    expire = now_utc + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
+    to_encode.update({"exp": expire, "iat": now_utc})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
 def create_refresh_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + (expires_delta or timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
-    to_encode.update({"exp": expire, "iat": datetime.utcnow()})
+    now_utc = datetime.now(timezone.utc)
+    expire = now_utc + (expires_delta or timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS))
+    to_encode.update({"exp": expire, "iat": now_utc})
     return jwt.encode(to_encode, JWT_REFRESH_SECRET, algorithm=JWT_ALGORITHM)
 
 

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from core.database import get_db
-from core.tenant import TenantContext, get_tenant_context
+from core.tenant import TenantContext, get_tenant_context, get_tenant_identity
 from core.permissions import rate_limit_public, require_staff_access
 from models.building_permit import BuildingPermit
 from schemas.building_permit import (
@@ -887,6 +887,7 @@ def perform_etabs_scrutiny(
     id: str,
     req: EtabsScrutinyRequest,
     db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """
     स्ट्रक्चरल डिजाइन ETABS/SAP2000 विश्लेषण जाँच (NBC 105:2020 Compliance Scrutiny).
@@ -918,7 +919,7 @@ def perform_etabs_scrutiny(
     }
 
     try:
-        permit = db.query(BuildingPermit).filter(BuildingPermit.id == id).first()
+        permit = ctx.filter_query(db.query(BuildingPermit), BuildingPermit).filter(BuildingPermit.id == id).first()
         if permit:
             permit.etabs_checks = json.dumps(check_results)
             if permit.scrutiny_results:
@@ -931,14 +932,7 @@ def perform_etabs_scrutiny(
     except Exception:
         db.rollback()
 
-    for s in SEED_PERMITS:
-        if s['id'] == id:
-            s['etabsChecks'] = check_results
-            if 'scrutinyResults' in s and s['scrutinyResults']:
-                s['scrutinyResults']['etabsStructuralStatus'] = "PASSED" if all_passed else "FAILED"
-            return {**s, "message": "ETABS/SAP संरचनात्मक विश्लेषण जाँच सम्पन्न।"}
-
-    return {"permitId": id, "etabsChecks": check_results, "message": "जाँच सम्पन्न।"}
+    raise HTTPException(status_code=404, detail="भवन नक्सा आवेदन फेला परेन वा पहुँच अनुमति छैन।")
 
 
 @router.post("/{id}/issue-partial-completion", dependencies=[Depends(require_staff_access)])
@@ -946,13 +940,15 @@ def issue_partial_completion(
     id: str,
     req: PartialCompletionRequest,
     db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """
     आंशिक निर्माण सम्पन्न प्रमाणपत्र जारी (Partial Building Completion Certificate per Guidance 2082).
     """
     year = datetime.now().year + 56
     seq = uuid.uuid4().hex[:4].upper()
-    cert_no = f"पाँ.था./आंशिक-सम्पन्न/२०{str(year)[-2:]}-{seq}"
+    short_code = get_tenant_identity(db, ctx).get("short_code") or "PALIKA"
+    cert_no = f"{short_code}/आंशिक-सम्पन्न/२०{str(year)[-2:]}-{seq}"
 
     partial_data = {
         "certificateNo": cert_no,
@@ -979,7 +975,7 @@ def issue_partial_completion(
     }
 
     try:
-        permit = db.query(BuildingPermit).filter(BuildingPermit.id == id).first()
+        permit = ctx.filter_query(db.query(BuildingPermit), BuildingPermit).filter(BuildingPermit.id == id).first()
         if permit:
             permit.status = 'आंशिक निर्माण सम्पन्न प्रमाणपत्र जारी'
             permit.partial_completion_details = json.dumps(partial_data)
@@ -991,14 +987,7 @@ def issue_partial_completion(
     except Exception:
         db.rollback()
 
-    for s in SEED_PERMITS:
-        if s['id'] == id:
-            s['status'] = 'आंशिक निर्माण सम्पन्न प्रमाणपत्र जारी'
-            s['partialCompletionDetails'] = partial_data
-            s['approvals'] = [*s.get('approvals', []), approval_entry]
-            return {**s, "message": f"आंशिक निर्माण सम्पन्न प्रमाणपत्र '{cert_no}' सफलतापूर्वक जारी गरियो।"}
-
-    return {"permitId": id, "partialCompletionDetails": partial_data, "message": "आंशिक प्रमाणपत्र जारी।"}
+    raise HTTPException(status_code=404, detail="भवन नक्सा आवेदन फेला परेन वा पहुँच अनुमति छैन।")
 
 
 @router.post("/{id}/documents", dependencies=[Depends(require_staff_access)])
@@ -1006,6 +995,7 @@ def add_permit_document(
     id: str,
     body: dict = Body(...),
     db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """
     नयाँ कागजात अपलोड — Upload guidance 2082 document (मन्जुरीनामा, जग्गा भाडा सम्झौता, ETABS/CAD फाइल आदि).
@@ -1023,7 +1013,7 @@ def add_permit_document(
     }
 
     try:
-        permit = db.query(BuildingPermit).filter(BuildingPermit.id == id).first()
+        permit = ctx.filter_query(db.query(BuildingPermit), BuildingPermit).filter(BuildingPermit.id == id).first()
         if permit:
             existing = _safe_json_loads(permit.documents or [], [])
             permit.documents = json.dumps([*existing, new_doc])
@@ -1033,12 +1023,7 @@ def add_permit_document(
     except Exception:
         db.rollback()
 
-    for s in SEED_PERMITS:
-        if s['id'] == id:
-            s['documents'] = [*s.get('documents', []), new_doc]
-            return {**s, "message": f"'{new_doc['title']}' सफलतापूर्वक अपलोड भयो।"}
-
-    return {"permitId": id, "document": new_doc, "message": "कागजात थपियो।"}
+    raise HTTPException(status_code=404, detail="भवन नक्सा आवेदन फेला परेन वा पहुँच अनुमति छैन।")
 
 
 @router.put("/{permit_id}/documents/{doc_id}/status", dependencies=[Depends(require_staff_access)])
@@ -1047,21 +1032,37 @@ def update_document_status(
     doc_id: str,
     body: dict = Body(...),
     db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
-    """कागजात स्थिति अद्यावधिक — Update document verification status."""
+    """कागजात स्थिति अद्यावधिक — Update document verification status (tenant-isolated DB persistence)."""
     status = body.get("status", "pending")
     remarks = body.get("remarks", "")
+    verified_by = body.get("verifiedBy", "प्राविधिक शाखा")
 
-    for s in SEED_PERMITS:
-        if s['id'] == permit_id:
-            for doc in s.get('documents', []):
-                if doc['id'] == doc_id:
+    try:
+        permit = ctx.filter_query(db.query(BuildingPermit), BuildingPermit).filter(BuildingPermit.id == permit_id).first()
+        if permit:
+            docs = _safe_json_loads(permit.documents or [], [])
+            updated_doc = False
+            for doc in docs:
+                if doc.get('id') == doc_id:
                     doc['status'] = status
                     doc['remarks'] = remarks
-                    doc['verifiedBy'] = body.get("verifiedBy", "प्राविधिक शाखा")
-                    return {**s, "message": "कागजात स्थिति अद्यावधिक गरियो।"}
+                    doc['verifiedBy'] = verified_by
+                    updated_doc = True
+                    break
+            if not updated_doc:
+                raise HTTPException(status_code=404, detail="कागजात फेला परेन।")
+            permit.documents = json.dumps(docs)
+            db.commit()
+            db.refresh(permit)
+            return {**_model_to_dict(permit), "message": "कागजात स्थिति अद्यावधिक गरियो।"}
+    except HTTPException:
+        raise
+    except Exception:
+        db.rollback()
 
-    return {"permitId": permit_id, "docId": doc_id, "status": status, "message": "स्थिति अद्यावधिक गरियो।"}
+    raise HTTPException(status_code=404, detail="भवन नक्सा आवेदन फेला परेन वा पहुँच अनुमति छैन।")
 
 
 @router.post("/{id}/verify-epayment", dependencies=[Depends(require_staff_access)])
@@ -1069,32 +1070,29 @@ def verify_permit_epayment(
     id: str,
     body: dict = Body(...),
     db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
 ):
     """नक्सा दस्तुर ई-भुक्तानी प्रमाणीकरण — Verify e-payment for permit fee."""
     gateway = (body.get("paymentGateway") or "CASH").upper()
     transaction_id = body.get("transactionId") or f"TXID-{uuid.uuid4().hex[:8].upper()}"
-    receipt_no = f"P5-NAXAA-EP-{uuid.uuid4().hex[:6].upper()}"
+    short_code = get_tenant_identity(db, ctx).get("short_code") or "PALIKA"
+    receipt_no = f"{short_code}-NAXAA-EP-{uuid.uuid4().hex[:6].upper()}"
 
     try:
-        permit = db.query(BuildingPermit).filter(BuildingPermit.id == id).first()
+        permit = ctx.filter_query(db.query(BuildingPermit), BuildingPermit).filter(BuildingPermit.id == id).first()
         if permit:
             permit.payment_status = 'भुक्तानी भएको'
             permit.receipt_no = receipt_no
             db.commit()
             db.refresh(permit)
             updated = _model_to_dict(permit)
-            return {**updated, "paymentGateway": gateway, "transactionId": transaction_id, "message": "भुक्तानी प्रमाणित।"}
+            updated["paymentGateway"] = gateway
+            updated["transactionId"] = transaction_id
+            return {**updated, "message": f"ई-भुक्तानी ({gateway}) सफलतापूर्वक प्रमाणीकरण भयो। रसिद नं.: {receipt_no}"}
     except Exception:
         db.rollback()
 
-    for s in SEED_PERMITS:
-        if s['id'] == id:
-            s['paymentStatus'] = 'भुक्तानी भएको'
-            s['receiptNo'] = receipt_no
-            s['lastPaymentGateway'] = gateway
-            return {**s, "paymentGateway": gateway, "transactionId": transaction_id, "message": "भुक्तानी प्रमाणित।"}
-
-    return {"id": id, "paymentStatus": "भुक्तानी भएको", "receiptNo": receipt_no, "message": "भुक्तानी प्रमाणित।"}
+    raise HTTPException(status_code=404, detail="भवन नक्सा आवेदन फेला परेन वा पहुँच अनुमति छैन।")
 
 
 @router.post("/{id}/cad-analysis", dependencies=[Depends(require_staff_access)])

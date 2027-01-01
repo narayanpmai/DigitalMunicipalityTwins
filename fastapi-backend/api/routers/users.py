@@ -9,8 +9,8 @@ from models.branch import Branch
 from schemas.user import (
     UserCreate, UserUpdate, UserPublicSchema, RolePermissionsUpdate
 )
-from api.routers.auth import get_current_user, require_roles
-from core.permissions import is_central_admin
+from api.routers.auth import get_current_user
+from core.permissions import is_central_admin, require_tenant_roles
 from core.tenant import TenantContext, get_tenant_context
 import uuid
 import re
@@ -107,7 +107,7 @@ def seed_roles_if_empty(db: Session):
 
 @router.get("", response_model=List[UserPublicSchema])
 def find_all(
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -120,7 +120,7 @@ def find_all(
 
 @router.get("/stats")
 def get_stats(
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -154,7 +154,7 @@ def get_roles(
 
 @router.post("/roles/reset-branch-defaults")
 def reset_roles_to_branch_defaults(
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db)
 ):
     """प्रत्येक भूमिकालाई सम्बन्धित शाखाको मात्र न्यूनतम अधिकार (Branch-Only Least-Privilege) मा रिसेट गर्नुहोस्"""
@@ -175,7 +175,7 @@ def reset_roles_to_branch_defaults(
 def update_role_permissions(
     name: str,
     body: RolePermissionsUpdate,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db)
 ):
     """भूमिकाको अनुमति सूची अद्यावधिक गर्नुहोस्"""
@@ -195,7 +195,7 @@ def update_role_permissions(
 @router.get("/{id}", response_model=UserPublicSchema)
 def find_one(
     id: str,
-    current_user: User = Depends(require_roles(UserRole.SUPER_ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.ADMIN)),
+    current_user: User = Depends(require_tenant_roles(UserRole.SUPER_ADMIN, UserRole.IT_ADMIN, UserRole.CAO, UserRole.ADMIN)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -229,7 +229,7 @@ def _resolve_ward_from_branch(db: Session, branch_id: Optional[str], explicit_wa
 @router.post("", response_model=UserPublicSchema, status_code=201)
 def create_user(
     body: UserCreate,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -272,7 +272,7 @@ def create_user(
 def update_user(
     id: str,
     body: UserUpdate,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -347,7 +347,7 @@ def update_user(
 @router.patch("/{id}/toggle-active")
 def toggle_active(
     id: str,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -382,7 +382,7 @@ def toggle_active(
 @router.delete("/{id}")
 def delete_user(
     id: str,
-    current_user: User = Depends(require_roles(*ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

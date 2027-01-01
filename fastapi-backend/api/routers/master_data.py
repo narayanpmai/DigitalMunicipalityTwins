@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user, require_roles
+from api.routers.auth import get_current_user
+from core.permissions import require_tenant_roles
 from models.user import User, UserRole
 import models.master_data as models
 import schemas.master_data as schemas
@@ -17,7 +18,7 @@ router = APIRouter(
 
 # --- WARDS ---
 @router.post("/wards/", response_model=schemas.WardResponse, status_code=status.HTTP_201_CREATED)
-def create_ward(ward: schemas.WardCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_ward(ward: schemas.WardCreate, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_ward = models.WardMaster(**ward.model_dump(), tenant_id=ctx.write_tenant_id)
     db.add(db_ward)
     try:
@@ -59,7 +60,7 @@ def read_wards(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), c
 
 # --- HOUSEHOLDS ---
 @router.post("/households/", response_model=schemas.HouseholdResponse, status_code=status.HTTP_201_CREATED)
-def create_household(household: schemas.HouseholdCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_household(household: schemas.HouseholdCreate, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_household = models.HouseholdMaster(**household.model_dump(), tenant_id=ctx.write_tenant_id)
     db.add(db_household)
     try:
@@ -118,7 +119,7 @@ def read_households(
 
 # --- CITIZENS ---
 @router.post("/citizens/", response_model=schemas.CitizenResponse, status_code=status.HTTP_201_CREATED)
-def create_citizen(citizen: schemas.CitizenCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_citizen(citizen: schemas.CitizenCreate, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_citizen = models.CitizenMaster(**citizen.model_dump(), tenant_id=ctx.write_tenant_id)
     db.add(db_citizen)
     try:
@@ -130,13 +131,13 @@ def create_citizen(citizen: schemas.CitizenCreate, current_user: User = Depends(
     return db_citizen
 
 @router.get("/citizens/", response_model=List[schemas.CitizenResponse])
-def read_citizens(skip: int = 0, limit: int = 100, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def read_citizens(skip: int = 0, limit: int = 100, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     return ctx.filter_query(db.query(models.CitizenMaster), models.CitizenMaster).offset(skip).limit(limit).all()
 
 
 # --- ORGANIZATIONS (MDM) ---
 @router.post("/organizations/", response_model=schemas.OrganizationResponse, status_code=status.HTTP_201_CREATED)
-def create_organization(org: schemas.OrganizationCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_organization(org: schemas.OrganizationCreate, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_org = models.OrganizationMaster(**org.model_dump(), tenant_id=ctx.write_tenant_id)
     db.add(db_org)
     try:
@@ -178,7 +179,7 @@ def get_organization_by_id(id: str, db: Session = Depends(get_db), ctx: TenantCo
 
 # --- INFRASTRUCTURE (MDM) ---
 @router.post("/infrastructure/", response_model=schemas.InfrastructureResponse, status_code=status.HTTP_201_CREATED)
-def create_infrastructure(infra: schemas.InfrastructureCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_infrastructure(infra: schemas.InfrastructureCreate, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_infra = models.InfrastructureMaster(**infra.model_dump(), tenant_id=ctx.write_tenant_id)
     db.add(db_infra)
     try:
@@ -222,7 +223,7 @@ def get_infrastructure_by_id(id: str, db: Session = Depends(get_db), ctx: Tenant
 
 # --- ASSETS (MDM) ---
 @router.post("/assets/", response_model=schemas.AssetResponse, status_code=status.HTTP_201_CREATED)
-def create_asset(asset: schemas.AssetCreate, current_user: User = Depends(require_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_asset(asset: schemas.AssetCreate, current_user: User = Depends(require_tenant_roles(*MDM_ADMIN_ROLES)), db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
     db_asset = models.AssetMaster(**asset.model_dump(), tenant_id=ctx.write_tenant_id)
     db.add(db_asset)
     try:

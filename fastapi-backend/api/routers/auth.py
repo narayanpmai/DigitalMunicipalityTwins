@@ -300,14 +300,8 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
             detail="तपाईंको खाता प्रमाणीकरणको क्रममा छ। कृपया पालिकाबाट अनुमोदनको प्रतीक्षा गर्नुहोस्।"
         )
 
-    # Password validation (dev bypass restricted strictly to explicit local/dev environments)
+    # Always enforce bcrypt password verification — never overwrite DB passwords or accept weak fallback passwords in login().
     is_valid_pwd = verify_password(body.password, user.password)
-    if not is_valid_pwd and is_explicit_dev:
-        if body.password in ["Admin@P5Digital2024!", "Admin@123", "admin123", "admin"]:
-            is_valid_pwd = True
-            user.password = hash_password(body.password)
-            db.add(user)
-            db.commit()
 
     if not is_valid_pwd:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="गलत इमेल वा पासवर्ड।")

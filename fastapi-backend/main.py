@@ -18,8 +18,11 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from core.db_init import init_and_sync_db
 
-# Ensure all database tables and columns are created and synchronized
-init_and_sync_db()
+is_prod = os.getenv("ENVIRONMENT", "").lower() == "production"
+run_db_sync_on_start = os.getenv("RUN_DB_SYNC_ON_START", "false").lower() in ("true", "1")
+# Avoid automatic schema mutation on startup in production unless explicitly opted in.
+if not is_prod or run_db_sync_on_start:
+    init_and_sync_db()
 
 
 from api.routers import demographics, gis, health, agriculture, education, business, vital_registration, revenue, complaint, citizen_services, infrastructure, budget, project, employee_task, darta_chalani, employee, employee_evaluation, ward, tourism, organization, document, report, fiscal_year, waste_management, judicial, livestock, asset, disaster, contract, building_permit, audit, planning, social_security, social_inclusion, senior_citizen, women_children, disability, dalit, employment, recruitment, heritage, rti, branch, citizen, representative, badapatra, notification, open_data, visitor, library, camera, sensor, media, tenant, setting, municipality, auth, users, dashboard, analytics, it_branch, cooperative, citizen_360, calendar, weather, gon_sync, action_plan, open_training, public_notices, tts
@@ -27,7 +30,6 @@ from api.routers.engineer_payment import engineer_router, payment_router
 from api.routers.odk_service_router import odk_router, service_router_api
 from api.routers.extra_stubs import extra_router
 
-is_prod = os.getenv("ENVIRONMENT", "").lower() == "production"
 enable_docs = os.getenv("ENABLE_DOCS", "false").lower() in ("true", "1")
 
 
@@ -79,20 +81,37 @@ async def tenant_middleware(request: Request, call_next):
 
 
 _BLOCKED_UPLOAD_EXTS = (".svg", ".html", ".htm", ".js", ".mjs", ".xhtml", ".xml", ".exe", ".bat", ".ps1", ".php")
+_PRIVATE_UPLOAD_PREFIXES = (
+    "/uploads/private",
+    "/uploads/documents",
+    "/uploads/recruitment",
+    "/uploads/applicants",
+    "/uploads/sifaris",
+    "/uploads/citizens",
+    "/uploads/darta",
+    "/uploads/eoffice",
+)
 
 
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
-    path_lower = request.url.path.lower()
-    if path_lower.startswith("/uploads"):
-        if ".." in path_lower or any(path_lower.endswith(ext) for ext in _BLOCKED_UPLOAD_EXTS):
+    from urllib.parse import unquote
+    raw_path_lower = request.url.path.lower()
+    decoded_path_lower = unquote(raw_path_lower).replace("\\", "/")
+    if raw_path_lower.startswith("/uploads") or decoded_path_lower.startswith("/uploads"):
+        if ".." in decoded_path_lower or any(decoded_path_lower.endswith(ext) for ext in _BLOCKED_UPLOAD_EXTS):
             return JSONResponse({"detail": "File type not permitted"}, status_code=403)
+        if any(decoded_path_lower == p or decoded_path_lower.startswith(p + "/") for p in _PRIVATE_UPLOAD_PREFIXES):
+            return JSONResponse(
+                {"detail": "Direct public access to private documents is forbidden. Use authenticated download endpoint."},
+                status_code=403,
+            )
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
-    if path_lower.startswith("/uploads"):
+    if decoded_path_lower.startswith("/uploads"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
     if request.url.path.startswith("/api/v1/auth"):
         response.headers["Cache-Control"] = "no-store"
@@ -104,14 +123,24 @@ async def security_headers_middleware(request: Request, call_next):
 raw_origins = os.getenv("CORS_ORIGINS", "")
 allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
 if not allowed_origins or "*" in allowed_origins:
-    allowed_origins = [
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
-        "http://103.140.0.154:8080",
-        "http://10.5.83.153:8080",
-        "http://localhost:5173",
-        "http://localhost:3000",
-    ]
+    allowed_origins = (
+        ["https://digitaltwin.smartptrm.com"]
+        if is_prod
+        else [
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://103.140.0.154:8080",
+            "http://10.5.83.153:8080",
+            "http://localhost:5173",
+            "http://localhost:3000",
+        ]
+    )
+
+cors_origin_regex = (
+    r"https://([a-z0-9-]+\.)?smartptrm\.com"
+    if is_prod
+    else r"http(s)?://(localhost|127\.0\.0\.1|103\.140\.0\.154|10\.5\.83\.153|([a-z0-9-]+\.)?smartptrm\.com)(:[0-9]+)?"
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -119,7 +148,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Tenant-Id", "Accept", "Origin", "X-Requested-With", "Cache-Control"],
-    allow_origin_regex=r"http(s)?://(localhost|127\.0\.0\.1|103\.140\.0\.154|10\.5\.83\.153|([a-z0-9-]+\.)?smartptrm\.com)(:[0-9]+)?",
+    allow_origin_regex=cors_origin_regex,
 )
 
 app.include_router(demographics.router)

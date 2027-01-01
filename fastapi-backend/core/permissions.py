@@ -153,11 +153,37 @@ def require_tenant_roles(*roles: UserRole):
     return checker
 
 
+def require_tenant_roles_or_feature(feature_id: str, *roles: UserRole):
+    """Require authenticated tenant access plus either one of `roles` OR `feature_id` in Role.permissions."""
+    from core.database import get_db
+    from models.user import Role
+    from sqlalchemy.orm import Session
+
+    allowed_values = {r.value if hasattr(r, "value") else str(r) for r in roles}
+
+    def checker(
+        current_user: User = Depends(require_tenant_access),
+        db: Session = Depends(get_db),
+    ) -> User:
+        role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role or "")
+        if role_val in allowed_values:
+            return current_user
+        role_row = db.query(Role).filter(Role.name == role_val).first()
+        if role_row and isinstance(role_row.permissions, list) and feature_id in role_row.permissions:
+            return current_user
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"यो कार्यका लागि '{feature_id}' सुविधा वा अधिकृत भूमिका आवश्यक छ।",
+        )
+
+    return checker
+
+
 def require_ward_access(ward_number: int):
     """Dependency generator to check if the user is authorized for a specific ward."""
     def checker(current_user: User = Depends(require_staff_access)) -> User:
         role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role or "")
-        if role_val in (UserRole.SUPER_ADMIN.value, UserRole.ADMIN.value, UserRole.CAO.value, UserRole.IT_ADMIN.value):
+        if is_central_admin(current_user) or role_val in (UserRole.ADMIN.value, UserRole.CAO.value):
             return current_user
 
         if current_user.ward_number != ward_number:

@@ -20,7 +20,7 @@ from core.tenant import TenantContext, get_tenant_context
 from models.fiscal_year import FiscalYear
 from models.setting import SystemSetting
 from models.user import User, UserRole
-from api.routers.auth import require_roles
+from core.permissions import require_tenant_roles
 
 FY_WRITE_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN, UserRole.ACCOUNTANT)
 
@@ -133,7 +133,7 @@ def get_fiscal_year(id_or_year: str, db: Session = Depends(get_db), ctx: TenantC
 @router.put("/activate")
 def activate_fiscal_year(
     payload: Dict[str, Any],
-    current_user: User = Depends(require_roles(*FY_WRITE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*FY_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -154,7 +154,7 @@ def activate_fiscal_year(
 @router.post("/sync")
 def sync_fiscal_years(
     payload: Dict[str, Any],
-    current_user: User = Depends(require_roles(*FY_WRITE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*FY_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):
@@ -193,7 +193,7 @@ def sync_fiscal_years(
 @router.post("/")
 def create_fiscal_year(
     payload: Dict[str, Any],
-    current_user: User = Depends(require_roles(*FY_WRITE_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*FY_WRITE_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context),
 ):

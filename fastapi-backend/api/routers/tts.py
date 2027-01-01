@@ -11,9 +11,10 @@ logger = logging.getLogger(__name__)
 from collections import OrderedDict
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from core.permissions import rate_limit_public
 
 router = APIRouter(prefix="/api/v1/tts", tags=["Nepali Voice & TTS"])
 
@@ -150,11 +151,16 @@ def list_nepali_voices():
     }
 
 
-@router.post("/generate")
+@router.post(
+    "/generate",
+    dependencies=[Depends(rate_limit_public("tts_generate", max_attempts=20, window_seconds=300))],
+)
 async def generate_nepali_tts(payload: TtsRequest):
     spoken_text = _prepare_nepali_broadcast_text(payload.text)
     if not spoken_text:
         raise HTTPException(status_code=400, detail="अडियो बनाउने पाठ खाली छ।")
+    if len(spoken_text) > 2000:
+        raise HTTPException(status_code=400, detail="अडियो बनाउने पाठ अधिकतम २००० अक्षरसम्म मात्र हुन सक्छ।")
 
     voice_key = (payload.voice or "female").strip().lower()
     voice_name = VOICE_MAP.get(voice_key, "ne-NP-HemkalaNeural")

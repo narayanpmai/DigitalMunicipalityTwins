@@ -10,7 +10,26 @@ export const getAuthToken = (): string | null => {
 const SYSTEM_SUBDOMAINS = ['www', 'digitaltwin', 'app', 'portal', 'admin', 'dashboard', 'api', 'dev', 'stage', 'smartptrm', 'localhost'];
 
 export const getTenantId = (): string => {
-  // 1. URL parameter (?tenant=... or ?palika=...) takes highest precedence
+  // 1. Authenticated non-central municipal user is ALWAYS locked to their home tenant
+  //    (prevents stale localStorage('tenant_id') from leaking another municipality's data).
+  try {
+    const storedUser = typeof localStorage !== 'undefined' ? localStorage.getItem('p5_user') : null;
+    if (storedUser) {
+      const parsed = JSON.parse(storedUser);
+      const role = String(parsed?.role || '').toLowerCase();
+      const userTenantRaw = String(
+        parsed?.tenantSubdomain || parsed?.tenant_subdomain || parsed?.tenantId || parsed?.tenant_id || parsed?.subdomain || ''
+      ).trim().toLowerCase();
+      const isCentral =
+        role === 'super_admin' ||
+        (role === 'it_admin' && (userTenantRaw === 'all' || userTenantRaw === '*'));
+      if (!isCentral && userTenantRaw && userTenantRaw !== 'all' && !SYSTEM_SUBDOMAINS.includes(userTenantRaw)) {
+        return userTenantRaw;
+      }
+    }
+  } catch {}
+
+  // 2. URL parameter (?tenant=... or ?palika=...) for public portals or central admins
   if (typeof window !== 'undefined') {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -21,24 +40,11 @@ export const getTenantId = (): string => {
     } catch {}
   }
 
-  // 2. Explicitly selected tenant in localStorage (set by Palika switcher or Super Admin switcher)
-  // This allows super-admins and cross-tenant users to switch municipalities in the UI
+  // 3. Explicitly selected tenant in localStorage (public switcher or central Super Admin switcher)
   const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('tenant_id') : null;
   if (stored && stored !== 'all' && stored !== '' && !SYSTEM_SUBDOMAINS.includes(stored.toLowerCase())) {
     return stored.toLowerCase();
   }
-
-  // 3. User assigned home tenant from JWT / login profile
-  try {
-    const storedUser = localStorage.getItem('p5_user');
-    if (storedUser) {
-      const parsed = JSON.parse(storedUser);
-      const userTenant = parsed?.tenantSubdomain || parsed?.tenant_subdomain || parsed?.tenantId || parsed?.tenant_id || parsed?.subdomain;
-      if (userTenant && userTenant !== 'all' && !SYSTEM_SUBDOMAINS.includes(userTenant.toLowerCase())) {
-        return userTenant.toLowerCase();
-      }
-    }
-  } catch {}
 
   // 4. Dynamic extraction from subdomain (e.g. khadadevi.smartptrm.com)
   if (typeof window !== 'undefined') {
@@ -52,7 +58,7 @@ export const getTenantId = (): string => {
     }
   }
 
-  return 'panchpokhari'; // Default tenant
+  return 'panchpokhari'; // Default public tenant fallback
 };
 
 export const isPanchpokhariTenant = (tid?: string): boolean => {
@@ -61,8 +67,8 @@ export const isPanchpokhariTenant = (tid?: string): boolean => {
 };
 
 export const tenantStorageKey = (baseKey: string): string => {
-  const tid = getTenantId();
-  return isPanchpokhariTenant(tid) ? baseKey : `${tid}_${baseKey}`;
+  const tid = (getTenantId() || 'default').trim().toLowerCase();
+  return `${tid}_${baseKey}`;
 };
 
 // Ensure raw window.fetch('/api/...') calls also carry X-Tenant-Id & Authorization

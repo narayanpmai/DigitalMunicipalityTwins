@@ -6,12 +6,11 @@ from models.branch import Branch
 from schemas.branch import BranchSchema, BranchCreate, BranchUpdate
 from core.tenant import TenantContext, get_tenant_context
 from models.user import User, UserRole
-from api.routers.auth import require_roles
 import logging
 import uuid
 
 logger = logging.getLogger(__name__)
-from core.permissions import require_admin_access
+from core.permissions import require_admin_access, require_tenant_roles
 from core.branch_ssot import cascade_rename_branch, sync_tenant_module_branches
 
 BRANCH_ADMIN_ROLES = (UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.CAO, UserRole.IT_ADMIN)
@@ -738,7 +737,7 @@ def seed_default_branches_endpoint(
 
 @router.post("/sync-modules")
 def sync_official_branches_across_modules(
-    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -771,7 +770,7 @@ def get_branch(
 @router.post("", response_model=BranchSchema)
 def create_branch(
     data: BranchCreate, 
-    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -791,7 +790,7 @@ def create_branch(
 def update_branch(
     id: str, 
     data: BranchUpdate, 
-    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):
@@ -843,7 +842,7 @@ def update_branch(
 @router.delete("/{id}")
 def delete_branch(
     id: str, 
-    current_user: User = Depends(require_roles(*BRANCH_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*BRANCH_ADMIN_ROLES)),
     db: Session = Depends(get_db),
     ctx: TenantContext = Depends(get_tenant_context)
 ):

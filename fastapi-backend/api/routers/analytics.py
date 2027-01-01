@@ -9,6 +9,7 @@ import json
 
 logger = logging.getLogger(__name__)
 from core.database import get_db
+from core.permissions import rate_limit_public
 from core.tenant import TenantContext, get_tenant_context
 from models.demographics import Household
 
@@ -1009,7 +1010,10 @@ BASE_YIELD_MAP = {
 }
 
 
-@router.post("/crop-yield-forecast")
+@router.post(
+    "/crop-yield-forecast",
+    dependencies=[Depends(rate_limit_public("analytics_crop_forecast", max_attempts=30, window_seconds=300))],
+)
 async def forecast_crop_yield(
     body: dict = Body(
         ...,
@@ -1049,7 +1053,10 @@ async def forecast_crop_yield(
     }
 
 
-@router.post("/revenue-forecast")
+@router.post(
+    "/revenue-forecast",
+    dependencies=[Depends(rate_limit_public("analytics_revenue_forecast", max_attempts=30, window_seconds=300))],
+)
 def forecast_revenue(
     body: dict = Body(default={}),
     db: Session = Depends(get_db),

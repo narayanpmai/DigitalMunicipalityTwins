@@ -14,11 +14,11 @@ from typing import Optional, Any, Dict, List, Tuple
 from pydantic import BaseModel
 from core.database import get_db
 from core.security import verify_password, decode_access_token
-from core.permissions import require_staff_access
+from core.permissions import require_staff_access, require_tenant_roles
 from core.tenant import TenantContext, get_tenant_context
 from models.user import User, UserRole
 from models.demographics import Household
-from api.routers.auth import require_roles, get_current_user
+from api.routers.auth import get_current_user
 from utils.household_sync import (
     next_available_matrix_code,
     recompute_household_rollups,
@@ -323,7 +323,7 @@ def get_form_survey(form_id: Optional[str] = None):
 @odk_router.post("/survey/upload")
 async def upload_survey(
     file: UploadFile = File(...),
-    current_user: User = Depends(require_roles(*ADMIN_SURVEY_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*ADMIN_SURVEY_ROLES)),
 ):
     """
     Uploads an XLSForm (.xlsx/.xls) or XForm (.xml) and converts Excel to OpenRosa XForm XML locally via pyxform.

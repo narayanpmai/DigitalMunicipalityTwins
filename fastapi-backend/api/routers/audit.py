@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func, text
@@ -14,20 +14,20 @@ from models.audit import AuditLog
 from models.security_rbac import SystemAuditLog, UserRole, UserAccount
 from models.ai_assistant import AIPromptLog, AIKnowledgeBaseDocument
 from models.user import UserRole as AuthUserRole
-from api.routers.auth import require_roles
+from core.permissions import require_tenant_roles
 
 AUDIT_ROLES = (AuthUserRole.SUPER_ADMIN, AuthUserRole.ADMIN, AuthUserRole.CAO, AuthUserRole.IT_ADMIN)
 
 router = APIRouter(
     prefix="/api/v1/audits",
     tags=["Audit Logs (प्रणाली अडिट तथा लग)"],
-    dependencies=[Depends(require_roles(*AUDIT_ROLES))]
+    dependencies=[Depends(require_tenant_roles(*AUDIT_ROLES))]
 )
 
 logs_router = APIRouter(
     prefix="/api/v1/audit-logs",
     tags=["Audit Logs Alias"],
-    dependencies=[Depends(require_roles(*AUDIT_ROLES))]
+    dependencies=[Depends(require_tenant_roles(*AUDIT_ROLES))]
 )
 
 ACTION_MAP = {
@@ -287,9 +287,17 @@ def get_audit_logs(
 @router.post("/")
 @logs_router.post("")
 @logs_router.post("/")
-def create_audit_log(payload: Dict[str, Any], db: Session = Depends(get_db), ctx: TenantContext = Depends(get_tenant_context)):
+def create_audit_log(
+    payload: Dict[str, Any],
+    request: Request,
+    current_user=Depends(require_tenant_roles(*AUDIT_ROLES)),
+    db: Session = Depends(get_db),
+    ctx: TenantContext = Depends(get_tenant_context),
+):
     aid = uuid.uuid4()
     act = normalize_action(payload.get("action"))
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role or "")
+    client_ip = request.client.host if request.client else "unknown"
 
     new_log = AuditLog(
         id=aid,
@@ -297,11 +305,11 @@ def create_audit_log(payload: Dict[str, Any], db: Session = Depends(get_db), ctx
         action=act,
         entity_type=payload.get("entityType", "system"),
         entity_id=payload.get("entityId"),
-        user_id=payload.get("userId"),
-        user_email=payload.get("userEmail"),
-        user_role=payload.get("userRole", "Admin"),
-        ip_address=payload.get("ipAddress", "127.0.0.1"),
-        user_agent=payload.get("userAgent", "Digital Twins Web"),
+        user_id=str(current_user.id),
+        user_email=current_user.email,
+        user_role=role_val,
+        ip_address=client_ip,
+        user_agent=request.headers.get("user-agent", "Digital Twins Web")[:255],
         old_values=payload.get("oldValues"),
         new_values=payload.get("newValues"),
         description=payload.get("description", "System audit action recorded"),

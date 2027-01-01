@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any, Tuple
 from core.database import get_db
 from core.tenant import TenantContext, get_tenant_context
-from api.routers.auth import get_current_user, require_roles
+from api.routers.auth import get_current_user
+from core.permissions import require_tenant_roles
 from models.user import User, UserRole
 from models.employee import Employee
 from schemas.employee import EmployeeSchema, EmployeeCreate, EmployeeUpdate
@@ -200,7 +201,7 @@ def _map_employee_headers(rows: List[List[str]]) -> Tuple[int, Dict[str, int]]:
 
 @router.get("/import-template")
 def download_employee_import_template(
-    current_user: User = Depends(require_roles(*HRMS_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*HRMS_ADMIN_ROLES)),
 ):
     """Downloads a ready-to-fill .xlsx template for HRMS Employee Bulk Import."""
     import openpyxl
@@ -247,7 +248,7 @@ def download_employee_import_template(
 @router.post("/import-excel")
 async def import_employees_excel(
     file: UploadFile = File(...),
-    current_user: User = Depends(require_roles(*HRMS_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*HRMS_ADMIN_ROLES)),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
@@ -562,7 +563,7 @@ def assign_employee_role(
 def update_employee_priority(
     id: str,
     priority_update: EmployeePriorityUpdate,
-    current_user: User = Depends(require_roles(*HRMS_ADMIN_ROLES)),
+    current_user: User = Depends(require_tenant_roles(*HRMS_ADMIN_ROLES)),
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
