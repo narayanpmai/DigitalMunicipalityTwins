@@ -294,8 +294,10 @@ def update_user(
     update_data = body.model_dump(exclude_unset=True)
     if "email" in update_data and update_data["email"]:
         update_data["email"] = str(update_data["email"]).strip().lower()
+    revoke_tokens = False
     if "password" in update_data and update_data["password"]:
         update_data["password"] = hash_password(update_data["password"])
+        revoke_tokens = True
     else:
         update_data.pop("password", None)
 
@@ -312,12 +314,18 @@ def update_user(
                 )
 
     if "role" in update_data and update_data["role"]:
-        update_data["role"] = update_data["role"].value if hasattr(update_data["role"], "value") else update_data["role"]
+        new_role = update_data["role"].value if hasattr(update_data["role"], "value") else update_data["role"]
+        if str(new_role) != str(user.role):
+            revoke_tokens = True
+        update_data["role"] = new_role
 
     if "full_name" in update_data:
         user.full_name = update_data.pop("full_name")
     if "is_active" in update_data:
-        user.is_active = update_data.pop("is_active")
+        new_active = update_data.pop("is_active")
+        if new_active is False and user.is_active is True:
+            revoke_tokens = True
+        user.is_active = new_active
     branch_id_val = update_data.pop("branch_id", None)
     if branch_id_val is not None:
         cur_prefs = dict(user.preferences) if isinstance(user.preferences, dict) else {}
@@ -338,6 +346,10 @@ def update_user(
     for field, value in update_data.items():
         if hasattr(user, field):
             setattr(user, field, value)
+
+    if revoke_tokens:
+        user.token_version = int(getattr(user, "token_version", 1) or 1) + 1
+        user.refresh_token = None
 
     db.commit()
     db.refresh(user)
@@ -367,6 +379,9 @@ def toggle_active(
             )
 
     user.is_active = not user.is_active
+    if not user.is_active:
+        user.token_version = int(getattr(user, "token_version", 1) or 1) + 1
+        user.refresh_token = None
     db.commit()
     db.refresh(user)
     return {
@@ -403,5 +418,7 @@ def delete_user(
 
     from datetime import datetime
     user.deleted_at = datetime.utcnow()
+    user.token_version = int(getattr(user, "token_version", 1) or 1) + 1
+    user.refresh_token = None
     db.commit()
     return {"message": "User deleted successfully"}

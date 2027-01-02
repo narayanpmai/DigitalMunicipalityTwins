@@ -52,6 +52,13 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="तपाईंको खाता प्रमाणीकरणको क्रममा छ। कृपया पालिकाबाट अनुमोदनको प्रतीक्षा गर्नुहोस्।"
         )
+    user_tv = int(getattr(user, "token_version", 1) or 1)
+    tok_tv = payload.get("tv")
+    if (tok_tv is not None and int(tok_tv) != user_tv) or (tok_tv is None and user_tv > 1):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="सेसन समाप्त भइसकेको छ। कृपया पुनः लगइन गर्नुहोस्।",
+        )
     return user
 
 
@@ -126,6 +133,7 @@ def _issue_user_tokens_response(
         "wardNumber": user.ward_number,
         "tenantId": effective_tenant_id,
         "tenantSubdomain": resp_tenant_subdomain,
+        "tv": int(getattr(user, "token_version", 1) or 1),
     }
     access_token = create_access_token(payload)
     refresh_token = create_refresh_token(payload)
@@ -270,26 +278,8 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
             )
 
     # 2. Look up user by exact email first (never hijack real .gov.np users onto @p5digital.local)
+    # No hardcoded auto-seed fallback inside login() — use standalone CLI seeding scripts only.
     user = _find_login_user(db, email, tenant_obj)
-
-    # Development auto-seed fallback for demo admin credentials if user doesn't exist yet
-    is_explicit_dev = os.getenv("ENVIRONMENT", "").strip().lower() in ("development", "local", "test")
-    if not user:
-        if is_explicit_dev and email in ("admin@p5digital.local", "super_admin@p5digital.local"):
-            is_super = "super" in email
-            user = User(
-                id=str(uuid.uuid4()),
-                email=email,
-                password=hash_password("Admin@P5Digital2024!"),
-                full_name="Super Admin" if is_super else "पाँचपोखरी थाङपाल प्रशासक",
-                role=UserRole.SUPER_ADMIN if is_super else UserRole.ADMIN,
-                tenant_id="all" if is_super else "panchpokhari",
-                is_active=True,
-                email_verified=True
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
 
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="गलत इमेल वा पासवर्ड।")
@@ -355,7 +345,8 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
         "sub": str(user.id), "email": user.email,
         "role": user.role, "wardNumber": user.ward_number,
         "tenantId": effective_tenant_id,
-        "tenantSubdomain": resp_tenant_subdomain
+        "tenantSubdomain": resp_tenant_subdomain,
+        "tv": int(getattr(user, "token_version", 1) or 1),
     }
     access_token = create_access_token(payload)
     refresh_token = create_refresh_token(payload)
@@ -420,8 +411,9 @@ def public_register(body: PublicRegisterRequest, request: Request, db: Session =
 
 @router.post("/logout")
 def logout(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Refresh token रद्द गर्नुहोस् (लगआउट)"""
+    """Refresh token र सक्रिय access token दुवै तुरुन्त रद्द गर्नुहोस् (लगआउट)"""
     current_user.refresh_token = None
+    current_user.token_version = int(getattr(current_user, "token_version", 1) or 1) + 1
     db.add(current_user)
     db.commit()
     return {"message": "Logged out successfully"}
@@ -527,13 +519,15 @@ def change_password(
     """हालको लगइन भएको प्रयोगकर्ताको पासवर्ड परिवर्तन गर्नुहोस्"""
     if not verify_password(body.old_password, current_user.password):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="पुरानो पासवर्ड मिलेन। कृपया पुनः प्रयास गर्नुहोस्।")
-    if len(body.new_password.strip()) < 6:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="नयाँ पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।")
+    if len(body.new_password.strip()) < 8:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="नयाँ पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।")
 
     current_user.password = hash_password(body.new_password.strip())
+    current_user.token_version = int(getattr(current_user, "token_version", 1) or 1) + 1
+    current_user.refresh_token = None
     db.add(current_user)
     db.commit()
-    return {"message": "पासवर्ड सफलतापूर्वक परिवर्तन गरियो।"}
+    return {"message": "पासवर्ड सफलतापूर्वक परिवर्तन गरियो। कृपया नयाँ पासवर्डबाट पुनः लगइन गर्नुहोस्।"}
 
 
 @router.post("/refresh")
@@ -555,6 +549,7 @@ def refresh_token(body: RefreshTokenRequest, db: Session = Depends(get_db)):
         "role": user.role, "wardNumber": user.ward_number,
         "tenantId": str(user.tenant_id) if user.tenant_id else None,
         "tenantSubdomain": decoded.get("tenantSubdomain") or user.tenant_id,
+        "tv": int(getattr(user, "token_version", 1) or 1),
     }
     new_access_token = create_access_token(payload)
     return {"accessToken": new_access_token}

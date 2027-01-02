@@ -51,6 +51,7 @@ class User(Base):
     is_active = Column(Boolean, default=True, name="isActive")
     email_verified = Column(Boolean, default=False, name="emailVerified")
     refresh_token = Column(String, nullable=True, name="refreshToken")
+    token_version = Column(Integer, nullable=False, default=1, server_default="1", name="tokenVersion")
     last_login_at = Column(DateTime, nullable=True, name="lastLoginAt")
     last_login_ip = Column(String, nullable=True, name="lastLoginIp")
     profile_photo = Column(String, nullable=True, name="profilePhoto")

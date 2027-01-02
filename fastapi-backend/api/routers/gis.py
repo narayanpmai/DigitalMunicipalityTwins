@@ -59,7 +59,7 @@ def resolve_boundary_slug(val: str) -> str:
     if hit and hit.get("slug"):
         return str(hit["slug"])
     clean = re.sub(r"[^a-z0-9]+", "", s)
-    return clean or "panchpokhari"
+    return clean
 
 @router.get("/boundary")
 def get_tenant_boundary(
@@ -367,7 +367,9 @@ def _set_point_override(
     else:
         eff_tid = ctx.effective_tenant_id
         if eff_tid in ("all", "*"):
-            eff_tid = ctx.tenant_subdomain or "panchpokhari"
+            eff_tid = ctx.tenant_subdomain if (ctx.tenant_subdomain and ctx.tenant_subdomain not in ("all", "*")) else ""
+            if not eff_tid:
+                raise HTTPException(status_code=400, detail="GIS स्थान सुरक्षित गर्न स्पष्ट पालिका छान्नुहोस्।")
         db.add(
             SystemSetting(
                 id=str(uuid.uuid4()),

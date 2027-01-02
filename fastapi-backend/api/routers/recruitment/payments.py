@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import desc, func, or_
 from sqlalchemy.orm import Session
 
-from api.routers.auth import _get_token_payload, require_roles
+from api.routers.auth import _get_token_payload
 from api.routers.recruitment.helpers import (
     RECRUITMENT_ADMIN_ROLES,
     require_recruitment_access,
@@ -30,7 +30,7 @@ from models.recruitment import (
     RecruitmentRefund,
     VacancyAnnouncement,
 )
-from models.user import User
+from models.user import User, UserRole
 from schemas.recruitment import (
     AuditLogSchema,
     OfficialReceiptSchema,
@@ -213,7 +213,7 @@ def initiate_payment(
 
     new_payment = RecruitmentPayment(
         id=str(uuid.uuid4()),
-        tenant_id=app.tenant_id or "panchpokhari",
+        tenant_id=app.tenant_id or ctx.effective_tenant_id,
         application_id=app.id,
         application_no=app.application_no,
         transaction_uuid=txn_uuid,
@@ -241,7 +241,7 @@ def initiate_payment(
         performed_by="CANDIDATE",
         details=f"Payment initiated via {gateway_name} for {app.application_no}, amount: Rs. {amount}",
         ip_address=ip,
-        tenant_id=app.tenant_id or "panchpokhari",
+        tenant_id=app.tenant_id or ctx.effective_tenant_id,
     )
 
     return PaymentInitiateResponse(
@@ -296,7 +296,12 @@ def verify_payment(
     is_admin = False
     auth_payload = _get_token_payload(request) if request else None
     if auth_payload and auth_payload.get("role") in [r.value for r in RECRUITMENT_ADMIN_ROLES]:
-        is_admin = True
+        role_str = str(auth_payload.get("role") or "").lower()
+        tok_tenant = str(auth_payload.get("tenant_id") or "").strip().lower()
+        target_tenant = str(pay.tenant_id or app.tenant_id or "").strip().lower()
+        is_central = role_str == UserRole.SUPER_ADMIN.value or (role_str == UserRole.IT_ADMIN.value and tok_tenant in ("all", "*"))
+        if is_central or (tok_tenant and target_tenant and tok_tenant == target_tenant):
+            is_admin = True
 
     if not (is_admin or allow_mock):
         ref_id = data.gateway_ref_id or f"SUBMITTED-{uuid.uuid4().hex[:6].upper()}"
@@ -320,7 +325,7 @@ def verify_payment(
             performed_by="CANDIDATE",
             details=f"Payment submitted for bank statement verification. App: {app.application_no}, Gateway: {pay.gateway}, Ref: {ref_id}",
             ip_address=request.client.host if request.client else None,
-            tenant_id=pay.tenant_id or app.tenant_id or "panchpokhari",
+            tenant_id=pay.tenant_id or app.tenant_id or "default",
         )
 
         return PaymentVerifyResponse(
@@ -338,7 +343,13 @@ def verify_payment(
     pay.gateway_ref_id = data.gateway_ref_id or f"GW-REF-{uuid.uuid4().hex[:8].upper()}"
     pay.verified_at = datetime.datetime.utcnow()
 
-    count_receipts = db.query(JobApplication).filter(JobApplication.receipt_no.isnot(None)).count() + 1
+    target_tenant_id = pay.tenant_id or app.tenant_id or "default"
+    count_receipts = (
+        db.query(JobApplication)
+        .filter(JobApplication.tenant_id == target_tenant_id, JobApplication.receipt_no.isnot(None))
+        .count()
+        + 1
+    )
     receipt_no = f"RCPT-2081-{count_receipts:04d}"
 
     app.payment_status = "PAID"
@@ -362,7 +373,7 @@ def verify_payment(
         performed_by="ADMIN" if is_admin else ("MOCK_AUTO_APPROVE" if allow_mock else "GATEWAY_CALLBACK"),
         details=f"Payment verified for {app.application_no}, receipt: {receipt_no}, amount: Rs. {pay.amount}",
         ip_address=request.client.host if request.client else None,
-        tenant_id=pay.tenant_id or app.tenant_id or "panchpokhari",
+        tenant_id=pay.tenant_id or app.tenant_id or "default",
     )
 
     return PaymentVerifyResponse(
@@ -421,7 +432,7 @@ def admin_confirm_payment(
         performed_by=f"ADMIN:{current_user.email}",
         details=f"Payment manually verified and confirmed by admin {current_user.email} for {app.application_no}, receipt: {receipt_no}",
         ip_address=request.client.host if request.client else None,
-        tenant_id=pay.tenant_id or app.tenant_id or "panchpokhari",
+        tenant_id=pay.tenant_id or app.tenant_id or "default",
     )
 
     return PaymentVerifyResponse(

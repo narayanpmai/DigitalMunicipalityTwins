@@ -135,8 +135,10 @@ def submit_or_draft_application(
     app_tenant = (
         vac.tenant_id
         if (vac and vac.tenant_id)
-        else (ctx.tenant_subdomain if (ctx.tenant_subdomain and ctx.tenant_subdomain != "all") else "panchpokhari")
+        else (ctx.effective_tenant_id if (ctx.effective_tenant_id and ctx.effective_tenant_id not in ("all", "*")) else "")
     )
+    if not app_tenant:
+        raise HTTPException(status_code=400, detail="पालिका पहिचान (tenant_id) स्पष्ट नभएकोले दरखास्त दर्ता गर्न सकिएन।")
 
     if data.citizenship_no:
         existing = db.query(JobApplication).filter(
@@ -597,7 +599,9 @@ def onboard_candidate_to_hrms(
         if file_url
     ]
 
-    emp_tenant = app.tenant_id or (ctx.tenant_subdomain if ctx.tenant_subdomain != "all" else "panchpokhari")
+    emp_tenant = app.tenant_id or (ctx.effective_tenant_id if ctx.effective_tenant_id not in ("all", "*") else "")
+    if not emp_tenant:
+        raise HTTPException(status_code=400, detail="पालिका पहिचान (tenant_id) स्पष्ट छैन।")
     official_br = resolve_official_branch(db, ctx, raw_name=data.department, fallback_default=True)
     resolved_department = official_br.name if official_br else (data.department or "प्रशासन शाखा")
 
@@ -711,7 +715,9 @@ def _do_remove_from_hrms(
     db.commit()
     db.refresh(app)
 
-    emp_tenant = app.tenant_id or (ctx.tenant_subdomain if ctx.tenant_subdomain != "all" else "panchpokhari")
+    emp_tenant = app.tenant_id or (ctx.effective_tenant_id if ctx.effective_tenant_id not in ("all", "*") else "")
+    if not emp_tenant:
+        raise HTTPException(status_code=400, detail="पालिका पहिचान (tenant_id) स्पष्ट छैन।")
     action_note = "HRMS कर्मचारी अभिलेखसमेत हटाइयो" if emp_deleted else ("HRMS कर्मचारी निष्क्रिय गरियो" if emp_deactivated else "HRMS लिङ्क मात्र हटाइयो")
     record_audit(
         db=db,

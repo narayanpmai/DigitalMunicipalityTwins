@@ -64,9 +64,11 @@ def create_vacancy(
 ):
     eff_tenant = (
         ctx.tenant_subdomain
-        if (ctx.tenant_subdomain and ctx.tenant_subdomain != "all")
-        else (current_user.tenant_id or "panchpokhari")
+        if (ctx.tenant_subdomain and ctx.tenant_subdomain not in ("all", "*"))
+        else (current_user.tenant_id or "").strip()
     )
+    if not eff_tenant or eff_tenant in ("all", "*"):
+        raise HTTPException(status_code=400, detail="पालिका पहिचान (tenant_id) स्पष्ट नभएकोले विज्ञापन सिर्जना गर्न सकिएन।")
     if not data.vacancy_no:
         count = ctx.filter_query(db.query(VacancyAnnouncement), VacancyAnnouncement).count() + 1
         count_nepali = str(count).translate(_ENG_TO_NEP_TRANS)

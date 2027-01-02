@@ -145,13 +145,13 @@ def record_audit(
     performed_by: str,
     details: Optional[str] = None,
     ip_address: Optional[str] = None,
-    tenant_id: Optional[str] = "panchpokhari",
+    tenant_id: Optional[str] = None,
 ):
     """Persist an audit log entry for recruitment actions without breaking caller transactions."""
     try:
         log = RecruitmentAuditLog(
             id=str(uuid.uuid4()),
-            tenant_id=tenant_id or "panchpokhari",
+            tenant_id=tenant_id or "default",
             entity_type=entity_type,
             entity_id=entity_id,
             action=action,
@@ -186,16 +186,28 @@ def get_or_create_recruitment_chalani(
         s = "".join(ch for ch in str(val).translate(_NEP_DIGIT_TRANS) if ch.isdigit())
         return int(s) if s else 0
 
+    eff_tenant = (tenant_id or app.tenant_id or "").strip()
+    if not eff_tenant or eff_tenant in ("all", "*"):
+        raise ValueError("Cannot generate recruitment chalani without an explicit tenant_id.")
+
     if app.application_no:
-        existing = db.query(Chalani).filter(Chalani.letter_ref_no == app.application_no).first()
+        existing = (
+            db.query(Chalani)
+            .filter(Chalani.tenant_id == eff_tenant, Chalani.letter_ref_no == app.application_no)
+            .first()
+        )
         if existing and existing.dispatch_no:
             return existing.dispatch_no
 
-    all_in_fy = db.query(Chalani).filter(Chalani.fiscal_year == fiscal_year).all()
+    all_in_fy = (
+        db.query(Chalani)
+        .filter(Chalani.tenant_id == eff_tenant, Chalani.fiscal_year == fiscal_year)
+        .all()
+    )
     max_num = max([parse_nep_num(c.dispatch_no) for c in all_in_fy if c.dispatch_no] + [0])
     next_chalani_no = str(max_num + 1).translate(_ENG_TO_NEP_TRANS)
 
-    eff_tenant = tenant_id or app.tenant_id or "panchpokhari"
+    verify_prefix = "PTRM" if eff_tenant.lower() == "panchpokhari" else re.sub(r"[^A-Z0-9]+", "", eff_tenant.upper())[:10] or "PALIKA"
     now_ad = _dt.utcnow()
     new_chalani = Chalani(
         id=str(uuid.uuid4()),
@@ -215,7 +227,7 @@ def get_or_create_recruitment_chalani(
         classification="प्रशासनिक / पदपूर्ति",
         priority="जरुरी",
         delivery_method="अनलाइन प्रणाली स्वतः जारी (Digital Auto Dispatch)",
-        verification_code=f"PTRM-CHALANI-{fiscal_year.replace('/', '-')}-{next_chalani_no}",
+        verification_code=f"{verify_prefix}-CHALANI-{fiscal_year.replace('/', '-')}-{next_chalani_no}",
         status="चलानी भएको",
         approval_status="approved",
         approved_by="SYSTEM:RECRUITMENT_AUTO",
