@@ -71,8 +71,9 @@ async def tenant_middleware(request: Request, call_next):
         is_ip = bool(re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", host)) or host in ("localhost", "127.0.0.1")
         if not is_ip:
             parts = host.split(".")
-            if len(parts) > 1 and parts[0] not in ["www", "api", "app", "digitaltwin", "portal", "admin", "dev", "stage"]:
-                subdomain = parts[0]
+            is_subdomain_host = len(parts) > 2 or (len(parts) == 2 and parts[1].lower() == "localhost")
+            if is_subdomain_host and parts[0].lower() not in ["www", "api", "app", "digitaltwin", "portal", "admin", "dev", "stage", "smartptrm"]:
+                subdomain = parts[0].lower()
         else:
             subdomain = "default"
             
@@ -124,7 +125,7 @@ raw_origins = os.getenv("CORS_ORIGINS", "")
 allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
 if not allowed_origins or "*" in allowed_origins:
     allowed_origins = (
-        ["https://digitaltwin.smartptrm.com"]
+        ["https://smartptrm.com", "https://www.smartptrm.com", "https://digitaltwin.smartptrm.com"]
         if is_prod
         else [
             "http://localhost:8080",

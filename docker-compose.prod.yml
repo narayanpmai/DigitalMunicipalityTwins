@@ -32,6 +32,9 @@ services:
       - JWT_ACCESS_EXPIRES_MINUTES=${JWT_ACCESS_EXPIRES_MINUTES:-30}
       - JWT_REFRESH_EXPIRES_DAYS=30
       - ENABLE_DOCS=${ENABLE_DOCS:-false}
+      - RUN_DB_SYNC_ON_START=${RUN_DB_SYNC_ON_START:-false}
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://smartptrm.com,https://www.smartptrm.com,https://digitaltwin.smartptrm.com}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://smartptrm.com}
       - BACKUP_DIR=/app/backups
       - AUTO_BACKUP_ENABLED=${AUTO_BACKUP_ENABLED:-true}
       - AUTO_BACKUP_HOUR=${AUTO_BACKUP_HOUR:-1}
@@ -65,7 +68,7 @@ services:
         - VITE_API_URL=/api/v1
     container_name: p5_frontend_prod
     ports:
-      - "80:80"
+      - "${FRONTEND_BIND:-80}:80"
     depends_on:
       - backend
     restart: always
